@@ -10,9 +10,11 @@ def update_data(apps, schema_editor):
     setting release and pool date of old issues to modified date
     update product trend indicators
     """
-    Issue = apps.get_model('issues', 'Issue')
-    for issue in Issue.objects.filter(models.Q(
-            status=IssueModel.Status.POOL.value) | models.Q(status=IssueModel.Status.RELEASED.value)):
+    Issue = apps.get_model("issues", "Issue")
+    for issue in Issue.objects.filter(
+        models.Q(status=IssueModel.Status.POOL.value)
+        | models.Q(status=IssueModel.Status.RELEASED.value)
+    ):
         if issue.status == IssueModel.Status.POOL.value:
             issue.pool_date = issue.modified
         if issue.status == IssueModel.Status.RELEASED.value:
@@ -23,18 +25,18 @@ def update_data(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0043_auto_20211002_1236'),
+        ("issues", "0043_auto_20211002_1236"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='issue',
-            name='pool_date',
+            model_name="issue",
+            name="pool_date",
             field=models.DateTimeField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='issue',
-            name='released_date',
+            model_name="issue",
+            name="released_date",
             field=models.DateTimeField(blank=True, null=True),
         ),
         migrations.RunPython(update_data),

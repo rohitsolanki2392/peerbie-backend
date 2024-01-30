@@ -6,33 +6,33 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('geo', '0005_auto_20200518_1712'),
+        ("geo", "0005_auto_20200518_1712"),
     ]
 
     operations = [
         migrations.RenameField(
-            model_name='address',
-            old_name='geo_point',
-            new_name='point',
+            model_name="address",
+            old_name="geo_point",
+            new_name="point",
         ),
         migrations.RenameField(
-            model_name='city',
-            old_name='geo_point',
-            new_name='point',
+            model_name="city",
+            old_name="geo_point",
+            new_name="point",
         ),
         migrations.RenameField(
-            model_name='country',
-            old_name='geo_point',
-            new_name='point',
+            model_name="country",
+            old_name="geo_point",
+            new_name="point",
         ),
         migrations.RenameField(
-            model_name='postcode',
-            old_name='geo_point',
-            new_name='point',
+            model_name="postcode",
+            old_name="geo_point",
+            new_name="point",
         ),
         migrations.RenameField(
-            model_name='state',
-            old_name='geo_point',
-            new_name='point',
+            model_name="state",
+            old_name="geo_point",
+            new_name="point",
         ),
     ]

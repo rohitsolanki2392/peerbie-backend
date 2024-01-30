@@ -6,18 +6,18 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('manageable_apps', '0010_auto_20230627_1503'),
+        ("manageable_apps", "0010_auto_20230627_1503"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='historicaltableitem',
-            name='state',
+            model_name="historicaltableitem",
+            name="state",
             field=models.JSONField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='tableitem',
-            name='state',
+            model_name="tableitem",
+            name="state",
             field=models.JSONField(blank=True, null=True),
         ),
     ]

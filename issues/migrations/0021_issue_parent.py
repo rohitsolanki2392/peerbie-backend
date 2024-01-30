@@ -7,13 +7,19 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0020_issue_repeat_time'),
+        ("issues", "0020_issue_repeat_time"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='issue',
-            name='parent',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='parent_issue', to='issues.Issue'),
+            model_name="issue",
+            name="parent",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="parent_issue",
+                to="issues.Issue",
+            ),
         ),
     ]

@@ -18,58 +18,144 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.CreateModel(
-            name='Attachment',
+            name="Attachment",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('type', models.IntegerField(
-                    choices=[(0, 'PHOTO'), (1, 'URL'), (2, 'DOC'), (3, 'LOCATION'),
-                             (4, 'MEMBER'), (5, 'VIDEO'), (6, 'AUDIO')],
-                    default=issues.models.Attachment.AttachmentTypes['PHOTO'])),
-                ('url', models.URLField(blank=True, null=True)),
-                ('preview', models.TextField(blank=True, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                (
+                    "type",
+                    models.IntegerField(
+                        choices=[
+                            (0, "PHOTO"),
+                            (1, "URL"),
+                            (2, "DOC"),
+                            (3, "LOCATION"),
+                            (4, "MEMBER"),
+                            (5, "VIDEO"),
+                            (6, "AUDIO"),
+                        ],
+                        default=issues.models.Attachment.AttachmentTypes["PHOTO"],
+                    ),
+                ),
+                ("url", models.URLField(blank=True, null=True)),
+                ("preview", models.TextField(blank=True, null=True)),
             ],
         ),
         migrations.CreateModel(
-            name='Product',
+            name="Product",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('name', models.CharField(max_length=100)),
-                ('slug', models.SlugField()),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("name", models.CharField(max_length=100)),
+                ("slug", models.SlugField()),
             ],
         ),
         migrations.CreateModel(
-            name='Issue',
+            name="Issue",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('title', models.TextField(blank=True, null=True)),
-                ('description', models.TextField(blank=True, null=True)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('modified', models.DateTimeField(auto_now=True)),
-                ('role_details', models.JSONField()),
-                ('content_privacy', models.JSONField()),
-                ('custom_privacy', django.contrib.postgres.fields.ArrayField(
-                    base_field=models.IntegerField(), size=None)),
-                ('type', models.IntegerField(choices=[(0, 'ISSUE'), (1, 'TODO')], default=0)),
-                ('status', models.IntegerField(
-                    choices=[(0, 'OPEN'), (1, 'IN_PROGRESS'), (2, 'FIXED'), (3, 'CLOSED'),
-                             (4, 'POOL'), (5, 'RELEASED')])),
-                ('priority', models.IntegerField(choices=[(0, 'P1'), (1, 'P2'), (2, 'P3')])),
-                ('estimate', models.IntegerField(blank=True, default=0, null=True)),
-                ('elapsed_time', models.FloatField(blank=True, default=0, null=True)),
-                ('development_time', models.FloatField(blank=True, default=0, null=True)),
-                ('number_of_opens', models.IntegerField(blank=True, default=0, null=True)),
-                ('open_date', models.DateTimeField(blank=True, null=True)),
-                ('in_progress_date', models.DateTimeField(blank=True, null=True)),
-                ('fix_date', models.DateTimeField(blank=True, null=True)),
-                ('closed_date', models.DateTimeField(blank=True, null=True)),
-                ('version_number', models.FloatField(default=0)),
-                ('share_url', models.URLField(blank=True, max_length=255, null=True)),
-                ('assignee', models.ForeignKey(
-                    blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL,
-                    related_name='user_assigned_issue', to=settings.AUTH_USER_MODEL)),
-                ('attachments', models.ManyToManyField(related_name='attachments', to='issues.Attachment')),
-                ('one_off', models.DateTimeField(blank=True, null=True)),
-                ('repeat_cycle', models.IntegerField(blank=True, choices=[(0, 'NONE'), (1, 'DAILY'), (2, 'WEEKLY'), (3, 'MONTHLY'), (4, 'ONE_OFF')], null=True))
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("title", models.TextField(blank=True, null=True)),
+                ("description", models.TextField(blank=True, null=True)),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                ("modified", models.DateTimeField(auto_now=True)),
+                ("role_details", models.JSONField()),
+                ("content_privacy", models.JSONField()),
+                (
+                    "custom_privacy",
+                    django.contrib.postgres.fields.ArrayField(
+                        base_field=models.IntegerField(), size=None
+                    ),
+                ),
+                (
+                    "type",
+                    models.IntegerField(choices=[(0, "ISSUE"), (1, "TODO")], default=0),
+                ),
+                (
+                    "status",
+                    models.IntegerField(
+                        choices=[
+                            (0, "OPEN"),
+                            (1, "IN_PROGRESS"),
+                            (2, "FIXED"),
+                            (3, "CLOSED"),
+                            (4, "POOL"),
+                            (5, "RELEASED"),
+                        ]
+                    ),
+                ),
+                (
+                    "priority",
+                    models.IntegerField(choices=[(0, "P1"), (1, "P2"), (2, "P3")]),
+                ),
+                ("estimate", models.IntegerField(blank=True, default=0, null=True)),
+                ("elapsed_time", models.FloatField(blank=True, default=0, null=True)),
+                (
+                    "development_time",
+                    models.FloatField(blank=True, default=0, null=True),
+                ),
+                (
+                    "number_of_opens",
+                    models.IntegerField(blank=True, default=0, null=True),
+                ),
+                ("open_date", models.DateTimeField(blank=True, null=True)),
+                ("in_progress_date", models.DateTimeField(blank=True, null=True)),
+                ("fix_date", models.DateTimeField(blank=True, null=True)),
+                ("closed_date", models.DateTimeField(blank=True, null=True)),
+                ("version_number", models.FloatField(default=0)),
+                ("share_url", models.URLField(blank=True, max_length=255, null=True)),
+                (
+                    "assignee",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="user_assigned_issue",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "attachments",
+                    models.ManyToManyField(
+                        related_name="attachments", to="issues.Attachment"
+                    ),
+                ),
+                ("one_off", models.DateTimeField(blank=True, null=True)),
+                (
+                    "repeat_cycle",
+                    models.IntegerField(
+                        blank=True,
+                        choices=[
+                            (0, "NONE"),
+                            (1, "DAILY"),
+                            (2, "WEEKLY"),
+                            (3, "MONTHLY"),
+                            (4, "ONE_OFF"),
+                        ],
+                        null=True,
+                    ),
+                ),
             ],
         ),
     ]

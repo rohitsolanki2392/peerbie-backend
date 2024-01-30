@@ -9,30 +9,66 @@ import uuid
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0012_auto_20200723_1705'),
-        ('issues', '0011_auto_20200811_1515'),
+        ("networks", "0012_auto_20200723_1705"),
+        ("issues", "0011_auto_20200811_1515"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='product',
-            name='network',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='network_products', to='networks.Network'),
+            model_name="product",
+            name="network",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="network_products",
+                to="networks.Network",
+            ),
         ),
         migrations.CreateModel(
-            name='Project',
+            name="Project",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('name', models.CharField(max_length=100)),
-                ('slug', models.SlugField()),
-                ('content_privacy', models.JSONField(blank=True, null=True)),
-                ('custom_privacy', django.contrib.postgres.fields.ArrayField(base_field=models.IntegerField(), blank=True, null=True, size=None)),
-                ('network', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='network_project', to='networks.Network')),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("name", models.CharField(max_length=100)),
+                ("slug", models.SlugField()),
+                ("content_privacy", models.JSONField(blank=True, null=True)),
+                (
+                    "custom_privacy",
+                    django.contrib.postgres.fields.ArrayField(
+                        base_field=models.IntegerField(),
+                        blank=True,
+                        null=True,
+                        size=None,
+                    ),
+                ),
+                (
+                    "network",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="network_project",
+                        to="networks.Network",
+                    ),
+                ),
             ],
         ),
         migrations.AddField(
-            model_name='issue',
-            name='project',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='issues.Project'),
+            model_name="issue",
+            name="project",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="issues.Project",
+            ),
         ),
     ]

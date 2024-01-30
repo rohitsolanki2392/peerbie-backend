@@ -9,40 +9,84 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('networks', '0036_merge_20211228_1544'),
+        ("networks", "0036_merge_20211228_1544"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='member',
-            name='invite_status',
-            field=models.IntegerField(choices=[(0, 'Invited'), (1, 'Uninvited'), (2, 'Accepted')], default=0),
+            model_name="member",
+            name="invite_status",
+            field=models.IntegerField(
+                choices=[(0, "Invited"), (1, "Uninvited"), (2, "Accepted")], default=0
+            ),
         ),
         migrations.CreateModel(
-            name='NetworkSSOConfig',
+            name="NetworkSSOConfig",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('provider_name', models.CharField(max_length=250)),
-                ('saml_url', models.URLField(max_length=500)),
-                ('saml_issuer_url', models.URLField(max_length=500)),
-                ('saml_certificate', models.TextField()),
-                ('attributes', models.JSONField(blank=True, null=True)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('modified', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='sso_created_by', to=settings.AUTH_USER_MODEL)),
-                ('network', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, to='networks.Network')),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("provider_name", models.CharField(max_length=250)),
+                ("saml_url", models.URLField(max_length=500)),
+                ("saml_issuer_url", models.URLField(max_length=500)),
+                ("saml_certificate", models.TextField()),
+                ("attributes", models.JSONField(blank=True, null=True)),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                ("modified", models.DateTimeField(auto_now=True)),
+                (
+                    "created_by",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="sso_created_by",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "network",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="networks.Network",
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='Domain',
+            name="Domain",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=150, unique=True)),
-                ('verified', models.BooleanField(default=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('modified', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='domain_created_by', to=settings.AUTH_USER_MODEL)),
-                ('network', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='networks.Network')),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=150, unique=True)),
+                ("verified", models.BooleanField(default=False)),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                ("modified", models.DateTimeField(auto_now=True)),
+                (
+                    "created_by",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="domain_created_by",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "network",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="networks.Network",
+                    ),
+                ),
             ],
         ),
     ]

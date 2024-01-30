@@ -12,6 +12,7 @@ from django.core.mail import EmailMessage, send_mail
 
 class Command(BaseCommand):
     """Command baseclass."""
+
     # 0 5 1 * * At 05:00 on day-of-month 1..
     # 0 5 * * 0 At 00:00 on At 05:00 on Sunday.
     # 0 5 * * * At 05:00.
@@ -26,19 +27,25 @@ class Command(BaseCommand):
 
     def handle(self, *args, **kwargs):
         """Handle that runs management command."""
-        logger = logging.getLogger('main')
-        actions = 'Network Invite Emails Sending Started {0}'.format(datetime.now().strftime("%d %B %Y, %H:%M:%S %p"))
+        logger = logging.getLogger("main")
+        actions = "Network Invite Emails Sending Started {0}".format(
+            datetime.now().strftime("%d %B %Y, %H:%M:%S %p")
+        )
         logger.debug(actions)
-        invites = Invite.objects.filter(context=Invite.ContextTypes.NETWORK.value, state=Invite.States.ACTIVE.value)
+        invites = Invite.objects.filter(
+            context=Invite.ContextTypes.NETWORK.value, state=Invite.States.ACTIVE.value
+        )
         for i in invites:
             if i.user:
-                member = Member.objects.filter(network=i.context_id, user=i.user).first()
+                member = Member.objects.filter(
+                    network=i.context_id, user=i.user
+                ).first()
                 send_reminder_invite_email(member)
-        logger.debug('Invite Reminder Emails Sending Complete')
+        logger.debug("Invite Reminder Emails Sending Complete")
         send_mail(
-            'Promo emails report {0}'.format(datetime.now().strftime("%d %B %Y")),
+            "Promo emails report {0}".format(datetime.now().strftime("%d %B %Y")),
             actions,
-            'no-reply@peerbie.com',
-            ['sudheerkdty@gmail.com'],
+            "no-reply@peerbie.com",
+            ["sudheerkdty@gmail.com"],
             fail_silently=True,
         )

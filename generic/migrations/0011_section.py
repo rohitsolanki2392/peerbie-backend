@@ -9,26 +9,46 @@ import uuid
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0042_auto_20210924_0636'),
+        ("issues", "0042_auto_20210924_0636"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('networks', '0033_auto_20210830_1400'),
-        ('folders', '0009_folder_status_post'),
-        ('generic', '0010_auto_20210105_1358'),
+        ("networks", "0033_auto_20210830_1400"),
+        ("folders", "0009_folder_status_post"),
+        ("generic", "0010_auto_20210105_1358"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='Section',
+            name="Section",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('name', models.CharField(max_length=75)),
-                ('slug', models.SlugField(max_length=75, unique=True)),
-                ('network', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='networks.Network')),
-                ('projects', models.ManyToManyField(blank=True, to='issues.Project')),
-                ('todolists', models.ManyToManyField(blank=True, to='folders.Folder')),
-                ('todos', models.ManyToManyField(blank=True, to='issues.ToDo')),
-                ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                ("name", models.CharField(max_length=75)),
+                ("slug", models.SlugField(max_length=75, unique=True)),
+                (
+                    "network",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="networks.Network",
+                    ),
+                ),
+                ("projects", models.ManyToManyField(blank=True, to="issues.Project")),
+                ("todolists", models.ManyToManyField(blank=True, to="folders.Folder")),
+                ("todos", models.ManyToManyField(blank=True, to="issues.ToDo")),
+                (
+                    "user",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
         ),
     ]

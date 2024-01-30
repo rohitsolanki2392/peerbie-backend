@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0042_member_apps_used'),
+        ("networks", "0042_member_apps_used"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='network',
-            name='plan_quotas',
-            field= models.JSONField(blank=True, null=True),
+            model_name="network",
+            name="plan_quotas",
+            field=models.JSONField(blank=True, null=True),
         ),
     ]

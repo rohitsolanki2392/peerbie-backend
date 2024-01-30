@@ -6,13 +6,26 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0008_flaggedcontent'),
+        ("users", "0008_flaggedcontent"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='profile',
-            name='last_sent_activity_mail',
-            field=models.CharField(blank=True, choices=[('NO_NETWORK', 'no_network'), ('NO_ZOOM', 'no_zoom'), ('NO_MEMBERS', 'no_members'), ('NOT_ACTIVE', 'not_active'), ('NO_', 'no_'), ('NO_ISSUES', 'no_issues'), ('NO_TODO', 'no_todo')], default='-', max_length=10),
+            model_name="profile",
+            name="last_sent_activity_mail",
+            field=models.CharField(
+                blank=True,
+                choices=[
+                    ("NO_NETWORK", "no_network"),
+                    ("NO_ZOOM", "no_zoom"),
+                    ("NO_MEMBERS", "no_members"),
+                    ("NOT_ACTIVE", "not_active"),
+                    ("NO_", "no_"),
+                    ("NO_ISSUES", "no_issues"),
+                    ("NO_TODO", "no_todo"),
+                ],
+                default="-",
+                max_length=10,
+            ),
         ),
     ]

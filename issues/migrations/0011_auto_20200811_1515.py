@@ -7,18 +7,20 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0010_auto_20200807_1308'),
+        ("issues", "0010_auto_20200807_1308"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='product',
-            name='content_privacy',
+            model_name="product",
+            name="content_privacy",
             field=models.JSONField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='product',
-            name='custom_privacy',
-            field=django.contrib.postgres.fields.ArrayField(base_field=models.IntegerField(), blank=True, null=True, size=None),
+            model_name="product",
+            name="custom_privacy",
+            field=django.contrib.postgres.fields.ArrayField(
+                base_field=models.IntegerField(), blank=True, null=True, size=None
+            ),
         ),
     ]

@@ -6,13 +6,15 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0031_network_notification_settings'),
+        ("networks", "0031_network_notification_settings"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='network',
-            name='points_table_privacy',
-            field=models.IntegerField(choices=[(0, 'EveryOne'), (1, 'Team'), (2, 'Department')], default=0),
+            model_name="network",
+            name="points_table_privacy",
+            field=models.IntegerField(
+                choices=[(0, "EveryOne"), (1, "Team"), (2, "Department")], default=0
+            ),
         ),
     ]

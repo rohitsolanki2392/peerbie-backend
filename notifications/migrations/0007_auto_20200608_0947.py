@@ -7,13 +7,15 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('notifications', '0006_auto_20200608_0946'),
+        ("notifications", "0006_auto_20200608_0946"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='inappnotifications',
-            name='custom_privacy',
-            field=django.contrib.postgres.fields.ArrayField(base_field=models.IntegerField(), blank=True, null=True, size=None),
+            model_name="inappnotifications",
+            name="custom_privacy",
+            field=django.contrib.postgres.fields.ArrayField(
+                base_field=models.IntegerField(), blank=True, null=True, size=None
+            ),
         ),
     ]

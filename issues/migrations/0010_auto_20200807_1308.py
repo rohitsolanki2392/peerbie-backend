@@ -7,19 +7,29 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('posts', '0019_auto_20200723_1705'),
-        ('issues', '0009_auto_20200723_1705'),
+        ("posts", "0019_auto_20200723_1705"),
+        ("issues", "0009_auto_20200723_1705"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='issue',
-            name='linked_issue',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='issues.Issue'),
+            model_name="issue",
+            name="linked_issue",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="issues.Issue",
+            ),
         ),
         migrations.AddField(
-            model_name='issue',
-            name='linked_post',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='posts.Post'),
+            model_name="issue",
+            name="linked_post",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="posts.Post",
+            ),
         ),
     ]

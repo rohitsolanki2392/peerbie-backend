@@ -6,18 +6,40 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('posts', '0018_auto_20200625_1649'),
+        ("posts", "0018_auto_20200625_1649"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='category',
-            name='type',
-            field=models.IntegerField(choices=[(0, 'EVENT'), (1, 'POST'), (2, 'OFFER'), (3, 'QUESTION'), (4, 'RECOMMENDATION'), (5, 'ISSUE'), (6, 'MEETING')], default=1),
+            model_name="category",
+            name="type",
+            field=models.IntegerField(
+                choices=[
+                    (0, "EVENT"),
+                    (1, "POST"),
+                    (2, "OFFER"),
+                    (3, "QUESTION"),
+                    (4, "RECOMMENDATION"),
+                    (5, "ISSUE"),
+                    (6, "MEETING"),
+                ],
+                default=1,
+            ),
         ),
         migrations.AlterField(
-            model_name='post',
-            name='type',
-            field=models.IntegerField(choices=[(0, 'EVENT'), (1, 'POST'), (2, 'OFFER'), (3, 'QUESTION'), (4, 'RECOMMENDATION'), (5, 'ISSUE'), (6, 'MEETING')], default=1),
+            model_name="post",
+            name="type",
+            field=models.IntegerField(
+                choices=[
+                    (0, "EVENT"),
+                    (1, "POST"),
+                    (2, "OFFER"),
+                    (3, "QUESTION"),
+                    (4, "RECOMMENDATION"),
+                    (5, "ISSUE"),
+                    (6, "MEETING"),
+                ],
+                default=1,
+            ),
         ),
     ]

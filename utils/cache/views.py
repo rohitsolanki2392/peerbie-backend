@@ -11,11 +11,11 @@ from api.views import BaseView
 # from utils import delete, exists
 from utils.cache import delete, exists
 
-INTERNAL_IPS = getattr(settings, 'INTERNAL_IPS', [])
+INTERNAL_IPS = getattr(settings, "INTERNAL_IPS", [])
 
 
 class CacheInvalidationView(BaseView):
-    allowed_methods = ['delete', 'head']
+    allowed_methods = ["delete", "head"]
 
     #
     # Exceptions thrown by this view
@@ -37,9 +37,12 @@ class CacheInvalidationView(BaseView):
         """
         Make sure the request is coming from an internal IP
         """
-        remote = self.request.META['REMOTE_ADDR']
+        remote = self.request.META["REMOTE_ADDR"]
         if not remote in INTERNAL_IPS:
-            raise ErrorBadRequest("Only internal IPs can perform this operation [using %s instead]" % remote)
+            raise ErrorBadRequest(
+                "Only internal IPs can perform this operation [using %s instead]"
+                % remote
+            )
 
     def get_content(self, app, model, pk):
         """
@@ -56,7 +59,6 @@ class CacheInvalidationView(BaseView):
             return content
         except:
             raise self.ContentNotFound()
-
 
     def delete(self, request, app, model, pk):
         """

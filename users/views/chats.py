@@ -17,42 +17,49 @@ class SendMessageNotification(BaseView):
             "name": "conversation",
             "required": False,
             "description": "Conversation id",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "type",
             "required": True,
             "description": "type",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "message",
             "required": True,
             "description": "message",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
-
     ]
 
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     def post(self, request, username):
         if self.user.profile.uid != username:
             raise ErrorPermissions()
 
-        conversation_id = self.data.get('conversation', None)
-        message_type = self.data.get('type', 'text')
-        message = self.data.get('message', '')
-      
+        conversation_id = self.data.get("conversation", None)
+        message_type = self.data.get("type", "text")
+        message = self.data.get("message", "")
+
         if conversation_id is None:
             raise ErrorBadRequest(_("`conversation` needs to be send"))
         try:
-            send_layer_notification.delay(self.user.username, conversation_id, message_type, message)
+            send_layer_notification.delay(
+                self.user.username, conversation_id, message_type, message
+            )
         except Exception as e:
-            print ("Error while sending message notifications %s" % e)
-        return Response({'success': True}, status=status.HTTP_201_CREATED)
+            print("Error while sending message notifications %s" % e)
+        return Response({"success": True}, status=status.HTTP_201_CREATED)

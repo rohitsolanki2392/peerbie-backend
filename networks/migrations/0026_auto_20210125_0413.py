@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0025_network_show_contents_from_period'),
+        ("networks", "0025_network_show_contents_from_period"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='network',
-            name='points_earning',
+            model_name="network",
+            name="points_earning",
             field=models.BooleanField(default=False),
         ),
     ]

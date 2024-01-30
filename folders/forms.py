@@ -1,7 +1,7 @@
-
 from django import forms
 from django.utils.translation import ugettext as _
 from folders.models import Folder
+
 # from django.contrib.contenttypes.models import ContentType
 from networks.models import Network
 
@@ -16,22 +16,22 @@ class FolderForm(forms.Form):
     repeat_cycle = forms.ChoiceField(
         choices=Folder.RepeatCycles.as_user_friendly_slugs(),
         initial=Folder.RepeatCycles.NONE.value,
-        required=False
+        required=False,
     )
     one_off = forms.DateTimeField(required=False)
     archived = forms.BooleanField(initial=True, required=False)
     status_post = forms.BooleanField(initial=True, required=False)
 
     FIELD_NAME_MAP = {
-        'name': 'name',
-        'network': 'network',
-        'collaboration': 'collaboration',
-        'visible': 'visible',
-        'description': 'description',
-        'repeat_cycle': 'repeat_cycle',
-        'one_off': 'one_off',
-        'archived': 'archived',
-        'status_post': 'status_post'
+        "name": "name",
+        "network": "network",
+        "collaboration": "collaboration",
+        "visible": "visible",
+        "description": "description",
+        "repeat_cycle": "repeat_cycle",
+        "one_off": "one_off",
+        "archived": "archived",
+        "status_post": "status_post",
     }
 
     def _load_initial(self):
@@ -41,7 +41,7 @@ class FolderForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         """Initiate the form as if it was a ModelForm"""
-        self.instance = kwargs.pop('instance', None)
+        self.instance = kwargs.pop("instance", None)
 
         # Do the normal initialization
         super(FolderForm, self).__init__(*args, **kwargs)
@@ -77,8 +77,10 @@ class FolderForm(forms.Form):
         # Make it squeaky clean and return
         cleaned_data = self.remove_empty_fields(cleaned_data)
 
-        if 'repeat_cycle' in cleaned_data:
-            cleaned_data['repeat_cycle'] = Folder.RepeatCycles.from_slug(cleaned_data['repeat_cycle'])
+        if "repeat_cycle" in cleaned_data:
+            cleaned_data["repeat_cycle"] = Folder.RepeatCycles.from_slug(
+                cleaned_data["repeat_cycle"]
+            )
 
         return cleaned_data
 
@@ -102,7 +104,7 @@ class FolderForm(forms.Form):
 
     def clean_network(self):
         """Sets the network from a uid sent by the app"""
-        network = self.cleaned_data.get('network', None)
+        network = self.cleaned_data.get("network", None)
 
         if network:
             if not Network.objects.filter(uid=network).exists():

@@ -44,11 +44,16 @@ class UploadListView(BaseView):
         upload = form.save(self.user)
         upload.network = network
         upload.save()
-        file_sizes = Upload.objects.filter(Q(file_size__isnull=False), ~Q(file_size=""), Q(network=network)).annotate(
-            as_float=Cast('file_size', IntegerField())).aggregate(Sum('as_float'))["as_float__sum"]
+        file_sizes = (
+            Upload.objects.filter(
+                Q(file_size__isnull=False), ~Q(file_size=""), Q(network=network)
+            )
+            .annotate(as_float=Cast("file_size", IntegerField()))
+            .aggregate(Sum("as_float"))["as_float__sum"]
+        )
         if not network.plan_quotas:
             network.plan_quotas = {}
-        network.plan_quotas['file_size'] = file_sizes
+        network.plan_quotas["file_size"] = file_sizes
         network.save()
 
         serializer = UploadSerializer(instance=upload)
@@ -115,9 +120,13 @@ class GalleryListView(BaseView):
     def get(self, request, uid):
         gallery, created = self.get_or_create_content_object(uid)
         if self.user.is_authenticated:
-            queryset = gallery.galleryitem_set.all().annotate_for_user(self.user).order_by('-image__created')
+            queryset = (
+                gallery.galleryitem_set.all()
+                .annotate_for_user(self.user)
+                .order_by("-image__created")
+            )
         else:
-            queryset = gallery.galleryitem_set.all().order_by('-image__created')
+            queryset = gallery.galleryitem_set.all().order_by("-image__created")
 
         return self.paginate(queryset)
 
@@ -154,12 +163,17 @@ class GalleryForContentListView(BaseView):
         parent = get_object_or_404(self.parent_class, pk=uid)
         uploads = parent.photos.all()
         if self.user.is_authenticated:
-            queryset = GalleryItem.objects.filter(
-                image__in=uploads).annotate_for_user(self.user).order_by('image__created')
+            queryset = (
+                GalleryItem.objects.filter(image__in=uploads)
+                .annotate_for_user(self.user)
+                .order_by("image__created")
+            )
         else:
-            queryset = GalleryItem.objects.filter(image__in=uploads).order_by('image__created')
+            queryset = GalleryItem.objects.filter(image__in=uploads).order_by(
+                "image__created"
+            )
         if isinstance(parent, Post):
-            if (parent.type.slug == 'photo') and parent.content:
+            if (parent.type.slug == "photo") and parent.content:
                 queryset = queryset.filter(gallery__content_uid=parent.content_uid)
             else:
                 queryset = []
@@ -176,23 +190,24 @@ class StockImageListView(BaseView):
     type = group - Return all active images with event as group
     type = custom_flow - Return all active custom flow icons
     """
+
     serializer_class = StockImageSerializer
 
     def get(self, request):
         """Return the serialized upload"""
         stocks = StockImage.objects.filter(state=StockImage.States.ACTIVE.value)
-        img_type = request.GET.get('type', None)
+        img_type = request.GET.get("type", None)
         network = request.GET.get("app_id") or request.GET.get("network")
         if network and network == "9405571b-8df0-4ea6-80cf-5a4ff294874b":
             stocks = stocks.filter(network_id=network)
         else:
             stocks = stocks.filter(network__isnull=True)
         if img_type:
-            if img_type == 'event':
+            if img_type == "event":
                 stocks = stocks.filter(type=StockImage.Types.EVENT.value)
-            elif img_type == 'group':
+            elif img_type == "group":
                 stocks = stocks.filter(type=StockImage.Types.GROUP.value)
-            elif img_type == 'custom_flow':
+            elif img_type == "custom_flow":
                 stocks = stocks.filter(type=StockImage.Types.CF_ICON.value)
         return self.paginate(stocks)
 
@@ -202,7 +217,9 @@ class StockImageDetailView(BaseView):
 
     def get(self, request, stock_uid):
         if self.user.is_authenticated:
-            stocks = StockImage.objects.filter(uid=stock_uid, state=StockImage.States.ACTIVE.value)
+            stocks = StockImage.objects.filter(
+                uid=stock_uid, state=StockImage.States.ACTIVE.value
+            )
             if stocks.exists():
                 data = StockImageSerializer(stocks, many=True).data[0]
             else:

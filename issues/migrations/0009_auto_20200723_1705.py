@@ -6,13 +6,15 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0008_remove_issue_role_details'),
+        ("issues", "0008_remove_issue_role_details"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='issue',
-            name='priority',
-            field=models.IntegerField(choices=[(0, 'P1'), (1, 'P2'), (2, 'P3'), (4, 'NONE')]),
+            model_name="issue",
+            name="priority",
+            field=models.IntegerField(
+                choices=[(0, "P1"), (1, "P2"), (2, "P3"), (4, "NONE")]
+            ),
         ),
     ]

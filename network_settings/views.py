@@ -26,39 +26,52 @@ class DepartmentListView(BaseView):
     # Lists all network departments.
     pagination_class = CustomLimitPagination
 
-    fields = [{
-            "name": f, "required": DepartmentForm().fields[f].required,
+    fields = [
+        {
+            "name": f,
+            "required": DepartmentForm().fields[f].required,
             "description": DepartmentForm().fields[f].help_text,
-            "schema": coreschema.String()} for f in DepartmentForm().fields]
+            "schema": coreschema.String(),
+        }
+        for f in DepartmentForm().fields
+    ]
 
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     serializer_class = DepartmentSerializer
 
     def get(self, request, network_uid):
-        query = self.request.GET.get('query', None)
-        lang = self.request.GET.get('l', "en-IN")
+        query = self.request.GET.get("query", None)
+        lang = self.request.GET.get("l", "en-IN")
 
-        if 'tr' in lang:
+        if "tr" in lang:
             lang = "tr"
         else:
             lang = "en"
 
-        offset = self.request.GET.get('offset', 0)
-        limit = self.request.GET.get('limit', 50)
+        offset = self.request.GET.get("offset", 0)
+        limit = self.request.GET.get("limit", 50)
         if int(offset) < 50 and not query and limit == 50:
-            data  = cache.get(f"{network_uid}-departments-{lang}")
+            data = cache.get(f"{network_uid}-departments-{lang}")
             if data:
                 return Response(data)
         try:
-            network = get_object_or_404(Network.objects.only('uid'), pk=network_uid)
-            queryset = network.department.only('uid', 'name', 'abbreviation').order_by('name')
-            
+            network = get_object_or_404(Network.objects.only("uid"), pk=network_uid)
+            queryset = network.department.only("uid", "name", "abbreviation").order_by(
+                "name"
+            )
+
             if query:
                 queryset = queryset.filter(name__icontains=query)
             response = self.paginate(queryset)
@@ -85,7 +98,10 @@ class DepartmentListView(BaseView):
             for lang in ["tr", "en"]:
                 cache.delete(f"{network_uid}-departments-{lang}")
 
-            return Response(DepartmentSerializer(instance=department).data, status=status.HTTP_201_CREATED)
+            return Response(
+                DepartmentSerializer(instance=department).data,
+                status=status.HTTP_201_CREATED,
+            )
         else:
             raise ErrorBadRequest(form.errors)
 
@@ -97,25 +113,35 @@ class NetworkServiceView(BaseView):
     url: alpha/networks/<network_uid>/services/<slug>/
 
     """
-    schema = ManualSchema(fields=[coreapi.Field(
-        'roles',
-        required=True,
-        description='Roles seperated by comma',
-        location="path",
-        schema=coreschema.String())])
+
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                "roles",
+                required=True,
+                description="Roles seperated by comma",
+                location="path",
+                schema=coreschema.String(),
+            )
+        ]
+    )
 
     def put(self, request, network_uid, slug):
 
         service = get_object_or_404(Service, slug=slug)
         network = get_object_or_404(Network, pk=network_uid)
         if service not in network.service.all():
-            raise ErrorPermissions("Sorry this service is not associated with the network")
+            raise ErrorPermissions(
+                "Sorry this service is not associated with the network"
+            )
 
-        roles = self.data.get('roles', '')
-        roles = Role.objects.filter(slug__in=roles.split(','))
+        roles = self.data.get("roles", "")
+        roles = Role.objects.filter(slug__in=roles.split(","))
 
         for role in roles:
-            network_role = NetworkRole.objects.filter(role=role, network=network).first()
+            network_role = NetworkRole.objects.filter(
+                role=role, network=network
+            ).first()
             if not network_role:
                 network_role = NetworkRole(role=role, network=network)
                 network_role.save()
@@ -136,11 +162,13 @@ class NetworkServiceView(BaseView):
 
 
 class NetworkServiceListView(BaseView):
-
     def get(self, request, network_uid):
 
         network = get_object_or_404(Network, pk=network_uid)
-        return Response([{"name": i.name, "slug": i.slug} for i in network.service.all()], status=status.HTTP_200_OK)
+        return Response(
+            [{"name": i.name, "slug": i.slug} for i in network.service.all()],
+            status=status.HTTP_200_OK,
+        )
 
 
 class NetworkRoleView(BaseView):
@@ -150,12 +178,18 @@ class NetworkRoleView(BaseView):
     url: alpha/networks/<network_uid>/roles/<slug>/
 
     """
-    schema = ManualSchema(fields=[coreapi.Field(
-        'roles',
-        required=True,
-        description='Roles seperated by comma',
-        location="path",
-        schema=coreschema.String())])
+
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                "roles",
+                required=True,
+                description="Roles seperated by comma",
+                location="path",
+                schema=coreschema.String(),
+            )
+        ]
+    )
 
     def put(self, request, network_uid, slug):
 
@@ -166,8 +200,8 @@ class NetworkRoleView(BaseView):
 
             # network.role.add(role)
 
-        services = self.data.get('roles', '')
-        services = Service.objects.filter(slug__in=services.split(','))
+        services = self.data.get("roles", "")
+        services = Service.objects.filter(slug__in=services.split(","))
 
         network_role = NetworkRole.objects.filter(role=role, network=network).first()
         if not network_role:
@@ -190,7 +224,6 @@ class NetworkRoleView(BaseView):
 
 
 class NetworkDepartmentDetailView(BaseView):
-
     def delete(self, request, network_uid, department_uid):
         network = get_object_or_404(Network, pk=network_uid)
         department = get_object_or_404(Department, pk=department_uid)

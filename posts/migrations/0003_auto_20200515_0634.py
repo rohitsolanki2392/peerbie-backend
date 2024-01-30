@@ -10,53 +10,80 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('posts', '0002_auto_20200515_0634'),
-        ('contenttypes', '0002_remove_content_type_name'),
-        ('hashtags', '0002_hashtag_network'),
-        ('uploads', '0001_initial'),
-        ('users', '0001_initial'),
-        ('networks', '0003_auto_20200515_0634'),
+        ("posts", "0002_auto_20200515_0634"),
+        ("contenttypes", "0002_remove_content_type_name"),
+        ("hashtags", "0002_hashtag_network"),
+        ("uploads", "0001_initial"),
+        ("users", "0001_initial"),
+        ("networks", "0003_auto_20200515_0634"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='post',
-            name='contact_tags',
-            field=models.ManyToManyField(blank=True, related_name='post_tags', to='users.Tag'),
+            model_name="post",
+            name="contact_tags",
+            field=models.ManyToManyField(
+                blank=True, related_name="post_tags", to="users.Tag"
+            ),
         ),
         migrations.AddField(
-            model_name='post',
-            name='content_type',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='contenttypes.ContentType'),
+            model_name="post",
+            name="content_type",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                to="contenttypes.ContentType",
+            ),
         ),
         migrations.AddField(
-            model_name='post',
-            name='mentioned_users',
-            field=models.ManyToManyField(blank=True, related_name='mentioned_users', to=settings.AUTH_USER_MODEL),
+            model_name="post",
+            name="mentioned_users",
+            field=models.ManyToManyField(
+                blank=True, related_name="mentioned_users", to=settings.AUTH_USER_MODEL
+            ),
         ),
         migrations.AddField(
-            model_name='post',
-            name='network',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='posts_network', to='networks.Network'),
+            model_name="post",
+            name="network",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="posts_network",
+                to="networks.Network",
+            ),
         ),
         migrations.AddField(
-            model_name='post',
-            name='tags',
-            field=models.ManyToManyField(blank=True, related_name='tags_posts', to='hashtags.HashTag'),
+            model_name="post",
+            name="tags",
+            field=models.ManyToManyField(
+                blank=True, related_name="tags_posts", to="hashtags.HashTag"
+            ),
         ),
         migrations.AddField(
-            model_name='post',
-            name='upload',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='images', to='uploads.Upload'),
+            model_name="post",
+            name="upload",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="images",
+                to="uploads.Upload",
+            ),
         ),
         migrations.AddField(
-            model_name='choice',
-            name='post',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='choices', to='posts.Post'),
+            model_name="choice",
+            name="post",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="choices",
+                to="posts.Post",
+            ),
         ),
         migrations.AlterUniqueTogether(
-            name='vote',
-            unique_together={('user', 'choice')},
+            name="vote",
+            unique_together={("user", "choice")},
         ),
     ]

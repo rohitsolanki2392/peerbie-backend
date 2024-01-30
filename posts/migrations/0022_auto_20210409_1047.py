@@ -7,19 +7,24 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0027_useractivitylog_tasks_uids'),
-        ('posts', '0021_auto_20210105_1358'),
+        ("networks", "0027_useractivitylog_tasks_uids"),
+        ("posts", "0021_auto_20210105_1358"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='post',
-            name='member',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='networks.Member'),
+            model_name="post",
+            name="member",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="networks.Member",
+            ),
         ),
         migrations.AddField(
-            model_name='post',
-            name='summarized',
-            field= models.JSONField(blank=True, null=True),
+            model_name="post",
+            name="summarized",
+            field=models.JSONField(blank=True, null=True),
         ),
     ]

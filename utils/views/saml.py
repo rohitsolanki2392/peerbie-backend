@@ -1,12 +1,12 @@
-
 from django.urls import reverse
 from django.http import HttpResponse
 from django.views.decorators.csrf import csrf_protect
 from social_django.utils import load_backend, load_strategy
 
+
 @csrf_protect
 def saml_metadata_view(request):
-    complete_url = reverse('social:complete', args=("saml", ))
+    complete_url = reverse("social:complete", args=("saml",))
     saml_backend = load_backend(
         load_strategy(request),
         "saml",
@@ -14,4 +14,4 @@ def saml_metadata_view(request):
     )
     metadata, errors = saml_backend.generate_metadata_xml()
     if not errors:
-        return HttpResponse(content=metadata, content_type='text/xml')
+        return HttpResponse(content=metadata, content_type="text/xml")

@@ -3,6 +3,7 @@ from geo.models import PublicCategory
 
 
 class PublicCategoryTranslationOptions(TranslationOptions):
-    fields = ('name',)
+    fields = ("name",)
+
 
 translator.register(PublicCategory, PublicCategoryTranslationOptions)

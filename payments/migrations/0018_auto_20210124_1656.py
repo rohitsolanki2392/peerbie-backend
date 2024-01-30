@@ -9,43 +9,110 @@ import uuid
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0025_network_show_contents_from_period'),
+        ("networks", "0025_network_show_contents_from_period"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('payments', '0017_userscurrentplan_subscription_created_date'),
+        ("payments", "0017_userscurrentplan_subscription_created_date"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='pointtotal',
-            name='network',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='networks.Network'),
+            model_name="pointtotal",
+            name="network",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="networks.Network",
+            ),
         ),
         migrations.AddField(
-            model_name='reward',
-            name='member',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='member_reward', to='networks.Member'),
+            model_name="reward",
+            name="member",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="member_reward",
+                to="networks.Member",
+            ),
         ),
         migrations.AddField(
-            model_name='reward',
-            name='network',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='networks.Network'),
+            model_name="reward",
+            name="network",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="networks.Network",
+            ),
         ),
         migrations.CreateModel(
-            name='DailyPoints',
+            name="DailyPoints",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('date', models.DateTimeField(blank=True, null=True)),
-                ('updated', models.DateTimeField(auto_now=True)),
-                ('context', models.IntegerField(choices=[(0, 'SYSTEM'), (1, 'NETWORK'), (2, 'CONTRIBUTOR'), (4, 'EXTERNAL')], default=1)),
-                ('context_uid', models.CharField(blank=True, max_length=36, null=True)),
-                ('state', models.IntegerField(choices=[(0, 'ACTIVE'), (1, 'DELETED'), (2, 'ARCHIVED')], default=0)),
-                ('expires', models.DateTimeField(blank=True, null=True)),
-                ('starting_points', models.IntegerField(blank=True, default=0, null=True)),
-                ('daily_points', models.IntegerField(blank=True, default=0, null=True)),
-                ('member', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='member_daily_reward', to='networks.Member')),
-                ('network', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='networks.Network')),
-                ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                ("date", models.DateTimeField(blank=True, null=True)),
+                ("updated", models.DateTimeField(auto_now=True)),
+                (
+                    "context",
+                    models.IntegerField(
+                        choices=[
+                            (0, "SYSTEM"),
+                            (1, "NETWORK"),
+                            (2, "CONTRIBUTOR"),
+                            (4, "EXTERNAL"),
+                        ],
+                        default=1,
+                    ),
+                ),
+                ("context_uid", models.CharField(blank=True, max_length=36, null=True)),
+                (
+                    "state",
+                    models.IntegerField(
+                        choices=[(0, "ACTIVE"), (1, "DELETED"), (2, "ARCHIVED")],
+                        default=0,
+                    ),
+                ),
+                ("expires", models.DateTimeField(blank=True, null=True)),
+                (
+                    "starting_points",
+                    models.IntegerField(blank=True, default=0, null=True),
+                ),
+                ("daily_points", models.IntegerField(blank=True, default=0, null=True)),
+                (
+                    "member",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="member_daily_reward",
+                        to="networks.Member",
+                    ),
+                ),
+                (
+                    "network",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="networks.Network",
+                    ),
+                ),
+                (
+                    "user",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
         ),
     ]

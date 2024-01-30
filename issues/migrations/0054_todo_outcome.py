@@ -6,13 +6,16 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0053_auto_20220405_0451'),
+        ("issues", "0053_auto_20220405_0451"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='todo',
-            name='outcome',
-            field=models.IntegerField(choices=[(0, 'NONE'), (1, 'HAPPY'), (2, 'SAD'), (3, 'NEUTRAL')], default=0),
+            model_name="todo",
+            name="outcome",
+            field=models.IntegerField(
+                choices=[(0, "NONE"), (1, "HAPPY"), (2, "SAD"), (3, "NEUTRAL")],
+                default=0,
+            ),
         ),
     ]

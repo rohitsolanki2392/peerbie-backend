@@ -3,25 +3,25 @@ import re
 
 from django.conf import settings
 from django.http import QueryDict
+
 # from django.contrib.gis.geos import Point
 
 from .models import Device
 from geo.models import City
+
 # from geo.geo_utils import find_distance_between_points
 from .tasks import log_device
 
 
-RECORD_LOCATION_DISTANCE = getattr(
-    settings, 'DEVICE_RECORD_LOCATION_DISTANCE_M', 100)
+RECORD_LOCATION_DISTANCE = getattr(settings, "DEVICE_RECORD_LOCATION_DISTANCE_M", 100)
 
 OS_REGEXES = (
-    (Device.OperatingSystems.ANDROID.value, re.compile(r'Android')),
-    (Device.OperatingSystems.IOS.value, re.compile(r'iOS|iPhone|iPad'))
+    (Device.OperatingSystems.ANDROID.value, re.compile(r"Android")),
+    (Device.OperatingSystems.IOS.value, re.compile(r"iOS|iPhone|iPad")),
 )
 
 
 class Logger(object):
-
     @classmethod
     def log(cls, view, user=None, force_log=False):
         """
@@ -43,15 +43,17 @@ class Logger(object):
         # app_version = cls.get_device_version(view.request)
 
         create_record = True
-        if view.request.method == 'GET':
-            sensor = view.request.GET.get('sensor', '0')
-            if sensor.upper() in ['0', 'FALSE']:
+        if view.request.method == "GET":
+            sensor = view.request.GET.get("sensor", "0")
+            if sensor.upper() in ["0", "FALSE"]:
                 create_record = False
         if user:
             user = str(user.id)
         if not network and view.network:
             network = view.network.uid
-        log_device.delay(create_record, os, udid, token, user, email, city, network, location)
+        log_device.delay(
+            create_record, os, udid, token, user, email, city, network, location
+        )
 
     @classmethod
     def extract_location(cls, request):
@@ -63,9 +65,9 @@ class Logger(object):
         Returns: a Reward or None.
         """
 
-        if request.method == 'POST':
+        if request.method == "POST":
             return cls._extract_coordpair(request.POST)
-        elif request.method == 'GET':
+        elif request.method == "GET":
             return cls._extract_near(request.GET)
         return cls._extract_coordpair(cls._decode_data(request))
 
@@ -80,34 +82,35 @@ class Logger(object):
         # invalid = (None, None, None, '', None, None)
 
         # Parse the request, depending on method
-        if request.method == 'POST':
+        if request.method == "POST":
             data = request.POST
-        elif request.method == 'GET':
+        elif request.method == "GET":
             data = request.GET
         else:
             data = cls._decode_data(request)
 
         # Detect operating system
         os = None
-        agent = request.META.get('HTTP_USER_AGENT', '')
+        agent = request.META.get("HTTP_USER_AGENT", "")
         for reos, regex in OS_REGEXES:
             if regex.search(agent):
                 os = reos
         if os is None:
             from user_agents import parse
+
             agent = parse(agent)
             if agent.is_pc:
                 os = Device.OperatingSystems.DESKTOP.value
 
         # Email if present
-        email = data.get('email', '')
-        city = data.get('location', None)
-        network = data.get('app_id', None)
+        email = data.get("email", "")
+        city = data.get("location", None)
+        network = data.get("app_id", None)
         if city and not City.objects.filter(uid=city).exists():
             city = None
 
-        token = data.get('gcmid', None) or data.get('apns', None)
-        return (data.get('udid'), os, token, email, city, network)
+        token = data.get("gcmid", None) or data.get("apns", None)
+        return (data.get("udid"), os, token, email, city, network)
 
     @classmethod
     def _decode_data(cls, request):
@@ -122,9 +125,9 @@ class Logger(object):
     def _extract_near(cls, data):
         """Parse a latitude,longitude string"""
 
-        string = data.get('near', '')
+        string = data.get("near", "")
         try:
-            lst = string.strip().split(',')
+            lst = string.strip().split(",")
             lat, lon = (float(lst[0]), float(lst[1]))
             return (lon, lat)
         except:
@@ -135,9 +138,9 @@ class Logger(object):
     def _extract_coordpair(cls, data):
         """Parses `lat` and `lon` parameters into a Reward"""
 
-        lat = data.get('lat', None)
-        lon = data.get('lon', None)
-        sensor = data.get('sensor', None)
+        lat = data.get("lat", None)
+        lon = data.get("lon", None)
+        sensor = data.get("sensor", None)
 
         # Only bother if the data is valid
         if (lat is not None) and (lon is not None) and (sensor is not None):
@@ -148,20 +151,20 @@ class Logger(object):
 
     @classmethod
     def get_device_version(cls, request):
-        """ Extracts the device version from request"""
-        http_user_agent = request.META.get('HTTP_USER_AGENT', '')
-        device_version = re.search(
-            '(peerbie|PeerBie) ([\d.]+)', http_user_agent)
-        return device_version.group(2) if device_version else '0.0'
+        """Extracts the device version from request"""
+        http_user_agent = request.META.get("HTTP_USER_AGENT", "")
+        device_version = re.search("(peerbie|PeerBie) ([\d.]+)", http_user_agent)
+        return device_version.group(2) if device_version else "0.0"
 
     @classmethod
     def get_os_version(cls, request):
-        """ Extracts the device version from request"""
-        http_user_agent = request.META.get('HTTP_USER_AGENT', '')
-        regex = re.compile(r'(OS (\d+.\d+.\d+))|(Android (\w\d+.\d+))')
+        """Extracts the device version from request"""
+        http_user_agent = request.META.get("HTTP_USER_AGENT", "")
+        regex = re.compile(r"(OS (\d+.\d+.\d+))|(Android (\w\d+.\d+))")
         if regex.search(http_user_agent):
-            os_version = [i for i in regex.search(
-                http_user_agent).groups() if bool(i)][-1]
+            os_version = [i for i in regex.search(http_user_agent).groups() if bool(i)][
+                -1
+            ]
         else:
             os_version = None
 

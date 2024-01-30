@@ -1,4 +1,3 @@
-
 from api.exceptions import ErrorBadRequest
 from api.views import BaseView
 
@@ -24,7 +23,12 @@ from geo.get_neighbourhood import get_nearby_cities, get_state_cities
 
 from geo.models import City, Country, GeoDataSource, Locale, State, Timezone
 
-from geo.serializers import CountrySerializer, CitySerializer, LocaleSerializer, TimezoneSerializer
+from geo.serializers import (
+    CountrySerializer,
+    CitySerializer,
+    LocaleSerializer,
+    TimezoneSerializer,
+)
 
 
 class ParseError(Exception):
@@ -38,18 +42,20 @@ class CityListView(BaseView):
     def parse_point(self, string):
         """Parse a latitude,longitude pair"""
         try:
-            latitude, longitude = string.split(',')
+            latitude, longitude = string.split(",")
             latitude, longitude = (float(latitude), float(longitude))
             return Point(latitude, longitude, srid=4326)
         except:
-            raise ErrorBadRequest('Invalid near parameter')
+            raise ErrorBadRequest("Invalid near parameter")
 
     def filter_results(self, queryset):
         params = self.request.GET
 
         # Fulltext filter
-        query = params.get('query', '')
-        queryset = queryset.name_fulltext(query) | queryset.filter(name__icontains=query)
+        query = params.get("query", "")
+        queryset = queryset.name_fulltext(query) | queryset.filter(
+            name__icontains=query
+        )
 
         return queryset
 
@@ -61,8 +67,8 @@ class CityListView(BaseView):
         point = None
 
         params = self.request.GET
-        query = params.get('query', None)
-        near = params.get('near', None)
+        query = params.get("query", None)
+        near = params.get("near", None)
         use_distance = False
         country = None
         if near and not query:
@@ -73,7 +79,7 @@ class CityListView(BaseView):
                 if country:
                     queryset = City.objects.filter(verified=True, country=country)
             except:
-                raise ErrorBadRequest(_('Invalid near parameter'))
+                raise ErrorBadRequest(_("Invalid near parameter"))
 
         if not queryset:
             queryset = City.objects.filter(verified=True)
@@ -88,10 +94,11 @@ class CityListView(BaseView):
         # Filter by distance
         if use_distance:
             queryset = queryset.annotate(
-                distance=GeometryDistance("point", point)).order_by("distance")[0:20]
+                distance=GeometryDistance("point", point)
+            ).order_by("distance")[0:20]
         else:
-            queryset.values_list('name')
-            queryset = queryset.only('name')[0:20]  # Only show the closest 10
+            queryset.values_list("name")
+            queryset = queryset.only("name")[0:20]  # Only show the closest 10
 
         return queryset
 
@@ -102,7 +109,7 @@ class CityListView(BaseView):
                 "count": 20,
                 "next": None,
                 "previous": None,
-                "results": CitySerializer(result, many=True).data
+                "results": CitySerializer(result, many=True).data,
             }
             return Response(resp)
         except ParseError as e:
@@ -138,32 +145,33 @@ class CountryListView(generics.GenericAPIView):
             return self.get_paginated_response(serializer.data)
         else:
             serializer = self.serializer_class(
-                queryset, many=True, network=self.network, user=self.user)
+                queryset, many=True, network=self.network, user=self.user
+            )
         return Response(serializer.data)
 
     def parse_point(self, string):
         """Parse a latitude,longitude pair"""
         try:
-            latitude, longitude = string.split(',')
+            latitude, longitude = string.split(",")
             latitude, longitude = (float(latitude), float(longitude))
             return Point(longitude, latitude, srid=4326)
         except:
-            raise ErrorBadRequest(_('Invalid near parameter'))
+            raise ErrorBadRequest(_("Invalid near parameter"))
 
     def filter_results(self, queryset):
         params = self.request.GET
 
         # Parse location
-        near = params.get('near', None)
+        near = params.get("near", None)
         if near:
             try:
                 point = self.parse_point(near)
                 queryset = queryset.filter(poly__contains=point)
             except:
-                raise ErrorBadRequest(_('Invalid near parameter'))
+                raise ErrorBadRequest(_("Invalid near parameter"))
 
         # Fulltext filter
-        query = params.get('query', '')
+        query = params.get("query", "")
         if query:
             queryset = queryset.filter(name__icontains=query)
 
@@ -183,14 +191,14 @@ class CountryListView(generics.GenericAPIView):
     def get(self, request):
         try:
             result = self.search()
-            query = self.request.GET.get('query', None)
+            query = self.request.GET.get("query", None)
             if query is None:
-                if 'country_qs' in cache:
-                    return self.paginate(cache.get('country_qs'))
+                if "country_qs" in cache:
+                    return self.paginate(cache.get("country_qs"))
                     # return Response()
                 else:
                     # resp = CountrySerializer(result, many=True).data
-                    cache.set('country_qs', result)
+                    cache.set("country_qs", result)
                 return self.paginate(result)
             else:
                 return self.paginate(result)
@@ -219,17 +227,21 @@ class CountrySupportedLangaugesView(BaseView):
 
     url: alpha/geo/countries/<code>/supported_languages/
     """
+
     serializer_class = LocaleSerializer
 
     def get(self, request, code):
         country = get_object_or_404(Country, code=code.upper())
         queryset = Locale.objects.filter(
-            id__in=country.locales.filter(closest__isnull=False).values_list('closest', flat=True))
+            id__in=country.locales.filter(closest__isnull=False).values_list(
+                "closest", flat=True
+            )
+        )
         return self.paginate(queryset)
 
 
 class CountryNeighbourhood(TemplateView):
-    template_name = 'country_neighbourhood.html'
+    template_name = "country_neighbourhood.html"
 
     # @method_decorator(network_edit_required)
     def dispatch(self, request, *args, **kwargs):
@@ -238,25 +250,29 @@ class CountryNeighbourhood(TemplateView):
     def get_context_data(self, **kwargs):
         context = super(CountryNeighbourhood, self).get_context_data(**kwargs)
 
-        country_uid = kwargs.get('country_uid')
+        country_uid = kwargs.get("country_uid")
         country = get_object_or_404(Country, pk=country_uid)
         states = State.objects.filter(country=country)
         cities_count = {}
         for state in states:
-            cities_count[str(state.uid)] = City.objects.filter(state=state, parent_city=None).count()
-        context.update({'states': states, 'country': country, 'cities_count': cities_count})
+            cities_count[str(state.uid)] = City.objects.filter(
+                state=state, parent_city=None
+            ).count()
+        context.update(
+            {"states": states, "country": country, "cities_count": cities_count}
+        )
         return context
 
 
 class StateNeighbourhood(ListView):
-    template_name = 'state_neighbourhood.html'
+    template_name = "state_neighbourhood.html"
     model = City
     paginate_by = 10
 
     def get_queryset(self):
         # country_uid = self.kwargs.get('country_uid')
         # country = get_object_or_404(Country, pk=country_uid)
-        state_uid = self.kwargs.get('state_uid')
+        state_uid = self.kwargs.get("state_uid")
         state = get_object_or_404(State, pk=state_uid)
         queryset = City.objects.filter(state=state, is_parent=True)
         return queryset
@@ -267,16 +283,16 @@ class StateNeighbourhood(ListView):
 
     def get_context_data(self, **kwargs):
         context = super(StateNeighbourhood, self).get_context_data(**kwargs)
-        country_uid = self.kwargs.get('country_uid')
+        country_uid = self.kwargs.get("country_uid")
         country = get_object_or_404(Country, pk=country_uid)
-        state_uid = self.kwargs.get('state_uid')
+        state_uid = self.kwargs.get("state_uid")
         state = get_object_or_404(State, pk=state_uid)
-        context.update({'state': state, 'country': country})
+        context.update({"state": state, "country": country})
         return context
 
 
 class CityNeighbourhood(ListView):
-    template_name = 'city_neighbourhood.html'
+    template_name = "city_neighbourhood.html"
     model = City
     paginate_by = 10
 
@@ -284,8 +300,8 @@ class CityNeighbourhood(ListView):
 
         # country_uid = self.kwargs.get('country_uid')
         # country = get_object_or_404(Country, pk=country_uid)
-        state_uid = self.kwargs.get('state_uid')
-        city_uid = self.kwargs.get('city_uid')
+        state_uid = self.kwargs.get("state_uid")
+        city_uid = self.kwargs.get("city_uid")
         state = get_object_or_404(State, pk=state_uid)
         city = get_object_or_404(City, pk=city_uid)
         queryset = City.objects.filter(state=state, parent_city=city)
@@ -298,109 +314,119 @@ class CityNeighbourhood(ListView):
     def get_context_data(self, **kwargs):
         context = super(CityNeighbourhood, self).get_context_data(**kwargs)
 
-        country_uid = self.kwargs.get('country_uid')
+        country_uid = self.kwargs.get("country_uid")
         country = get_object_or_404(Country, pk=country_uid)
-        state_uid = self.kwargs.get('state_uid')
-        city_uid = self.kwargs.get('city_uid')
+        state_uid = self.kwargs.get("state_uid")
+        city_uid = self.kwargs.get("city_uid")
         state = get_object_or_404(State, pk=state_uid)
         city = get_object_or_404(City, pk=city_uid)
-        context.update({'state': state, 'country': country, 'parent_city': city})
+        context.update({"state": state, "country": country, "parent_city": city})
         return context
 
 
 @csrf_protect
 def remove_neighbourhood(request):
     """Remove neighbourhood/city/state from city/state/country respectively."""
-    if request.method == 'POST':
-        action = request.POST.get('action')
-        if action == 'neighbourhood':
-            city_uid = request.POST.get('city_uid')
-            parent_city = request.POST.get('parent_city')
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "neighbourhood":
+            city_uid = request.POST.get("city_uid")
+            parent_city = request.POST.get("parent_city")
             city = get_object_or_404(City, pk=city_uid)
             if str(city.parent_city.uid) == parent_city:
                 city.parent_city = None
                 city.save()
-                return JsonResponse({'success': True})
-            return JsonResponse({'success': False})
-        elif action == 'city':
-            city_uid = request.POST.get('city_uid')
-            state_uid = request.POST.get('state_uid')
+                return JsonResponse({"success": True})
+            return JsonResponse({"success": False})
+        elif action == "city":
+            city_uid = request.POST.get("city_uid")
+            state_uid = request.POST.get("state_uid")
             city = get_object_or_404(City, pk=city_uid)
             if str(city.state.uid) == state_uid:
                 city.state = None
                 city.save()
-                return JsonResponse({'success': True})
-            return JsonResponse({'success': False})
+                return JsonResponse({"success": True})
+            return JsonResponse({"success": False})
 
 
 @csrf_protect
 def fetch_cities_openstreet(request):
     """Fetch neighbourhood/city/state from openstreet api."""
-    if request.method == 'POST':
-        action = request.POST.get('action')
-        if action == 'state':
-            state_uid = request.POST.get('state_uid')
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "state":
+            state_uid = request.POST.get("state_uid")
             state = get_object_or_404(State, pk=state_uid)
             state.is_fetching = True
             state.fetched = False
             state.save()
             get_state_cities(state)
 
-        elif action == 'city':
-            city_uid = request.POST.get('city_uid')
+        elif action == "city":
+            city_uid = request.POST.get("city_uid")
             city = get_object_or_404(City, pk=city_uid)
             city.is_fetching = True
             city.fetched = False
             city.save()
             get_nearby_cities(city)
-        return JsonResponse({'success': True})
+        return JsonResponse({"success": True})
 
 
 class CityCreateView(CreateView):
     """docstring for CityCreateView"""
+
     form_class = CityForm
-    template_name = 'add_city.html'
+    template_name = "add_city.html"
 
     def get_success_url(self):
         context = self.get_context_data()
-        parent_city = context.get('parent_city')
+        parent_city = context.get("parent_city")
         if parent_city:
-            return reverse('city-neighbourhood', kwargs={
-                'state_uid': context['state'].uid,
-                'country_uid': context['country'].uid,
-                'city_uid': parent_city.uid
-            })
-        return reverse('state-neighbourhood', kwargs={
-            'state_uid': context['state'].uid,
-            'country_uid': context['country'].uid,
-        })
+            return reverse(
+                "city-neighbourhood",
+                kwargs={
+                    "state_uid": context["state"].uid,
+                    "country_uid": context["country"].uid,
+                    "city_uid": parent_city.uid,
+                },
+            )
+        return reverse(
+            "state-neighbourhood",
+            kwargs={
+                "state_uid": context["state"].uid,
+                "country_uid": context["country"].uid,
+            },
+        )
 
     def get_context_data(self, **kwargs):
         context = super(CityCreateView, self).get_context_data(**kwargs)
-        country_uid = self.kwargs.get('country_uid')
-        state_uid = self.kwargs.get('state_uid')
-        city_uid = self.kwargs.get('city_uid')
+        country_uid = self.kwargs.get("country_uid")
+        state_uid = self.kwargs.get("state_uid")
+        city_uid = self.kwargs.get("city_uid")
         country = get_object_or_404(Country, pk=country_uid)
         state = get_object_or_404(State, pk=state_uid)
         if city_uid:
             city = get_object_or_404(City, pk=city_uid)
-            context.update({'parent_city': city})
-        context.update({
-            'state': state, 'country': country,
-        })
+            context.update({"parent_city": city})
+        context.update(
+            {
+                "state": state,
+                "country": country,
+            }
+        )
         return context
 
     def form_valid(self, form):
         context = self.get_context_data()
-        if context.get('parent_city'):
-            form.instance.parent_city = context['parent_city']
-        form.instance.country = context['country']
-        form.instance.state = context['state']
-        if form.cleaned_data.get('latitude') and form.cleaned_data['longitude']:
-            lat = form.cleaned_data['latitude']
-            lon = form.cleaned_data['longitude']
+        if context.get("parent_city"):
+            form.instance.parent_city = context["parent_city"]
+        form.instance.country = context["country"]
+        form.instance.state = context["state"]
+        if form.cleaned_data.get("latitude") and form.cleaned_data["longitude"]:
+            lat = form.cleaned_data["latitude"]
+            lon = form.cleaned_data["longitude"]
             form.instance.point = Point(float(lat), float(lon))
-        source, created = GeoDataSource.objects.get_or_create(name='system user')
+        source, created = GeoDataSource.objects.get_or_create(name="system user")
         form.instance.source = source
         form.instance.save()
         form.save()
@@ -409,30 +435,35 @@ class CityCreateView(CreateView):
 
 @csrf_protect
 def add_neighbourhood(request):
-    if request.method == 'GET':
-        name = request.GET.get('name')
-        country_uid = request.GET.get('country_uid')
+    if request.method == "GET":
+        name = request.GET.get("name")
+        country_uid = request.GET.get("country_uid")
         if country_uid:
             country = get_object_or_404(Country, pk=country_uid)
-            queryset = City.objects.filter(country__uid=country.uid).filter(Q(name_en__icontains=name) |
-                                                                            Q(name__icontains=name)).values(
-                'name', 'state__name', 'country__name', 'uid', 'parent_city__name')
+            queryset = (
+                City.objects.filter(country__uid=country.uid)
+                .filter(Q(name_en__icontains=name) | Q(name__icontains=name))
+                .values(
+                    "name", "state__name", "country__name", "uid", "parent_city__name"
+                )
+            )
         else:
-            queryset = City.objects.filter(Q(name_en__icontains=name) | Q(name__icontains=name)).values(
-                'name', 'state__name', 'country__name', 'uid', 'parent_city__name')
-        return JsonResponse({'success': True, 'result': list(queryset)})
+            queryset = City.objects.filter(
+                Q(name_en__icontains=name) | Q(name__icontains=name)
+            ).values("name", "state__name", "country__name", "uid", "parent_city__name")
+        return JsonResponse({"success": True, "result": list(queryset)})
 
-    if request.method == 'POST':
-        action = request.POST.get('action')
-        if action == 'neighbourhood':
-            city_uid = request.POST.get('city_uid')
-            parent_city_uid = request.POST.get('parent_city')
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "neighbourhood":
+            city_uid = request.POST.get("city_uid")
+            parent_city_uid = request.POST.get("parent_city")
             city = get_object_or_404(City, pk=city_uid)
             parent_city = get_object_or_404(City, pk=parent_city_uid)
             city.parent_city = parent_city
             city.save()
-            return JsonResponse({'success': True})
-        return JsonResponse({'success': False})
+            return JsonResponse({"success": True})
+        return JsonResponse({"success": False})
 
 
 class NeighbourhoodListView(BaseView):
@@ -442,18 +473,20 @@ class NeighbourhoodListView(BaseView):
     def parse_point(self, string):
         """Parse a latitude,longitude pair"""
         try:
-            latitude, longitude = string.split(',')
+            latitude, longitude = string.split(",")
             latitude, longitude = (float(latitude), float(longitude))
             return Point(longitude, latitude, srid=4326)
         except:
-            raise ErrorBadRequest('Invalid near parameter')
+            raise ErrorBadRequest("Invalid near parameter")
 
     def filter_results(self, queryset):
         params = self.request.GET
 
         # Fulltext filter
-        query = params.get('query', '')
-        queryset = queryset.name_fulltext(query) | queryset.filter(name__icontains=query)
+        query = params.get("query", "")
+        queryset = queryset.name_fulltext(query) | queryset.filter(
+            name__icontains=query
+        )
 
         return queryset
 
@@ -465,8 +498,8 @@ class NeighbourhoodListView(BaseView):
         point = None
 
         params = self.request.GET
-        query = params.get('query', None)
-        near = params.get('near', None)
+        query = params.get("query", None)
+        near = params.get("near", None)
         use_distance = False
         if near and not query:
             try:
@@ -474,9 +507,11 @@ class NeighbourhoodListView(BaseView):
                 use_distance = True
                 country = Country.objects.filter(poly__contains=point).first()
                 if country:
-                    queryset = City.objects.filter(verified=True, country=country, parent_city=city)
+                    queryset = City.objects.filter(
+                        verified=True, country=country, parent_city=city
+                    )
             except:
-                raise ErrorBadRequest(_('Invalid near parameter'))
+                raise ErrorBadRequest(_("Invalid near parameter"))
 
         if not queryset:
             queryset = City.objects.filter(verified=True, parent_city=city)
@@ -489,8 +524,8 @@ class NeighbourhoodListView(BaseView):
             queryset = queryset.order_by(-GeometryDistance("point", point))
             # queryset.values_list('name', 'distance')
         else:
-            queryset.values_list('name')
-        queryset = queryset.only('name')#[0:20]  # Only show the closest 10
+            queryset.values_list("name")
+        queryset = queryset.only("name")  # [0:20]  # Only show the closest 10
 
         return queryset
 
@@ -509,6 +544,7 @@ class TimezoneListView(BaseView):
 
     url: alpha/geo/timezones/
     """
+
     serializer_class = TimezoneSerializer
 
     def get(self, request):
@@ -516,7 +552,7 @@ class TimezoneListView(BaseView):
         params = self.request.GET
 
         # Fulltext filter
-        query = params.get('query', '')
+        query = params.get("query", "")
         if query:
             queryset = queryset.filter(name__icontains=query)
         return self.paginate(queryset)

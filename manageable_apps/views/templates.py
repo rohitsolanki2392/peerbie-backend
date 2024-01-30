@@ -7,27 +7,38 @@ from rest_framework import status
 from api.exceptions import ErrorBadRequest, ErrorCredentials, ErrorPermissions
 from api.views import BaseView, CustomLimitPagination
 from manageable_apps.forms import TemplateForm
-from manageable_apps.models import AppTemplate, AppTemplateDepartment, AppTemplateIndustry, CustomApp
-from manageable_apps.serializers import AppTemplateDepartmentSerializer, AppTemplateIndustrySerializer, TemplateSerializer
+from manageable_apps.models import (
+    AppTemplate,
+    AppTemplateDepartment,
+    AppTemplateIndustry,
+    CustomApp,
+)
+from manageable_apps.serializers import (
+    AppTemplateDepartmentSerializer,
+    AppTemplateIndustrySerializer,
+    TemplateSerializer,
+)
 from networks.models import Member
 
 
 class CustomFlowTemplateListView(BaseView):
     serializer_class = TemplateSerializer
 
-    http_method_names = ['get']
+    http_method_names = ["get"]
 
     def get(self, request):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
-        queryset = AppTemplate.objects.filter(Q(public=True) | Q(user=self.user, public=False))
+        queryset = AppTemplate.objects.filter(
+            Q(public=True) | Q(user=self.user, public=False)
+        )
         return self.paginate(queryset)
-    
+
 
 class CustomFlowTemplateDetialView(BaseView):
     serializer_class = TemplateSerializer
 
-    http_method_names = ['get']
+    http_method_names = ["get"]
 
     def get(self, request, template_uid):
         if not self.user.is_authenticated:
@@ -36,23 +47,23 @@ class CustomFlowTemplateDetialView(BaseView):
         template = get_object_or_404(AppTemplate, pk=template_uid)
         data = TemplateSerializer(template).data
         return Response(data)
-    
+
 
 class CustomFlowTemplateCreateView(BaseView):
     serializer_class = TemplateSerializer
-    http_method_names = ['post']
+    http_method_names = ["post"]
 
     def post(self, request, network_uid, app_uid):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
-        
+
         app = get_object_or_404(CustomApp, pk=app_uid)
 
         member = Member.objects.filter(network_id=network_uid, user=self.user).first()
         if not member:
             raise ErrorPermissions()
-        
-        self.data = json.loads(request.body.decode('utf-8'))
+
+        self.data = json.loads(request.body.decode("utf-8"))
 
         form = TemplateForm(self.data)
         if form.is_valid():
@@ -62,7 +73,7 @@ class CustomFlowTemplateCreateView(BaseView):
             template.actions = app.actions
             template.states = app.states
             template.workflow = app.workflow
-            template.colour =  app.colour
+            template.colour = app.colour
             if app.icon_id:
                 template.icon = app.icon
             template.form_title = app.form_title
@@ -80,13 +91,13 @@ class CustomFlowTemplateCreateView(BaseView):
 #     def post(self, request, network_uid, template_uid):
 #         if not self.user.is_authenticated:
 #             raise ErrorCredentials()
-        
+
 #         template = get_object_or_404(AppTemplate, pk=template_uid)
 
 #         member = Member.objects.filter(network_id=network_uid, user=self.user).first()
 #         if not member:
 #             raise ErrorPermissions()
-        
+
 #         self.data = json.loads(request.body.decode('utf-8'))
 
 #         form = TemplateForm(self.data)
@@ -97,16 +108,16 @@ class CustomFlowTemplateGetDepartmentListView(BaseView):
     serializer_class = AppTemplateDepartmentSerializer
     pagination_class = CustomLimitPagination
 
-    http_method_names = ['get']
+    http_method_names = ["get"]
 
     def get(self, request):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
-        
+
         queryset = AppTemplateDepartment.objects.all()
 
-        if 'q' in self.data and self.data['q']:
-            queryset = queryset.filter(name__icontains=self.data.get('q'))
+        if "q" in self.data and self.data["q"]:
+            queryset = queryset.filter(name__icontains=self.data.get("q"))
         return self.paginate(queryset)
 
 
@@ -114,16 +125,14 @@ class CustomFlowTemplateGetIndustryListView(BaseView):
     serializer_class = AppTemplateIndustrySerializer
     pagination_class = CustomLimitPagination
 
-
-    http_method_names = ['get']
+    http_method_names = ["get"]
 
     def get(self, request):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
-        
+
         queryset = AppTemplateIndustry.objects.all()
 
-        if 'q' in self.data and self.data['q']:
-            queryset = queryset.filter(name__icontains=self.data.get('q'))
+        if "q" in self.data and self.data["q"]:
+            queryset = queryset.filter(name__icontains=self.data.get("q"))
         return self.paginate(queryset)
-    

@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0046_auto_20211108_1632'),
+        ("issues", "0046_auto_20211108_1632"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='todo',
-            name='order',
+            model_name="todo",
+            name="order",
             field=models.SmallIntegerField(blank=True, null=True),
         ),
     ]

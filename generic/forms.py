@@ -34,13 +34,15 @@ class FlagForm(GenericForm):
 
 
 class RatingForm(GenericForm):
-    rating = forms.ChoiceField(choices=(
-                               (1, '*'),
-                               (2, '**'),
-                               (3, '***'),
-                               (4, '****'),
-                               (5, '*****'),
-                               ))
+    rating = forms.ChoiceField(
+        choices=(
+            (1, "*"),
+            (2, "**"),
+            (3, "***"),
+            (4, "****"),
+            (5, "*****"),
+        )
+    )
 
 
 class RSVPForm(GenericForm):
@@ -48,41 +50,46 @@ class RSVPForm(GenericForm):
 
     def clean(self):
         cleaned_data = super(RSVPForm, self).clean()
-        attending = cleaned_data.get('attending', None)
+        attending = cleaned_data.get("attending", None)
         if not bool(attending):
             attending = 1
         if isinstance(attending, str):
             attending = attending.lower()
             if attending.isdigit():
                 attending = int(attending)
-        if attending in [1, 'attend', 'going']:
-            cleaned_data['attending'] = 1
-        elif attending == 0 or attending == 'not_going':
-            cleaned_data['attending'] = 0
-        elif attending == 2 or attending == 'maybe':
-            cleaned_data['attending'] = 2
+        if attending in [1, "attend", "going"]:
+            cleaned_data["attending"] = 1
+        elif attending == 0 or attending == "not_going":
+            cleaned_data["attending"] = 0
+        elif attending == 2 or attending == "maybe":
+            cleaned_data["attending"] = 2
         else:
             raise forms.ValidationError(
-                _("Select a valid choice. %(attending)s is not one of the available choices.")
-                % {'attending': attending})
+                _(
+                    "Select a valid choice. %(attending)s is not one of the available choices."
+                )
+                % {"attending": attending}
+            )
         return cleaned_data
 
 
 class PurchaseForm(GenericForm):
     savings = forms.DecimalField(max_digits=10, decimal_places=2, required=False)
     redeemed = forms.BooleanField(required=False, initial=False)
-    totalSpent = forms.DecimalField(required=False, min_value=Decimal(0.0), max_value=Decimal(10000.0))
+    totalSpent = forms.DecimalField(
+        required=False, min_value=Decimal(0.0), max_value=Decimal(10000.0)
+    )
     inStore = forms.IntegerField(initial=0, required=False)
 
     def save(self, instance, commit=True):
         """By default the model instance gets saved to the database,
         but that can be overriden by setting the 'commit' parameter to false"""
         # Copy the values to the instance
-        instance.savings = self.cleaned_data['savings']
-        instance.redeemed = self.cleaned_data['redeemed']
+        instance.savings = self.cleaned_data["savings"]
+        instance.redeemed = self.cleaned_data["redeemed"]
 
         # Only add the total spent if specified
-        total_spent = self.cleaned_data.get('total_spent', None)
+        total_spent = self.cleaned_data.get("total_spent", None)
         if total_spent:
             instance.total_spent = total_spent
         else:
@@ -90,7 +97,9 @@ class PurchaseForm(GenericForm):
             # objects that aren't offers
             instance.total_spent = 0  # instance.content.price_low
         instance.redemption_amount = 0  # instance.content.price_low
-        instance.at_location = self.cleaned_data['in_store'] if self.cleaned_data.get('in_store') else 0
+        instance.at_location = (
+            self.cleaned_data["in_store"] if self.cleaned_data.get("in_store") else 0
+        )
 
         # Save if required
         if commit:
@@ -116,8 +125,8 @@ class VoucherForm(GenericForm):
     # Initialization
     #
     def __init__(self, *args, **kwargs):
-        self._content = kwargs.pop('content', None)
-        self._user = kwargs.pop('user', None)
+        self._content = kwargs.pop("content", None)
+        self._user = kwargs.pop("user", None)
         self._payment_method = None
         self._stripe_token = None
         self._credit = None
@@ -153,7 +162,7 @@ class VoucherForm(GenericForm):
         "Make sure the payment method exists and belongs to the user"
         from payments.models import PaymentMethod
 
-        pm_pk = self.cleaned_data.get('payment_method', None)
+        pm_pk = self.cleaned_data.get("payment_method", None)
 
         # Only validate if the payment method has been specified
         if bool(pm_pk):
@@ -161,11 +170,15 @@ class VoucherForm(GenericForm):
             try:
                 pm = PaymentMethod.objects.get(pk=pm_pk)
             except PaymentMethod.DoesNotExist:
-                raise forms.ValidationError(_("The selected payment method doesn't exist"))
+                raise forms.ValidationError(
+                    _("The selected payment method doesn't exist")
+                )
 
             # Does it belong to the user?
             if pm.user != self.user:
-                raise forms.ValidationError(_("The current user can't use the specified payment method"))
+                raise forms.ValidationError(
+                    _("The current user can't use the specified payment method")
+                )
 
             # Save in the property
             self._payment_method = pm
@@ -176,7 +189,7 @@ class VoucherForm(GenericForm):
         "Retrieve the specified credit and check it belongs to the user"
         from payments.models import Reward
 
-        credit_pk = self.cleaned_data.get('credit', None)
+        credit_pk = self.cleaned_data.get("credit", None)
 
         if credit_pk:
             try:
@@ -186,11 +199,15 @@ class VoucherForm(GenericForm):
 
             # Does it belong to the user
             if credit.user != self.user:
-                raise forms.ValidationError(_("The current user can't use the specified credit"))
+                raise forms.ValidationError(
+                    _("The current user can't use the specified credit")
+                )
 
             # Is it expired?
             if credit.is_expired:
-                raise forms.ValidationError(_("The credit you are trying to use has expired"))
+                raise forms.ValidationError(
+                    _("The credit you are trying to use has expired")
+                )
 
             # Store for later use
             self._credit = credit
@@ -200,7 +217,7 @@ class VoucherForm(GenericForm):
     def clean_gift_user_id(self):
         from django.contrib.auth.models import User
 
-        user_pk = self.cleaned_data.get('gift_user_id', None)
+        user_pk = self.cleaned_data.get("gift_user_id", None)
         if user_pk:
             try:
                 User.objects.get(pk=user_pk)
@@ -216,13 +233,13 @@ class VoucherForm(GenericForm):
 
         NOTICE: this will only work for Offers as it is!
         """
-        quantity = self.cleaned_data.get('count', 1)
+        quantity = self.cleaned_data.get("count", 1)
         return quantity
 
     def clean_stripe_token(self):
         "Make sure the stripe token exists and belongs to the user"
 
-        strip_token = self.cleaned_data.get('stripe_token', None)
+        strip_token = self.cleaned_data.get("stripe_token", None)
         if bool(strip_token):
             # Save in the property
             self._stripe_token = strip_token
@@ -231,8 +248,11 @@ class VoucherForm(GenericForm):
 
     def save(self, instance, commit=True):
         from models import Voucher
-        gift_flag = self.cleaned_data.get('gift_flag', None)
-        instance.gift_delivery_method = self.cleaned_data.get('gift_delivery_method', None)
+
+        gift_flag = self.cleaned_data.get("gift_flag", None)
+        instance.gift_delivery_method = self.cleaned_data.get(
+            "gift_delivery_method", None
+        )
         if gift_flag:
             if instance.gift_delivery_method is None:
                 instance.gift_delivery_method = Voucher.DeliveryMethod.EMAIL.value
@@ -251,42 +271,44 @@ class VoucherForm(GenericForm):
 
 class VoucherPutForm(GenericForm):
     used = forms.DateTimeField(required=False)
-    totalSpent = forms.DecimalField(required=False, min_value=Decimal(0.0), max_value=Decimal(10000.0))
+    totalSpent = forms.DecimalField(
+        required=False, min_value=Decimal(0.0), max_value=Decimal(10000.0)
+    )
 
     def __init__(self, *args, **kwargs):
         "Save the `instance` parameter if present"
-        self.instance = kwargs.pop('instance', None)
+        self.instance = kwargs.pop("instance", None)
         self.error_code = None
         super(VoucherPutForm, self).__init__(*args, **kwargs)
 
     def clean_used(self):
         "Make sure to keep the state of the voucher consistent"
 
-        used = self.cleaned_data.get('used', None)
+        used = self.cleaned_data.get("used", None)
 
         # Don't allow the merchant to 'unuse' the voucher
         if not used:
-            self.error_code = 'admin_action'
+            self.error_code = "admin_action"
             raise forms.ValidationError(_("Only admins can mark vouchers as not used"))
         elif used and not self.instance.is_usable:
             # Fail if used
             if self.instance.is_used:
-                self.error_code = 'voucher_used'
+                self.error_code = "voucher_used"
                 raise forms.ValidationError(_("Voucher already used"))
 
             # Fail if expired
             if self.instance.is_expired:
-                self.error_code = 'voucher_expired'
+                self.error_code = "voucher_expired"
                 raise forms.ValidationError(_("Trying to use an expired voucher"))
 
             # Fail if refunded
             if self.instance.is_refunded:
-                self.error_code = 'voucher_refunded'
+                self.error_code = "voucher_refunded"
                 raise forms.ValidationError(_("This voucher has been refunded"))
 
             # Fail if claimed
             if self.instance.is_claimed:
-                self.error_code = 'voucher_claimed'
+                self.error_code = "voucher_claimed"
                 raise forms.ValidationError(_("Cannot refund a claimed gift"))
 
         return used
@@ -296,12 +318,12 @@ class VoucherPutForm(GenericForm):
         but that can be overriden by setting the 'commit' parameter to false"""
 
         # Save used if specified and the previous value isn't `True`
-        used = self.cleaned_data.get('used', None)
+        used = self.cleaned_data.get("used", None)
         if used is not None:
             self.instance.used = used
 
         # Save total_spent if specified
-        total_spent = self.cleaned_data.get('total_spent', None)
+        total_spent = self.cleaned_data.get("total_spent", None)
         if total_spent is not None:
             self.instance.total_spent = total_spent
 
@@ -313,18 +335,17 @@ class VoucherPutForm(GenericForm):
 
 
 class UserVoucherPutForm(VoucherPutForm):
-
     def save(self, commit=True):
         """By default the model instance gets saved to the database,
         but that can be overriden by setting the 'commit' parameter to false"""
 
         # Save used if specified and the previous value isn't `True`
-        used = self.cleaned_data.get('used', None)
+        used = self.cleaned_data.get("used", None)
         if used is not None:
             self.instance.used = used
 
         # Save total_spent if specified
-        total_spent = self.cleaned_data.get('total_spent', None)
+        total_spent = self.cleaned_data.get("total_spent", None)
         price_low = 0  # self.instance.content.price_low
 
         if total_spent is not None:

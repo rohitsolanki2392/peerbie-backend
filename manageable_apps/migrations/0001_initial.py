@@ -14,85 +14,199 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('networks', '0041_member_zapier_id'),
+        ("networks", "0041_member_zapier_id"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='CustomApp',
+            name="CustomApp",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('description', models.TextField(blank=True, null=True)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('modified', models.DateTimeField(auto_now=True)),
-                ('share_url', models.URLField(blank=True, max_length=255, null=True)),
-                ('title', models.TextField(blank=True, null=True)),
-                ('columns', django.contrib.postgres.fields.ArrayField(base_field=models.JSONField(), blank=True, null=True, size=None)),
-                ('assignee', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='assigned_apps', to=settings.AUTH_USER_MODEL)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("description", models.TextField(blank=True, null=True)),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                ("modified", models.DateTimeField(auto_now=True)),
+                ("share_url", models.URLField(blank=True, max_length=255, null=True)),
+                ("title", models.TextField(blank=True, null=True)),
+                (
+                    "columns",
+                    django.contrib.postgres.fields.ArrayField(
+                        base_field=models.JSONField(), blank=True, null=True, size=None
+                    ),
+                ),
+                (
+                    "assignee",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="assigned_apps",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
             bases=(models.Model, utils.cache.mixins.CacheableMixin),
         ),
         migrations.CreateModel(
-            name='TableItem',
+            name="TableItem",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('title', models.TextField(blank=True, null=True)),
-                ('description', models.TextField(blank=True, null=True)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('modified', models.DateTimeField(auto_now=True)),
-                ('share_url', models.URLField(blank=True, max_length=255, null=True)),
-                ('data', models.JSONField()),
-                ('app', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='table_items', to='manageable_apps.CustomApp')),
-                ('network', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='custom_tableitem', to='networks.Network')),
-                ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='custom_tableitem', to=settings.AUTH_USER_MODEL)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("title", models.TextField(blank=True, null=True)),
+                ("description", models.TextField(blank=True, null=True)),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                ("modified", models.DateTimeField(auto_now=True)),
+                ("share_url", models.URLField(blank=True, max_length=255, null=True)),
+                ("data", models.JSONField()),
+                (
+                    "app",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="table_items",
+                        to="manageable_apps.CustomApp",
+                    ),
+                ),
+                (
+                    "network",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="custom_tableitem",
+                        to="networks.Network",
+                    ),
+                ),
+                (
+                    "user",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="custom_tableitem",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
             bases=(models.Model, utils.cache.mixins.CacheableMixin),
         ),
         migrations.CreateModel(
-            name='Management',
+            name="Management",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('title', models.TextField(blank=True, null=True)),
-                ('description', models.TextField(blank=True, null=True)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('modified', models.DateTimeField(auto_now=True)),
-                ('share_url', models.URLField(blank=True, max_length=255, null=True)),
-                ('content_privacy', models.JSONField(blank=True, null=True)),
-                ('custom_privacy', django.contrib.postgres.fields.ArrayField(base_field=models.IntegerField(), blank=True, null=True, size=None)),
-                ('channel', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='networks.Channel')),
-                ('network', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='custom_management', to='networks.Network')),
-                ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='custom_management', to=settings.AUTH_USER_MODEL)),
-                ('visible_users', models.ManyToManyField(blank=True, to=settings.AUTH_USER_MODEL)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("title", models.TextField(blank=True, null=True)),
+                ("description", models.TextField(blank=True, null=True)),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                ("modified", models.DateTimeField(auto_now=True)),
+                ("share_url", models.URLField(blank=True, max_length=255, null=True)),
+                ("content_privacy", models.JSONField(blank=True, null=True)),
+                (
+                    "custom_privacy",
+                    django.contrib.postgres.fields.ArrayField(
+                        base_field=models.IntegerField(),
+                        blank=True,
+                        null=True,
+                        size=None,
+                    ),
+                ),
+                (
+                    "channel",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="networks.Channel",
+                    ),
+                ),
+                (
+                    "network",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="custom_management",
+                        to="networks.Network",
+                    ),
+                ),
+                (
+                    "user",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="custom_management",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "visible_users",
+                    models.ManyToManyField(blank=True, to=settings.AUTH_USER_MODEL),
+                ),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
             bases=(models.Model, utils.cache.mixins.CacheableMixin),
         ),
         migrations.AddField(
-            model_name='customapp',
-            name='management',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='manageable_apps.Management'),
+            model_name="customapp",
+            name="management",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                to="manageable_apps.Management",
+            ),
         ),
         migrations.AddField(
-            model_name='customapp',
-            name='network',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='custom_customapp', to='networks.Network'),
+            model_name="customapp",
+            name="network",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="custom_customapp",
+                to="networks.Network",
+            ),
         ),
         migrations.AddField(
-            model_name='customapp',
-            name='parent',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='manageable_apps.CustomApp'),
+            model_name="customapp",
+            name="parent",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="manageable_apps.CustomApp",
+            ),
         ),
         migrations.AddField(
-            model_name='customapp',
-            name='user',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='custom_customapp', to=settings.AUTH_USER_MODEL),
+            model_name="customapp",
+            name="user",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="custom_customapp",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
     ]

@@ -6,13 +6,17 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('network_settings', '0012_role_default_role'),
+        ("network_settings", "0012_role_default_role"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='subscriptiontemplate',
-            name='enabled_services',
-            field=models.ManyToManyField(blank=True, related_name='subscription_template_service', to='network_settings.Service'),
+            model_name="subscriptiontemplate",
+            name="enabled_services",
+            field=models.ManyToManyField(
+                blank=True,
+                related_name="subscription_template_service",
+                to="network_settings.Service",
+            ),
         ),
     ]

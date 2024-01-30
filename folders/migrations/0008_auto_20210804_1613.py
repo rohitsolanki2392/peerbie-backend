@@ -7,19 +7,23 @@ import django.db.models.manager
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('folders', '0007_folder_archived'),
+        ("folders", "0007_folder_archived"),
     ]
 
     operations = [
         migrations.AlterModelManagers(
-            name='folder',
+            name="folder",
             managers=[
-                ('active_objects', django.db.models.manager.Manager()),
+                ("active_objects", django.db.models.manager.Manager()),
             ],
         ),
         migrations.AlterField(
-            model_name='folder',
-            name='collection_type',
-            field=models.IntegerField(blank=True, choices=[(0, 'NONE'), (1, 'FOLDER'), (2, 'TODOLIST')], null=True),
+            model_name="folder",
+            name="collection_type",
+            field=models.IntegerField(
+                blank=True,
+                choices=[(0, "NONE"), (1, "FOLDER"), (2, "TODOLIST")],
+                null=True,
+            ),
         ),
     ]

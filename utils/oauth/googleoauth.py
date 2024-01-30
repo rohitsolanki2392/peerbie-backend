@@ -69,16 +69,17 @@ import requests
 
 
 # The URL root for accessing Google Accounts.
-GOOGLE_ACCOUNTS_BASE_URL = 'https://accounts.google.com'
-TOKEN_INFO_URL = 'https://www.googleapis.com/oauth2/v3/tokeninfo'
+GOOGLE_ACCOUNTS_BASE_URL = "https://accounts.google.com"
+TOKEN_INFO_URL = "https://www.googleapis.com/oauth2/v3/tokeninfo"
 
 REDIRECT_URI = settings.GOOGLE_OAUTH_REDIRECT_URI
 CLIENT_ID = settings.GOOGLE_OAUTH_CLIENT_ID
 CLIENT_SECRET = settings.GOOGLE_OAUTH_CLIENT_SECRET
-SCOPE = '+'.join(settings.GOOGLE_OAUTH_SCOPE)
+SCOPE = "+".join(settings.GOOGLE_OAUTH_SCOPE)
 
 
 # AUTHORIZE_URL = GOOGLE_ACCOUNTS_BASE_URL + '/o/oauth2/auth?client_id=' + CLIENT_ID + '&redirect_uri='+ REDIRECT_URI + '&response_type=code&scope='+SCOPE;
+
 
 def accounts_url(command):
     """Generates the Google Accounts URL.
@@ -89,12 +90,12 @@ def accounts_url(command):
     Returns:
       A URL for the given command.
     """
-    return '%s/%s' % (GOOGLE_ACCOUNTS_BASE_URL, command)
+    return "%s/%s" % (GOOGLE_ACCOUNTS_BASE_URL, command)
 
 
 def url_escape(text):
     # See OAUTH 5.1 for a definition of which characters need to be escaped.
-    return urllib.parse.quote(text, safe='~-._')
+    return urllib.parse.quote(text, safe="~-._")
 
 
 def url_unescape(text):
@@ -113,8 +114,8 @@ def format_url_params(params):
     """
     param_fragments = []
     for param in sorted(params.items(), key=lambda x: x[0]):
-        param_fragments.append('%s=%s' % (param[0], url_escape(param[1])))
-    return '&'.join(param_fragments)
+        param_fragments.append("%s=%s" % (param[0], url_escape(param[1])))
+    return "&".join(param_fragments)
 
 
 def generate_permission_url():
@@ -130,12 +131,12 @@ def generate_permission_url():
       A URL that the user should visit in their browser.
     """
     params = dict()
-    params['client_id'] = CLIENT_ID
-    params['redirect_uri'] = REDIRECT_URI
-    params['scope'] = SCOPE
-    params['response_type'] = 'code'
-    params['access_type'] = 'offline'
-    url = '%s?%s' % (accounts_url('o/oauth2/auth'), format_url_params(params))
+    params["client_id"] = CLIENT_ID
+    params["redirect_uri"] = REDIRECT_URI
+    params["scope"] = SCOPE
+    params["response_type"] = "code"
+    params["access_type"] = "offline"
+    url = "%s?%s" % (accounts_url("o/oauth2/auth"), format_url_params(params))
     print(url)
     return url
 
@@ -156,17 +157,19 @@ def authorize_tokens(client_id, client_secret, authorization_code):
       The decoded response from the Google Accounts server, as a dict. Expected
       fields include 'access_token', 'expires_in', and 'refresh_token'.
     """
-    print ("-------------------->")
+    print("-------------------->")
     params = dict()
-    params['client_id'] = client_id
-    params['client_secret'] = client_secret
-    params['code'] = authorization_code
-    params['redirect_uri'] = REDIRECT_URI
-    params['grant_type'] = 'authorization_code'
-    request_url = accounts_url('o/oauth2/token')
-    print ("request_url: ",request_url, params)
-    response = urllib.request.urlopen(request_url, urllib.parse.urlencode(params).encode("utf-8"))
-    return json.loads(response.read(),  encoding='utf-8')
+    params["client_id"] = client_id
+    params["client_secret"] = client_secret
+    params["code"] = authorization_code
+    params["redirect_uri"] = REDIRECT_URI
+    params["grant_type"] = "authorization_code"
+    request_url = accounts_url("o/oauth2/token")
+    print("request_url: ", request_url, params)
+    response = urllib.request.urlopen(
+        request_url, urllib.parse.urlencode(params).encode("utf-8")
+    )
+    return json.loads(response.read(), encoding="utf-8")
 
 
 def refresh_token(client_id, client_secret, token):
@@ -183,14 +186,16 @@ def refresh_token(client_id, client_secret, token):
       fields include 'access_token', 'expires_in', and 'refresh_token'.
     """
     params = dict()
-    params['client_id'] = client_id
-    params['client_secret'] = client_secret
-    params['refresh_token'] = token
-    params['grant_type'] = 'refresh_token'
-    request_url = accounts_url('o/oauth2/token')
+    params["client_id"] = client_id
+    params["client_secret"] = client_secret
+    params["refresh_token"] = token
+    params["grant_type"] = "refresh_token"
+    request_url = accounts_url("o/oauth2/token")
 
-    response = urllib.request.urlopen(request_url, urllib.parse.urlencode(params).encode("utf-8")).read()
-    return json.loads(response, encoding='utf-8')
+    response = urllib.request.urlopen(
+        request_url, urllib.parse.urlencode(params).encode("utf-8")
+    ).read()
+    return json.loads(response, encoding="utf-8")
 
 
 def get_token_info(id_token):
@@ -201,10 +206,12 @@ def get_token_info(id_token):
     Token information as a dict.
     """
     params = dict()
-    params['id_token'] = id_token
+    params["id_token"] = id_token
 
-    response = urllib.request.urlopen(TOKEN_INFO_URL, urllib.parse.urlencode(params).encode("utf-8")).read()
-    return json.loads(response, encoding='utf-8')
+    response = urllib.request.urlopen(
+        TOKEN_INFO_URL, urllib.parse.urlencode(params).encode("utf-8")
+    ).read()
+    return json.loads(response, encoding="utf-8")
 
 
 def generate_oauth2_string(username, access_token, base64_encode=True):
@@ -220,7 +227,7 @@ def generate_oauth2_string(username, access_token, base64_encode=True):
     Returns:
       The SASL argument for the OAuth2 mechanism.
     """
-    auth_string = 'user=%s\1auth=Bearer %s\1\1' % (username, access_token)
+    auth_string = "user=%s\1auth=Bearer %s\1\1" % (username, access_token)
     if base64_encode:
         auth_string = base64.b64encode(auth_string)
     return auth_string
@@ -233,14 +240,8 @@ def stop_push_notification(token, uid, resource_id):
 
     url = "https://www.googleapis.com/admin/directory_v1/channels/stop"
 
-    payload = json.dumps({
-        "id": uid,
-        "resourceId": resource_id
-    })
-    headers = {
-        'Authorization': 'Bearer %s' % token,
-        'Content-Type': 'application/json'
-    }
+    payload = json.dumps({"id": uid, "resourceId": resource_id})
+    headers = {"Authorization": "Bearer %s" % token, "Content-Type": "application/json"}
 
     res = requests.request("POST", url, headers=headers, data=payload)
 

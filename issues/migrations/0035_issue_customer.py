@@ -7,13 +7,18 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0034_auto_20210722_1323'),
+        ("issues", "0034_auto_20210722_1323"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='issue',
-            name='customer',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='issues.Customer'),
+            model_name="issue",
+            name="customer",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="issues.Customer",
+            ),
         ),
     ]

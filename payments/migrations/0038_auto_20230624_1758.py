@@ -6,35 +6,41 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('payments', '0037_auto_20220815_1716'),
+        ("payments", "0037_auto_20220815_1716"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='dailypoints',
-            name='date',
+            model_name="dailypoints",
+            name="date",
             field=models.DateTimeField(blank=True, db_index=True, null=True),
         ),
         migrations.AlterField(
-            model_name='monthlypoints',
-            name='date',
+            model_name="monthlypoints",
+            name="date",
             field=models.DateTimeField(blank=True, db_index=True, null=True),
         ),
         migrations.AlterField(
-            model_name='weeklypoints',
-            name='date',
+            model_name="weeklypoints",
+            name="date",
             field=models.DateTimeField(blank=True, db_index=True, null=True),
         ),
         migrations.AddIndex(
-            model_name='dailypoints',
-            index=models.Index(fields=['date', 'member'], name='payments_da_date_ba9900_idx'),
+            model_name="dailypoints",
+            index=models.Index(
+                fields=["date", "member"], name="payments_da_date_ba9900_idx"
+            ),
         ),
         migrations.AddIndex(
-            model_name='monthlypoints',
-            index=models.Index(fields=['date', 'member'], name='payments_mo_date_7c713d_idx'),
+            model_name="monthlypoints",
+            index=models.Index(
+                fields=["date", "member"], name="payments_mo_date_7c713d_idx"
+            ),
         ),
         migrations.AddIndex(
-            model_name='weeklypoints',
-            index=models.Index(fields=['date', 'member'], name='payments_we_date_52c5ee_idx'),
+            model_name="weeklypoints",
+            index=models.Index(
+                fields=["date", "member"], name="payments_we_date_52c5ee_idx"
+            ),
         ),
     ]

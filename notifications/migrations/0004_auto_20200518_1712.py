@@ -6,23 +6,23 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('notifications', '0003_auto_20200518_1711'),
+        ("notifications", "0003_auto_20200518_1711"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='inappnotificationtype',
-            name='name_en',
+            model_name="inappnotificationtype",
+            name="name_en",
             field=models.CharField(max_length=75, null=True),
         ),
         migrations.AddField(
-            model_name='inappnotificationtype',
-            name='name_hi',
+            model_name="inappnotificationtype",
+            name="name_hi",
             field=models.CharField(max_length=75, null=True),
         ),
         migrations.AddField(
-            model_name='inappnotificationtype',
-            name='name_tr',
+            model_name="inappnotificationtype",
+            name="name_tr",
             field=models.CharField(max_length=75, null=True),
         ),
     ]

@@ -9,7 +9,7 @@ from rest_framework.schemas import ManualSchema
 from django.http import Http404
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
-from django.db.models import F, Value, CharField, Q, DateTimeField,ExpressionWrapper
+from django.db.models import F, Value, CharField, Q, DateTimeField, ExpressionWrapper
 from django.db.models.functions import Concat, Cast
 from rest_framework.response import Response
 from rest_framework import status
@@ -17,12 +17,21 @@ from rest_framework.permissions import AllowAny
 from rest_framework.throttling import AnonRateThrottle
 from django.utils.translation import ugettext as _
 
-from api.exceptions import ErrorAppIsInUse, ErrorCredentials, ErrorNotFound, ErrorPermissions, ErrorBadRequest
+from api.exceptions import (
+    ErrorAppIsInUse,
+    ErrorCredentials,
+    ErrorNotFound,
+    ErrorPermissions,
+    ErrorBadRequest,
+)
 from api.views import BaseView
 
 from manageable_apps.models import CustomApp, TableItem
 from manageable_apps.forms import TableItemForm
-from manageable_apps.serializers import TableItemSerializer, TableItemSimplifiedSerializer
+from manageable_apps.serializers import (
+    TableItemSerializer,
+    TableItemSimplifiedSerializer,
+)
 from manageable_apps.utils import action_schema_validator
 from networks.models import Network, Member
 from notifications.models import InAppNotificationType
@@ -32,19 +41,17 @@ from utils.helpers import validate_uuid4
 loger = logging.getLogger("commands")
 
 
-
 def is_a_date_field(columns, colum_name):
 
     for column in columns:
-        if column["name"] == colum_name and column['type'] == 'date':
+        if column["name"] == colum_name and column["type"] == "date":
             return True
     return False
 
 
-
 class DateExtractor(ExpressionWrapper):
     def __init__(self, field_name, output_field=None):
-        super().__init__(expression=F(f'data__{field_name}'), output_field=output_field)
+        super().__init__(expression=F(f"data__{field_name}"), output_field=output_field)
         self.field_name = field_name
 
     def select_format(self, compiler, sql, params):
@@ -66,26 +73,31 @@ class TableItemsListView(BaseView):
             "name": "data",
             "required": True,
             "description": "data",
-            "schema": coreschema.Object()
+            "schema": coreschema.Object(),
         },
         {
             "name": "action",
             "required": True,
             "description": "Action",
-            "schema": coreschema.Object()
+            "schema": coreschema.Object(),
         },
-
     ]
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     serializer_class = TableItemSerializer
 
-    http_method_names = ['get', 'post']
+    http_method_names = ["get", "post"]
 
     def get(self, request, network_uid, app_uid):
 
@@ -108,7 +120,11 @@ class TableItemsListView(BaseView):
             "-created"
         )
         if query:
-            queryset = queryset.filter(Q(data__icontains=query) | Q(action__icontains=query) | Q(state__icontains=query))
+            queryset = queryset.filter(
+                Q(data__icontains=query)
+                | Q(action__icontains=query)
+                | Q(state__icontains=query)
+            )
         if action and validate_uuid4(action):
             queryset = queryset.filter(action__uid=action)
         if state and validate_uuid4(state):
@@ -118,8 +134,9 @@ class TableItemsListView(BaseView):
                 queryset = queryset.filter(action__assignedUser__isnull=True)
             elif validate_uuid4(assigned):
                 queryset = queryset.filter(
-                    Q(action__assignedUser__username=assigned) | Q(user__isnull=False, user__profile__uid=assigned)
-                    )
+                    Q(action__assignedUser__username=assigned)
+                    | Q(user__isnull=False, user__profile__uid=assigned)
+                )
 
         if sort_by:
             if "state" in sort_by:
@@ -127,28 +144,33 @@ class TableItemsListView(BaseView):
             elif "assignee" in sort_by:
                 sort_by = sort_by.replace("assignee", "full_name")
                 queryset = queryset.annotate(
-                        full_name=Concat('user__first_name', Value(' '), 'user__last_name', output_field=CharField())
+                    full_name=Concat(
+                        "user__first_name",
+                        Value(" "),
+                        "user__last_name",
+                        output_field=CharField(),
+                    )
                 )
             elif "action" in sort_by:
                 sort_by = sort_by.replace("action", "action__name")
             else:
                 field_name = sort_by
-                if field_name.startswith('-'):
+                if field_name.startswith("-"):
                     field_name = field_name[1:]
 
                 if is_a_date_field(app.columns, field_name):
                     queryset = queryset.annotate(
-                            date_as_datetime=DateExtractor(field_name, DateTimeField())
+                        date_as_datetime=DateExtractor(field_name, DateTimeField())
                     )
-                    if sort_by.startswith('-'):
-                        sort_by = '-date_as_datetime'
+                    if sort_by.startswith("-"):
+                        sort_by = "-date_as_datetime"
                     else:
-                        sort_by = 'date_as_datetime'
+                        sort_by = "date_as_datetime"
                 else:
-                    if sort_by.startswith('-'):
-                        sort_by = f'-data__{field_name}'
+                    if sort_by.startswith("-"):
+                        sort_by = f"-data__{field_name}"
                     else:
-                        sort_by = f'data__{field_name}'
+                        sort_by = f"data__{field_name}"
 
             queryset = queryset.order_by(sort_by)
 
@@ -157,34 +179,35 @@ class TableItemsListView(BaseView):
     def app_allowed_new_item(self, app):
         """If APP is published then block edit"""
         if app.status == CustomApp.Status.DRAFT.value:
-            raise ErrorAppIsInUse(_("App is in DRAFT status. Not allowed to add new entries"))
-        
+            raise ErrorAppIsInUse(
+                _("App is in DRAFT status. Not allowed to add new entries")
+            )
+
     def post(self, request, network_uid, app_uid):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
-        
+
         network = get_object_or_404(Network, pk=network_uid)
         member = Member.objects.filter(network=network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
-        
-        
+
         app = CustomApp.objects.filter(
             uid=app_uid, network=network, visible_users__id=self.user.id
         ).first()
 
         if not app:
             raise ErrorNotFound()
-        
+
         self.app_allowed_new_item(app)
-        
-        self.data = json.loads(request.body.decode('utf-8'))
+
+        self.data = json.loads(request.body.decode("utf-8"))
         try:
             action_schema_validator(self.data["actions"])
         except Exception as e:
             print(f"Validation error: {e.message}")
             raise ErrorBadRequest("Invalid actions")
-        
+
         form = TableItemForm(self.data)
         if form.is_valid():
             table_item = form.save(commit=False)
@@ -195,14 +218,24 @@ class TableItemsListView(BaseView):
             table_item.state = table_item.app.states[0]
             assigned_user = table_item.get_assigned_user(table_item.get_actions[0])
             if assigned_user:
-                table_item.user = table_item.get_assigned_user(table_item.get_actions[0])
+                table_item.user = table_item.get_assigned_user(
+                    table_item.get_actions[0]
+                )
             table_item.save()
             serializer = TableItemSerializer(table_item)
-            if table_item.action and 'assignedUser' in table_item.action and table_item.action['assignedUser']:
-                user = User.objects.filter(profile__uid=table_item.action['assignedUser']["username"]).first()
-                inappnotification_type = InAppNotificationType.objects.filter(slug='new-table-item').first()
+            if (
+                table_item.action
+                and "assignedUser" in table_item.action
+                and table_item.action["assignedUser"]
+            ):
+                user = User.objects.filter(
+                    profile__uid=table_item.action["assignedUser"]["username"]
+                ).first()
+                inappnotification_type = InAppNotificationType.objects.filter(
+                    slug="new-table-item"
+                ).first()
                 if inappnotification_type:
-                    table_item.create_inappnotifications(user, inappnotification_type)  
+                    table_item.create_inappnotifications(user, inappnotification_type)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         raise ErrorBadRequest(form.errors)
 
@@ -210,13 +243,15 @@ class TableItemsListView(BaseView):
 class TableItemDetailView(TableItemsListView):
     serializer_class = TableItemSerializer
 
-    http_method_names = ['get', 'put', 'delete']
+    http_method_names = ["get", "put", "delete"]
 
     def app_allowed_new_item(self, app):
         """If APP is published then block edit"""
         if app.status == CustomApp.Status.DRAFT.value:
-            raise ErrorAppIsInUse(_("App is in DRAFT status. Not allowed to update any entry"))
-        
+            raise ErrorAppIsInUse(
+                _("App is in DRAFT status. Not allowed to update any entry")
+            )
+
     def get(self, request, network_uid, app_uid, item_uid):
 
         network = get_object_or_404(Network, pk=network_uid)
@@ -238,7 +273,7 @@ class TableItemDetailView(TableItemsListView):
         member = Member.objects.filter(network=network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
-        
+
         table_item = TableItem.objects.filter(
             uid=item_uid,
             network=network,
@@ -247,10 +282,10 @@ class TableItemDetailView(TableItemsListView):
 
         if not table_item:
             raise ErrorNotFound()
-        
+
         self.app_allowed_new_item(table_item.app)
 
-        self.data = json.loads(request.body.decode('utf-8'))
+        self.data = json.loads(request.body.decode("utf-8"))
 
         if not self.data.get("data"):
             self.data["data"] = table_item.data
@@ -258,9 +293,9 @@ class TableItemDetailView(TableItemsListView):
         if not self.data.get("actions"):
             self.data["actions"] = table_item.actions
 
-        if 'action' in self.data:
-            current_action = self.data.pop('action')
-            for i,action in enumerate(self.data["actions"]):
+        if "action" in self.data:
+            current_action = self.data.pop("action")
+            for i, action in enumerate(self.data["actions"]):
                 if action["uid"] == current_action["uid"]:
                     self.data["actions"][i] = current_action
                     break
@@ -271,14 +306,17 @@ class TableItemDetailView(TableItemsListView):
         except Exception as e:
             print(f"Validation error: {e}")
             raise ErrorBadRequest("Invalid actions")
-        
+
         next_action = None
         next_state = None
         generate_comment = False
         if "state" in self.data:
             generate_comment = True
             for action in self.data["actions"]:
-                if action["opid"].split('-1')[0].replace('|', ' ') == self.data["state"]["state"]:
+                if (
+                    action["opid"].split("-1")[0].replace("|", " ")
+                    == self.data["state"]["state"]
+                ):
                     next_action = action
                     break
         else:
@@ -289,7 +327,7 @@ class TableItemDetailView(TableItemsListView):
                     if table_item.action != action:
                         next_action = action
                         break
-        assigned_user = self.data.get('assigned_user')
+        assigned_user = self.data.get("assigned_user")
         if next_action and assigned_user:
             next_action["assignedUser"] = assigned_user
 
@@ -313,9 +351,17 @@ class TableItemDetailView(TableItemsListView):
         table_item.delete_from_cache()
         table_item = TableItem.objects.get(uid=item_uid)
         serializer = TableItemSerializer(table_item)
-        if table_item.action and 'assignedUser' in table_item.action and table_item.action['assignedUser']:
-            user = User.objects.filter(profile__uid=table_item.action['assignedUser']["username"]).first()
-            inappnotification_type = InAppNotificationType.objects.filter(slug='new-table-item').first()
+        if (
+            table_item.action
+            and "assignedUser" in table_item.action
+            and table_item.action["assignedUser"]
+        ):
+            user = User.objects.filter(
+                profile__uid=table_item.action["assignedUser"]["username"]
+            ).first()
+            inappnotification_type = InAppNotificationType.objects.filter(
+                slug="new-table-item"
+            ).first()
             if inappnotification_type:
                 table_item.create_inappnotifications(user, inappnotification_type)
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -323,12 +369,12 @@ class TableItemDetailView(TableItemsListView):
     def delete(self, request, network_uid, app_uid, item_uid):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
-        
+
         network = get_object_or_404(Network, pk=network_uid)
         member = Member.objects.filter(network=network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
-        
+
         table_item = TableItem.objects.filter(
             uid=item_uid,
             network=network,
@@ -336,22 +382,25 @@ class TableItemDetailView(TableItemsListView):
         ).first()
         if not table_item:
             raise ErrorNotFound()
-        
+
         table_item.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
-    
+
 
 class TableItemNextActionView(BaseView):
-    http_method_names = ['post']
-
+    http_method_names = ["post"]
 
     def post(self, request, network_uid, app_uid, item_uid):
         network = get_object_or_404(Network, pk=network_uid)
-        table_item = TableItem.objects.filter(
-            uid=item_uid,
-            network=network,
-            app__visible_users__id=self.user.id,
-        ).only('actions').first()
+        table_item = (
+            TableItem.objects.filter(
+                uid=item_uid,
+                network=network,
+                app__visible_users__id=self.user.id,
+            )
+            .only("actions")
+            .first()
+        )
         if not table_item:
             raise ErrorNotFound()
 
@@ -359,13 +408,16 @@ class TableItemNextActionView(BaseView):
         if "state" in self.data:
             if table_item.actions:
                 for action in table_item.actions:
-                    if action["opid"].split('-1')[0].replace('|', ' ') == self.data["state"]["state"]:
+                    if (
+                        action["opid"].split("-1")[0].replace("|", " ")
+                        == self.data["state"]["state"]
+                    ):
                         next_action = action
                         break
         else:
             raise ErrorBadRequest("'state' is required")
         return Response({"next_action": next_action}, status=status.HTTP_200_OK)
-    
+
 
 class TableItemsCreateView(BaseView):
     """
@@ -374,6 +426,7 @@ class TableItemsCreateView(BaseView):
     url: alpha/managements/
 
     """
+
     permission_classes = (AllowAny,)
     throttle_classes = [AnonRateThrottle]
 
@@ -382,54 +435,58 @@ class TableItemsCreateView(BaseView):
             "name": "data",
             "required": True,
             "description": "data",
-            "schema": coreschema.Object()
+            "schema": coreschema.Object(),
         },
         {
             "name": "action",
             "required": True,
             "description": "Action",
-            "schema": coreschema.Object()
+            "schema": coreschema.Object(),
         },
-
     ]
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     serializer_class = TableItemSerializer
 
-    http_method_names = ['post']
-
+    http_method_names = ["post"]
 
     def get_rate(self):
-            return '20/day'
+        return "20/day"
 
     def app_allowed_new_item(self, app):
         """If APP is published then block edit"""
         if app.status == CustomApp.Status.DRAFT.value:
-            raise ErrorAppIsInUse(_("App is in DRAFT status. Not allowed to add new entries"))
-        
+            raise ErrorAppIsInUse(
+                _("App is in DRAFT status. Not allowed to add new entries")
+            )
+
     def post(self, request, app_uid):
-        
-        origin_url = request.META.get('HTTP_REFERER', '')
+
+        origin_url = request.META.get("HTTP_REFERER", "")
 
         # if not any(url for url in ['dev.peerbie.com', 'my.peerbie.com'] if url in origin_url):
         #     raise ErrorPermissions()
 
-        app = CustomApp.objects.filter(
-            uid=app_uid
-        ).first()
-                
+        app = CustomApp.objects.filter(uid=app_uid).first()
+
         # network = get_object_or_404(Network, pk=app.management.network_id)
 
         if not app:
             raise ErrorNotFound()
-        
+
         self.app_allowed_new_item(app)
-        
+
         form = TableItemForm(self.data)
         if form.is_valid():
             table_item = form.save(commit=False)
@@ -442,7 +499,7 @@ class TableItemsCreateView(BaseView):
             serializer = TableItemSimplifiedSerializer(table_item)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         raise ErrorBadRequest(form.errors)
-    
+
 
 class TableItemsAssigneeListView(BaseView):
     """
@@ -452,10 +509,9 @@ class TableItemsAssigneeListView(BaseView):
 
     """
 
-
     serializer_class = UserSerializer
 
-    http_method_names = ['get', 'post']
+    http_method_names = ["get", "post"]
 
     def get(self, request, network_uid, app_uid):
 
@@ -468,11 +524,24 @@ class TableItemsAssigneeListView(BaseView):
         ).first()
         if not app:
             raise ErrorPermissions()
-        table_item_assignee = TableItem.objects.filter(
-            app=app, network=network
-        ).values('action__assignedUser__userId').distinct()
-        user_ids = [assignee["action__assignedUser__userId"] for assignee in table_item_assignee]
-        user_ids.extend([user['user_id'] for user in TableItem.objects.filter(app=app, network=network).values('user_id')])
-        assignee_list = User.objects.filter(id__in=list(set([uid for uid in user_ids if uid])))
+        table_item_assignee = (
+            TableItem.objects.filter(app=app, network=network)
+            .values("action__assignedUser__userId")
+            .distinct()
+        )
+        user_ids = [
+            assignee["action__assignedUser__userId"] for assignee in table_item_assignee
+        ]
+        user_ids.extend(
+            [
+                user["user_id"]
+                for user in TableItem.objects.filter(app=app, network=network).values(
+                    "user_id"
+                )
+            ]
+        )
+        assignee_list = User.objects.filter(
+            id__in=list(set([uid for uid in user_ids if uid]))
+        )
 
         return self.paginate(assignee_list)

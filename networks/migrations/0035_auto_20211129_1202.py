@@ -6,23 +6,23 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0034_member_contact'),
+        ("networks", "0034_member_contact"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='network',
-            name='stripe_account_dump',
+            model_name="network",
+            name="stripe_account_dump",
             field=models.TextField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='network',
-            name='stripe_customer_id',
+            model_name="network",
+            name="stripe_customer_id",
             field=models.CharField(blank=True, max_length=240, null=True),
         ),
         migrations.AddField(
-            model_name='network',
-            name='stripe_payments_dump',
+            model_name="network",
+            name="stripe_payments_dump",
             field=models.TextField(blank=True, null=True),
         ),
     ]

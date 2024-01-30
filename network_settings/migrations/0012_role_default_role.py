@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('network_settings', '0011_auto_20220412_0310'),
+        ("network_settings", "0011_auto_20220412_0310"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='role',
-            name='default_role',
+            model_name="role",
+            name="default_role",
             field=models.BooleanField(default=False),
         ),
     ]

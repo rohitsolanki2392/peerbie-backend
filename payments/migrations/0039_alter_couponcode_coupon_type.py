@@ -6,13 +6,23 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('payments', '0038_auto_20230624_1758'),
+        ("payments", "0038_auto_20230624_1758"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='couponcode',
-            name='coupon_type',
-            field=models.CharField(choices=[('stripe', 'stripe'), ('appsumo', 'appsumo'), ('f6s', 'f6s'), ('ces', 'ces'), ('other', 'other')], default='stripe', max_length=20),
+            model_name="couponcode",
+            name="coupon_type",
+            field=models.CharField(
+                choices=[
+                    ("stripe", "stripe"),
+                    ("appsumo", "appsumo"),
+                    ("f6s", "f6s"),
+                    ("ces", "ces"),
+                    ("other", "other"),
+                ],
+                default="stripe",
+                max_length=20,
+            ),
         ),
     ]

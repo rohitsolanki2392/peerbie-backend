@@ -7,34 +7,41 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('contenttypes', '0002_remove_content_type_name'),
-        ('payments', '0019_weeklypoints'),
+        ("contenttypes", "0002_remove_content_type_name"),
+        ("payments", "0019_weeklypoints"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='reward',
-            name='content_type',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='contenttypes.ContentType'),
+            model_name="reward",
+            name="content_type",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="contenttypes.ContentType",
+            ),
         ),
         migrations.AddField(
-            model_name='reward',
-            name='content_uid',
-            field=models.UUIDField(blank=True, db_index=True, editable=False, null=True),
+            model_name="reward",
+            name="content_uid",
+            field=models.UUIDField(
+                blank=True, db_index=True, editable=False, null=True
+            ),
         ),
         migrations.AddField(
-            model_name='rewardtrigger',
-            name='quick_action',
+            model_name="rewardtrigger",
+            name="quick_action",
             field=models.BooleanField(default=False),
         ),
         migrations.AddField(
-            model_name='rewardtrigger',
-            name='quick_action_points',
+            model_name="rewardtrigger",
+            name="quick_action_points",
             field=models.IntegerField(blank=True, default=0, null=True),
         ),
         migrations.AddField(
-            model_name='rewardtrigger',
-            name='quick_action_time_minutes',
+            model_name="rewardtrigger",
+            name="quick_action_time_minutes",
             field=models.IntegerField(blank=True, default=1, null=True),
         ),
     ]

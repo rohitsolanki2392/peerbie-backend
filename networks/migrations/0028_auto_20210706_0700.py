@@ -6,18 +6,18 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0027_useractivitylog_tasks_uids'),
+        ("networks", "0027_useractivitylog_tasks_uids"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='member',
-            name='privacy_settings',
+            model_name="member",
+            name="privacy_settings",
             field=models.JSONField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='network',
-            name='privacy_settings',
+            model_name="network",
+            name="privacy_settings",
             field=models.JSONField(blank=True, null=True),
         ),
     ]

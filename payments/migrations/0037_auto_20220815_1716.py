@@ -6,18 +6,42 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('payments', '0036_auto_20220804_1340'),
+        ("payments", "0036_auto_20220804_1340"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='networkcurrentplan',
-            name='source',
-            field=models.CharField(choices=[('stripe', 'stripe'), ('appsumo', 'appsumo'), ('other', 'other'), ('manual_payment', 'manual_payment')], default='stripe', max_length=20),
+            model_name="networkcurrentplan",
+            name="source",
+            field=models.CharField(
+                choices=[
+                    ("stripe", "stripe"),
+                    ("appsumo", "appsumo"),
+                    ("other", "other"),
+                    ("manual_payment", "manual_payment"),
+                ],
+                default="stripe",
+                max_length=20,
+            ),
         ),
         migrations.AlterField(
-            model_name='transaction',
-            name='action',
-            field=models.IntegerField(choices=[(0, 'ADDPAYMENTMETHOD'), (1, 'CHANGEPLAN'), (2, 'CHANGESEAT'), (3, 'CHANGEINTERVAL'), (3, 'CANCELLED'), (3, 'CREATESUBSCRIPTION'), (4, 'EXTENDTRIAL'), (5, 'DELETESUBSCRIPTIONITEM'), (6, 'ADDSUBSCRIPTIONITEM'), (6, 'MANUALPAYMENT')], null=True, verbose_name='Action'),
+            model_name="transaction",
+            name="action",
+            field=models.IntegerField(
+                choices=[
+                    (0, "ADDPAYMENTMETHOD"),
+                    (1, "CHANGEPLAN"),
+                    (2, "CHANGESEAT"),
+                    (3, "CHANGEINTERVAL"),
+                    (3, "CANCELLED"),
+                    (3, "CREATESUBSCRIPTION"),
+                    (4, "EXTENDTRIAL"),
+                    (5, "DELETESUBSCRIPTIONITEM"),
+                    (6, "ADDSUBSCRIPTIONITEM"),
+                    (6, "MANUALPAYMENT"),
+                ],
+                null=True,
+                verbose_name="Action",
+            ),
         ),
     ]

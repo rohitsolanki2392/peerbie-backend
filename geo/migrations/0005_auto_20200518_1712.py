@@ -6,23 +6,23 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('geo', '0004_auto_20200518_1711'),
+        ("geo", "0004_auto_20200518_1711"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='publiccategory',
-            name='name_en',
+            model_name="publiccategory",
+            name="name_en",
             field=models.CharField(max_length=100, null=True),
         ),
         migrations.AddField(
-            model_name='publiccategory',
-            name='name_hi',
+            model_name="publiccategory",
+            name="name_hi",
             field=models.CharField(max_length=100, null=True),
         ),
         migrations.AddField(
-            model_name='publiccategory',
-            name='name_tr',
+            model_name="publiccategory",
+            name="name_tr",
             field=models.CharField(max_length=100, null=True),
         ),
     ]

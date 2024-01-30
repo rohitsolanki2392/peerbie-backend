@@ -1,4 +1,3 @@
-
 from rest_framework import serializers
 
 from posts.serializers import CategorySerializer
@@ -8,7 +7,6 @@ from utils.cache.utils import cached
 
 
 class AddressSerializer(BaseModelSerializer):
-
     def _summarized(self, obj):
         data = self._simplified(obj)
         return data
@@ -20,7 +18,7 @@ class AddressSerializer(BaseModelSerializer):
             "buildingNumber": obj.building_number,
             "cityUid": obj.city.uid if obj.city_id else None,
             "state": obj.city.state.name if obj.city_id and obj.city.state_id else None,
-            "city": obj.city.name if obj.city_id else None
+            "city": obj.city.name if obj.city_id else None,
         }
 
 
@@ -39,7 +37,6 @@ class AddressSerializer(BaseModelSerializer):
 
 
 class CountrySerializer(BaseModelSerializer):
-
     def _summarized(self, obj):
         data = self._simplified(obj)
         return data
@@ -53,11 +50,14 @@ class CountrySerializer(BaseModelSerializer):
             "contactsServices": self.get_contact_services(obj),
             "networkService": self.get_network_services(obj),
             "contactsCategories": self.get_contact_categories(obj),
-            "countryCode": obj.country_code
+            "countryCode": obj.country_code,
         }
 
     def get_contact_services(self, obj):
-        return [{"name": item.name, "slug": item.slug} for item in obj.contacts_service.all()]
+        return [
+            {"name": item.name, "slug": item.slug}
+            for item in obj.contacts_service.all()
+        ]
 
     def get_network_services(self, obj):
         if obj.network_service:
@@ -65,7 +65,10 @@ class CountrySerializer(BaseModelSerializer):
         return {}
 
     def get_contact_categories(self, obj):
-        return [CategorySerializer(instance=category).data for category in obj.posts_category.all()]
+        return [
+            CategorySerializer(instance=category).data
+            for category in obj.posts_category.all()
+        ]
 
 
 # class CountrySerializer(serializers.ModelSerializer):
@@ -96,7 +99,6 @@ class CountrySerializer(BaseModelSerializer):
 
 
 class CitySerializer(BaseModelSerializer):
-
     def _summarized(self, obj):
         data = self._simplified(obj)
         return data
@@ -120,7 +122,7 @@ class CitySerializer(BaseModelSerializer):
             "country": obj.country_id,
             "timezone": obj.timezone_id,
             # "state": obj.state_id
-            "state_uid": obj.state_id
+            "state_uid": obj.state_id,
         }
 
 
@@ -136,7 +138,6 @@ class CitySerializer(BaseModelSerializer):
 
 
 class LocaleSerializer(BaseModelSerializer):
-
     def _summarized(self, obj):
         data = self._simplified(obj)
         return data
@@ -155,7 +156,6 @@ class LocaleSerializer(BaseModelSerializer):
 
 
 class TimezoneSerializer(BaseModelSerializer):
-
     def _summarized(self, obj):
         data = self._simplified(obj)
         return data

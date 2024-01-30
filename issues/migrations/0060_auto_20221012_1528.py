@@ -6,18 +6,18 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0059_auto_20220711_1202'),
+        ("issues", "0059_auto_20220711_1202"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='todo',
-            name='from_time',
+            model_name="todo",
+            name="from_time",
             field=models.DateTimeField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='todo',
-            name='to_time',
+            model_name="todo",
+            name="to_time",
             field=models.DateTimeField(blank=True, null=True),
         ),
     ]

@@ -6,23 +6,23 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('uploads', '0003_auto_20200518_1711'),
+        ("uploads", "0003_auto_20200518_1711"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='stockimage',
-            name='description_en',
+            model_name="stockimage",
+            name="description_en",
             field=models.CharField(blank=True, max_length=100, null=True),
         ),
         migrations.AddField(
-            model_name='stockimage',
-            name='description_hi',
+            model_name="stockimage",
+            name="description_hi",
             field=models.CharField(blank=True, max_length=100, null=True),
         ),
         migrations.AddField(
-            model_name='stockimage',
-            name='description_tr',
+            model_name="stockimage",
+            name="description_tr",
             field=models.CharField(blank=True, max_length=100, null=True),
         ),
     ]

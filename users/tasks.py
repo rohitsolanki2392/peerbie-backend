@@ -25,13 +25,13 @@ from django.contrib.staticfiles import finders
 from users.models import DailyLog, Profile
 from twilio.rest import Client, TwilioException
 
-PAYMENTS_SECRET = getattr(settings, 'PAYMENTS_SCRIPTS_SECRET')
+PAYMENTS_SECRET = getattr(settings, "PAYMENTS_SCRIPTS_SECRET")
 DEFAULT_RADIUS = D(mi=settings.DEFAULT_MAX_RADIUS_MI).m
 TWILIO_NO = settings.TWILIO_NO
 TWILIO_ACCOUNT_SID = settings.TWILIO_ACCOUNT_SID
 TWILIO_AUTH_TOKEN = settings.TWILIO_AUTH_TOKEN
 
-logger = logging.getLogger('users.tasks')
+logger = logging.getLogger("users.tasks")
 
 
 def call_email_script(url, name, data, on_success=""):
@@ -56,6 +56,7 @@ def remove_duplicate_messages(messages):
     # from offers.models import Offer
     # from events.models import Event
     from network_settings.models import Location  # contents = []
+
     message_list = []
     users_list = []
     message_slugs = {}
@@ -64,8 +65,11 @@ def remove_duplicate_messages(messages):
             break
         if message_slugs in message.inappnotification_type.slug:
             message_slugs[message.inappnotification_type.slug] = []
-        if message.content not in message_slugs[message.inappnotification_type.slug] and (len(message_list) < 10) \
-                and message.user not in users_list:
+        if (
+            message.content not in message_slugs[message.inappnotification_type.slug]
+            and (len(message_list) < 10)
+            and message.user not in users_list
+        ):
             message_list.append(message)
             message_slugs[message.inappnotification_type.slug].append(message.content)
             if message.user:
@@ -80,38 +84,43 @@ def send_daily_digest_email(context, user_email, network=False):
         from_email = settings.DEFAULT_FROM_EMAIL
         log = DailyLog(user=user_email, date=datetime.now().date())
         if network:
-            log.network = context['user_data']['network']
-            subject = "%s Daily Digest" % context['user_data']['network'].name
-            message = get_template('email/daily_digest_network.html').render(context)
+            log.network = context["user_data"]["network"]
+            subject = "%s Daily Digest" % context["user_data"]["network"].name
+            message = get_template("email/daily_digest_network.html").render(context)
         else:
-            message = get_template('email/daily_digest.html').render(context)
-        msg = EmailMessage(subject, message, to=['sudheerkdty@gmail.com'], from_email=from_email)
-        msg.content_subtype = 'html'
+            message = get_template("email/daily_digest.html").render(context)
+        msg = EmailMessage(
+            subject, message, to=["sudheerkdty@gmail.com"], from_email=from_email
+        )
+        msg.content_subtype = "html"
         msg.send()
         log.save()
         print("DD email succefully sent for %s" % user_email)
     except Exception as e:
         if network:
-            print("%s, %s - Error while sending email for email %s" % (context['user_data']['network'], e, user_email))
+            print(
+                "%s, %s - Error while sending email for email %s"
+                % (context["user_data"]["network"], e, user_email)
+            )
         else:
             print("%s, Error while sending email for email %s" % (e, user_email))
 
 
 @task()
-def update_last_seen(content_id, content_type='member'):
+def update_last_seen(content_id, content_type="member"):
     from networks.models import Member
 
-    if content_type == 'member':
+    if content_type == "member":
         if Member.objects.filter(uid=content_id).exists():
             member = Member.objects.get(uid=content_id)
             member.posts_last_seen = datetime.utcnow()
             member.save()
-    elif content_type == 'profile':
+    elif content_type == "profile":
         if Profile.objects.filter(id=content_id).exists():
             profile = Profile.objects.get(id=content_id)
             profile.posts_last_seen = datetime.utcnow()
             profile.save()
-    elif content_type == 'profile_last_seen':
+    elif content_type == "profile_last_seen":
         if Profile.objects.filter(id=content_id).exists():
             profile = Profile.objects.get(id=content_id)
             profile.last_seen = datetime.utcnow()
@@ -125,11 +134,12 @@ def password_reset_sms(message, phone_number):
         message = client.api.account.messages.create(
             body=message,
             to=phone_number,  # Replace with your phone number
-            from_=TWILIO_NO)  # Replace with your Twilio number
-        print('password reset sms sent to', phone_number)
+            from_=TWILIO_NO,
+        )  # Replace with your Twilio number
+        print("password reset sms sent to", phone_number)
         return {"status": "success", "message": "Text message sent successfully"}
     except TwilioException as e:
-        print('password reset sms  sending failed to', phone_number)
+        print("password reset sms  sending failed to", phone_number)
         return {"status": "failed", "error": e.msg}
 
 
@@ -137,8 +147,9 @@ def password_reset_sms(message, phone_number):
 def send_welcome_email(user, network, password, country, lang=None):
     from networks.models import Network
     from geo.models import Country
+
     if country:
-        country = Country.objects.filter(uid=country).only('default_locale').first()
+        country = Country.objects.filter(uid=country).only("default_locale").first()
         language = country.default_locale
         if language:
             translation.activate(language.code)
@@ -152,37 +163,44 @@ def send_welcome_email(user, network, password, country, lang=None):
         log.network = network
 
     context = {
-        'network_name': network.name if network else "PeerBie",
-        'android_link': network.and_app_url if network else 'https://mywork.peerbie.com',
-        'ios_link': network.ios_app_url if network else 'https://mywork.peerbie.com',
-        'username': user.username,
-        'password': password,
-        'message_intro': _("Thanks for registering with %(network)s.") % {'network': network.name if network else "PeerBie"},
-        'message_text': _("In order to get the most out of your app, be sure to download it and sign in.") +
-                        _("Android and IOS store links."),
-        'password_text_message': _("In order to sign in to your app, use the following."),
-        'username_text': _("username"),
-        'password_text': _("password"),
+        "network_name": network.name if network else "PeerBie",
+        "android_link": network.and_app_url
+        if network
+        else "https://mywork.peerbie.com",
+        "ios_link": network.ios_app_url if network else "https://mywork.peerbie.com",
+        "username": user.username,
+        "password": password,
+        "message_intro": _("Thanks for registering with %(network)s.")
+        % {"network": network.name if network else "PeerBie"},
+        "message_text": _(
+            "In order to get the most out of your app, be sure to download it and sign in."
+        )
+        + _("Android and IOS store links."),
+        "password_text_message": _(
+            "In order to sign in to your app, use the following."
+        ),
+        "username_text": _("username"),
+        "password_text": _("password"),
     }
     network_name = network.name if network else "PeerBie"
-    subject = _("Welcome to %(network)s!") % {'network': network_name}
+    subject = _("Welcome to %(network)s!") % {"network": network_name}
 
-    if network and str(network.uid) == '9405571b-8df0-4ea6-80cf-5a4ff294874b':
-        message = get_template('email/bucep_welcome_email.html').render(context)
+    if network and str(network.uid) == "9405571b-8df0-4ea6-80cf-5a4ff294874b":
+        message = get_template("email/bucep_welcome_email.html").render(context)
 
     else:
-        message = get_template('email/welcome_email.html').render(context)
+        message = get_template("email/welcome_email.html").render(context)
     msg = EmailMessage(subject, message, to=[user.email], from_email=from_email)
-    msg.content_subtype = 'html'
-    with open(finders.find('img/appstore.png'), 'rb') as f:
+    msg.content_subtype = "html"
+    with open(finders.find("img/appstore.png"), "rb") as f:
         appstore_icon = f.read()
     appstore_icon = MIMEImage(appstore_icon)
-    appstore_icon.add_header('Content-ID', '<appstore_icon>')
+    appstore_icon.add_header("Content-ID", "<appstore_icon>")
 
     msg.attach(appstore_icon)
     msg.send()
     log.save()
-    translation.activate('en')
+    translation.activate("en")
     print("Welcome email succefully sent for %s" % user.email)
 
 
@@ -192,26 +210,37 @@ def create_user_identity_in_mongo(user, insert=True):
 
     client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
     db = client.PeerbieChatDB
-    profile = Profile.objects.select_related('user', 'image').get(user_id=user)
+    profile = Profile.objects.select_related("user", "image").get(user_id=user)
     if profile.images.exists():
-        profile_pic = ImageSerializer(instance=profile.images.all()[0]).data['thumbnails']['120']
+        profile_pic = ImageSerializer(instance=profile.images.all()[0]).data[
+            "thumbnails"
+        ]["120"]
     else:
-        profile_pic = ImageSerializer(instance=profile.image).data['thumbnails']['120'] if profile.image_id else ''
-    networks = [str(uid) for uid in profile.user.network_member.all().values_list('network_id', flat=True)]
+        profile_pic = (
+            ImageSerializer(instance=profile.image).data["thumbnails"]["120"]
+            if profile.image_id
+            else ""
+        )
+    networks = [
+        str(uid)
+        for uid in profile.user.network_member.all().values_list(
+            "network_id", flat=True
+        )
+    ]
     user_data = {
-        'username': str(profile.uid),
-        'name': profile.get_full_name,
-        'pic': profile_pic,
-        'groups': [],
-        'networks': networks,
+        "username": str(profile.uid),
+        "name": profile.get_full_name,
+        "pic": profile_pic,
+        "groups": [],
+        "networks": networks,
     }
 
     if insert:
         resp = db.users.insert(user_data)
     else:
-        resp = db.users.find_one_and_update({
-            "username": str(profile.uid)},
-            {"$set": user_data}, upsert=True)
+        resp = db.users.find_one_and_update(
+            {"username": str(profile.uid)}, {"$set": user_data}, upsert=True
+        )
     return resp
 
 
@@ -228,21 +257,25 @@ def delete_user_info_from_mongo(user_id, network_id=None):
     if not network_id:
         db.users.remove({"username": str(user.profile.uid)})
         db.conversations.update(
-            {"participants": mongo_user['_id']},
-            {"$pull": {"participants": mongo_user['_id']}}, multi=True)
+            {"participants": mongo_user["_id"]},
+            {"$pull": {"participants": mongo_user["_id"]}},
+            multi=True,
+        )
     else:
         db.conversations.update(
-            {"participants": mongo_user['_id'], "networkId": network_id},
-            {"$pull": {"participants": mongo_user['_id']}}, multi=True)
+            {"participants": mongo_user["_id"], "networkId": network_id},
+            {"$pull": {"participants": mongo_user["_id"]}},
+            multi=True,
+        )
 
         # db.conversations.remove({ "networkId": network_id, "user": mongo_user._id})
 
 
 @task
 def send_no_activity_email(content, email, index):
-    subject = content.get('subject')
-    template = content.get('template')
-    from_email = 'no-reply@peerbie.com'
+    subject = content.get("subject")
+    template = content.get("template")
+    from_email = "no-reply@peerbie.com"
 
     message = get_template(template).render(content)
     # image_name_index = index + 1 if index <= 3 else index + 2  # to skip 5
@@ -252,20 +285,20 @@ def send_no_activity_email(content, email, index):
     #     email_content = MIMEImage(email_content)
     #     email_content.add_header('Content-ID', '<email_content>')
     #     msg.attach(email_content)
-    msg.content_subtype = 'html'
+    msg.content_subtype = "html"
     msg.send()
 
 
 @task
 def send_onboard_activity_email(content, email):
-    subject = content.get('subject')
-    template = content.get('template')
-    from_email = 'no-reply@peerbie.com'
-    message = content.get('message')
+    subject = content.get("subject")
+    template = content.get("template")
+    from_email = "no-reply@peerbie.com"
+    message = content.get("message")
 
     # image_name_index = index + 1 if index <= 3 else index + 2  # to skip 5
     msg = EmailMessage(subject, message, to=[email], from_email=from_email)
-    msg.content_subtype = 'html'
+    msg.content_subtype = "html"
     send_count = msg.send()
     return send_count
 
@@ -279,43 +312,47 @@ def unsubscribe_email(email):
 
 
 @task
-def payment_reminder_email(email, network, language='tr'):
-    from_email = 'no-reply@peerbie.com'
+def payment_reminder_email(email, network, language="tr"):
+    from_email = "no-reply@peerbie.com"
 
-    template_name = 'email/subscription_reminder.html'
+    template_name = "email/subscription_reminder.html"
     subject = f"{network} için deneme sürenizin bitmesine 3 gün kaldı!"
-    if language == 'en':
-        template_name = 'email/subscription_reminder_en.html'
+    if language == "en":
+        template_name = "email/subscription_reminder_en.html"
         subject = f"Your free trial for {network} is expiring in 3 days!"
 
-    message = get_template(template_name).render({'email': email, 'network': network})
+    message = get_template(template_name).render({"email": email, "network": network})
     msg = EmailMessage(subject, message, to=[email], from_email=from_email)
-    msg.content_subtype = 'html'
+    msg.content_subtype = "html"
     msg.send()
 
 
 @task
-def account_deletion_reminder_email(email, network, language='tr'):
+def account_deletion_reminder_email(email, network, language="tr"):
     """To remind users with networks whose plan expired 85 days ago."""
-    from_email = 'no-reply@peerbie.com'
-    template_name = 'email/account_deletion.html'
+    from_email = "no-reply@peerbie.com"
+    template_name = "email/account_deletion.html"
     subject = f"{network} hesabınız 5 gün içinde silinecek!"
-    if language == 'en':
-        template_name = 'email/account_deletion_en.html'
+    if language == "en":
+        template_name = "email/account_deletion_en.html"
         subject = f"Your {network} account will be deleted in 5 days."
 
-    message = get_template(template_name).render({'email': email, 'network': network})
+    message = get_template(template_name).render({"email": email, "network": network})
     msg = EmailMessage(subject, message, to=[email], from_email=from_email)
-    msg.content_subtype = 'html'
+    msg.content_subtype = "html"
     msg.send()
 
 
 @task
 def send_info_email(data):
-    subject = 'Task updated by user: %s' % data.get('updated_user')
-    message = 'Task %s has been updated from %s to %s\nLine no: %s' % (
-        data.get('uid'), data.get('old_status'), data.get('status'), data.get('saved_from'))
-    email = EmailMessage(subject, message, to=['kishorekdty@gmail.com'])
+    subject = "Task updated by user: %s" % data.get("updated_user")
+    message = "Task %s has been updated from %s to %s\nLine no: %s" % (
+        data.get("uid"),
+        data.get("old_status"),
+        data.get("status"),
+        data.get("saved_from"),
+    )
+    email = EmailMessage(subject, message, to=["kishorekdty@gmail.com"])
     email.send()
 
 
@@ -324,11 +361,11 @@ def update_visible_user_count(data):
     from posts.models import Post
     from generic.models import Comment
 
-    content_uid = data.get('content_uid')
-    content_type = data.get('content_type')
-    username = data.get('username')
+    content_uid = data.get("content_uid")
+    content_type = data.get("content_type")
+    username = data.get("username")
     user = User.objects.get(profile__uid=username)
-    if content_type == 'Post':
+    if content_type == "Post":
         content = Post.objects.get(uid=content_uid)
         if user not in content.visited_users.all():
             content.visited_users.add(user)
@@ -336,16 +373,16 @@ def update_visible_user_count(data):
             comment = content.last_comment
             if user not in comment.visited_users.all():
                 comment.visited_users.add(user)
-    if content_type == 'Comment':
+    if content_type == "Comment":
         comment = Comment.objects.get(uid=content_uid)
         if user not in comment.visited_users.all():
             comment.visited_users.add(user)
 
 
 @task
-def send_email_re_verify_mail(username, email, language='tr', network_uid=''):
+def send_email_re_verify_mail(username, email, language="tr", network_uid=""):
 
-    from_email = 'no-reply@peerbie.com'
+    from_email = "no-reply@peerbie.com"
     user = User.objects.filter(username=username).first()
     token_generator = PasswordResetTokenGenerator()
     current_site = Site.objects.all()[0]
@@ -353,38 +390,42 @@ def send_email_re_verify_mail(username, email, language='tr', network_uid=''):
     site_name = current_site.name
     domain = current_site.domain
     c = {
-        'email': user.email,
-        'domain': domain,
-        'site_name': site_name,
-        'uid': urlsafe_base64_encode(force_bytes(user.pk)),
-        'user': user,
-        'token': token_generator.make_token(user),
-        'protocol': 'https',
-        'language': language
+        "email": user.email,
+        "domain": domain,
+        "site_name": site_name,
+        "uid": urlsafe_base64_encode(force_bytes(user.pk)),
+        "user": user,
+        "token": token_generator.make_token(user),
+        "protocol": "https",
+        "language": language,
     }
-    reset_url = reverse('email_reverify', kwargs={'uidb64': c.get('uid'), 'token': c.get('token')})
-    reset_url = '{0}?l={1}'.format(reset_url, language)
+    reset_url = reverse(
+        "email_reverify", kwargs={"uidb64": c.get("uid"), "token": c.get("token")}
+    )
+    reset_url = "{0}?l={1}".format(reset_url, language)
     reset_url = "{0}{1}".format(domain, reset_url)
-    if not reset_url.startswith('http'):
-        reset_url = 'https://' + reset_url
-    template_name = 'email/email_template.html'
+    if not reset_url.startswith("http"):
+        reset_url = "https://" + reset_url
+    template_name = "email/email_template.html"
     subject = "Eposta adresinizi doğrulayın"
-    image1 = 'https://media.peerbie.com/static/img/welcome_mail_1.png'
+    image1 = "https://media.peerbie.com/static/img/welcome_mail_1.png"
     # image2 = 'https://media.peerbie.com/static/img/welcome_mail_2.png'
-    message_body2 = 'Yakın zamanda e-postanızı değiştirdiniz. Lütfen e-posta adresinizi buradan doğrulayın.'
-    btn_text = 'Şimdi doğrulayın'
-    en = language == 'en'
+    message_body2 = "Yakın zamanda e-postanızı değiştirdiniz. Lütfen e-posta adresinizi buradan doğrulayın."
+    btn_text = "Şimdi doğrulayın"
+    en = language == "en"
     if en:
         subject = "Verify Your Email!"
         # image2 = 'https://media.peerbie.com/static/img/welcome_mail_2_en.png'
-        btn_text = 'Verify now'
-        message_body2 = 'You have changed your email recently. Please verify your email here.'
+        btn_text = "Verify now"
+        message_body2 = (
+            "You have changed your email recently. Please verify your email here."
+        )
 
     data = {
         "en": en,
         "email": email,
         "title_message": subject,
-        "message_body1": '',
+        "message_body1": "",
         "message_body2": message_body2,
         "btn_text": btn_text,
         "btn_url": reset_url,
@@ -394,12 +435,12 @@ def send_email_re_verify_mail(username, email, language='tr', network_uid=''):
     }
     # message = get_template(template_name).render(data)
 
-    message = get_template('email/email_verification.html').render(data)
-    if str(network_uid) == '9405571b-8df0-4ea6-80cf-5a4ff294874b':
-        message = get_template('email/bucep_email_verification.html').render(data)
+    message = get_template("email/email_verification.html").render(data)
+    if str(network_uid) == "9405571b-8df0-4ea6-80cf-5a4ff294874b":
+        message = get_template("email/bucep_email_verification.html").render(data)
 
     msg = EmailMessage(subject, message, to=[email], from_email=from_email)
-    msg.content_subtype = 'html'
+    msg.content_subtype = "html"
     msg.send()
 
 
@@ -412,11 +453,13 @@ def verify_email(user_id):
 # @task
 def send_verification_email(context, email):
     try:
-        from_email = 'no-reply@peerbie.com'
+        from_email = "no-reply@peerbie.com"
 
-        message = get_template('email/email_otp.html').render(context)
-        msg = EmailMessage(context.get('subject'), message, to=[email], from_email=from_email)
-        msg.content_subtype = 'html'
+        message = get_template("email/email_otp.html").render(context)
+        msg = EmailMessage(
+            context.get("subject"), message, to=[email], from_email=from_email
+        )
+        msg.content_subtype = "html"
         msg.send()
         return {"status": "success", "message": "Email sent successfully"}
     except Exception as e:

@@ -6,9 +6,8 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0035_network_quick_messages'),
-        ('networks', '0035_auto_20211129_1202'),
+        ("networks", "0035_network_quick_messages"),
+        ("networks", "0035_auto_20211129_1202"),
     ]
 
-    operations = [
-    ]
+    operations = []

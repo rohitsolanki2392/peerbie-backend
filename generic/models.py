@@ -24,14 +24,17 @@ from django.db.models import QuerySet
 
 # from cache.utils import cached
 from uploads.models import Upload, GalleryItem
+
 # from merchants.models import Location
 from networks.models import Member, Network, Channel
 from network_settings.models import Location
 from users.models import ContactInformation
+
 # from questions.models import Question
 # from api.interfaces import ISerializable
 # from cache.mixins import CacheableMixin
 from utils.datastructures import CustomEnum
+
 # from utils import bitly
 # from cache.utils import delete
 from users.models import Profile
@@ -39,16 +42,24 @@ from notifications.models import InAppNotifications, InAppNotificationType
 from posts.models import Post
 from issues.models import Issue, Customer, ToDo
 from manageable_apps.models import TableItem
+
 # from search.utils.postgresql import generate_tsquery
 # from signals import generic_deleted
 
-from .forms import CommentForm, RatingForm, FlagForm, PurchaseForm, VoucherForm, RSVPForm
+from .forms import (
+    CommentForm,
+    RatingForm,
+    FlagForm,
+    PurchaseForm,
+    VoucherForm,
+    RSVPForm,
+)
 
 # DEFAULT_VOUCHER_REFUND_DAYS = getattr(settings, 'PAYMENTS_DEFAULT_VOUCHER_REFUND_DAYS')
 
-POST_SORTING_TIMEFRAME_REF = getattr(settings, 'POST_SORTING_TIMEFRAME_REF', 24)
-POST_SORTING_LIKE_COUNT = getattr(settings, 'POST_SORTING_LIKE_COUNT', 5)
-POST_SORTING_COMMENT_COUNT = getattr(settings, 'POST_SORTING_COMMENT_COUNT', 2)
+POST_SORTING_TIMEFRAME_REF = getattr(settings, "POST_SORTING_TIMEFRAME_REF", 24)
+POST_SORTING_LIKE_COUNT = getattr(settings, "POST_SORTING_LIKE_COUNT", 5)
+POST_SORTING_COMMENT_COUNT = getattr(settings, "POST_SORTING_COMMENT_COUNT", 2)
 
 
 #
@@ -63,9 +74,11 @@ class ConfigurationError(Exception):
 class ValidationError(Exception):
     """Encapsulates the form's errors dictionary in a exception for reuse by
     the calling code"""
+
     def __init__(self, errors):
         self.errors = errors
         super(ValidationError, self).__init__()
+
 
 #
 # The models
@@ -81,18 +94,14 @@ class GenericBase(models.Model):
     """Base class for all other elements that can be applied to any object"""
 
     # Default options
-    __sort_options__ = {
-        'created': 'created',
-        'created_desc': '-created'
-    }
+    __sort_options__ = {"created": "created", "created_desc": "-created"}
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     created = models.DateTimeField(auto_now_add=True)
     # content relationship
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
     content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
-    content = GenericForeignKey('content_type', 'content_uid')
+    content = GenericForeignKey("content_type", "content_uid")
 
     # user relationship
     user = models.ForeignKey(User, on_delete=models.CASCADE)
@@ -104,29 +113,49 @@ class GenericBase(models.Model):
             if isinstance(self.content, Post):
                 self.post = self.content
                 self.post.delete_from_cache()
-                if (Like.objects.filter(
-                    content_uid=self.content.uid, content_type=ctype,
-                    created__gt=time_frame).count() >= POST_SORTING_LIKE_COUNT) or (
+                if (
+                    Like.objects.filter(
+                        content_uid=self.content.uid,
+                        content_type=ctype,
+                        created__gt=time_frame,
+                    ).count()
+                    >= POST_SORTING_LIKE_COUNT
+                ) or (
                     Comment.objects.filter(
-                        content_uid=self.content.uid, content_type=ctype,
-                        created__gt=time_frame).count() >= POST_SORTING_COMMENT_COUNT):
+                        content_uid=self.content.uid,
+                        content_type=ctype,
+                        created__gt=time_frame,
+                    ).count()
+                    >= POST_SORTING_COMMENT_COUNT
+                ):
                     self.content.save()
                 self.post.update_related_counts
                 self.post.save()
-            if hasattr(self.content, 'content') and isinstance(self.content.content, Post):
+            if hasattr(self.content, "content") and isinstance(
+                self.content.content, Post
+            ):
                 self.post = self.content.content
                 self.post.delete_from_cache()
-                if (Like.objects.filter(
-                    content_uid=self.content.content.uid, content_type=ctype,
-                    created__gt=time_frame).count() >= POST_SORTING_LIKE_COUNT) or (
+                if (
+                    Like.objects.filter(
+                        content_uid=self.content.content.uid,
+                        content_type=ctype,
+                        created__gt=time_frame,
+                    ).count()
+                    >= POST_SORTING_LIKE_COUNT
+                ) or (
                     Comment.objects.filter(
-                        content_uid=self.content.content.uid, content_type=ctype,
-                        created__gt=time_frame).count() >= POST_SORTING_COMMENT_COUNT):
+                        content_uid=self.content.content.uid,
+                        content_type=ctype,
+                        created__gt=time_frame,
+                    ).count()
+                    >= POST_SORTING_COMMENT_COUNT
+                ):
                     self.content.content.save()
                 self.post.update_related_counts
                 self.post.save()
 
-            if not self.network and hasattr(self.content, 'network'):
+            if not self.network and hasattr(self.content, "network"):
                 self.network = self.content.network
         super(GenericBase, self).save(*args, **kwargs)
 
@@ -134,12 +163,14 @@ class GenericBase(models.Model):
     def get_supported_types(cls):
         """Returns a dictionary with the supported Models, where the keys
         are the model name as defined in the ContentType objects"""
-        model_classes = getattr(cls, '__supported_types__', [])
+        model_classes = getattr(cls, "__supported_types__", [])
 
         # make sure the member is defined in the subclass
         if not model_classes:
-            raise ConfigurationError("Subclasses of GenericBase must specify \
-                    a __supported_types__ member.")
+            raise ConfigurationError(
+                "Subclasses of GenericBase must specify \
+                    a __supported_types__ member."
+            )
 
         # generate the dictionary
         result = {}
@@ -147,8 +178,10 @@ class GenericBase(models.Model):
             try:
                 content_type = ContentType.objects.get_for_model(klass)
             except ContentType.DoesNotExist:
-                raise ConfigurationError("Elements listed in the \
-                        __supported_types__ member must be registered models.")
+                raise ConfigurationError(
+                    "Elements listed in the \
+                        __supported_types__ member must be registered models."
+                )
 
             result[content_type.model] = klass
 
@@ -159,13 +192,13 @@ class GenericBase(models.Model):
         """Returns the dictionary defined in the subclass as
         __sort_options__.
         """
-        return getattr(cls, '__sort_options__', {})
+        return getattr(cls, "__sort_options__", {})
 
     @classmethod
     def form_for_fields(cls):
         """If a form is defined in the __form_for_fields__ member, return it.
         Returns None otherwise"""
-        return getattr(cls, '__form_for_fields__', None)
+        return getattr(cls, "__form_for_fields__", None)
 
     @classmethod
     def for_content(cls, content=None):
@@ -224,10 +257,13 @@ class GenericBase(models.Model):
         return generic
 
     def create_inappnotifications(self, inappnotification_type, user=None):
-        """Creates the message for the given messagestype.
-        """
-        msg = InAppNotifications(inappnotification_type=inappnotification_type, content_type=self.content_type,
-                                 content_uid=self.content_uid, user=user)
+        """Creates the message for the given messagestype."""
+        msg = InAppNotifications(
+            inappnotification_type=inappnotification_type,
+            content_type=self.content_type,
+            content_uid=self.content_uid,
+            user=user,
+        )
         msg.save()
 
         return msg
@@ -248,42 +284,49 @@ class GenericBase(models.Model):
         # over written from voucher summarized
         summary = {
             # content information
-            'contentType': self.content_type.model,
-            'contentUid': self.content_uid,
+            "contentType": self.content_type.model,
+            "contentUid": self.content_uid,
             self.content_type.model: self.content.get_api_uri(),
-
             # generic's info
-            'uid': self.pk,
-            'created': self.created,
-            'resourceUri': self.get_api_uri(),
+            "uid": self.pk,
+            "created": self.created,
+            "resourceUri": self.get_api_uri(),
         }
 
         if type(self) not in [Voucher, Purchase, RSVP]:
-            user = Profile.objects.get(user=self.user).simplified_basic   # simplified_account_override
-            member = Member.objects.filter(user=self.user, network=self.network).values(
-                'formatted_role', 'uid', 'primary_role').first()
+            user = Profile.objects.get(
+                user=self.user
+            ).simplified_basic  # simplified_account_override
+            member = (
+                Member.objects.filter(user=self.user, network=self.network)
+                .values("formatted_role", "uid", "primary_role")
+                .first()
+            )
             if member:
-                user['formattedRole'] = member['formatted_role']
-                user['memberId'] = member['uid']
-                user['primaryRole'] = member['primary_role']
-            summary['user'] = user
-        if getattr(self, 'attachment_details', None):
-            summary['attachmentDetails'] = self.attachment_details
-        if getattr(self, 'parent', None):
-            summary['parent'] = True
-            summary['parentUsername'] = self.parent.get_full_name
-            summary['parentComment'] = self.parent.summarized
-        if getattr(self, 'children', None):
-            summary['childrenCount'] = self.children.count()
+                user["formattedRole"] = member["formatted_role"]
+                user["memberId"] = member["uid"]
+                user["primaryRole"] = member["primary_role"]
+            summary["user"] = user
+        if getattr(self, "attachment_details", None):
+            summary["attachmentDetails"] = self.attachment_details
+        if getattr(self, "parent", None):
+            summary["parent"] = True
+            summary["parentUsername"] = self.parent.get_full_name
+            summary["parentComment"] = self.parent.summarized
+        if getattr(self, "children", None):
+            summary["childrenCount"] = self.children.count()
 
         return summary
 
     def my_relations(self, user):
-        return {"like": self.likes.filter(user=user).values('uid').first()['uid']
-                if self.likes.filter(user=user).exists() else None,
-                "flag": self.flags.filter(user=user).values('uid').first()['uid']
-                if self.flags.filter(user=user).exists() else None,
-                }
+        return {
+            "like": self.likes.filter(user=user).values("uid").first()["uid"]
+            if self.likes.filter(user=user).exists()
+            else None,
+            "flag": self.flags.filter(user=user).values("uid").first()["uid"]
+            if self.flags.filter(user=user).exists()
+            else None,
+        }
 
     # @property
     # def simplified(self):
@@ -369,8 +412,8 @@ class GenericBase(models.Model):
 
     class Meta:
         abstract = True
-        ordering = ('-created',)
-        get_latest_by = 'created'
+        ordering = ("-created",)
+        get_latest_by = "created"
 
     # def delete(self, *args, **kwargs):
     #     InAppNotifications.objects.filter(content_type=ContentType.objects.get_for_model(self),
@@ -379,31 +422,34 @@ class GenericBase(models.Model):
 
 
 class Rating(GenericBase, CacheableMixin):
-    __supported_types__ = (Location)
-    __detail_view_name__ = 'user-ratings-detail'
+    __supported_types__ = Location
+    __detail_view_name__ = "user-ratings-detail"
     __form_for_fields__ = RatingForm
 
     rating = models.PositiveSmallIntegerField(
         choices=(
-            (1, '*'),
-            (2, '**'),
-            (3, '***'),
-            (4, '****'),
-            (5, '*****'),
-        ))
-    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+            (1, "*"),
+            (2, "**"),
+            (3, "***"),
+            (4, "****"),
+            (5, "*****"),
+        )
+    )
+    network = models.ForeignKey(
+        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
+    )
 
     @property
     def serialized_data(self):
         from generic.serializers import RatingSerializer
+
         return RatingSerializer(instance=self).data
 
     class Meta(GenericBase.Meta):
-        unique_together = ('user', 'content_type', 'content_uid')
+        unique_together = ("user", "content_type", "content_uid")
 
 
 class CommentQuerySet(QuerySet):
-
     def fulltext(self, string):
         """Add SQL to do a full-text lookup on the tsvector fields"""
 
@@ -414,14 +460,14 @@ class CommentQuerySet(QuerySet):
         # bits = generate_tsquery(string)
 
         posts = self.extra(
-            tables=['posts_post'],
+            tables=["posts_post"],
             where=[
-                'generic_comment.content_uid = posts_post.uid',
+                "generic_comment.content_uid = posts_post.uid",
                 "((generic_comment.text ilike %s) OR\
                 posts_post.title ilike %s) OR \
-                posts_post.body ilike %s))"
+                posts_post.body ilike %s))",
             ],
-            params=['%' + string + '%', '%' + string + '%', '%' + string + '%']
+            params=["%" + string + "%", "%" + string + "%", "%" + string + "%"],
         )
         comments = [e.uid for e in posts]
         return Comment.objects.filter(uid__in=comments)
@@ -431,36 +477,68 @@ class CommentQuerySet(QuerySet):
 
         comment_ct = ContentType.objects.get_for_model(Comment)
 
-        return self.extra(select=SortedDict([
-                         ('rel_like', 'select uid from generic_like where \
+        return self.extra(
+            select=SortedDict(
+                [
+                    (
+                        "rel_like",
+                        "select uid from generic_like where \
                             generic_like.content_uid=generic_comment.uid \
                             and generic_like.content_type_id=%s \
-                            and generic_like.user_id=%s limit 1'),
-                         ('rel_flagged', 'select uid from generic_flag where \
+                            and generic_like.user_id=%s limit 1",
+                    ),
+                    (
+                        "rel_flagged",
+                        "select uid from generic_flag where \
                             generic_flag.content_uid=generic_comment.uid \
                             and generic_flag.content_type_id=%s \
-                            and generic_flag.user_id=%s limit 1'),
-
-        ]),
-            select_params=(comment_ct.pk, user.pk, comment_ct.pk, user.pk))
+                            and generic_flag.user_id=%s limit 1",
+                    ),
+                ]
+            ),
+            select_params=(comment_ct.pk, user.pk, comment_ct.pk, user.pk),
+        )
 
 
 class Comment(GenericBase, CacheableMixin):
-    __supported_types__ = (Location, Post, GalleryItem, Issue, Customer, ToDo, TableItem)
-    __detail_view_name__ = 'user-comments-detail'
+    __supported_types__ = (
+        Location,
+        Post,
+        GalleryItem,
+        Issue,
+        Customer,
+        ToDo,
+        TableItem,
+    )
+    __detail_view_name__ = "user-comments-detail"
     __form_for_fields__ = CommentForm
 
     objects = BaseManager.from_queryset(CommentQuerySet)()
 
     text = models.TextField(null=True, blank=True)
-    parent = models.ForeignKey('Comment', null=True, blank=True, on_delete=models.CASCADE)
-    attachments = models.ManyToManyField('uploads.Upload', related_name='attached_to_comment',
-                                         through="CommentAttachment")
-    tags = models.ManyToManyField('hashtags.HashTag', related_name='tags_comments', blank=True)
-    mentioned_users = models.ManyToManyField(User, related_name='comment_mentioned_users', blank=True)
-    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
-    post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
-    visited_users = models.ManyToManyField(User, blank=True, related_name='comment_seen_users')
+    parent = models.ForeignKey(
+        "Comment", null=True, blank=True, on_delete=models.CASCADE
+    )
+    attachments = models.ManyToManyField(
+        "uploads.Upload",
+        related_name="attached_to_comment",
+        through="CommentAttachment",
+    )
+    tags = models.ManyToManyField(
+        "hashtags.HashTag", related_name="tags_comments", blank=True
+    )
+    mentioned_users = models.ManyToManyField(
+        User, related_name="comment_mentioned_users", blank=True
+    )
+    network = models.ForeignKey(
+        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
+    )
+    post = models.ForeignKey(
+        "posts.Post", null=True, blank=True, on_delete=models.CASCADE
+    )
+    visited_users = models.ManyToManyField(
+        User, blank=True, related_name="comment_seen_users"
+    )
     auto_generated = models.BooleanField(default=False)
     modified = models.DateTimeField(auto_now=True)
 
@@ -478,12 +556,15 @@ class Comment(GenericBase, CacheableMixin):
     @property
     def serialized_data(self):
         from generic.serializers import CommentSerializer
+
         return CommentSerializer(instance=self).data
 
     @property
     def attachment_type(self):
         if self.attachments.exists():
-            return CommentAttachment.AttachmentTypes.to_slug(self.attachments.all().first().type)
+            return CommentAttachment.AttachmentTypes.to_slug(
+                self.attachments.all().first().type
+            )
         return None
 
     @property
@@ -492,8 +573,11 @@ class Comment(GenericBase, CacheableMixin):
 
     @property
     def photos(self):
-        return Upload.objects.filter(id__in=self.attachments.filter(
-            type=CommentAttachment.AttachmentTypes.PHOTO.value, upload__isnull=False).values_list('upload', flat=True))
+        return Upload.objects.filter(
+            id__in=self.attachments.filter(
+                type=CommentAttachment.AttachmentTypes.PHOTO.value, upload__isnull=False
+            ).values_list("upload", flat=True)
+        )
 
     # @property
     # def get_image(self):
@@ -505,52 +589,100 @@ class Comment(GenericBase, CacheableMixin):
 
     @property
     def url_attachments(self):
-        return [{'url': i['url'], 'preview': i['preview']} for i in self.attachments.filter(
-            type=CommentAttachment.AttachmentTypes.URL.value, url__isnull=False).values('url', 'preview')]
+        return [
+            {"url": i["url"], "preview": i["preview"]}
+            for i in self.attachments.filter(
+                type=CommentAttachment.AttachmentTypes.URL.value, url__isnull=False
+            ).values("url", "preview")
+        ]
 
     @property
     def member_attachments(self):
-        return self.attachments.filter(
-            type=CommentAttachment.AttachmentTypes.MEMBER.value).first().member.serialized_data \
-            if self.attachments.filter(type=CommentAttachment.AttachmentTypes.MEMBER.value).exists() else None
+        return (
+            self.attachments.filter(type=CommentAttachment.AttachmentTypes.MEMBER.value)
+            .first()
+            .member.serialized_data
+            if self.attachments.filter(
+                type=CommentAttachment.AttachmentTypes.MEMBER.value
+            ).exists()
+            else None
+        )
 
     @property
     def location_attachments(self):
-        return [self.attachments.filter(
-            type=CommentAttachment.AttachmentTypes.LOCATION.value).first().location.serialized_data] \
-            if self.attachments.filter(type=CommentAttachment.AttachmentTypes.LOCATION.value).exists() \
+        return (
+            [
+                self.attachments.filter(
+                    type=CommentAttachment.AttachmentTypes.LOCATION.value
+                )
+                .first()
+                .location.serialized_data
+            ]
+            if self.attachments.filter(
+                type=CommentAttachment.AttachmentTypes.LOCATION.value
+            ).exists()
             else None
+        )
 
     @property
     def get_gallery_simplified(self):
-        return [{'image': i.serialized_data} for i in self.photos] if self.photos else None
+        return (
+            [{"image": i.serialized_data} for i in self.photos] if self.photos else None
+        )
 
     @property
     # @cached
     def doc_attachments(self):
-        return [self.attachments.filter(
-            type=CommentAttachment.AttachmentTypes.DOC.value).select_related(
-            'upload').first().upload.serialized_data] if self.attachments.filter(
-            type=CommentAttachment.AttachmentTypes.DOC.value).exists() \
+        return (
+            [
+                self.attachments.filter(
+                    type=CommentAttachment.AttachmentTypes.DOC.value
+                )
+                .select_related("upload")
+                .first()
+                .upload.serialized_data
+            ]
+            if self.attachments.filter(
+                type=CommentAttachment.AttachmentTypes.DOC.value
+            ).exists()
             else None
+        )
 
     @property
     # @cached
     def audio_attachments(self):
-        return [self.attachments.filter(
-            type=CommentAttachment.AttachmentTypes.AUDIO.value).select_related(
-            'upload').first().upload.serialized_data] if self.attachments.filter(
-            type=CommentAttachment.AttachmentTypes.AUDIO.value).exists() \
+        return (
+            [
+                self.attachments.filter(
+                    type=CommentAttachment.AttachmentTypes.AUDIO.value
+                )
+                .select_related("upload")
+                .first()
+                .upload.serialized_data
+            ]
+            if self.attachments.filter(
+                type=CommentAttachment.AttachmentTypes.AUDIO.value
+            ).exists()
             else None
+        )
 
     @property
     # @cached
     def video_attachments(self):
-        return [self.attachments.filter(
-            type=CommentAttachment.AttachmentTypes.VIDEO.value).select_related(
-            'upload').first().upload.serialized_data] if self.attachments.filter(
-            type=CommentAttachment.AttachmentTypes.VIDEO.value).exists() \
+        return (
+            [
+                self.attachments.filter(
+                    type=CommentAttachment.AttachmentTypes.VIDEO.value
+                )
+                .select_related("upload")
+                .first()
+                .upload.serialized_data
+            ]
+            if self.attachments.filter(
+                type=CommentAttachment.AttachmentTypes.VIDEO.value
+            ).exists()
             else None
+        )
 
     @property
     def attachment_details(self):
@@ -558,19 +690,19 @@ class Comment(GenericBase, CacheableMixin):
         if not self.attachments.exists():
             return response
         if self.photos:
-            response['gallery'] = self.get_gallery_simplified
+            response["gallery"] = self.get_gallery_simplified
         elif self.url_attachments:
-            response['url'] = self.url_attachments
+            response["url"] = self.url_attachments
         elif self.member_attachments:
-            response['member'] = self.member_attachments
+            response["member"] = self.member_attachments
         elif self.location_attachments:
-            response['location'] = self.location_attachments
+            response["location"] = self.location_attachments
         elif self.doc_attachments:
-            response['doc'] = self.doc_attachments
+            response["doc"] = self.doc_attachments
         elif self.audio_attachments:
-            response['audio'] = self.audio_attachments
+            response["audio"] = self.audio_attachments
         elif self.video_attachments:
-            response['video'] = self.video_attachments
+            response["video"] = self.video_attachments
         return response if response else None
 
     def get_children(self, children=[]):
@@ -605,10 +737,13 @@ class Comment(GenericBase, CacheableMixin):
         return Comment.objects.filter(parent=self)
 
     def create_inappnotifications(self, inappnotification_type, user=None):
-        """Creates the message for the given messagestype.
-        """
-        msg = InAppNotifications(inappnotification_type=inappnotification_type,
-                                 content=self, user=user, network=self.network)
+        """Creates the message for the given messagestype."""
+        msg = InAppNotifications(
+            inappnotification_type=inappnotification_type,
+            content=self,
+            user=user,
+            network=self.network,
+        )
         msg.save()
         return msg
 
@@ -628,16 +763,23 @@ class CommentAttachment(models.Model):
         VIDEO = 6
         AUDIO = 7
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     comment = models.ForeignKey(Comment, on_delete=models.CASCADE)
-    type = models.IntegerField(default=AttachmentTypes.PHOTO, choices=AttachmentTypes.as_user_friendly())
-    upload = models.ForeignKey('uploads.Upload', null=True, blank=True, on_delete=models.CASCADE)
+    type = models.IntegerField(
+        default=AttachmentTypes.PHOTO, choices=AttachmentTypes.as_user_friendly()
+    )
+    upload = models.ForeignKey(
+        "uploads.Upload", null=True, blank=True, on_delete=models.CASCADE
+    )
     url = models.URLField(null=True, blank=True)
     pdf = models.FileField(null=True, blank=True)
     preview = models.JSONField(null=True, blank=True)
-    location = models.ForeignKey('network_settings.Location', null=True, blank=True, on_delete=models.CASCADE)
-    member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE)
+    location = models.ForeignKey(
+        "network_settings.Location", null=True, blank=True, on_delete=models.CASCADE
+    )
+    member = models.ForeignKey(
+        "networks.Member", null=True, blank=True, on_delete=models.CASCADE
+    )
 
     def __str__(self):
         return self.comment.text
@@ -645,6 +787,7 @@ class CommentAttachment(models.Model):
     @property
     def serialized_data(self):
         from generic.serializers import CommentAttachmentSerializer
+
         return CommentAttachmentSerializer(instance=self).data
 
     # class Meta:
@@ -653,126 +796,134 @@ class CommentAttachment(models.Model):
 
 class Flag(GenericBase, CacheableMixin):
     __supported_types__ = (
-        Location, GalleryItem, Post, Network, Member, Comment, Issue,
-        Customer)
-    __detail_view_name__ = 'user-flags-detail'
+        Location,
+        GalleryItem,
+        Post,
+        Network,
+        Member,
+        Comment,
+        Issue,
+        Customer,
+    )
+    __detail_view_name__ = "user-flags-detail"
     __form_for_fields__ = FlagForm
 
     reason = models.CharField(max_length=15)
     text = models.CharField(max_length=200, blank=True, null=True)
-    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+    network = models.ForeignKey(
+        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
+    )
 
     @property
     def serialized_data(self):
         from generic.serializers import FlagSerializer
+
         return FlagSerializer(instance=self).data
 
     @classmethod
     def get_reasons(cls):
         return {
-            'Comment': {
-                'offensive': _('Offensive Information'),
-                'spam': _('Spam'),
-                'harassment': _('Bullying, threatening or harassing'),
-                'violence': _('Violent, pornographic or sexually explicit'),
-                'fake': _('Pretending to be someone else'),
-                'illegal': _('Illegal'),
-                'other': _('Something Else'),
+            "Comment": {
+                "offensive": _("Offensive Information"),
+                "spam": _("Spam"),
+                "harassment": _("Bullying, threatening or harassing"),
+                "violence": _("Violent, pornographic or sexually explicit"),
+                "fake": _("Pretending to be someone else"),
+                "illegal": _("Illegal"),
+                "other": _("Something Else"),
             },
-            'Location': {
-                'wrongname': _('Incorrect Name'),
-                'wrongaddress': _('Incorrect Address'),
-                'outofbusiness': _('Out Of Business'),
-                'spam': _('Spam'),
-                'harassment': _('Bullying, threatening or harassing'),
-                'violence': _('Violent, pornographic or sexually explicit'),
-                'fake': _('Pretending to be someone else'),
-                'illegal': _('Illegal'),
-                'other': _('Something Else'),
+            "Location": {
+                "wrongname": _("Incorrect Name"),
+                "wrongaddress": _("Incorrect Address"),
+                "outofbusiness": _("Out Of Business"),
+                "spam": _("Spam"),
+                "harassment": _("Bullying, threatening or harassing"),
+                "violence": _("Violent, pornographic or sexually explicit"),
+                "fake": _("Pretending to be someone else"),
+                "illegal": _("Illegal"),
+                "other": _("Something Else"),
             },
-            'Event': {
-                'wrongdate': _('Incorrect Date'),
-                'wronglocation': _('Incorrect Location'),
-                'wronginfo': _('No such event'),
-                'offensive': _('Offensive Information'),
-                'spam': _('Spam'),
-                'harassment': _('Bullying, threatening or harassing'),
-                'violence': _('Violent, pornographic or sexually explicit'),
-                'fake': _('Pretending to be someone else'),
-                'illegal': _('Illegal'),
-                'other': _('Something Else'),
+            "Event": {
+                "wrongdate": _("Incorrect Date"),
+                "wronglocation": _("Incorrect Location"),
+                "wronginfo": _("No such event"),
+                "offensive": _("Offensive Information"),
+                "spam": _("Spam"),
+                "harassment": _("Bullying, threatening or harassing"),
+                "violence": _("Violent, pornographic or sexually explicit"),
+                "fake": _("Pretending to be someone else"),
+                "illegal": _("Illegal"),
+                "other": _("Something Else"),
             },
-            'GalleryItem': {
-                'inappropriate': _('Inappropriate Image'),
-                'spam': _('Spam'),
-                'harassment': _('Bullying, threatening or harassing'),
-                'violence': _('Violent, pornographic or sexually explicit'),
-                'fake': _('Pretending to be someone else'),
-                'illegal': _('Illegal'),
-                'other': _('Something Else'),
+            "GalleryItem": {
+                "inappropriate": _("Inappropriate Image"),
+                "spam": _("Spam"),
+                "harassment": _("Bullying, threatening or harassing"),
+                "violence": _("Violent, pornographic or sexually explicit"),
+                "fake": _("Pretending to be someone else"),
+                "illegal": _("Illegal"),
+                "other": _("Something Else"),
             },
-            'Post': {
-                'inappropriate': _('Incorrect Post'),
-                'offensive': _('Offensive Information'),
-                'spam': _('Spam'),
-                'harassment': _('Bullying, threatening or harassing'),
-                'violence': _('Violent, pornographic or sexually explicit'),
-                'fake': _('Pretending to be someone else'),
-                'illegal': _('Illegal'),
-                'other': _('Something Else'),
+            "Post": {
+                "inappropriate": _("Incorrect Post"),
+                "offensive": _("Offensive Information"),
+                "spam": _("Spam"),
+                "harassment": _("Bullying, threatening or harassing"),
+                "violence": _("Violent, pornographic or sexually explicit"),
+                "fake": _("Pretending to be someone else"),
+                "illegal": _("Illegal"),
+                "other": _("Something Else"),
             },
-            'Issue': {
-                'inappropriate': _('Incorrect Post'),
-                'other': _('Something Else'),
-                'offensive': _('Offensive Information'),
-                'spam': _('Spam'),
-                'harassment': _('Bullying, threatening or harassing'),
-                'violence': _('Violent, pornographic or sexually explicit'),
-                'fake': _('Pretending to be someone else'),
-                'illegal': _('Illegal'),
+            "Issue": {
+                "inappropriate": _("Incorrect Post"),
+                "other": _("Something Else"),
+                "offensive": _("Offensive Information"),
+                "spam": _("Spam"),
+                "harassment": _("Bullying, threatening or harassing"),
+                "violence": _("Violent, pornographic or sexually explicit"),
+                "fake": _("Pretending to be someone else"),
+                "illegal": _("Illegal"),
             },
-            'Offer': {
-                'inappropriate': _('Incorrect Post'),
-                'other': _('Something Else'),
-                'offensive': _('Offensive Information'),
-                'spam': _('Spam'),
-                'harassment': _('Bullying, threatening or harassing'),
-                'violence': _('Violent, pornographic or sexually explicit'),
-                'fake': _('Pretending to be someone else'),
-                'illegal': _('Illegal'),
+            "Offer": {
+                "inappropriate": _("Incorrect Post"),
+                "other": _("Something Else"),
+                "offensive": _("Offensive Information"),
+                "spam": _("Spam"),
+                "harassment": _("Bullying, threatening or harassing"),
+                "violence": _("Violent, pornographic or sexually explicit"),
+                "fake": _("Pretending to be someone else"),
+                "illegal": _("Illegal"),
             },
-            'Question': {
-                'inappropriate': _('Incorrect Question'),
-                'offensive': _('Offensive Information'),
-                'spam': _('Spam'),
-                'harassment': _('Bullying, threatening or harassing'),
-                'violence': _('Violent, pornographic or sexually explicit'),
-                'fake': _('Pretending to be someone else'),
-                'illegal': _('Illegal'),
-                'other': _('Something Else'),
+            "Question": {
+                "inappropriate": _("Incorrect Question"),
+                "offensive": _("Offensive Information"),
+                "spam": _("Spam"),
+                "harassment": _("Bullying, threatening or harassing"),
+                "violence": _("Violent, pornographic or sexually explicit"),
+                "fake": _("Pretending to be someone else"),
+                "illegal": _("Illegal"),
+                "other": _("Something Else"),
             },
-            'Network': {
-                'spam': _('Spam'),
-                'offensive': _('Offensive Information'),
-                'harassment': _('Bullying, threatening or harassing'),
-                'violence': _('Violent, pornographic or sexually explicit'),
-                'fake': _('Pretending to be someone else'),
-                'illegal': _('Illegal'),
-                'other': _('Something Else'),
+            "Network": {
+                "spam": _("Spam"),
+                "offensive": _("Offensive Information"),
+                "harassment": _("Bullying, threatening or harassing"),
+                "violence": _("Violent, pornographic or sexually explicit"),
+                "fake": _("Pretending to be someone else"),
+                "illegal": _("Illegal"),
+                "other": _("Something Else"),
             },
-            'Member': {
-                'imitation': _('Imitating Someone Else'),
-                'offensive': _('Offensive Behavior'),
-                'inaccurate': _('Inaccurate Information'),
-                'spam': _('Spam'),
-                'harassment': _('Bullying, threatening or harassing'),
-                'violence': _('Violent, pornographic or sexually explicit'),
-                'fake': _('Pretending to be someone else'),
-                'illegal': _('Illegal'),
-                'other': _('Something Else'),
-
+            "Member": {
+                "imitation": _("Imitating Someone Else"),
+                "offensive": _("Offensive Behavior"),
+                "inaccurate": _("Inaccurate Information"),
+                "spam": _("Spam"),
+                "harassment": _("Bullying, threatening or harassing"),
+                "violence": _("Violent, pornographic or sexually explicit"),
+                "fake": _("Pretending to be someone else"),
+                "illegal": _("Illegal"),
+                "other": _("Something Else"),
             },
-
         }
 
     # @property
@@ -799,19 +950,22 @@ class Flag(GenericBase, CacheableMixin):
     #     return "%s flagged %s" % (self.user.username, unicode(self.content))
 
     class Meta(GenericBase.Meta):
-        unique_together = ('user', 'content_type', 'content_uid')
+        unique_together = ("user", "content_type", "content_uid")
 
 
 class Follow(GenericBase, CacheableMixin):
     __supported_types__ = (Location,)
-    __detail_view_name__ = 'user-follows-detail'
+    __detail_view_name__ = "user-follows-detail"
 
     # objects = BaseManager.from_queryset(FollowQuerySet)()
-    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+    network = models.ForeignKey(
+        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
+    )
 
     @property
     def serialized_data(self):
         from generic.serializers import FollowSerializer
+
         return FollowSerializer(instance=self).data
 
 
@@ -828,20 +982,20 @@ class PurchaseQuerySet(QuerySet):
 
     def sum_revenue(self):
         "Returns the total of all vouchers `total_spent` field"
-        result = self.aggregate(total=models.Sum('total_spent'))
-        total = result.get('total', None)
+        result = self.aggregate(total=models.Sum("total_spent"))
+        total = result.get("total", None)
         return total if total is not None else 0
 
     def sum_redemption_amount(self):
         "Returns the total of all vouchers `redemption_amount` field"
-        result = self.aggregate(total=models.Sum('redemption_amount'))
-        total = result.get('total', None)
+        result = self.aggregate(total=models.Sum("redemption_amount"))
+        total = result.get("total", None)
         return total if total is not None else 0
 
     def sum_savings(self):
         "Sum all savings for the vouchers in the queryset"
-        result = self.aggregate(total=models.Sum('savings'))
-        total = result.get('total', None)
+        result = self.aggregate(total=models.Sum("savings"))
+        total = result.get("total", None)
         return total if total is not None else 0
 
     # def fulltext(self, string):
@@ -874,6 +1028,7 @@ class Purchase(GenericBase, CacheableMixin):
     Links a user to offers he's purchased. Stores the dollar value of the savings
     over the original price of the object.
     """
+
     class InStore(CustomEnum):
         NA = 0
         AT_LOCATION = 1
@@ -881,21 +1036,28 @@ class Purchase(GenericBase, CacheableMixin):
         NO_GPS = 3
 
     __supported_types__ = (Post,)
-    __detail_view_name__ = 'user-purchases-detail'
+    __detail_view_name__ = "user-purchases-detail"
     __form_for_fields__ = PurchaseForm
 
     objects = BaseManager.from_queryset(PurchaseQuerySet)()
 
-    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+    network = models.ForeignKey(
+        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
+    )
     savings = models.DecimalField(max_digits=10, decimal_places=2)
     redeemed = models.BooleanField(default=False)
     total_spent = models.DecimalField(max_digits=10, decimal_places=2, default=0.0)
-    redemption_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.0)
-    at_location = models.IntegerField(default=0, choices=InStore.as_user_friendly(), verbose_name="At Location")
+    redemption_amount = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0.0
+    )
+    at_location = models.IntegerField(
+        default=0, choices=InStore.as_user_friendly(), verbose_name="At Location"
+    )
 
     @property
     def serialized_data(self):
         from generic.serializers import PurchaseSerializer
+
         return PurchaseSerializer(instance=self).data
 
     # @classmethod
@@ -959,6 +1121,7 @@ class Purchase(GenericBase, CacheableMixin):
 
 class VoucherQuerySet(QuerySet):
     "Adds filters and certains calculations"
+
     def used(self):
         "Only return used vouchers"
         return self.filter(used__lt=datetime.utcnow())
@@ -985,14 +1148,14 @@ class VoucherQuerySet(QuerySet):
 
     def sum_revenue(self):
         "Returns the total of all vouchers `total_spent` field"
-        result = self.aggregate(total=models.Sum('total_spent'))
-        total = result.get('total', None)
+        result = self.aggregate(total=models.Sum("total_spent"))
+        total = result.get("total", None)
         return total if total is not None else 0
 
     def sum_savings(self):
         "Sum all savings for the vouchers in the queryset"
-        result = self.aggregate(total=models.Sum('savings'))
-        total = result.get('total', None)
+        result = self.aggregate(total=models.Sum("savings"))
+        total = result.get("total", None)
         return total if total is not None else 0
 
     def payable(self):
@@ -1006,12 +1169,15 @@ class VoucherQuerySet(QuerySet):
 
 
 class Voucher(GenericBase, CacheableMixin):
-    """ Links a user to offers he's purchased """
+    """Links a user to offers he's purchased"""
+
     __supported_types__ = (Post,)
-    __detail_view_name__ = 'user-vouchers-detail'
+    __detail_view_name__ = "user-vouchers-detail"
     __form_for_fields__ = VoucherForm
 
-    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+    network = models.ForeignKey(
+        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
+    )
 
     #
     # Exceptions thrown by this model
@@ -1039,8 +1205,9 @@ class Voucher(GenericBase, CacheableMixin):
         MEMBERSHIP = 2
         REWARD = 3
 
-    state = models.PositiveSmallIntegerField(choices=States.as_user_friendly(),
-                                             default=States.OK)
+    state = models.PositiveSmallIntegerField(
+        choices=States.as_user_friendly(), default=States.OK
+    )
     savings = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal(0.0))
     item_value = models.DecimalField(max_digits=10, decimal_places=2)
     quantity = models.PositiveSmallIntegerField(default=1)
@@ -1052,18 +1219,29 @@ class Voucher(GenericBase, CacheableMixin):
 
     gift_flag = models.BooleanField(default=False)
     gift_user = models.ForeignKey(
-        User, related_name='user_gift_vouchers', null=True, blank=True, on_delete=models.SET_NULL)
+        User,
+        related_name="user_gift_vouchers",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+    )
     gift_to_name = models.CharField(null=True, blank=True, max_length=30)
     gift_to_email = models.EmailField(null=True, blank=True)
     gift_to_message = models.TextField(null=True, blank=True)
-    gift_delivery_method = models.PositiveSmallIntegerField(choices=DeliveryMethod.as_user_friendly(),
-                                                            null=True, blank=True)
-    item_type = models.PositiveSmallIntegerField(choices=ItemTypes.as_user_friendly(),
-                                                 null=True, blank=True, default=ItemTypes.STANDARD)
+    gift_delivery_method = models.PositiveSmallIntegerField(
+        choices=DeliveryMethod.as_user_friendly(), null=True, blank=True
+    )
+    item_type = models.PositiveSmallIntegerField(
+        choices=ItemTypes.as_user_friendly(),
+        null=True,
+        blank=True,
+        default=ItemTypes.STANDARD,
+    )
 
     @property
     def serialized_data(self):
         from generic.serializers import VoucherSerializer
+
         return VoucherSerializer(instance=self).data
 
     # @classmethod
@@ -1369,7 +1547,7 @@ class RSVPQuerySet(QuerySet):
 
 class RSVP(GenericBase, CacheableMixin):
     __supported_types__ = (Post,)
-    __detail_view_name__ = 'user-rsvps-detail'
+    __detail_view_name__ = "user-rsvps-detail"
     __form_for_fields__ = RSVPForm
 
     class Attending(CustomEnum):
@@ -1378,16 +1556,20 @@ class RSVP(GenericBase, CacheableMixin):
         MAYBE = 2
 
     objects = BaseManager.from_queryset(RSVPQuerySet)()
-    attending = models.PositiveSmallIntegerField(choices=Attending.as_user_friendly(),
-                                                 default=Attending.GOING)
-    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+    attending = models.PositiveSmallIntegerField(
+        choices=Attending.as_user_friendly(), default=Attending.GOING
+    )
+    network = models.ForeignKey(
+        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
+    )
 
     class Meta(GenericBase.Meta):
-        unique_together = ('user', 'content_type', 'content_uid')
+        unique_together = ("user", "content_type", "content_uid")
 
     @property
     def serialized_data(self):
         from generic.serializers import RSVPSerializer
+
         return RSVPSerializer(instance=self).data
 
     # @property
@@ -1432,12 +1614,12 @@ class RSVP(GenericBase, CacheableMixin):
 
     @classmethod
     def summary_count_for_user(cls, content, selection, user=None):
-        rsvps = cls.for_content(content).order_by('-created')
-        if selection == 'attending':
+        rsvps = cls.for_content(content).order_by("-created")
+        if selection == "attending":
             rsvps = rsvps.filter(attending=1)
-        elif selection == 'maybe attending':
+        elif selection == "maybe attending":
             rsvps = rsvps.filter(attending=2)
-        elif selection == 'not attending':
+        elif selection == "not attending":
             rsvps = rsvps.filter(attending=0)
 
         resp = rsvps.count()
@@ -1446,27 +1628,43 @@ class RSVP(GenericBase, CacheableMixin):
         if user:
             if rsvps.filter(user=user).exists():
                 if rsvps.count() == 1:
-                    return _("You are %(attending)s this") % {'attending': selection}
+                    return _("You are %(attending)s this") % {"attending": selection}
                 elif rsvps.count() == 2:
                     return _("You and %(user)s %(attending)s") % {
-                        'user': rsvps.exclude(user=user).first().user.profile.get_full_name, 'attending': selection}
+                        "user": rsvps.exclude(user=user)
+                        .first()
+                        .user.profile.get_full_name,
+                        "attending": selection,
+                    }
                 elif rsvps.count() > 2:
                     return _("You, %(user)s and %(user2)s others") % {
-                        'user': rsvps.exclude(user=user).first().user.profile.get_full_name, 'user2': rsvps.count() - 2}
+                        "user": rsvps.exclude(user=user)
+                        .first()
+                        .user.profile.get_full_name,
+                        "user2": rsvps.count() - 2,
+                    }
             else:
                 if rsvps.count() == 1:
                     return _("%(user)s %(attending)s this") % {
-                        'user': rsvps.first().user.profile.get_full_name, 'attending': selection}
+                        "user": rsvps.first().user.profile.get_full_name,
+                        "attending": selection,
+                    }
                 else:
                     return _("%(user)s and %(user2)s others") % {
-                        'user': rsvps.first().user.profile.get_full_name, 'user2': rsvps.count() - 1}
+                        "user": rsvps.first().user.profile.get_full_name,
+                        "user2": rsvps.count() - 1,
+                    }
         else:
             if rsvps.count() == 1:
                 return _("%(user)s %(attending)s this") % {
-                    'user': rsvps.first().user.profile.get_full_name, 'attending': selection}
+                    "user": rsvps.first().user.profile.get_full_name,
+                    "attending": selection,
+                }
             else:
                 return _("%(user)s and %(user2)s others") % {
-                    'user': rsvps.first().user.profile.get_full_name, 'user2': rsvps.count() - 1}
+                    "user": rsvps.first().user.profile.get_full_name,
+                    "user2": rsvps.count() - 1,
+                }
         return resp
 
     # @property
@@ -1482,13 +1680,17 @@ class RSVP(GenericBase, CacheableMixin):
 
 class Like(GenericBase, CacheableMixin):
     __supported_types__ = (GalleryItem, Post, Comment, Location, Issue, Customer, ToDo)
-    __detail_view_name__ = 'user-likes-detail'
+    __detail_view_name__ = "user-likes-detail"
 
-    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
-    post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
+    network = models.ForeignKey(
+        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
+    )
+    post = models.ForeignKey(
+        "posts.Post", null=True, blank=True, on_delete=models.CASCADE
+    )
 
     class Meta(GenericBase.Meta):
-        unique_together = ('user', 'content_type', 'content_uid')
+        unique_together = ("user", "content_type", "content_uid")
 
     def __str__(self):
         return "User %s liked %s" % (self.user.username, str(self.content))
@@ -1496,6 +1698,7 @@ class Like(GenericBase, CacheableMixin):
     @property
     def serialized_data(self):
         from generic.serializers import LikeSerializer
+
         return LikeSerializer(instance=self).data
 
     # @property
@@ -1517,7 +1720,7 @@ class Like(GenericBase, CacheableMixin):
 
     @classmethod
     def summary_count_for_user(cls, content, user=None):
-        likes = cls.for_content(content).order_by('-created')
+        likes = cls.for_content(content).order_by("-created")
         resp = likes.count()
         if not likes.count():
             return likes.count()
@@ -1527,33 +1730,50 @@ class Like(GenericBase, CacheableMixin):
                     return _("You liked this")
                 elif likes.count() == 2:
                     return _("You and %(user)s liked") % {
-                        'user': likes.exclude(user=user).first().user.profile.get_full_name}
+                        "user": likes.exclude(user=user)
+                        .first()
+                        .user.profile.get_full_name
+                    }
                 elif likes.count() > 2:
                     return _("You, %(user)s and %(count)s others") % {
-                        'user': likes.exclude(user=user).first().user.profile.get_full_name, 'count': likes.count() - 2}
+                        "user": likes.exclude(user=user)
+                        .first()
+                        .user.profile.get_full_name,
+                        "count": likes.count() - 2,
+                    }
             else:
                 if likes.count() == 1:
-                    return _("%(user)s liked this") % {'user': likes.first().user.profile.get_full_name}
+                    return _("%(user)s liked this") % {
+                        "user": likes.first().user.profile.get_full_name
+                    }
                 else:
                     return _("%(user)s and %(count)s others") % {
-                        'user': likes.first().user.profile.get_full_name, 'count': likes.count() - 1}
+                        "user": likes.first().user.profile.get_full_name,
+                        "count": likes.count() - 1,
+                    }
         else:
             if likes.count() == 1:
-                return _("%(user)s liked this") % {'user': likes.first().user.profile.get_full_name}
+                return _("%(user)s liked this") % {
+                    "user": likes.first().user.profile.get_full_name
+                }
             else:
                 return _("%(user)s and %(count)s others") % {
-                    'user': likes.first().user.profile.get_full_name, 'count': likes.count() - 1}
+                    "user": likes.first().user.profile.get_full_name,
+                    "count": likes.count() - 1,
+                }
         return resp
 
 
 class Dislike(GenericBase, CacheableMixin):
     __supported_types__ = (Post, Location)
-    __detail_view_name__ = 'user-dislikes-detail'
+    __detail_view_name__ = "user-dislikes-detail"
 
-    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+    network = models.ForeignKey(
+        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
+    )
 
     class Meta(GenericBase.Meta):
-        unique_together = ('user', 'content_type', 'content_uid')
+        unique_together = ("user", "content_type", "content_uid")
 
     def __str__(self):
         return "User %s disliked %s" % (self.user.username, unicode(self.content))
@@ -1561,6 +1781,7 @@ class Dislike(GenericBase, CacheableMixin):
     @property
     def serialized_data(self):
         from generic.serializers import DislikeSerializer
+
         return DislikeSerializer(instance=self).data
 
     # @property
@@ -1579,20 +1800,20 @@ class Dislike(GenericBase, CacheableMixin):
 
 class Share(GenericBase, CacheableMixin):
     __supported_types__ = (Post,)
-    __detail_view_name__ = 'user-shares-detail'
+    __detail_view_name__ = "user-shares-detail"
 
     short_url = models.CharField(max_length=100, blank=True, null=True)
-    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+    network = models.ForeignKey(
+        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
+    )
 
     # Default options
-    __sort_options__ = {
-        'created': 'added',
-        'created_desc': '-added'
-    }
+    __sort_options__ = {"created": "added", "created_desc": "-added"}
 
     @property
     def serialized_data(self):
         from generic.serializers import ShareSerializer
+
         return ShareSerializer(instance=self).data
 
     # def __str__(self):
@@ -1652,7 +1873,7 @@ class Share(GenericBase, CacheableMixin):
 
 class Reminder(GenericBase, CacheableMixin):
     __supported_types__ = (Post, Issue, Customer, ToDo)
-    __detail_view_name__ = 'user-reminders-detail'
+    __detail_view_name__ = "user-reminders-detail"
 
     class ReminderPeriod(CustomEnum):
         IN_TWENTY_MINUTES = 1
@@ -1673,18 +1894,22 @@ class Reminder(GenericBase, CacheableMixin):
         TWO_DAY_BEFORE = 9
         ONE_WEEK_BEFORE = 10
 
-    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+    network = models.ForeignKey(
+        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
+    )
     reminder_option = models.PositiveSmallIntegerField(
-        null=True, blank=True, choices=ReminderPeriod.as_user_friendly())
+        null=True, blank=True, choices=ReminderPeriod.as_user_friendly()
+    )
     event_reminder_option = models.PositiveSmallIntegerField(
-        null=True, blank=True, choices=EventReminderOptions.as_user_friendly())
+        null=True, blank=True, choices=EventReminderOptions.as_user_friendly()
+    )
 
     reminder_at = models.DateTimeField(null=True, blank=True)
     end = models.BooleanField(default=False)
     repeat = models.BooleanField(default=False)
 
     class Meta(GenericBase.Meta):
-        unique_together = ('user', 'content_type', 'content_uid')
+        unique_together = ("user", "content_type", "content_uid")
 
     def __str__(self):
         return "User %s added a reminder %s" % (self.user.username, str(self.content))
@@ -1692,6 +1917,7 @@ class Reminder(GenericBase, CacheableMixin):
     @property
     def serialized_data(self):
         from generic.serializers import ReminderSerializer
+
         return ReminderSerializer(instance=self).data
 
     # @property
@@ -1744,29 +1970,33 @@ class Request(models.Model):
         ARCHIVED = 1
         DELETED = 2
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     created = models.DateTimeField(auto_now_add=True)
-    modified = models.DateTimeField(auto_now=True, verbose_name='Updated')
-    state = models.PositiveSmallIntegerField(choices=States.as_user_friendly(), default=0)
+    modified = models.DateTimeField(auto_now=True, verbose_name="Updated")
+    state = models.PositiveSmallIntegerField(
+        choices=States.as_user_friendly(), default=0
+    )
     anonymous_requests = models.IntegerField(default=0)
-    request_type = models.ForeignKey(RequestType, related_name='requests', on_delete=models.CASCADE)
+    request_type = models.ForeignKey(
+        RequestType, related_name="requests", on_delete=models.CASCADE
+    )
 
     # user relationship
-    users = models.ManyToManyField(User, related_name='requests')
+    users = models.ManyToManyField(User, related_name="requests")
     # content relationship
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
     content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
 
-    content = GenericForeignKey('content_type', 'content_uid')
+    content = GenericForeignKey("content_type", "content_uid")
 
     class Meta:
-        verbose_name = 'Request'
-        verbose_name_plural = 'Requests'
+        verbose_name = "Request"
+        verbose_name_plural = "Requests"
 
     @property
     def serialized_data(self):
         from generic.serializers import RequestSerializer
+
         return RequestSerializer(instance=self).data
 
     # def save(self, *args, **kwargs):
@@ -1788,14 +2018,25 @@ class Request(models.Model):
     @classmethod
     def get_active_one(cls, content, request_type_slug):
         content_request = None
-        if cls.for_content(content).filter(request_type__slug=request_type_slug).\
-                filter(state=cls.States.ACTIVE).exists():
-            if cls.for_content(content).filter(request_type__slug=request_type_slug).\
-                    filter(state=cls.States.ACTIVE).count() > 1:
-                content_request = cls.for_content(content).\
-                    filter(request_type__slug=request_type_slug, state=cls.States.ACTIVE)[0]
-                for content in cls.for_content(content).\
-                        filter(request_type__slug=request_type_slug, state=cls.States.ACTIVE):
+        if (
+            cls.for_content(content)
+            .filter(request_type__slug=request_type_slug)
+            .filter(state=cls.States.ACTIVE)
+            .exists()
+        ):
+            if (
+                cls.for_content(content)
+                .filter(request_type__slug=request_type_slug)
+                .filter(state=cls.States.ACTIVE)
+                .count()
+                > 1
+            ):
+                content_request = cls.for_content(content).filter(
+                    request_type__slug=request_type_slug, state=cls.States.ACTIVE
+                )[0]
+                for content in cls.for_content(content).filter(
+                    request_type__slug=request_type_slug, state=cls.States.ACTIVE
+                ):
                     if content != content_request:
                         for user in content.users.all():
                             content_request.users.add(user)
@@ -1803,20 +2044,21 @@ class Request(models.Model):
                         content_request.save()
                         content.delete()
             else:
-                content_request = cls.for_content(content).\
-                    get(request_type__slug=request_type_slug, state=cls.States.ACTIVE)
+                content_request = cls.for_content(content).get(
+                    request_type__slug=request_type_slug, state=cls.States.ACTIVE
+                )
 
         return content_request
 
     @classmethod
     def create(cls, content, request_type, user=None):
         if cls.get_active_one(content, request_type.slug):
-                content_request = cls.get_active_one(content, request_type.slug)
-                if user:
-                    content_request.users.add(user)
-                # else:
-                #     content_request.anonymous_requests += 1
-                content_request.save()
+            content_request = cls.get_active_one(content, request_type.slug)
+            if user:
+                content_request.users.add(user)
+            # else:
+            #     content_request.anonymous_requests += 1
+            content_request.save()
         else:
             content_request = cls()
             content_request.content = content
@@ -1830,10 +2072,15 @@ class Request(models.Model):
         return content_request
 
     def create_inappnotifications(self, user=None, merchant=None):
-        if self.request_type.slug == 'network-request':
-            inappnotification_type = InAppNotificationType.objects.get(slug='network-request')
-        msg = InAppNotifications(content=self.content, inappnotification_type=inappnotification_type,
-                                 user=user)
+        if self.request_type.slug == "network-request":
+            inappnotification_type = InAppNotificationType.objects.get(
+                slug="network-request"
+            )
+        msg = InAppNotifications(
+            content=self.content,
+            inappnotification_type=inappnotification_type,
+            user=user,
+        )
         # msg.body = self.message_body(user=user, merchant=merchant)
         msg.save()
 
@@ -1841,13 +2088,13 @@ class Request(models.Model):
 
     @property
     def total_shop_deal_requests(self):
-        content_request = Request.get_active_one(self.content, 'shop-offers')
+        content_request = Request.get_active_one(self.content, "shop-offers")
         if content_request:
             offer_count = content_request.total_requests
         else:
             offer_count = 0
 
-        content_request = Request.get_active_one(self.content, 'shop-signup')
+        content_request = Request.get_active_one(self.content, "shop-signup")
         if content_request:
             shop_request_count = content_request.total_requests
         else:
@@ -1861,14 +2108,21 @@ class Request(models.Model):
 
 class Welcome(GenericBase, CacheableMixin):
     __supported_types__ = (Network, Member, ContactInformation)
-    __detail_view_name__ = 'user-likes-detail'
+    __detail_view_name__ = "user-likes-detail"
 
-    welcomed_user = models.ForeignKey(User, related_name="welcomed_user", on_delete=models.CASCADE)
+    welcomed_user = models.ForeignKey(
+        User, related_name="welcomed_user", on_delete=models.CASCADE
+    )
     network = models.ForeignKey(
-        'networks.Network', null=True, blank=True, related_name="welcome_network", on_delete=models.CASCADE)
+        "networks.Network",
+        null=True,
+        blank=True,
+        related_name="welcome_network",
+        on_delete=models.CASCADE,
+    )
 
     class Meta(GenericBase.Meta):
-        unique_together = ('user', 'content_type', 'content_uid', 'welcomed_user')
+        unique_together = ("user", "content_type", "content_uid", "welcomed_user")
 
     def __str__(self):
         return "User %s welcomed you to %s" % (self.user.username, str(self.content))
@@ -1876,6 +2130,7 @@ class Welcome(GenericBase, CacheableMixin):
     @property
     def serialized_data(self):
         from generic.serializers import WelcomeSerializer
+
         return WelcomeSerializer(instance=self).data
 
     # @property
@@ -1891,7 +2146,7 @@ class Welcome(GenericBase, CacheableMixin):
 
     @classmethod
     def summary_count_for_user(cls, content, user=None):
-        welcomes = cls.for_content(content).order_by('-created')
+        welcomes = cls.for_content(content).order_by("-created")
         resp = welcomes.count() if welcomes.count() else None
         if not resp:
             return None
@@ -1901,28 +2156,41 @@ class Welcome(GenericBase, CacheableMixin):
                     return _("You welcomed")
                 elif welcomes.count() == 2:
                     return _("You and %(user)s welcomed") % {
-                        'user': welcomes.exclude(user=user).first().user.profile.get_full_name}
+                        "user": welcomes.exclude(user=user)
+                        .first()
+                        .user.profile.get_full_name
+                    }
                 elif welcomes.count() > 2:
                     return _("You, %(user)s and %(count)s others welcomed") % {
-                        'user': welcomes.exclude(user=user).first().user.profile.get_full_name,
-                        'count': welcomes.count() - 2}
+                        "user": welcomes.exclude(user=user)
+                        .first()
+                        .user.profile.get_full_name,
+                        "count": welcomes.count() - 2,
+                    }
             else:
                 if welcomes.count() == 1:
-                    return _("%(user)s welcomed") % {'user': welcomes.first().user.profile.get_full_name}
+                    return _("%(user)s welcomed") % {
+                        "user": welcomes.first().user.profile.get_full_name
+                    }
                 else:
                     return _("%(user)s and %(count)s others welcomed") % {
-                        'user': welcomes.first().user.profile.get_full_name, 'count': welcomes.count() - 1}
+                        "user": welcomes.first().user.profile.get_full_name,
+                        "count": welcomes.count() - 1,
+                    }
         else:
             if welcomes.count() == 1:
-                return _("%(user)s welcomed") % {'user': welcomes.first().user.profile.get_full_name}
+                return _("%(user)s welcomed") % {
+                    "user": welcomes.first().user.profile.get_full_name
+                }
             else:
                 return _("%(user)s and %(count)s others welcomed") % {
-                    'user': welcomes.first().user.profile.get_full_name, 'count': welcomes.count() - 1}
+                    "user": welcomes.first().user.profile.get_full_name,
+                    "count": welcomes.count() - 1,
+                }
         return resp
 
 
 class Invite(models.Model):
-
     class States(CustomEnum):
         ACTIVE = 0
         ARCHIVED = 2
@@ -1936,20 +2204,28 @@ class Invite(models.Model):
         NETWORK = 1
         CHANNEL = 2
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(User, null=True, blank=True, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
-    invited_user = models.ForeignKey(User, related_name='invite_user', on_delete=models.CASCADE)
-    state = models.PositiveSmallIntegerField(default=0, choices=States.as_user_friendly())
-    method = models.PositiveSmallIntegerField(default=0, choices=IniviteMethods.as_user_friendly())
+    invited_user = models.ForeignKey(
+        User, related_name="invite_user", on_delete=models.CASCADE
+    )
+    state = models.PositiveSmallIntegerField(
+        default=0, choices=States.as_user_friendly()
+    )
+    method = models.PositiveSmallIntegerField(
+        default=0, choices=IniviteMethods.as_user_friendly()
+    )
     method_value = models.CharField(max_length=255, null=True, blank=True)
-    context = models.PositiveSmallIntegerField(default=0, choices=ContextTypes.as_user_friendly())
+    context = models.PositiveSmallIntegerField(
+        default=0, choices=ContextTypes.as_user_friendly()
+    )
     context_id = models.CharField(max_length=32, null=True, blank=True)
 
     @property
     def serialized_data(self):
         from generic.serializers import InviteSerializer
+
         return InviteSerializer(instance=self).data
 
     # @property
@@ -1974,10 +2250,13 @@ class Invite(models.Model):
         return None
 
     def create_inappnotifications(self, inappnotification_type, user=None):
-        """Creates the message for the given messagestype.
-        """
-        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
-                                 user=user, network=self.network)
+        """Creates the message for the given messagestype."""
+        msg = InAppNotifications(
+            inappnotification_type=inappnotification_type,
+            content=self,
+            user=user,
+            network=self.network,
+        )
         msg.save()
         return msg
 
@@ -1988,32 +2267,43 @@ class Section(models.Model, CacheableMixin):
         ARCHIVED = 1
         DELETED = 2
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     created = models.DateTimeField(auto_now_add=True)
     network = models.ForeignKey(Network, on_delete=models.CASCADE)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=200, null=True, blank=True)
-    project = models.ForeignKey('issues.Project', blank=True, null=True, on_delete=models.CASCADE)
-    todo = models.ForeignKey('issues.ToDo', blank=True, null=True, on_delete=models.CASCADE)
+    project = models.ForeignKey(
+        "issues.Project", blank=True, null=True, on_delete=models.CASCADE
+    )
+    todo = models.ForeignKey(
+        "issues.ToDo", blank=True, null=True, on_delete=models.CASCADE
+    )
     order = models.SmallIntegerField(null=True, blank=True)
 
     @property
     def sub_tasks_count(self):
-        return SectionAttachments.objects.filter(section=self, todo__isnull=False).count()
+        return SectionAttachments.objects.filter(
+            section=self, todo__isnull=False
+        ).count()
 
     @property
     def project_count(self):
-        return SectionAttachments.objects.filter(section=self, project__isnull=False).count()
+        return SectionAttachments.objects.filter(
+            section=self, project__isnull=False
+        ).count()
 
     @property
     def todolist_count(self):
-        return SectionAttachments.objects.filter(section=self, todolist__isnull=False).count()
+        return SectionAttachments.objects.filter(
+            section=self, todolist__isnull=False
+        ).count()
 
     @property
     def todos(self):
-        todo_uids = SectionAttachments.objects.filter(section=self, todo__isnull=False).values_list("todo_id", flat=True)
+        todo_uids = SectionAttachments.objects.filter(
+            section=self, todo__isnull=False
+        ).values_list("todo_id", flat=True)
         return ToDo.all_objects.filter(uid__in=todo_uids)
 
 
@@ -2022,14 +2312,14 @@ class SectionAttachments(models.Model):
     section = models.ForeignKey(Section, on_delete=models.CASCADE)
     order = models.SmallIntegerField()
     project = models.ForeignKey(
-        'issues.Project', blank=True, null=True,
-        on_delete=models.CASCADE)
+        "issues.Project", blank=True, null=True, on_delete=models.CASCADE
+    )
     todo = models.ForeignKey(
-        'issues.ToDo', blank=True, null=True,
-        on_delete=models.CASCADE)
+        "issues.ToDo", blank=True, null=True, on_delete=models.CASCADE
+    )
     todolist = models.ForeignKey(
-        'folders.Folder', blank=True, null=True,
-        on_delete=models.CASCADE)
+        "folders.Folder", blank=True, null=True, on_delete=models.CASCADE
+    )
 
 
 #
@@ -2100,19 +2390,22 @@ class SectionAttachments(models.Model):
 # models.signals.post_delete.connect(throw_generic_deleted, dispatch_uid='generic.models.throw_generic_deleted')
 
 
-@receiver(pre_delete, sender=Like, dispatch_uid='like_delete_signal')
+@receiver(pre_delete, sender=Like, dispatch_uid="like_delete_signal")
 def remove_reward_for_like(sender, instance, using, **kwargs):
     from payments.models import Reward
+
     Reward.remove_reward(instance.uid, Like)
 
 
-@receiver(pre_delete, sender=Comment, dispatch_uid='comment_delete_signal')
+@receiver(pre_delete, sender=Comment, dispatch_uid="comment_delete_signal")
 def remove_reward_for_comment(sender, instance, using, **kwargs):
     from payments.models import Reward
+
     Reward.remove_reward(instance.uid, Comment)
 
 
-@receiver(pre_delete, sender=Invite, dispatch_uid='invite_delete_signal')
+@receiver(pre_delete, sender=Invite, dispatch_uid="invite_delete_signal")
 def remove_reward_for_invite(sender, instance, using, **kwargs):
     from payments.models import Reward
+
     Reward.remove_reward(instance.uid, Invite)

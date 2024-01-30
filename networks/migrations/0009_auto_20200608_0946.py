@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0008_auto_20200604_1608'),
+        ("networks", "0008_auto_20200604_1608"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='channel',
-            name='content_privacy',
+            model_name="channel",
+            name="content_privacy",
             field=models.JSONField(blank=True, null=True),
         ),
     ]

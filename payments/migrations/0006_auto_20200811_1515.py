@@ -7,33 +7,63 @@ import payments.models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('payments', '0005_auto_20200807_1308'),
+        ("payments", "0005_auto_20200807_1308"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='pointtotal',
-            name='context',
-            field=models.IntegerField(choices=[(0, 'SYSTEM'), (1, 'NETWORK'), (2, 'CONTRIBUTOR'), (4, 'EXTERNAL')], default=payments.models.PointTotal.Contexts.SYSTEM.value),
+            model_name="pointtotal",
+            name="context",
+            field=models.IntegerField(
+                choices=[
+                    (0, "SYSTEM"),
+                    (1, "NETWORK"),
+                    (2, "CONTRIBUTOR"),
+                    (4, "EXTERNAL"),
+                ],
+                default=payments.models.PointTotal.Contexts.SYSTEM.value,
+            ),
         ),
         migrations.AlterField(
-            model_name='reward',
-            name='context',
-            field=models.IntegerField(choices=[(0, 'SYSTEM'), (1, 'NETWORK'), (2, 'CONTRIBUTOR'), (4, 'EXTERNAL')], default=payments.models.Reward.Contexts.SYSTEM.value),
+            model_name="reward",
+            name="context",
+            field=models.IntegerField(
+                choices=[
+                    (0, "SYSTEM"),
+                    (1, "NETWORK"),
+                    (2, "CONTRIBUTOR"),
+                    (4, "EXTERNAL"),
+                ],
+                default=payments.models.Reward.Contexts.SYSTEM.value,
+            ),
         ),
         migrations.AlterField(
-            model_name='rewardtrigger',
-            name='context',
-            field=models.IntegerField(choices=[(0, 'SYSTEM'), (1, 'NETWORK'), (2, 'CONTRIBUTOR'), (4, 'EXTERNAL')], default=payments.models.RewardTrigger.Contexts.SYSTEM.value),
+            model_name="rewardtrigger",
+            name="context",
+            field=models.IntegerField(
+                choices=[
+                    (0, "SYSTEM"),
+                    (1, "NETWORK"),
+                    (2, "CONTRIBUTOR"),
+                    (4, "EXTERNAL"),
+                ],
+                default=payments.models.RewardTrigger.Contexts.SYSTEM.value,
+            ),
         ),
         migrations.AlterField(
-            model_name='rewardtrigger',
-            name='reward_type',
-            field=models.IntegerField(choices=[(0, 'POINT'), (1, 'BADGE'), (2, 'OTHER')], default=payments.models.RewardTrigger.Types.POINT.value),
+            model_name="rewardtrigger",
+            name="reward_type",
+            field=models.IntegerField(
+                choices=[(0, "POINT"), (1, "BADGE"), (2, "OTHER")],
+                default=payments.models.RewardTrigger.Types.POINT.value,
+            ),
         ),
         migrations.AlterField(
-            model_name='rewardtrigger',
-            name='trigger_type',
-            field=models.IntegerField(choices=[(0, 'REAL_TIME'), (1, 'SCHEDULE'), (2, 'ON_DEMAND')], default=payments.models.RewardTrigger.TriggerTypes.REAL_TIME.value),
+            model_name="rewardtrigger",
+            name="trigger_type",
+            field=models.IntegerField(
+                choices=[(0, "REAL_TIME"), (1, "SCHEDULE"), (2, "ON_DEMAND")],
+                default=payments.models.RewardTrigger.TriggerTypes.REAL_TIME.value,
+            ),
         ),
     ]

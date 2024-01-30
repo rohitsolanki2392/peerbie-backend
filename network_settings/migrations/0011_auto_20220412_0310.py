@@ -6,13 +6,16 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('network_settings', '0010_auto_20210322_1530'),
+        ("network_settings", "0010_auto_20210322_1530"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='subscriptiontemplate',
-            name='renewal_freequency',
-            field=models.IntegerField(choices=[(0, 'NULL'), (2, 'MONTHLY'), (6, 'YEARLY'), (12, 'LIFETIME')], default=0),
+            model_name="subscriptiontemplate",
+            name="renewal_freequency",
+            field=models.IntegerField(
+                choices=[(0, "NULL"), (2, "MONTHLY"), (6, "YEARLY"), (12, "LIFETIME")],
+                default=0,
+            ),
         ),
     ]

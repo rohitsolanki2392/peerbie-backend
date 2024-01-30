@@ -14,28 +14,28 @@ from django.utils.formats import get_format
 from django.utils.translation import ugettext as _
 from django.conf import settings
 
-__all__ = ('DateOfBirthWidget',)
+__all__ = ("DateOfBirthWidget",)
 
-RE_DATE = re.compile(r'(\d{4})-(\d\d?)-(\d\d?)$')
+RE_DATE = re.compile(r"(\d{4})-(\d\d?)-(\d\d?)$")
 
 
 def _parse_date_fmt():
-    fmt = get_format('DATE_FORMAT')
+    fmt = get_format("DATE_FORMAT")
     escaped = False
     output = []
     for char in fmt:
         if escaped:
             escaped = False
-        elif char == '\\':
+        elif char == "\\":
             escaped = True
-        elif char in 'Yy':
-            output.append('year')
+        elif char in "Yy":
+            output.append("year")
             # if not self.first_select: self.first_select = 'year'
-        elif char in 'bEFMmNn':
-            output.append('month')
+        elif char in "bEFMmNn":
+            output.append("month")
             # if not self.first_select: self.first_select = 'month'
-        elif char in 'dj':
-            output.append('day')
+        elif char in "dj":
+            output.append("day")
             # if not self.first_select: self.first_select = 'day'
     return output
 
@@ -47,10 +47,11 @@ class DateOfBirthWidget(Widget):
     This also serves as an example of a Widget that has more than one HTML
     element and hence implements value_from_datadict.
     """
-    none_value = (0, '---')
-    month_field = '%s_month'
-    day_field = '%s_day'
-    year_field = '%s_year'
+
+    none_value = (0, "---")
+    month_field = "%s_month"
+    day_field = "%s_day"
+    year_field = "%s_year"
 
     def __init__(self, attrs=None, years=None, required=True):
         # years is an optional list/tuple of years to use in the "year" select box.
@@ -70,12 +71,14 @@ class DateOfBirthWidget(Widget):
             if isinstance(value, str):
                 if settings.USE_L10N:
                     try:
-                        input_format = get_format('DATE_INPUT_FORMATS')[0]
+                        input_format = get_format("DATE_INPUT_FORMATS")[0]
                         # Python 2.4 compatibility:
                         #     v = datetime.datetime.strptime(value, input_format)
                         # would be clearer, but datetime.strptime was added in
                         # Python 2.5
-                        v = datetime.datetime(*(time.strptime(value, input_format)[0:6]))
+                        v = datetime.datetime(
+                            *(time.strptime(value, input_format)[0:6])
+                        )
                         year_val, month_val, day_val = v.year, v.month, v.day
                     except ValueError:
                         pass
@@ -85,29 +88,32 @@ class DateOfBirthWidget(Widget):
                         year_val, month_val, day_val = [int(v) for v in match.groups()]
         choices = [(i, i) for i in self.years]
 
-        year_none_field = (0, _('Year'))
-        year_html = self.create_select(name, self.year_field, value, year_val,
-                                       choices, year_none_field)
+        year_none_field = (0, _("Year"))
+        year_html = self.create_select(
+            name, self.year_field, value, year_val, choices, year_none_field
+        )
 
-        month_none_field = (0, _('Month'))
+        month_none_field = (0, _("Month"))
         choices = MONTHS.items()
-        month_html = self.create_select(name, self.month_field, value, month_val,
-                                        choices, month_none_field)
+        month_html = self.create_select(
+            name, self.month_field, value, month_val, choices, month_none_field
+        )
 
-        day_none_field = (0, _('Day'))
+        day_none_field = (0, _("Day"))
         choices = [(i, i) for i in range(1, 32)]
-        day_html = self.create_select(name, self.day_field, value, day_val,
-                                      choices, day_none_field)
+        day_html = self.create_select(
+            name, self.day_field, value, day_val, choices, day_none_field
+        )
 
         output = []
         for field in _parse_date_fmt():
-            if field == 'year':
+            if field == "year":
                 output.append(year_html)
-            elif field == 'month':
+            elif field == "month":
                 output.append(month_html)
-            elif field == 'day':
+            elif field == "day":
                 output.append(day_html)
-        return mark_safe(u'\n'.join(output))
+        return mark_safe("\n".join(output))
 
     def id_for_label(cls, id_):
         first_select = None
@@ -115,9 +121,10 @@ class DateOfBirthWidget(Widget):
         if field_list:
             first_select = field_list[0]
         if first_select is not None:
-            return '%s_%s' % (id_, first_select)
+            return "%s_%s" % (id_, first_select)
         else:
-            return '%s_month' % id_
+            return "%s_month" % id_
+
     id_for_label = classmethod(id_for_label)
 
     def value_from_datadict(self, data, files, name):
@@ -128,23 +135,23 @@ class DateOfBirthWidget(Widget):
             return None
         if y and m and d:
             if settings.USE_L10N:
-                input_format = get_format('DATE_INPUT_FORMATS')[0]
+                input_format = get_format("DATE_INPUT_FORMATS")[0]
                 try:
                     date_value = datetime.date(int(y), int(m), int(d))
                 except ValueError:
-                    return '%s-%s-%s' % (y, m, d)
+                    return "%s-%s-%s" % (y, m, d)
                 else:
                     date_value = datetime_safe.new_date(date_value)
                     return date_value.strftime(input_format)
             else:
-                return '%s-%s-%s' % (y, m, d)
+                return "%s-%s-%s" % (y, m, d)
         return data.get(name, None)
 
     def create_select(self, name, field, value, val, choices, none_value=None):
-        if 'id' in self.attrs:
-            id_ = self.attrs['id']
+        if "id" in self.attrs:
+            id_ = self.attrs["id"]
         else:
-            id_ = 'id_%s' % name
+            id_ = "id_%s" % name
         if not (self.required and val):
             nv = none_value if none_value else self.none_value
             choices.insert(0, nv)

@@ -1,4 +1,3 @@
-
 from rest_framework import serializers
 from geo.geo_utils import find_distance_between_points
 
@@ -8,25 +7,24 @@ from networks.models import Member
 from uploads.serializers import UploadSerializer
 from geo.serializers import AddressSerializer
 from users.serializers import UserSerializer
-from api.serializers import  BaseModelSerializer
+from api.serializers import BaseModelSerializer
 from utils.cache.utils import cached
 
 
 class RoleSerializer(BaseModelSerializer):
-
     def get_info(self, obj):
         return obj.summarized_for_user(self.user, member=self.member)
 
     def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        self.member = kwargs.pop('member', None)
+        self.network = kwargs.pop("network", None)
+        self.user = kwargs.pop("user", None)
+        self.member = kwargs.pop("member", None)
         super(RoleSerializer, self).__init__(*args, **kwargs)
 
     @cached(timeout=600)
     def _summarized(self, obj):
         data = {
-            'info': self.get_info(obj),
+            "info": self.get_info(obj),
         }
         return data
 
@@ -36,14 +34,9 @@ class RoleSerializer(BaseModelSerializer):
 
 
 class DepartmentSerializer(BaseModelSerializer):
-
     @cached(timeout=600)
     def _summarized(self, obj):
-        data = {
-            'uid': obj.uid,
-            'name': obj.name,
-            'abbreviation': obj.abbreviation
-        }
+        data = {"uid": obj.uid, "name": obj.name, "abbreviation": obj.abbreviation}
         return data
 
     @cached(timeout=600)
@@ -52,32 +45,31 @@ class DepartmentSerializer(BaseModelSerializer):
 
 
 class SubscriptionTemplateSerializer(BaseModelSerializer):
-
     @cached(timeout=600)
     def _summarized(self, obj):
         data = {
-            'uid': obj.uid,
-            'name': obj.name,
-            'fee': obj.fee,
-            'cp_enabled': obj.cp_enabled,
-            'filter_enabled': obj.filter_enabled,
-            'renewal_freequency': obj.renewal_freequency,
-            'trial_period': obj.trial_period,
-            'hierarchy': obj.hierarchy,
-            'fee_type': obj.fee_type,
-            'support': obj.support,
-            'support_fee': obj.support_fee,
-            'network_type': obj.network_type,
-            'network_sub_type': obj.network_sub_type,
-            'subscription_type': obj.subscription_type,
-            'external_purchase_link': obj.external_purchase_link,
-            'stripe_price_id': obj.stripe_price_id,
-            'points_ladder': obj.points_ladder,
-            'reports': obj.reports,
-            'customer_management': obj.customer_management,
-            'admin_panel': obj.admin_panel,
-            'role': obj.role_id,
-            'network': obj.network_id
+            "uid": obj.uid,
+            "name": obj.name,
+            "fee": obj.fee,
+            "cp_enabled": obj.cp_enabled,
+            "filter_enabled": obj.filter_enabled,
+            "renewal_freequency": obj.renewal_freequency,
+            "trial_period": obj.trial_period,
+            "hierarchy": obj.hierarchy,
+            "fee_type": obj.fee_type,
+            "support": obj.support,
+            "support_fee": obj.support_fee,
+            "network_type": obj.network_type,
+            "network_sub_type": obj.network_sub_type,
+            "subscription_type": obj.subscription_type,
+            "external_purchase_link": obj.external_purchase_link,
+            "stripe_price_id": obj.stripe_price_id,
+            "points_ladder": obj.points_ladder,
+            "reports": obj.reports,
+            "customer_management": obj.customer_management,
+            "admin_panel": obj.admin_panel,
+            "role": obj.role_id,
+            "network": obj.network_id,
         }
         return data
 
@@ -87,7 +79,6 @@ class SubscriptionTemplateSerializer(BaseModelSerializer):
 
 
 class CheckinSerializer(BaseModelSerializer):
-
     def _summarized(self, obj):
         data = self._simplified(obj)
         return data
@@ -95,14 +86,14 @@ class CheckinSerializer(BaseModelSerializer):
     @cached
     def _simplified(self, obj):
         return {
-            'uid': obj.uid,
-            'location': self.get_location(obj),
-            'user': self.get_user(obj),
-            'rating': obj.rating,
-            'body': obj.body,
-            'checkInDate': obj.checkin_date,
-            'checkOutDate': obj.checkout_date,
-            'network': obj.network_id
+            "uid": obj.uid,
+            "location": self.get_location(obj),
+            "user": self.get_user(obj),
+            "rating": obj.rating,
+            "body": obj.body,
+            "checkInDate": obj.checkin_date,
+            "checkOutDate": obj.checkout_date,
+            "network": obj.network_id,
         }
 
     def get_user(self, obj):
@@ -128,28 +119,26 @@ class CheckinSerializer(BaseModelSerializer):
 
 
 class LocationSerializer(BaseModelSerializer):
-
     @cached(timeout=600)
     def _summarized(self, obj):
         data = {
-            'uid': obj.uid,
-            'created': obj.created,
-            'venue_id': obj.venue_id,
-            'source': obj.source,
-            'category': self.get_category(obj),
-            'name': obj.name,
-            'address': self.get_address(obj),
-            'image': self.get_image(obj),
-            'rating': obj.rating,
-            'website': obj.website,
-            'phone': obj.phone,
-            'point': self.get_point(obj),
-            'reviews': self.get_reviews(obj),
-            'distance': self.get_distance(obj),
-            'average_rating': obj.average_rating,
-            'user_ratings_count': obj.user_ratings_count,
-            'checkin_count': self.get_checkin_count(obj),
-
+            "uid": obj.uid,
+            "created": obj.created,
+            "venue_id": obj.venue_id,
+            "source": obj.source,
+            "category": self.get_category(obj),
+            "name": obj.name,
+            "address": self.get_address(obj),
+            "image": self.get_image(obj),
+            "rating": obj.rating,
+            "website": obj.website,
+            "phone": obj.phone,
+            "point": self.get_point(obj),
+            "reviews": self.get_reviews(obj),
+            "distance": self.get_distance(obj),
+            "average_rating": obj.average_rating,
+            "user_ratings_count": obj.user_ratings_count,
+            "checkin_count": self.get_checkin_count(obj),
         }
         return data
 
@@ -164,8 +153,10 @@ class LocationSerializer(BaseModelSerializer):
         return AddressSerializer(obj.address).data
 
     def get_point(self, obj):
-        return {'latitude': obj.point.y if obj.point else None,
-                'longitude': obj.point.x if obj.point else None}
+        return {
+            "latitude": obj.point.y if obj.point else None,
+            "longitude": obj.point.x if obj.point else None,
+        }
 
     # def get_last_review(self, obj):
     #     return obj.last_review(self.user)
@@ -175,37 +166,45 @@ class LocationSerializer(BaseModelSerializer):
 
     def get_checkin_count(self, obj):
         network_id = self.network.uid if self.network else None
-        return Checkin.summary_count_for_user(location=obj, network=network_id, user=self.user)
+        return Checkin.summary_count_for_user(
+            location=obj, network=network_id, user=self.user
+        )
 
     def get_reviews(self, obj):
         if self.user:
-            network_uids = Member.objects.filter(user=self.user).values_list('network_id', flat=True)
+            network_uids = Member.objects.filter(user=self.user).values_list(
+                "network_id", flat=True
+            )
 
             return CheckinSerializer(
                 Checkin.objects.filter(
-                    location=obj,
-                    network_id__in=network_uids).order_by('-created'),
-                many=True, user=self.user, network=self.network).data
+                    location=obj, network_id__in=network_uids
+                ).order_by("-created"),
+                many=True,
+                user=self.user,
+                network=self.network,
+            ).data
         return []
 
     def get_distance(self, obj):
         if self.point and obj.point:
-            return find_distance_between_points(obj.point.y, obj.point.x, self.point.y, self.point.x)
+            return find_distance_between_points(
+                obj.point.y, obj.point.x, self.point.y, self.point.x
+            )
         elif self.network:
             return self.network.get_distance_of_network(obj.point)
         return None
 
 
 class SavedLocationSerializer(BaseModelSerializer):
-
     @cached(timeout=600)
     def _summarized(self, obj):
         data = {
-            'uid': obj.uid,
-            'created': obj.created,
-            'network': obj.network_id,
-            'user': obj.user_id,
-            'location': obj.location_id
+            "uid": obj.uid,
+            "created": obj.created,
+            "network": obj.network_id,
+            "user": obj.user_id,
+            "location": obj.location_id,
         }
         return data
 
@@ -213,16 +212,16 @@ class SavedLocationSerializer(BaseModelSerializer):
     def _simplified(self, obj):
         return self._summarized(obj)
 
-class LocationCategorySerializer(BaseModelSerializer):
 
+class LocationCategorySerializer(BaseModelSerializer):
     @cached(timeout=600)
     def _summarized(self, obj):
         data = {
-            'uid': obj.uid,
-            'created': obj.created,
-            'network': obj.network_id,
-            'category_id': obj.category_id,
-            'name': obj.name
+            "uid": obj.uid,
+            "created": obj.created,
+            "network": obj.network_id,
+            "category_id": obj.category_id,
+            "name": obj.name,
         }
         return data
 

@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0041_member_zapier_id'),
+        ("networks", "0041_member_zapier_id"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='member',
-            name='apps_used',
+            model_name="member",
+            name="apps_used",
             field=models.CharField(blank=True, max_length=250, null=True),
         ),
     ]

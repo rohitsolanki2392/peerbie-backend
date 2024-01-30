@@ -21,8 +21,12 @@ from ..forms import LocationForm, CheckinForm, SavedLocationForm
 from ..models import Network, Member
 from users.models import Profile
 
-from network_settings.serializers import LocationSerializer, CheckinSerializer, \
-    SavedLocationSerializer, LocationCategorySerializer
+from network_settings.serializers import (
+    LocationSerializer,
+    CheckinSerializer,
+    SavedLocationSerializer,
+    LocationCategorySerializer,
+)
 
 
 class LocationListView(BaseView):
@@ -37,18 +41,27 @@ class LocationListView(BaseView):
 
     fields = []
     for f in LocationForm().fields:
-        fields.append({
-            "name": f, "required": LocationForm().fields[f].required,
-            "description": LocationForm().fields[f].help_text,
-            "schema": coreschema.String()})
+        fields.append(
+            {
+                "name": f,
+                "required": LocationForm().fields[f].required,
+                "description": LocationForm().fields[f].help_text,
+                "schema": coreschema.String(),
+            }
+        )
 
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
-
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     serializer_class = LocationSerializer
 
@@ -57,21 +70,27 @@ class LocationListView(BaseView):
         page = self.paginate_queryset(queryset)
         if page is not None:
             serializer = self.serializer_class(
-                page, many=True, network=self.network, user=self.user, point=self.point)
+                page, many=True, network=self.network, user=self.user, point=self.point
+            )
             return self.get_paginated_response(serializer.data)
         else:
             serializer = self.serializer_class(
-                queryset, many=True, network=self.network, user=self.user, point=self.point)
+                queryset,
+                many=True,
+                network=self.network,
+                user=self.user,
+                point=self.point,
+            )
 
         return Response(serializer.data)
 
     def get(self, request):
         queryset = Location.objects.all()
-        category_slug = request.GET.get('category')
+        category_slug = request.GET.get("category")
         if category_slug:
             queryset = queryset.filter(category__name__icontains=category_slug)
         self.point = None
-        near = self.request.GET.get('near', None)
+        near = self.request.GET.get("near", None)
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
@@ -79,7 +98,7 @@ class LocationListView(BaseView):
             try:
                 self.point = self.parse_point(near)
             except:
-                raise ErrorBadRequest(_('Invalid near parameter'))
+                raise ErrorBadRequest(_("Invalid near parameter"))
         if self.point:
             queryset = queryset.order_by(-GeometryDistance("point", self.point))
         return self.paginate(queryset)
@@ -88,12 +107,12 @@ class LocationListView(BaseView):
 
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        network = self.data.get('network', None)
+        network = self.data.get("network", None)
         if network:
             try:
                 network = Network.objects.filter(uid=network).first()
             except:
-                raise ErrorBadRequest('Invalid Network')
+                raise ErrorBadRequest("Invalid Network")
         form = LocationForm(self.data)
         if form.is_valid():
             location = form.save()
@@ -102,7 +121,9 @@ class LocationListView(BaseView):
             location.delete_from_cache()
             if network:
                 network.locations.add(location)
-            serializer = LocationSerializer(instance=location, network=self.network, user=self.user)
+            serializer = LocationSerializer(
+                instance=location, network=self.network, user=self.user
+            )
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)
@@ -124,16 +145,16 @@ class LocationDetailView(BaseView):
     def parse_point(self, string):
         """Parse a latitude,longitude pair"""
         try:
-            latitude, longitude = string.split(',')
+            latitude, longitude = string.split(",")
             latitude, longitude = (float(latitude), float(longitude))
             return Point(longitude, latitude, srid=4326)
         except:
-            raise ErrorBadRequest('Invalid near parameter')
+            raise ErrorBadRequest("Invalid near parameter")
 
     def get(self, request, location_uid):
 
         self.point = None
-        near = self.request.GET.get('near', None)
+        near = self.request.GET.get("near", None)
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
@@ -144,12 +165,14 @@ class LocationDetailView(BaseView):
             try:
                 self.point = self.parse_point(near)
             except:
-                raise ErrorBadRequest(_('Invalid near parameter'))
+                raise ErrorBadRequest(_("Invalid near parameter"))
         if self.point:
             queryset = queryset.order_by(-GeometryDistance("point", self.point))
         location = queryset.first()
 
-        serializer = LocationSerializer(instance=location, network=self.network, user=self.user, point=self.point)
+        serializer = LocationSerializer(
+            instance=location, network=self.network, user=self.user, point=self.point
+        )
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -166,17 +189,27 @@ class ChekinForLocationView(BaseView):
 
     fields = []
     for f in CheckinForm().fields:
-        fields.append({
-            "name": f, "required": CheckinForm().fields[f].required,
-            "description": CheckinForm().fields[f].help_text,
-            "schema": coreschema.String()})
+        fields.append(
+            {
+                "name": f,
+                "required": CheckinForm().fields[f].required,
+                "description": CheckinForm().fields[f].help_text,
+                "schema": coreschema.String(),
+            }
+        )
 
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     serializer_class = CheckinSerializer
 
@@ -192,7 +225,7 @@ class ChekinForLocationView(BaseView):
 
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        network_uid = self.data.get('network', None)
+        network_uid = self.data.get("network", None)
         if network_uid:
             network = get_object_or_404(Network, uid=network_uid)
         else:
@@ -205,14 +238,20 @@ class ChekinForLocationView(BaseView):
             checkin.network = network
             checkin.save()
 
-            if network and (not network.static_locations) and checkin.location not in network.locations.all():
+            if (
+                network
+                and (not network.static_locations)
+                and checkin.location not in network.locations.all()
+            ):
                 network.locations.add(checkin.location)
                 network.save()
 
-            inappnotification_type = InAppNotificationType.objects.get(slug='check-in')
+            inappnotification_type = InAppNotificationType.objects.get(slug="check-in")
             checkin.create_inappnotifications(inappnotification_type, user=self.user)
             network.delete_from_cache()
-            serializer = CheckinSerializer(instance=checkin, network=self.network, user=self.user)
+            serializer = CheckinSerializer(
+                instance=checkin, network=self.network, user=self.user
+            )
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)
@@ -254,28 +293,34 @@ class LocationForNetworkView(BaseView):
     def parse_point(self, string):
         """Parse a latitude,longitude pair"""
         try:
-            latitude, longitude = string.split(',')
+            latitude, longitude = string.split(",")
             latitude, longitude = (float(latitude), float(longitude))
             return Point(longitude, latitude, srid=4326)
         except:
-            raise ErrorBadRequest('Invalid near parameter')
+            raise ErrorBadRequest("Invalid near parameter")
 
     def paginate(self, queryset):
         """Paginator for all views."""
         page = self.paginate_queryset(queryset)
         if page is not None:
             serializer = self.serializer_class(
-                page, many=True, network=self.network, user=self.user, point=self.point)
+                page, many=True, network=self.network, user=self.user, point=self.point
+            )
             return self.get_paginated_response(serializer.data)
         else:
             serializer = self.serializer_class(
-                queryset, many=True, network=self.network, user=self.user, point=self.point)
+                queryset,
+                many=True,
+                network=self.network,
+                user=self.user,
+                point=self.point,
+            )
 
         return Response(serializer.data)
 
     def get(self, request, network_uid):
         self.point = None
-        near = self.request.GET.get('near', None)
+        near = self.request.GET.get("near", None)
 
         network = get_object_or_404(Network, pk=network_uid)
         self._network = network
@@ -290,37 +335,45 @@ class LocationForNetworkView(BaseView):
             try:
                 self.point = self.parse_point(near)
             except:
-                raise ErrorBadRequest(_('Invalid near parameter'))
+                raise ErrorBadRequest(_("Invalid near parameter"))
         params = request.GET
 
         queryset = network.locations.all()
-        filter_case = params.get('filter', None)
+        filter_case = params.get("filter", None)
         if filter_case:
-            if filter_case == 'recommendations':
-                post_uids = self.user.posts.all().filter(category__slug='recommendations').values_list('uid', flat=True)
+            if filter_case == "recommendations":
+                post_uids = (
+                    self.user.posts.all()
+                    .filter(category__slug="recommendations")
+                    .values_list("uid", flat=True)
+                )
                 uids = PostAttachment.objects.filter(
                     post_id__in=post_uids,
-                    type=PostAttachment.AttachmentTypes.LOCATION.value).values_list(
-                    'location_id', flat=True)
+                    type=PostAttachment.AttachmentTypes.LOCATION.value,
+                ).values_list("location_id", flat=True)
                 queryset = queryset.filter(uid__in=uids)
-            if filter_case == 'checkin':
-                uids = self.user.checkin_set.all().values_list('location_id', flat=True)
+            if filter_case == "checkin":
+                uids = self.user.checkin_set.all().values_list("location_id", flat=True)
                 queryset = queryset.filter(uid__in=uids)
-            if filter_case == 'saved':
-                uids = SavedLocation.objects.filter(user=self.user).values_list('location_id', flat=True)
+            if filter_case == "saved":
+                uids = SavedLocation.objects.filter(user=self.user).values_list(
+                    "location_id", flat=True
+                )
                 queryset = queryset.filter(uid__in=uids)
-        category_slug = params.get('category')
-        query = params.get('query', None)
+        category_slug = params.get("category")
+        query = params.get("query", None)
         if query:
             queryset = queryset.filter(
-                Q(name__icontains=query) |
-                Q(address__city__name__icontains=query) |
-                Q(address__street1__icontains=query))
+                Q(name__icontains=query)
+                | Q(address__city__name__icontains=query)
+                | Q(address__street1__icontains=query)
+            )
         if category_slug:
             queryset = queryset.filter(category__name__icontains=category_slug)
         if self.point:
             queryset = queryset.annotate(
-                distance=GeometryDistance("point", self.point)).order_by("distance")
+                distance=GeometryDistance("point", self.point)
+            ).order_by("distance")
         return self.paginate(queryset)
 
 
@@ -336,19 +389,30 @@ class SavedLocationListView(BaseView):
     form: networks.forms.SavedLocationForm
 
     """
+
     fields = []
     for f in SavedLocationForm().fields:
-        fields.append({
-            "name": f, "required": SavedLocationForm().fields[f].required,
-            "description": SavedLocationForm().fields[f].help_text,
-            "schema": coreschema.String()})
+        fields.append(
+            {
+                "name": f,
+                "required": SavedLocationForm().fields[f].required,
+                "description": SavedLocationForm().fields[f].help_text,
+                "schema": coreschema.String(),
+            }
+        )
 
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     serializer_class = SavedLocationSerializer
 
@@ -358,7 +422,9 @@ class SavedLocationListView(BaseView):
             form = SavedLocationForm(data)
             location = get_object_or_404(Location, pk=location_uid)
             if form.is_valid():
-                if SavedLocation.objects.filter(location_id=location_uid, user=self.user).exists():
+                if SavedLocation.objects.filter(
+                    location_id=location_uid, user=self.user
+                ).exists():
                     raise ErrorBadRequest(_("This location is already saved by user"))
                 saved_location = form.save()
                 saved_location.user = self.user
@@ -368,7 +434,8 @@ class SavedLocationListView(BaseView):
                 # saved_location.create_inappnotifications(self.user, inappnotification_type)
                 location.delete_from_cache()
                 serializer = SavedLocationSerializer(
-                    instance=location, network=self.network, user=self.user)
+                    instance=location, network=self.network, user=self.user
+                )
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
@@ -389,6 +456,7 @@ class SavedLocationForUserListView(SavedLocationListView):
     form: networks.forms.SavedLocationForm
 
     """
+
     serializer_class = SavedLocationSerializer
 
     def get(self, request, username):
@@ -397,22 +465,24 @@ class SavedLocationForUserListView(SavedLocationListView):
         queryset = SavedLocation.objects.filter(user=user)
 
         params = self.request.GET
-        if params.get('contacts'):
+        if params.get("contacts"):
             queryset = queryset.filter(network__isnull=True)
 
-        query = params.get('query', '')
+        query = params.get("query", "")
         if query:
             queryset = queryset.filter(location__name__icontains=query)
 
-        category_slug = params.get('category')
+        category_slug = params.get("category")
         if category_slug:
-            queryset = queryset.filter(location__category__name__icontains=category_slug)
+            queryset = queryset.filter(
+                location__category__name__icontains=category_slug
+            )
 
-        network = params.get('network', None)
+        network = params.get("network", None)
         if network:
             queryset = queryset.filter(network_id=network)
 
-        return self.paginate(queryset.order_by('-created'))
+        return self.paginate(queryset.order_by("-created"))
 
 
 class SavedLocationDetailView(BaseView):
@@ -454,7 +524,7 @@ class LocationCategoryForNetworkView(BaseView):
             raise ErrorPermissions()
 
         queryset = network.location_categories.all()
-        category_slug = self.request.GET.get('category')
+        category_slug = self.request.GET.get("category")
         if category_slug:
             queryset = queryset.filter(name__icontains=category_slug)
 

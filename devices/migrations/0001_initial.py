@@ -13,71 +13,157 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('contenttypes', '0002_remove_content_type_name'),
+        ("contenttypes", "0002_remove_content_type_name"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='AppVersion',
+            name="AppVersion",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('app', models.PositiveSmallIntegerField(
-                    choices=[(0, 'IOS'), (1, 'ANDROID')], default=devices.models.AppVersion.App['IOS'])),
-                ('name', models.CharField(max_length=250)),
-                ('version', models.CharField(max_length=10)),
-                ('minimum_version', models.CharField(max_length=10)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                (
+                    "app",
+                    models.PositiveSmallIntegerField(
+                        choices=[(0, "IOS"), (1, "ANDROID")],
+                        default=devices.models.AppVersion.App["IOS"],
+                    ),
+                ),
+                ("name", models.CharField(max_length=250)),
+                ("version", models.CharField(max_length=10)),
+                ("minimum_version", models.CharField(max_length=10)),
             ],
         ),
         migrations.CreateModel(
-            name='Device',
+            name="Device",
             fields=[
-                ('token', models.TextField(db_index=True, primary_key=True, serialize=False)),
-                ('udid', models.CharField(default=uuid.uuid4, editable=False, max_length=50)),
-                ('os', models.PositiveSmallIntegerField(choices=[(0, 'ANDROID'), (1, 'IOS'), (2, 'DESKTOP')])),
-                ('token_hash', models.CharField(blank=True, db_index=True, max_length=40, null=True)),
-                ('email', models.CharField(blank=True, max_length=100, null=True)),
-                ('created', models.DateTimeField(default=datetime.datetime.utcnow)),
-                ('modified', models.DateTimeField(auto_now=True)),
-                ('badge_count', models.PositiveSmallIntegerField(default=0)),
-                ('device_token', models.CharField(blank=True, max_length=64, null=True)),
-                ('device_data', models.CharField(blank=True, max_length=1024, null=True)),
+                (
+                    "token",
+                    models.TextField(db_index=True, primary_key=True, serialize=False),
+                ),
+                (
+                    "udid",
+                    models.CharField(default=uuid.uuid4, editable=False, max_length=50),
+                ),
+                (
+                    "os",
+                    models.PositiveSmallIntegerField(
+                        choices=[(0, "ANDROID"), (1, "IOS"), (2, "DESKTOP")]
+                    ),
+                ),
+                (
+                    "token_hash",
+                    models.CharField(
+                        blank=True, db_index=True, max_length=40, null=True
+                    ),
+                ),
+                ("email", models.CharField(blank=True, max_length=100, null=True)),
+                ("created", models.DateTimeField(default=datetime.datetime.utcnow)),
+                ("modified", models.DateTimeField(auto_now=True)),
+                ("badge_count", models.PositiveSmallIntegerField(default=0)),
+                (
+                    "device_token",
+                    models.CharField(blank=True, max_length=64, null=True),
+                ),
+                (
+                    "device_data",
+                    models.CharField(blank=True, max_length=1024, null=True),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='OnDemandNotification',
+            name="OnDemandNotification",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('title', models.CharField(max_length=250)),
-                ('body', models.CharField(max_length=250)),
-                ('url', models.CharField(blank=True, max_length=250, null=True)),
-                ('created', models.DateTimeField(auto_now_add=True, db_index=True)),
-                ('targetedDevices', models.IntegerField()),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("title", models.CharField(max_length=250)),
+                ("body", models.CharField(max_length=250)),
+                ("url", models.CharField(blank=True, max_length=250, null=True)),
+                ("created", models.DateTimeField(auto_now_add=True, db_index=True)),
+                ("targetedDevices", models.IntegerField()),
             ],
         ),
         migrations.CreateModel(
-            name='Record',
+            name="Record",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('geo_point', django.contrib.gis.db.models.fields.PointField(blank=True, null=True, srid=4326)),
-                ('created', models.DateTimeField(auto_now_add=True, db_index=True)),
-                ('device', models.ForeignKey(
-                    on_delete=django.db.models.deletion.CASCADE, related_name='history', to='devices.Device')),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                (
+                    "geo_point",
+                    django.contrib.gis.db.models.fields.PointField(
+                        blank=True, null=True, srid=4326
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True, db_index=True)),
+                (
+                    "device",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="history",
+                        to="devices.Device",
+                    ),
+                ),
             ],
             options={
-                'ordering': ('-created',),
+                "ordering": ("-created",),
             },
         ),
         migrations.CreateModel(
-            name='NotificationReceipt',
+            name="NotificationReceipt",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True, db_index=True)),
-                ('content_uid', models.UUIDField(blank=True, db_index=True, editable=False, null=True)),
-                ('received', models.BooleanField(default=False)),
-                ('content_type', models.ForeignKey(
-                    on_delete=django.db.models.deletion.CASCADE, to='contenttypes.ContentType')),
-                ('device', models.ForeignKey(
-                    on_delete=django.db.models.deletion.CASCADE, related_name='notifications', to='devices.Device')),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True, db_index=True)),
+                (
+                    "content_uid",
+                    models.UUIDField(
+                        blank=True, db_index=True, editable=False, null=True
+                    ),
+                ),
+                ("received", models.BooleanField(default=False)),
+                (
+                    "content_type",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="contenttypes.ContentType",
+                    ),
+                ),
+                (
+                    "device",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="notifications",
+                        to="devices.Device",
+                    ),
+                ),
             ],
         ),
     ]

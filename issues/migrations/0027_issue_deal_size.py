@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0026_remove_issue_deal_size'),
+        ("issues", "0026_remove_issue_deal_size"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='issue',
-            name='deal_size',
+            model_name="issue",
+            name="deal_size",
             field=models.FloatField(blank=True, default=0, null=True),
         ),
     ]

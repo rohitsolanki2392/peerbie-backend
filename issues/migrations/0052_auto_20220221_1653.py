@@ -6,23 +6,32 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0051_issue_order'),
+        ("issues", "0051_issue_order"),
     ]
 
     operations = [
         migrations.RenameField(
-            model_name='todo',
-            old_name='fix_date',
-            new_name='paused_date',
+            model_name="todo",
+            old_name="fix_date",
+            new_name="paused_date",
         ),
         migrations.AddField(
-            model_name='todo',
-            name='paused_time',
+            model_name="todo",
+            name="paused_time",
             field=models.DurationField(blank=True, null=True),
         ),
         migrations.AlterField(
-            model_name='todo',
-            name='status',
-            field=models.IntegerField(choices=[(0, 'OPEN'), (1, 'IN_PROGRESS'), (2, 'PAUSED'), (3, 'CLOSED'), (4, 'DONE'), (5, 'UNDONE')]),
+            model_name="todo",
+            name="status",
+            field=models.IntegerField(
+                choices=[
+                    (0, "OPEN"),
+                    (1, "IN_PROGRESS"),
+                    (2, "PAUSED"),
+                    (3, "CLOSED"),
+                    (4, "DONE"),
+                    (5, "UNDONE"),
+                ]
+            ),
         ),
     ]

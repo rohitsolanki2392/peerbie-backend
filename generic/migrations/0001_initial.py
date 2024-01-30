@@ -12,250 +12,563 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('contenttypes', '0002_remove_content_type_name'),
+        ("contenttypes", "0002_remove_content_type_name"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='Comment',
+            name="Comment",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('content_uid', models.UUIDField(blank=True, db_index=True, editable=False, null=True)),
-                ('text', models.TextField(blank=True, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "content_uid",
+                    models.UUIDField(
+                        blank=True, db_index=True, editable=False, null=True
+                    ),
+                ),
+                ("text", models.TextField(blank=True, null=True)),
             ],
             options={
-                'ordering': ('-created',),
-                'get_latest_by': 'created',
-                'abstract': False,
+                "ordering": ("-created",),
+                "get_latest_by": "created",
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='CommentAttachment',
+            name="CommentAttachment",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('type', models.IntegerField(
-                    choices=[(0, 'PHOTO'), (1, 'URL'), (2, 'PDF'), (3, 'LOCATION'), (4, 'MEMBER')],
-                    default=generic.models.CommentAttachment.AttachmentTypes['PHOTO'])),
-                ('url', models.URLField(blank=True, null=True)),
-                ('pdf', models.FileField(blank=True, null=True, upload_to='')),
-                ('preview', models.TextField(blank=True, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                (
+                    "type",
+                    models.IntegerField(
+                        choices=[
+                            (0, "PHOTO"),
+                            (1, "URL"),
+                            (2, "PDF"),
+                            (3, "LOCATION"),
+                            (4, "MEMBER"),
+                        ],
+                        default=generic.models.CommentAttachment.AttachmentTypes[
+                            "PHOTO"
+                        ],
+                    ),
+                ),
+                ("url", models.URLField(blank=True, null=True)),
+                ("pdf", models.FileField(blank=True, null=True, upload_to="")),
+                ("preview", models.TextField(blank=True, null=True)),
             ],
         ),
         migrations.CreateModel(
-            name='Dislike',
+            name="Dislike",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('content_uid', models.UUIDField(blank=True, db_index=True, editable=False, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "content_uid",
+                    models.UUIDField(
+                        blank=True, db_index=True, editable=False, null=True
+                    ),
+                ),
             ],
             options={
-                'ordering': ('-created',),
-                'get_latest_by': 'created',
-                'abstract': False,
+                "ordering": ("-created",),
+                "get_latest_by": "created",
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Flag',
+            name="Flag",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('content_uid', models.UUIDField(blank=True, db_index=True, editable=False, null=True)),
-                ('reason', models.CharField(max_length=15)),
-                ('text', models.CharField(blank=True, max_length=200)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "content_uid",
+                    models.UUIDField(
+                        blank=True, db_index=True, editable=False, null=True
+                    ),
+                ),
+                ("reason", models.CharField(max_length=15)),
+                ("text", models.CharField(blank=True, max_length=200)),
             ],
             options={
-                'ordering': ('-created',),
-                'get_latest_by': 'created',
-                'abstract': False,
+                "ordering": ("-created",),
+                "get_latest_by": "created",
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Invite',
+            name="Invite",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('state', models.PositiveSmallIntegerField(choices=[(0, 'ACTIVE'), (2, 'ARCHIVED')], default=0)),
-                ('method', models.PositiveSmallIntegerField(choices=[(0, 'SMS'), (1, 'EMAIL')], default=0)),
-                ('method_value', models.CharField(max_length=255)),
-                ('context', models.PositiveSmallIntegerField(
-                    choices=[(0, 'SIGNUP'), (1, 'CIRCLE'), (2, 'SUBCIRCLE')], default=0)),
-                ('context_id', models.CharField(blank=True, max_length=32, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "state",
+                    models.PositiveSmallIntegerField(
+                        choices=[(0, "ACTIVE"), (2, "ARCHIVED")], default=0
+                    ),
+                ),
+                (
+                    "method",
+                    models.PositiveSmallIntegerField(
+                        choices=[(0, "SMS"), (1, "EMAIL")], default=0
+                    ),
+                ),
+                ("method_value", models.CharField(max_length=255)),
+                (
+                    "context",
+                    models.PositiveSmallIntegerField(
+                        choices=[(0, "SIGNUP"), (1, "CIRCLE"), (2, "SUBCIRCLE")],
+                        default=0,
+                    ),
+                ),
+                ("context_id", models.CharField(blank=True, max_length=32, null=True)),
             ],
         ),
         migrations.CreateModel(
-            name='Like',
+            name="Like",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('content_uid', models.UUIDField(blank=True, db_index=True, editable=False, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "content_uid",
+                    models.UUIDField(
+                        blank=True, db_index=True, editable=False, null=True
+                    ),
+                ),
             ],
             options={
-                'ordering': ('-created',),
-                'get_latest_by': 'created',
-                'abstract': False,
+                "ordering": ("-created",),
+                "get_latest_by": "created",
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Purchase',
+            name="Purchase",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('content_uid', models.UUIDField(blank=True, db_index=True, editable=False, null=True)),
-                ('savings', models.DecimalField(decimal_places=2, max_digits=10)),
-                ('redeemed', models.BooleanField(default=False)),
-                ('total_spent', models.DecimalField(decimal_places=2, default=0.0, max_digits=10)),
-                ('redemption_amount', models.DecimalField(decimal_places=2, default=0.0, max_digits=10)),
-                ('at_location', models.IntegerField(
-                    choices=[(0, 'NA'), (1, 'AT_LOCATION'), (2, 'NOT_LOCATION'), (3, 'NO_GPS')],
-                    default=0, verbose_name='At Location')),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "content_uid",
+                    models.UUIDField(
+                        blank=True, db_index=True, editable=False, null=True
+                    ),
+                ),
+                ("savings", models.DecimalField(decimal_places=2, max_digits=10)),
+                ("redeemed", models.BooleanField(default=False)),
+                (
+                    "total_spent",
+                    models.DecimalField(decimal_places=2, default=0.0, max_digits=10),
+                ),
+                (
+                    "redemption_amount",
+                    models.DecimalField(decimal_places=2, default=0.0, max_digits=10),
+                ),
+                (
+                    "at_location",
+                    models.IntegerField(
+                        choices=[
+                            (0, "NA"),
+                            (1, "AT_LOCATION"),
+                            (2, "NOT_LOCATION"),
+                            (3, "NO_GPS"),
+                        ],
+                        default=0,
+                        verbose_name="At Location",
+                    ),
+                ),
             ],
             options={
-                'ordering': ('-created',),
-                'get_latest_by': 'created',
-                'abstract': False,
+                "ordering": ("-created",),
+                "get_latest_by": "created",
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Rating',
+            name="Rating",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('content_uid', models.UUIDField(blank=True, db_index=True, editable=False, null=True)),
-                ('rating', models.PositiveSmallIntegerField(
-                    choices=[(1, '*'), (2, '**'), (3, '***'), (4, '****'), (5, '*****')])),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "content_uid",
+                    models.UUIDField(
+                        blank=True, db_index=True, editable=False, null=True
+                    ),
+                ),
+                (
+                    "rating",
+                    models.PositiveSmallIntegerField(
+                        choices=[
+                            (1, "*"),
+                            (2, "**"),
+                            (3, "***"),
+                            (4, "****"),
+                            (5, "*****"),
+                        ]
+                    ),
+                ),
             ],
             options={
-                'ordering': ('-created',),
-                'get_latest_by': 'created',
-                'abstract': False,
+                "ordering": ("-created",),
+                "get_latest_by": "created",
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Reminder',
+            name="Reminder",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('content_uid', models.UUIDField(blank=True, db_index=True, editable=False, null=True)),
-                ('reminder_option', models.PositiveSmallIntegerField(
-                    blank=True, choices=[(1, 'IN_TWENTY_MINUTES'), (2, 'IN_ONE_HOUR'), (3, 'IN_THREE_HOURS'),
-                                         (4, 'TOMORROW'), (5, 'NEXT_WEEK')], null=True)),
-                ('event_reminder_option', models.PositiveSmallIntegerField(
-                    blank=True, choices=[(1, 'EVENT_TIME'), (2, 'FIVE_MINUTES_BEFORE'),
-                                         (3, 'TEN_MINUTES_BEFORE'), (4, 'FIFTEEN_MINUTES_BEFORE'),
-                                         (5, 'THIRTY_MINUTES_BEFORE'), (6, 'ONE_HOUR_BEFORE'), (7, 'TWO_HOUR_BEFORE'),
-                                         (8, 'ONE_DAY_BEFORE'), (9, 'TWO_DAY_BEFORE'), (10, 'ONE_WEEK_BEFORE')],
-                    null=True)),
-                ('reminder_at', models.DateTimeField(blank=True, null=True)),
-                ('end', models.BooleanField(default=False)),
-                ('repeat', models.BooleanField(default=False)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "content_uid",
+                    models.UUIDField(
+                        blank=True, db_index=True, editable=False, null=True
+                    ),
+                ),
+                (
+                    "reminder_option",
+                    models.PositiveSmallIntegerField(
+                        blank=True,
+                        choices=[
+                            (1, "IN_TWENTY_MINUTES"),
+                            (2, "IN_ONE_HOUR"),
+                            (3, "IN_THREE_HOURS"),
+                            (4, "TOMORROW"),
+                            (5, "NEXT_WEEK"),
+                        ],
+                        null=True,
+                    ),
+                ),
+                (
+                    "event_reminder_option",
+                    models.PositiveSmallIntegerField(
+                        blank=True,
+                        choices=[
+                            (1, "EVENT_TIME"),
+                            (2, "FIVE_MINUTES_BEFORE"),
+                            (3, "TEN_MINUTES_BEFORE"),
+                            (4, "FIFTEEN_MINUTES_BEFORE"),
+                            (5, "THIRTY_MINUTES_BEFORE"),
+                            (6, "ONE_HOUR_BEFORE"),
+                            (7, "TWO_HOUR_BEFORE"),
+                            (8, "ONE_DAY_BEFORE"),
+                            (9, "TWO_DAY_BEFORE"),
+                            (10, "ONE_WEEK_BEFORE"),
+                        ],
+                        null=True,
+                    ),
+                ),
+                ("reminder_at", models.DateTimeField(blank=True, null=True)),
+                ("end", models.BooleanField(default=False)),
+                ("repeat", models.BooleanField(default=False)),
             ],
             options={
-                'ordering': ('-created',),
-                'get_latest_by': 'created',
-                'abstract': False,
+                "ordering": ("-created",),
+                "get_latest_by": "created",
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Request',
+            name="Request",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('modified', models.DateTimeField(auto_now=True, verbose_name='Updated')),
-                ('state', models.PositiveSmallIntegerField(
-                    choices=[(0, 'ACTIVE'), (1, 'ARCHIVED'), (2, 'DELETED')], default=0)),
-                ('anonymous_requests', models.IntegerField(default=0)),
-                ('content_uid', models.UUIDField(blank=True, db_index=True, editable=False, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "modified",
+                    models.DateTimeField(auto_now=True, verbose_name="Updated"),
+                ),
+                (
+                    "state",
+                    models.PositiveSmallIntegerField(
+                        choices=[(0, "ACTIVE"), (1, "ARCHIVED"), (2, "DELETED")],
+                        default=0,
+                    ),
+                ),
+                ("anonymous_requests", models.IntegerField(default=0)),
+                (
+                    "content_uid",
+                    models.UUIDField(
+                        blank=True, db_index=True, editable=False, null=True
+                    ),
+                ),
             ],
             options={
-                'verbose_name': 'Request',
-                'verbose_name_plural': 'Requests',
+                "verbose_name": "Request",
+                "verbose_name_plural": "Requests",
             },
         ),
         migrations.CreateModel(
-            name='RequestType',
+            name="RequestType",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=75)),
-                ('slug', models.SlugField(max_length=75, unique=True)),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=75)),
+                ("slug", models.SlugField(max_length=75, unique=True)),
             ],
         ),
         migrations.CreateModel(
-            name='RSVP',
+            name="RSVP",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('content_uid', models.UUIDField(blank=True, db_index=True, editable=False, null=True)),
-                ('attending', models.PositiveSmallIntegerField(
-                    choices=[(0, 'NOT_GOING'), (1, 'GOING'), (2, 'MAYBE')],
-                    default=generic.models.RSVP.Attending['GOING'])),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "content_uid",
+                    models.UUIDField(
+                        blank=True, db_index=True, editable=False, null=True
+                    ),
+                ),
+                (
+                    "attending",
+                    models.PositiveSmallIntegerField(
+                        choices=[(0, "NOT_GOING"), (1, "GOING"), (2, "MAYBE")],
+                        default=generic.models.RSVP.Attending["GOING"],
+                    ),
+                ),
             ],
             options={
-                'ordering': ('-created',),
-                'get_latest_by': 'created',
-                'abstract': False,
+                "ordering": ("-created",),
+                "get_latest_by": "created",
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Share',
+            name="Share",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('content_uid', models.UUIDField(blank=True, db_index=True, editable=False, null=True)),
-                ('short_url', models.CharField(blank=True, max_length=100, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "content_uid",
+                    models.UUIDField(
+                        blank=True, db_index=True, editable=False, null=True
+                    ),
+                ),
+                ("short_url", models.CharField(blank=True, max_length=100, null=True)),
             ],
             options={
-                'ordering': ('-created',),
-                'get_latest_by': 'created',
-                'abstract': False,
+                "ordering": ("-created",),
+                "get_latest_by": "created",
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Voucher',
+            name="Voucher",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('content_uid', models.UUIDField(blank=True, db_index=True, editable=False, null=True)),
-                ('state', models.PositiveSmallIntegerField(
-                    choices=[(0, 'OK'), (1, 'FAILED'), (2, 'REFUNDED'), (3, 'EXPIRED'), (4, 'UNCLAIMED')],
-                    default=generic.models.Voucher.States['OK'])),
-                ('savings', models.DecimalField(decimal_places=2, default=Decimal('0'), max_digits=10)),
-                ('item_value', models.DecimalField(decimal_places=2, max_digits=10)),
-                ('quantity', models.PositiveSmallIntegerField(default=1)),
-                ('expires', models.DateTimeField()),
-                ('used', models.DateTimeField(blank=True, null=True)),
-                ('refunded', models.DateTimeField(blank=True, null=True)),
-                ('code', models.IntegerField(default=0)),
-                ('total_spent', models.DecimalField(decimal_places=2, default=0.0, max_digits=10)),
-                ('gift_flag', models.BooleanField(default=False)),
-                ('gift_to_name', models.CharField(blank=True, max_length=30, null=True)),
-                ('gift_to_email', models.EmailField(blank=True, max_length=254, null=True)),
-                ('gift_to_message', models.TextField(blank=True, null=True)),
-                ('gift_delivery_method', models.PositiveSmallIntegerField(
-                    blank=True, choices=[(0, 'PRINT'), (1, 'EMAIL')], null=True)),
-                ('item_type', models.PositiveSmallIntegerField(
-                    blank=True, choices=[(0, 'STANDARD'), (1, 'CREDIT'), (2, 'MEMBERSHIP'), (3, 'REWARD')],
-                    default=generic.models.Voucher.ItemTypes['STANDARD'], null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "content_uid",
+                    models.UUIDField(
+                        blank=True, db_index=True, editable=False, null=True
+                    ),
+                ),
+                (
+                    "state",
+                    models.PositiveSmallIntegerField(
+                        choices=[
+                            (0, "OK"),
+                            (1, "FAILED"),
+                            (2, "REFUNDED"),
+                            (3, "EXPIRED"),
+                            (4, "UNCLAIMED"),
+                        ],
+                        default=generic.models.Voucher.States["OK"],
+                    ),
+                ),
+                (
+                    "savings",
+                    models.DecimalField(
+                        decimal_places=2, default=Decimal("0"), max_digits=10
+                    ),
+                ),
+                ("item_value", models.DecimalField(decimal_places=2, max_digits=10)),
+                ("quantity", models.PositiveSmallIntegerField(default=1)),
+                ("expires", models.DateTimeField()),
+                ("used", models.DateTimeField(blank=True, null=True)),
+                ("refunded", models.DateTimeField(blank=True, null=True)),
+                ("code", models.IntegerField(default=0)),
+                (
+                    "total_spent",
+                    models.DecimalField(decimal_places=2, default=0.0, max_digits=10),
+                ),
+                ("gift_flag", models.BooleanField(default=False)),
+                (
+                    "gift_to_name",
+                    models.CharField(blank=True, max_length=30, null=True),
+                ),
+                (
+                    "gift_to_email",
+                    models.EmailField(blank=True, max_length=254, null=True),
+                ),
+                ("gift_to_message", models.TextField(blank=True, null=True)),
+                (
+                    "gift_delivery_method",
+                    models.PositiveSmallIntegerField(
+                        blank=True, choices=[(0, "PRINT"), (1, "EMAIL")], null=True
+                    ),
+                ),
+                (
+                    "item_type",
+                    models.PositiveSmallIntegerField(
+                        blank=True,
+                        choices=[
+                            (0, "STANDARD"),
+                            (1, "CREDIT"),
+                            (2, "MEMBERSHIP"),
+                            (3, "REWARD"),
+                        ],
+                        default=generic.models.Voucher.ItemTypes["STANDARD"],
+                        null=True,
+                    ),
+                ),
             ],
             options={
-                'ordering': ('-created',),
-                'get_latest_by': 'created',
-                'abstract': False,
+                "ordering": ("-created",),
+                "get_latest_by": "created",
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Welcome',
+            name="Welcome",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('content_uid', models.UUIDField(blank=True, db_index=True, editable=False, null=True)),
-                ('content_type', models.ForeignKey(
-                    on_delete=django.db.models.deletion.CASCADE, to='contenttypes.ContentType')),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "content_uid",
+                    models.UUIDField(
+                        blank=True, db_index=True, editable=False, null=True
+                    ),
+                ),
+                (
+                    "content_type",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="contenttypes.ContentType",
+                    ),
+                ),
             ],
             options={
-                'ordering': ('-created',),
-                'get_latest_by': 'created',
-                'abstract': False,
+                "ordering": ("-created",),
+                "get_latest_by": "created",
+                "abstract": False,
             },
         ),
     ]

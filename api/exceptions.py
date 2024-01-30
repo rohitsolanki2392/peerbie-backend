@@ -73,7 +73,7 @@ class ErrorBadParameters(APIException):
     """Custom exceptions."""
 
     status_code = 400
-    default_detail = 'Parameters are not in specified Format'
+    default_detail = "Parameters are not in specified Format"
 
 
 class ErrorContentArchived(APIException):

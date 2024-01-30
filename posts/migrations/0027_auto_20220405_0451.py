@@ -6,12 +6,14 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('posts', '0026_post_visited_users'),
+        ("posts", "0026_post_visited_users"),
     ]
 
     operations = [
         migrations.AddIndex(
-            model_name='post',
-            index=models.Index(fields=['network'], name='posts_post_network_a76b37_idx'),
+            model_name="post",
+            index=models.Index(
+                fields=["network"], name="posts_post_network_a76b37_idx"
+            ),
         ),
     ]

@@ -6,13 +6,23 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0018_issue_estimated_time'),
+        ("issues", "0018_issue_estimated_time"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='issue',
-            name='repeat_freequency',
-            field=models.IntegerField(blank=True, choices=[(0, 'NONE'), (1, 'DAILY'), (2, 'WEEKLY'), (3, 'MONTHLY'), (4, 'YEARLY')], null=True),
+            model_name="issue",
+            name="repeat_freequency",
+            field=models.IntegerField(
+                blank=True,
+                choices=[
+                    (0, "NONE"),
+                    (1, "DAILY"),
+                    (2, "WEEKLY"),
+                    (3, "MONTHLY"),
+                    (4, "YEARLY"),
+                ],
+                null=True,
+            ),
         ),
     ]

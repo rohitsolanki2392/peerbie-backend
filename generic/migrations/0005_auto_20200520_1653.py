@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('generic', '0004_auto_20200516_1748'),
+        ("generic", "0004_auto_20200516_1748"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='invite',
-            name='method_value',
+            model_name="invite",
+            name="method_value",
             field=models.CharField(blank=True, max_length=255, null=True),
         ),
     ]

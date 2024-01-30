@@ -10,62 +10,94 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('folders', '0001_initial'),
-        ('contenttypes', '0002_remove_content_type_name'),
-        ('networks', '0001_initial'),
+        ("folders", "0001_initial"),
+        ("contenttypes", "0002_remove_content_type_name"),
+        ("networks", "0001_initial"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='foldercontents',
-            name='channel',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='channel', to='networks.Channel'),
+            model_name="foldercontents",
+            name="channel",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="channel",
+                to="networks.Channel",
+            ),
         ),
         migrations.AddField(
-            model_name='foldercontents',
-            name='content_type',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='contenttypes.ContentType'),
+            model_name="foldercontents",
+            name="content_type",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="contenttypes.ContentType",
+            ),
         ),
         migrations.AddField(
-            model_name='foldercontents',
-            name='folder',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='folders.Folder'),
+            model_name="foldercontents",
+            name="folder",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, to="folders.Folder"
+            ),
         ),
         migrations.AddField(
-            model_name='foldercontents',
-            name='user',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL),
+            model_name="foldercontents",
+            name="user",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL
+            ),
         ),
         migrations.AddField(
-            model_name='folder',
-            name='channel',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='folder_channel', to='networks.Channel'),
+            model_name="folder",
+            name="channel",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="folder_channel",
+                to="networks.Channel",
+            ),
         ),
         migrations.AddField(
-            model_name='folder',
-            name='following_users',
-            field=models.ManyToManyField(related_name='following_users', to=settings.AUTH_USER_MODEL),
+            model_name="folder",
+            name="following_users",
+            field=models.ManyToManyField(
+                related_name="following_users", to=settings.AUTH_USER_MODEL
+            ),
         ),
         migrations.AddField(
-            model_name='folder',
-            name='network',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='folders', to='networks.Network'),
+            model_name="folder",
+            name="network",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="folders",
+                to="networks.Network",
+            ),
         ),
         migrations.AddField(
-            model_name='folder',
-            name='user',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='user_folder', to=settings.AUTH_USER_MODEL),
+            model_name="folder",
+            name="user",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="user_folder",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.CreateModel(
-            name='ToDoList',
-            fields=[
-            ],
+            name="ToDoList",
+            fields=[],
             options={
-                'proxy': True,
-                'indexes': [],
-                'constraints': [],
+                "proxy": True,
+                "indexes": [],
+                "constraints": [],
             },
-            bases=('folders.folder',),
+            bases=("folders.folder",),
         ),
     ]

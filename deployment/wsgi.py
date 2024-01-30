@@ -3,9 +3,9 @@ import os.path
 import sys
 import site
 
-USER_ROOT = '/home/peerbie/'
-PROJECT_ROOT = os.path.join(USER_ROOT, 'peerbie_upgrade')
-VIRTUAL_ENV_DIR = os.path.join(USER_ROOT, '.venv/lib/python3.8/site-packages')
+USER_ROOT = "/home/peerbie/"
+PROJECT_ROOT = os.path.join(USER_ROOT, "peerbie_upgrade")
+VIRTUAL_ENV_DIR = os.path.join(USER_ROOT, ".venv/lib/python3.8/site-packages")
 
 site.addsitedir(VIRTUAL_ENV_DIR)
 
@@ -14,7 +14,8 @@ for path in [USER_ROOT, PROJECT_ROOT]:
     if path not in sys.path:
         sys.path.append(path)
 
-os.environ['DJANGO_SETTINGS_MODULE'] = 'peerbie.settings'
+os.environ["DJANGO_SETTINGS_MODULE"] = "peerbie.settings"
 # needs to remain after the inclusion using site
 from django.core.wsgi import get_wsgi_application
+
 application = get_wsgi_application()

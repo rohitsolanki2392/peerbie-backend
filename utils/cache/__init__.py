@@ -2,7 +2,7 @@ import logging
 from .key import Key
 from django.conf import settings
 
-logger = logging.getLogger('caching')
+logger = logging.getLogger("caching")
 
 #
 # High level functionality
@@ -11,7 +11,7 @@ logger = logging.getLogger('caching')
 VERSIONS = settings.SERIALIZER_VERSIONS
 
 
-def set(obj, value, suffix='', timeout=300):
+def set(obj, value, suffix="", timeout=300):
     """
     Stores an object in the cache.
     """
@@ -52,6 +52,7 @@ def exists(obj):
     key = Key(obj)
     return key.exists()
 
+
 #
 # Decorators
 #
@@ -86,8 +87,10 @@ def cached(func=None, timeout=300, version=1):
 
     # The decorator was called with arguments
     if func is None:
+
         def decorator(func):
             return decorated(func)
+
         return decorator
 
     # The decorator was called without arguments

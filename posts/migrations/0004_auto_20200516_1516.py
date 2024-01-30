@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('posts', '0003_auto_20200515_0634'),
+        ("posts", "0003_auto_20200515_0634"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='postattachment',
-            name='url',
+            model_name="postattachment",
+            name="url",
             field=models.URLField(blank=True, max_length=500, null=True),
         ),
     ]

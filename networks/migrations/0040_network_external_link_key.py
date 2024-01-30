@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0039_member_reminders_last_sent'),
+        ("networks", "0039_member_reminders_last_sent"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='network',
-            name='external_link_key',
+            model_name="network",
+            name="external_link_key",
             field=models.CharField(blank=True, max_length=50, null=True),
         ),
     ]

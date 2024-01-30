@@ -6,16 +6,16 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('notifications', '0002_auto_20200515_0634'),
+        ("notifications", "0002_auto_20200515_0634"),
     ]
 
     operations = [
         migrations.RemoveField(
-            model_name='inappnotificationtype',
-            name='name_en',
+            model_name="inappnotificationtype",
+            name="name_en",
         ),
         migrations.RemoveField(
-            model_name='inappnotificationtype',
-            name='name_tr',
+            model_name="inappnotificationtype",
+            name="name_tr",
         ),
     ]

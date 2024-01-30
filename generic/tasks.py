@@ -8,7 +8,7 @@ from generic.models import Comment
 
 @task()
 def create_multiple_comments(username, data):
-    '''
+    """
     import requests
 
     url = "http://127.0.0.1:8080/alpha/users/919544835475/multiple_comments/"
@@ -22,7 +22,7 @@ def create_multiple_comments(username, data):
     response = requests.request("POST", url, data = payload)
 
     print(response.text.encode('utf8'))
-    '''
+    """
     user = User.objects.get(username=username)
     data = ast.literal_eval(data)
     for item in data:
@@ -30,9 +30,6 @@ def create_multiple_comments(username, data):
         if Post.objects.filter(uid=uid).exists():
             post = Post.objects.filter(uid=uid).first()
             comment = Comment(
-                text=text,
-                user=user,
-                network=post.network,
-                content=post,
-                post=post)
+                text=text, user=user, network=post.network, content=post, post=post
+            )
             comment.save()

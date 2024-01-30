@@ -55,11 +55,11 @@ class WorkFlow:
         if not op_id:
             op_id = self.current_op
 
-        links = self.workflow['links']
+        links = self.workflow["links"]
         prev_op = []
         for i, j in links.items():
-            if j['fromOperator'] == op_id:
-                prev_op.append((j['fromConnector'], j['toOperator']))
+            if j["fromOperator"] == op_id:
+                prev_op.append((j["fromConnector"], j["toOperator"]))
         return prev_op
 
     def get_branch(self, operator):
@@ -69,7 +69,7 @@ class WorkFlow:
             if len(next_op) > 1:
                 true_link, false_link = next_op
             else:
-                if next_op[0][0] == 'output_2':
+                if next_op[0][0] == "output_2":
                     false_link = next_op[0]
                 else:
                     true_link = next_op[0]
@@ -78,22 +78,21 @@ class WorkFlow:
     def get_execution_flow(self):
         workflow = self.workflow
         if not workflow:
-            workflow = {
-                "operators": {},
-                "links": {}
-            }
-        workflow_operators = [*workflow['operators']]
+            workflow = {"operators": {}, "links": {}}
+        workflow_operators = [*workflow["operators"]]
         g = Graph(len(workflow_operators))
 
-        for i in workflow['links'].keys():
-            link = workflow['links'][i]
-            g.add_edge(workflow_operators.index(link['fromOperator']), workflow_operators.index(link['toOperator']))
+        for i in workflow["links"].keys():
+            link = workflow["links"][i]
+            g.add_edge(
+                workflow_operators.index(link["fromOperator"]),
+                workflow_operators.index(link["toOperator"]),
+            )
 
         sequences = g.topological_sort()
 
         return sequences, workflow_operators
 
-    
     def get_sorted_actions_and_states(self):
         sequences, workflow_operators = self.get_execution_flow()
 
@@ -101,51 +100,61 @@ class WorkFlow:
         states = []
         for seq in sequences:
             operators.append(workflow_operators[seq])
-            if not any([state for state in states if state["state"] == workflow_operators[seq].split('-')[0]]):
-                states.extend([ state for state in self.states if state["state"] == workflow_operators[seq].split('-')[0]])
+            if not any(
+                [
+                    state
+                    for state in states
+                    if state["state"] == workflow_operators[seq].split("-")[0]
+                ]
+            ):
+                states.extend(
+                    [
+                        state
+                        for state in self.states
+                        if state["state"] == workflow_operators[seq].split("-")[0]
+                    ]
+                )
 
         actions = []
         for operator in operators:
             for action in self.actions:
                 if action["opid"] == operator:
                     actions.append(action)
-        
+
         return states, actions
-        
+
 
 ACTION_SCHEMA = {
     "type": "object",
     "properties": {
         "uid": {
             "type": "string",
-            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
         },
         "name": {"type": "string", "minimum": 1},
-        "assignedUser": {"type": ["null", "object"], 
-                    "properties": 
-                    {"username": 
-                     {"type": "string"} 
-                     }},
+        "assignedUser": {
+            "type": ["null", "object"],
+            "properties": {"username": {"type": "string"}},
+        },
         "states": {
-            "type": "array", "minItems": 1, 
-                   "items": {
-                        "type": "object",
-                        "properties": {
-                        "state": {
-                            "type": "string"
-                        },
-                        "colour": {
-                            "type": "string",
-                        },
-                        "textColour": {
-                            "type": "string",
-                        },
-                        "uid": {
-                            "type": "string",
-                            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-                        }
+            "type": "array",
+            "minItems": 1,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "state": {"type": "string"},
+                    "colour": {
+                        "type": "string",
                     },
-                    "required": ["state", "colour", "uid", "textColour"]
+                    "textColour": {
+                        "type": "string",
+                    },
+                    "uid": {
+                        "type": "string",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+                    },
+                },
+                "required": ["state", "colour", "uid", "textColour"],
             },
         },
         "opid": {"type": "string"},
@@ -153,7 +162,7 @@ ACTION_SCHEMA = {
         "fields": {"type": "array"},
         # "parent": {"type": ["string", None]}
     },
-    "required": ["uid", "name", "opid", "states"]
+    "required": ["uid", "name", "opid", "states"],
 }
 
 
@@ -165,4 +174,4 @@ def action_schema_validator(actions):
             jsonschema.validate(instance=json.loads(json_data), schema=ACTION_SCHEMA)
         except jsonschema.exceptions.ValidationError as e:
             print(f"Validation error: {e.message}")
-            raise 
+            raise

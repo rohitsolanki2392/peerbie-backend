@@ -6,53 +6,53 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0005_auto_20200518_1711'),
+        ("networks", "0005_auto_20200518_1711"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='member',
-            name='formatted_role_en',
+            model_name="member",
+            name="formatted_role_en",
             field=models.TextField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='member',
-            name='formatted_role_hi',
+            model_name="member",
+            name="formatted_role_hi",
             field=models.TextField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='member',
-            name='formatted_role_tr',
+            model_name="member",
+            name="formatted_role_tr",
             field=models.TextField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='member',
-            name='primary_role_en',
+            model_name="member",
+            name="primary_role_en",
             field=models.CharField(blank=True, max_length=250, null=True),
         ),
         migrations.AddField(
-            model_name='member',
-            name='primary_role_hi',
+            model_name="member",
+            name="primary_role_hi",
             field=models.CharField(blank=True, max_length=250, null=True),
         ),
         migrations.AddField(
-            model_name='member',
-            name='primary_role_tr',
+            model_name="member",
+            name="primary_role_tr",
             field=models.CharField(blank=True, max_length=250, null=True),
         ),
         migrations.AddField(
-            model_name='network',
-            name='name_en',
+            model_name="network",
+            name="name_en",
             field=models.CharField(max_length=120, null=True),
         ),
         migrations.AddField(
-            model_name='network',
-            name='name_hi',
+            model_name="network",
+            name="name_hi",
             field=models.CharField(max_length=120, null=True),
         ),
         migrations.AddField(
-            model_name='network',
-            name='name_tr',
+            model_name="network",
+            name="name_tr",
             field=models.CharField(max_length=120, null=True),
         ),
     ]

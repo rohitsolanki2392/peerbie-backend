@@ -3,6 +3,7 @@ from notifications.models import InAppNotificationType
 
 
 class InAppNotificationTypeTranslationOptions(TranslationOptions):
-    fields = ('name',)
+    fields = ("name",)
+
 
 translator.register(InAppNotificationType, InAppNotificationTypeTranslationOptions)

@@ -10,57 +10,93 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('network_settings', '0001_initial'),
-        ('networks', '0001_initial'),
-        ('issues', '0001_initial'),
-        ('hashtags', '0002_hashtag_network'),
+        ("network_settings", "0001_initial"),
+        ("networks", "0001_initial"),
+        ("issues", "0001_initial"),
+        ("hashtags", "0002_hashtag_network"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='issue',
-            name='channel',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='networks.Channel'),
+            model_name="issue",
+            name="channel",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="networks.Channel",
+            ),
         ),
         migrations.AddField(
-            model_name='issue',
-            name='mentioned_users',
-            field=models.ManyToManyField(blank=True, related_name='mentioned_issue_users', to=settings.AUTH_USER_MODEL),
+            model_name="issue",
+            name="mentioned_users",
+            field=models.ManyToManyField(
+                blank=True,
+                related_name="mentioned_issue_users",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
-            model_name='issue',
-            name='network',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='network_issue', to='networks.Network'),
+            model_name="issue",
+            name="network",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="network_issue",
+                to="networks.Network",
+            ),
         ),
         migrations.AddField(
-            model_name='issue',
-            name='product',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='issues.Product'),
+            model_name="issue",
+            name="product",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="issues.Product",
+            ),
         ),
         migrations.AddField(
-            model_name='issue',
-            name='tags',
-            field=models.ManyToManyField(blank=True, to='hashtags.HashTag'),
+            model_name="issue",
+            name="tags",
+            field=models.ManyToManyField(blank=True, to="hashtags.HashTag"),
         ),
         migrations.AddField(
-            model_name='issue',
-            name='user',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='user_issue', to=settings.AUTH_USER_MODEL),
+            model_name="issue",
+            name="user",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="user_issue",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
-            model_name='attachment',
-            name='issue',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='issues.Issue'),
+            model_name="attachment",
+            name="issue",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, to="issues.Issue"
+            ),
         ),
         migrations.AddField(
-            model_name='attachment',
-            name='location',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='network_settings.Location'),
+            model_name="attachment",
+            name="location",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="network_settings.Location",
+            ),
         ),
         migrations.AddField(
-            model_name='attachment',
-            name='member',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='networks.Member'),
+            model_name="attachment",
+            name="member",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="networks.Member",
+            ),
         ),
     ]

@@ -11,24 +11,70 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('issues', '0021_issue_parent'),
-        ('networks', '0021_network_app_url'),
+        ("issues", "0021_issue_parent"),
+        ("networks", "0021_network_app_url"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='Report',
+            name="Report",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('day', models.DateField()),
-                ('assignment_count', models.IntegerField()),
-                ('time_delay', models.DecimalField(decimal_places=2, max_digits=11)),
-                ('execution_time', models.DecimalField(decimal_places=2, max_digits=11)),
-                ('completion_count', models.DecimalField(decimal_places=2, max_digits=11)),
-                ('channel', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='networks.Channel')),
-                ('project', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='issues.Project')),
-                ('todo', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='issues.ToDo')),
-                ('user', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("day", models.DateField()),
+                ("assignment_count", models.IntegerField()),
+                ("time_delay", models.DecimalField(decimal_places=2, max_digits=11)),
+                (
+                    "execution_time",
+                    models.DecimalField(decimal_places=2, max_digits=11),
+                ),
+                (
+                    "completion_count",
+                    models.DecimalField(decimal_places=2, max_digits=11),
+                ),
+                (
+                    "channel",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="networks.Channel",
+                    ),
+                ),
+                (
+                    "project",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="issues.Project",
+                    ),
+                ),
+                (
+                    "todo",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="issues.ToDo",
+                    ),
+                ),
+                (
+                    "user",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
         ),
     ]

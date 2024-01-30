@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('notifications', '0005_auto_20200604_1608'),
+        ("notifications", "0005_auto_20200604_1608"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='inappnotifications',
-            name='content_privacy',
+            model_name="inappnotifications",
+            name="content_privacy",
             field=models.JSONField(blank=True, null=True),
         ),
     ]

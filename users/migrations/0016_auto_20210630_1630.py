@@ -6,18 +6,18 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0015_auto_20210105_1458'),
+        ("users", "0015_auto_20210105_1458"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='profile',
-            name='stripe_account_dump',
+            model_name="profile",
+            name="stripe_account_dump",
             field=models.TextField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='profile',
-            name='stripe_payments_dump',
+            model_name="profile",
+            name="stripe_payments_dump",
             field=models.TextField(blank=True, null=True),
         ),
     ]

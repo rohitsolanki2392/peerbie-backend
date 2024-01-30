@@ -6,69 +6,64 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0010_auto_20200608_0947'),
+        ("networks", "0010_auto_20200608_0947"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='NetworkEngagementsReportProxyModel',
-            fields=[
-            ],
+            name="NetworkEngagementsReportProxyModel",
+            fields=[],
             options={
-                'verbose_name_plural': 'Network Engagement',
-                'proxy': True,
-                'indexes': [],
-                'constraints': [],
+                "verbose_name_plural": "Network Engagement",
+                "proxy": True,
+                "indexes": [],
+                "constraints": [],
             },
-            bases=('networks.network',),
+            bases=("networks.network",),
         ),
         migrations.CreateModel(
-            name='NetworkReferalReportProxyModel',
-            fields=[
-            ],
+            name="NetworkReferalReportProxyModel",
+            fields=[],
             options={
-                'verbose_name_plural': 'Network Referals',
-                'proxy': True,
-                'indexes': [],
-                'constraints': [],
+                "verbose_name_plural": "Network Referals",
+                "proxy": True,
+                "indexes": [],
+                "constraints": [],
             },
-            bases=('networks.network',),
+            bases=("networks.network",),
         ),
         migrations.CreateModel(
-            name='Report',
-            fields=[
-            ],
+            name="Report",
+            fields=[],
             options={
-                'verbose_name_plural': 'networks report',
-                'proxy': True,
-                'indexes': [],
-                'constraints': [],
+                "verbose_name_plural": "networks report",
+                "proxy": True,
+                "indexes": [],
+                "constraints": [],
             },
-            bases=('networks.network',),
+            bases=("networks.network",),
         ),
         migrations.CreateModel(
-            name='UserInviteStatus',
-            fields=[
-            ],
+            name="UserInviteStatus",
+            fields=[],
             options={
-                'verbose_name_plural': 'User Engagement Status',
-                'proxy': True,
-                'indexes': [],
-                'constraints': [],
+                "verbose_name_plural": "User Engagement Status",
+                "proxy": True,
+                "indexes": [],
+                "constraints": [],
             },
-            bases=('networks.network',),
+            bases=("networks.network",),
         ),
         migrations.CreateModel(
-            name='UserReportProxyModel',
-            fields=[
-            ],
+            name="UserReportProxyModel",
+            fields=[],
             options={
-                'verbose_name': 'User Reports',
-                'verbose_name_plural': 'User Reports',
-                'proxy': True,
-                'indexes': [],
-                'constraints': [],
+                "verbose_name": "User Reports",
+                "verbose_name_plural": "User Reports",
+                "proxy": True,
+                "indexes": [],
+                "constraints": [],
             },
-            bases=('networks.network',),
+            bases=("networks.network",),
         ),
     ]

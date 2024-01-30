@@ -67,7 +67,6 @@ class Management(ManagementBase):
 
 
 class CustomApp(ManagementBase):
-
     class Status(CustomEnum):
         DRAFT = 0
         PUBLISHED = 1
@@ -84,7 +83,9 @@ class CustomApp(ManagementBase):
     parent = models.ForeignKey(
         "CustomApp", null=True, blank=True, on_delete=models.CASCADE
     )
-    management = models.ForeignKey("Management", on_delete=models.CASCADE, null=True, blank=True)
+    management = models.ForeignKey(
+        "Management", on_delete=models.CASCADE, null=True, blank=True
+    )
     actions = ArrayField(models.JSONField(), null=True, blank=True)
     states = ArrayField(models.JSONField(), null=True, blank=True)
     workflow = models.JSONField(null=True, blank=True)
@@ -96,10 +97,18 @@ class CustomApp(ManagementBase):
     visible_users = models.ManyToManyField(User, blank=True)
     history = HistoricalRecords()
     # icon = models.CharField(max_length=50, null=True, blank=True)
-    icon = models.ForeignKey(Upload, related_name='app_icon', blank=True, null=True, on_delete=models.SET_NULL)
+    icon = models.ForeignKey(
+        Upload,
+        related_name="app_icon",
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+    )
     colour = models.CharField(max_length=50, null=True, blank=True)
     form_title = models.CharField(max_length=150, null=True, blank=True)
-    status = models.IntegerField(choices=Status.as_user_friendly(), default=Status.DRAFT.value)
+    status = models.IntegerField(
+        choices=Status.as_user_friendly(), default=Status.DRAFT.value
+    )
 
     def __str__(self):
         return f"Table Item : APP > {self.title}"
@@ -129,7 +138,7 @@ class CustomApp(ManagementBase):
                             if name in user_keys:
                                 name = "assigned_user"
                             field["name"] = name
-                        
+
                 for key in user_keys:
                     if key in action:
                         action["assignedUser"] = action[key]
@@ -163,21 +172,39 @@ class CustomApp(ManagementBase):
     def get_states(self):
         if not self.states:
             self.states = []
-        self.states.insert(0, {"uid": str(uuid.uuid4()), "colour": '#ffffff', "textColour": "#333333", "state": "New"})
+        self.states.insert(
+            0,
+            {
+                "uid": str(uuid.uuid4()),
+                "colour": "#ffffff",
+                "textColour": "#333333",
+                "state": "New",
+            },
+        )
         return self.states
 
     def get_actions(self, actions=None):
         from users.serializers import UserSerializer
+
         if self.actions or actions:
             actions = actions or self.actions
             for action in actions:
-                if "assignedUser" in action and isinstance(action['assignedUser'], str):
+                if "assignedUser" in action and isinstance(action["assignedUser"], str):
                     assigned_user = action["assignedUser"]
-                    if assigned_user and validate_uuid4(assigned_user) and Profile.objects.filter(uid=assigned_user).exists():
-                        user = Profile.objects.select_related("user").get(uid=assigned_user).user
-                        action["assignedUser"] = UserSerializer(user, network=self.network, user=self.user).data
+                    if (
+                        assigned_user
+                        and validate_uuid4(assigned_user)
+                        and Profile.objects.filter(uid=assigned_user).exists()
+                    ):
+                        user = (
+                            Profile.objects.select_related("user")
+                            .get(uid=assigned_user)
+                            .user
+                        )
+                        action["assignedUser"] = UserSerializer(
+                            user, network=self.network, user=self.user
+                        ).data
         return self.actions
-    
 
     def update_table_items(self):
         workflow = self.workflow
@@ -188,7 +215,7 @@ class CustomApp(ManagementBase):
                 "workflow": workflow,
                 "states": self.get_states(),
                 "actions": actions,
-                }
+            }
             _, actions = WorkFlow(workflow_data).get_sorted_actions_and_states()
             table_item.action = action
             table_item.actions = actions
@@ -212,12 +239,13 @@ class TableItem(ManagementBase):
     actions = models.JSONField(null=True, blank=True)
     history = HistoricalRecords()
 
-
     def __str__(self):
         return f"Table Item : APP > {self.app.title} > State : { self.state['state'] if self.state else None}"
-    
+
     def create_inappnotifications(self, user=None, inappnotification_type=None):
-        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
+        msg = InAppNotifications(
+            inappnotification_type=inappnotification_type, content=self, user=user
+        )
         msg.save()
 
     @property
@@ -234,50 +262,68 @@ class TableItem(ManagementBase):
 
     @property
     def get_item_name(self):
-        if 'name' in self.data:
-            return self.data['name']
-        if 'title' in self.data:
-            return self.data['title']
-        return 'Content'
+        if "name" in self.data:
+            return self.data["name"]
+        if "title" in self.data:
+            return self.data["title"]
+        return "Content"
 
     @property
     def attachments(self):
         from uploads.models import Upload
-        attachments = {
-            "images": [],
-            "files": []
-        }
+
+        attachments = {"images": [], "files": []}
         for field_name in self.data:
             for field in self.app.columns:
-                if field["name"] == field_name and field["type"] == "attachment" and self.data[field_name]:
-                    for _uid in self.data[field_name]['images']:
+                if (
+                    field["name"] == field_name
+                    and field["type"] == "attachment"
+                    and self.data[field_name]
+                ):
+                    for _uid in self.data[field_name]["images"]:
                         upload = Upload.objects.filter(uid=_uid).first()
                         if upload:
-                            if field["attachmentType"] == 'documents':
-                                field["attachmentType"] = 'files'
-                            attachments[field["attachmentType"]].append(upload.serialized_data)
-        return attachments if any([attachment for attachment in attachments if attachment]) else None
+                            if field["attachmentType"] == "documents":
+                                field["attachmentType"] = "files"
+                            attachments[field["attachmentType"]].append(
+                                upload.serialized_data
+                            )
+        return (
+            attachments
+            if any([attachment for attachment in attachments if attachment])
+            else None
+        )
 
     @property
     def comments(self):
         from generic.models import Comment
-        return Comment.for_content(self).order_by('-created')
-    
+
+        return Comment.for_content(self).order_by("-created")
+
     @property
     def get_actions(self):
-     return self.actions if self.actions else self.app.actions
+        return self.actions if self.actions else self.app.actions
 
     def get_assigned_user(self, action, user=None):
         from users.serializers import UserSerializer
+
         if user:
             assigned_user = user["username"]
         else:
-            assigned_user = action["assignedUser"]["username"] if action and "assignedUser" in action and action['assignedUser'] else None
-        if assigned_user and validate_uuid4(assigned_user) and Profile.objects.filter(uid=assigned_user).exists():
+            assigned_user = (
+                action["assignedUser"]["username"]
+                if action and "assignedUser" in action and action["assignedUser"]
+                else None
+            )
+        if (
+            assigned_user
+            and validate_uuid4(assigned_user)
+            and Profile.objects.filter(uid=assigned_user).exists()
+        ):
             user = Profile.objects.get(uid=assigned_user).user
             return user
         return {}
-    
+
     def save(self, *args, **kwargs):
         user_keys = ["assignee", "assigned_user", "assignedUser"]
         for key in user_keys:
@@ -297,7 +343,6 @@ class TableItem(ManagementBase):
 
         super(TableItem, self).save(*args, **kwargs)
 
-
     def get_action_data(self, app_actions):
         """
         If there is any update happend in the workflow the instead of updating the table item obj
@@ -309,26 +354,34 @@ class TableItem(ManagementBase):
 
         updated_actions = None
         new_action = app_actions[0] if not self.action else self.action
-        existing_actions = [action for action in table_item_actions if action["name"] in [_an["name"] for _an in app_actions]]
+        existing_actions = [
+            action
+            for action in table_item_actions
+            if action["name"] in [_an["name"] for _an in app_actions]
+        ]
         if existing_actions and len(app_actions) != len(table_item_actions):
             for action in existing_actions:
                 for i, _action in enumerate(app_actions):
                     if action["name"] == _action["name"]:
                         app_actions[i] = action
             updated_actions = app_actions
-            if self.state["state"] != 'New' and self.action and updated_actions:
-                old_action_index = [i for i, _an in enumerate(updated_actions) if _an["name"] == self.action["name"]][0]
+            if self.state["state"] != "New" and self.action and updated_actions:
+                old_action_index = [
+                    i
+                    for i, _an in enumerate(updated_actions)
+                    if _an["name"] == self.action["name"]
+                ][0]
                 try:
-                    new_action = updated_actions[old_action_index+1]
+                    new_action = updated_actions[old_action_index + 1]
                 except IndexError:
-                    new_action =  updated_actions[old_action_index]
+                    new_action = updated_actions[old_action_index]
 
         return new_action, updated_actions if updated_actions else table_item_actions
-    
 
     def auto_generate_comment(self, user):
         """Auto generate comments when users change states"""
         from generic.models import Comment
+
         text = f'{user.profile.get_full_name} did <b>{self.action["name"]}</b> and marked it as <b>{self.state["state"]}</b>'
         comment = Comment(text=text)
         comment.user = user
@@ -339,16 +392,14 @@ class TableItem(ManagementBase):
 
 
 class AppTemplateDepartment(models.Model):
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=255)
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
 
 
 class AppTemplateIndustry(models.Model):
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=255)
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
@@ -369,79 +420,113 @@ class AppTemplate(models.Model):
     states = ArrayField(models.JSONField(), null=True, blank=True)
     workflow = models.JSONField(null=True, blank=True)
     # icon = models.CharField(max_length=50, null=True, blank=True)
-    icon = models.ForeignKey(Upload, related_name='template_icon', blank=True, null=True, on_delete=models.SET_NULL)
+    icon = models.ForeignKey(
+        Upload,
+        related_name="template_icon",
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+    )
     colour = models.CharField(max_length=50, null=True, blank=True)
     form_title = models.CharField(max_length=150, null=True, blank=True)
 
-    network = models.ForeignKey(Network, null=True, blank=True, on_delete=models.CASCADE)
+    network = models.ForeignKey(
+        Network, null=True, blank=True, on_delete=models.CASCADE
+    )
 
     public = models.BooleanField(default=False)
     title = models.CharField(max_length=255, null=True, blank=True)
     description = models.TextField(null=True, blank=True)
-    industry = models.ForeignKey(AppTemplateIndustry, blank=True, null=True, related_name='template_industries', on_delete=models.SET_NULL)
-    department = models.ForeignKey(AppTemplateDepartment, blank=True, null=True, related_name='template_departments', on_delete=models.SET_NULL)
+    industry = models.ForeignKey(
+        AppTemplateIndustry,
+        blank=True,
+        null=True,
+        related_name="template_industries",
+        on_delete=models.SET_NULL,
+    )
+    department = models.ForeignKey(
+        AppTemplateDepartment,
+        blank=True,
+        null=True,
+        related_name="template_departments",
+        on_delete=models.SET_NULL,
+    )
     share_url = models.URLField(max_length=255, blank=True, null=True)
 
-    workflow_view_img = models.ForeignKey(Upload, blank=True, null=True, related_name='work_flow_image', on_delete=models.SET_NULL)
-    list_view_img = models.ForeignKey(Upload, blank=True, null=True, related_name='list_view_image', on_delete=models.SET_NULL)
-    board_view_img = models.ForeignKey(Upload, blank=True, null=True, related_name='board_view_img', on_delete=models.SET_NULL)
+    workflow_view_img = models.ForeignKey(
+        Upload,
+        blank=True,
+        null=True,
+        related_name="work_flow_image",
+        on_delete=models.SET_NULL,
+    )
+    list_view_img = models.ForeignKey(
+        Upload,
+        blank=True,
+        null=True,
+        related_name="list_view_image",
+        on_delete=models.SET_NULL,
+    )
+    board_view_img = models.ForeignKey(
+        Upload,
+        blank=True,
+        null=True,
+        related_name="board_view_img",
+        on_delete=models.SET_NULL,
+    )
 
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
 
-
     @property
     def get_template_details(self) -> tuple:
         """
-        Update the UIDs to avoid duplicate 
+        Update the UIDs to avoid duplicate
         """
         columns = []
         actions = []
         states = []
 
-        uid_mapper = {
-
-        }
+        uid_mapper = {}
 
         if self.columns:
             for col in self.columns:
-                if 'uid' in col:
-                     col["uid"] = str(uuid.uuid4())
+                if "uid" in col:
+                    col["uid"] = str(uuid.uuid4())
                 columns.append(col)
 
         if self.actions:
             for action in self.actions:
-                if 'uid' in action:
+                if "uid" in action:
                     action["uid"] = str(uuid.uuid4())
                 if action["fields"]:
                     for field in action["fields"]:
                         if "uid" in field:
                             _uid = str(uuid.uuid4())
-                            uid_mapper[col["uid"]] = _uid                            
+                            uid_mapper[col["uid"]] = _uid
                             field["uid"] = _uid
                 actions.append(action)
 
         if self.states:
 
             for state in self.states:
-                if 'uid' in state:
+                if "uid" in state:
                     _uid = str(uuid.uuid4())
-                    uid_mapper[state["uid"]] = _uid  
+                    uid_mapper[state["uid"]] = _uid
                     state["uid"] = _uid
                 states.append(state)
 
         operators = {}
-        for key, value in self.workflow['operators'].items():
-            state = value['properties']['state']
-            state['uid'] = uid_mapper.get(state['uid'], state['uid'])
-            value['properties']['state'] = state
-            fields = value['properties']['fields'] or []
+        for key, value in self.workflow["operators"].items():
+            state = value["properties"]["state"]
+            state["uid"] = uid_mapper.get(state["uid"], state["uid"])
+            value["properties"]["state"] = state
+            fields = value["properties"]["fields"] or []
             for field in fields:
-                state['uid'] = uid_mapper.get(field['uid'], field['uid'])
-            value['properties']['fields'] = fields
+                state["uid"] = uid_mapper.get(field["uid"], field["uid"])
+            value["properties"]["fields"] = fields
             operators[key] = value
 
-        self.workflow['operators'] = operators
-        
+        self.workflow["operators"] = operators
+
         return actions, states, self.workflow, columns
-    

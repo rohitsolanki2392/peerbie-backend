@@ -8,6 +8,7 @@ from django.utils.translation import ugettext as _
 
 from django.shortcuts import get_object_or_404
 from django.db.models import Q
+
 # from django.contrib.contenttypes.models import ContentType
 
 from rest_framework.response import Response
@@ -17,6 +18,7 @@ from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
 from api.views import BaseView
 
 from networks.models import Network, Member, Channel
+
 # from generic.models import Reminder
 from generic.serializers import SectionSerializer
 
@@ -38,12 +40,15 @@ class ArchivedProjectsListView(BaseView):
     url: alpha/network/<network_uid>/archived_projects/
 
     """
+
     serializer_class = ProjectSerializer
 
     def get(self, request, network_uid):
 
         network = get_object_or_404(Network, pk=network_uid)
-        queryset = Project.archived_objects.filter(network=network, visible_users__id=self.user.id)
+        queryset = Project.archived_objects.filter(
+            network=network, visible_users__id=self.user.id
+        )
         # author_queryset = queryset.filter(user=self.user)
         if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorPermissions()
@@ -65,59 +70,65 @@ class ProjectsListView(BaseView):
     url: alpha/network/<network_uid>/projects/
 
     """
+
     fields = [
         {
             "name": "custom_privacy",
             "required": False,
             "description": "Custom Privacy",
-            "schema": coreschema.Array()
+            "schema": coreschema.Array(),
         },
         {
             "name": "content_privacy",
             "required": False,
             "description": "Content Privacy",
-            "schema": coreschema.Object()
+            "schema": coreschema.Object(),
         },
         {
             "name": "channel",
             "required": False,
             "description": "Channel",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "name",
             "required": True,
             "description": "Name",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "start_date",
             "required": False,
             "description": "Start Date",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "end_date",
             "required": False,
             "description": "End Date",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
-
     ]
 
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     serializer_class = ProjectSerializer
 
     def get(self, request, network_uid):
 
         network = get_object_or_404(Network.objects.only("uid"), pk=network_uid)
-        archived = request.GET.get('archived', False)
+        archived = request.GET.get("archived", False)
         if archived:
             projects = Project.archived_objects
         else:
@@ -136,13 +147,15 @@ class ProjectsListView(BaseView):
         # queryset = queryset | author_queryset
         # queryset = queryset.annotate_for_user(self.user)
 
-        query = request.GET.get('query', None)
-        channel = request.GET.get('channel', None)
+        query = request.GET.get("query", None)
+        channel = request.GET.get("channel", None)
         if query:
             queryset = queryset.filter(name__icontains=query)
         if channel and Channel.objects.filter(uid=channel).exists():
             queryset = queryset.filter(channel_id=channel)
-        queryset = queryset.select_related('user', 'user__profile', 'user__profile__image', 'channel').distinct()
+        queryset = queryset.select_related(
+            "user", "user__profile", "user__profile__image", "channel"
+        ).distinct()
 
         return self.paginate(queryset)
 
@@ -152,44 +165,56 @@ class ProjectsListView(BaseView):
         if self.user.is_authenticated:
             channel = None
             data = self.data.copy()
-            name = data.get('name')
+            name = data.get("name")
             if len(name) >= 100:
                 raise ErrorBadRequest("name cannot be greater than 100 characters")
             slug = slugify(name)
-            archived = data.get('archived', False)
+            archived = data.get("archived", False)
             project = Project(name=name, slug=slug)
-            if data.get('channel'):
-                if not Channel.objects.filter(uid=data.get('channel')).exists():
+            if data.get("channel"):
+                if not Channel.objects.filter(uid=data.get("channel")).exists():
                     raise ErrorBadRequest("Invalid Channel")
                 else:
-                    channel = Channel.objects.filter(uid=data.get('channel')).first()
-            project.start_date = data.get('start_date', None)
-            project.end_date = data.get('end_date', None)
+                    channel = Channel.objects.filter(uid=data.get("channel")).first()
+            project.start_date = data.get("start_date", None)
+            project.end_date = data.get("end_date", None)
             project.network = network
             project.channel = channel
             project.user = self.user
 
-            if data.get('custom_privacy'):
-                project.custom_privacy = data.get('custom_privacy')
+            if data.get("custom_privacy"):
+                project.custom_privacy = data.get("custom_privacy")
 
-            if data.get('content_privacy', None):
-                project.content_privacy = data.get('content_privacy')
-            if archived in ['True', 'true', True, 1, '1']:
+            if data.get("content_privacy", None):
+                project.content_privacy = data.get("content_privacy")
+            if archived in ["True", "true", True, 1, "1"]:
                 project.archived = True
             else:
                 project.archived = False
             project.save()
             if not network.plan_quotas:
                 network.plan_quotas = {}
-            network.plan_quotas['number_of_projects'] = Project.objects.filter(network=network).count()
+            network.plan_quotas["number_of_projects"] = Project.objects.filter(
+                network=network
+            ).count()
             network.save()
-            project = Project.objects.filter(uid=project.uid).annotate_for_user(self.user).first()
+            project = (
+                Project.objects.filter(uid=project.uid)
+                .annotate_for_user(self.user)
+                .first()
+            )
             serializer = ProjectSerializer(instance=project, user=self.user)
-            section = Section(network=network, project=project, user=self.user, name=_("ToDos"))
+            section = Section(
+                network=network, project=project, user=self.user, name=_("ToDos")
+            )
             section.save()
-            section = Section(network=network, project=project, user=self.user, name=_("Doing"))
+            section = Section(
+                network=network, project=project, user=self.user, name=_("Doing")
+            )
             section.save()
-            section = Section(network=network, project=project, user=self.user, name=_("Done"))
+            section = Section(
+                network=network, project=project, user=self.user, name=_("Done")
+            )
             section.save()
             return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -207,53 +232,58 @@ class ProjectDetailView(BaseView):
             "name": "custom_privacy",
             "required": False,
             "description": "Custom Privacy",
-            "schema": coreschema.Array()
+            "schema": coreschema.Array(),
         },
         {
             "name": "content_privacy",
             "required": False,
             "description": "Content Privacy",
-            "schema": coreschema.Object()
+            "schema": coreschema.Object(),
         },
         {
             "name": "channel",
             "required": False,
             "description": "Channel",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "name",
             "required": True,
             "description": "Name",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "start_date",
             "required": False,
             "description": "Start Date",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "end_date",
             "required": False,
             "description": "End Date",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "status",
             "required": False,
             "description": "Status",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
-
     ]
 
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     serializer_class = ProjectSerializer
 
@@ -267,7 +297,9 @@ class ProjectDetailView(BaseView):
             project = get_object_or_404(projects, pk=project_uid)
             if network != project.network:
                 raise ErrorBadRequest()
-            queryset = projects.filter(uid=project_uid, visible_users__id=self.user.id).annotate_for_user(self.user)
+            queryset = projects.filter(
+                uid=project_uid, visible_users__id=self.user.id
+            ).annotate_for_user(self.user)
             # if self.user != project.user and Member.objects.filter(network=network, user=self.user).exists():
             #     member = Member.objects.filter(network=network, user=self.user).first()
             #     queryset = get_privacy_filtered_results(member, queryset, self.user)
@@ -283,35 +315,35 @@ class ProjectDetailView(BaseView):
         network = get_object_or_404(Network, pk=network_uid)
         project = get_object_or_404(Project.objects.all(), pk=project_uid)
         data = self.data.copy()
-        archived = data.get('archived', False)
-        project_status = data.get('status', False)
+        archived = data.get("archived", False)
+        project_status = data.get("status", False)
 
-        if data.get('channel'):
-            if not Channel.objects.filter(uid=data.get('channel')).exists():
+        if data.get("channel"):
+            if not Channel.objects.filter(uid=data.get("channel")).exists():
                 raise ErrorBadRequest("Invalid Channel")
             else:
-                channel = Channel.objects.filter(uid=data.get('channel')).first()
+                channel = Channel.objects.filter(uid=data.get("channel")).first()
         if project.network != network:
             raise ErrorBadRequest()
-        name = data.get('name')
-        content_privacy = data.get('content_privacy', None)
-        custom_privacy = data.get('custom_privacy', None)
+        name = data.get("name")
+        content_privacy = data.get("content_privacy", None)
+        custom_privacy = data.get("custom_privacy", None)
         if name:
             slug = slugify(name)
 
         project.custom_privacy = custom_privacy
         project.content_privacy = content_privacy
-        if archived in ['True', 'true', True, 1, '1']:
+        if archived in ["True", "true", True, 1, "1"]:
             project.archived = True
         else:
             project.archived = False
         if name:
             project.name = name
             project.slug = slug
-        if data.get('start_date', None):
-            project.start_date = data.get('start_date', None)
-        if data.get('end_date', None):
-            project.end_date = data.get('end_date', None)
+        if data.get("start_date", None):
+            project.start_date = data.get("start_date", None)
+        if data.get("end_date", None):
+            project.end_date = data.get("end_date", None)
         project.channel = channel
         project.user = self.user
         project.network = network
@@ -323,12 +355,22 @@ class ProjectDetailView(BaseView):
         for post in project.post_set.all():
             post.delete_from_cache()
         if project.archived:
-            project = Project.archived_objects.filter(uid=project.uid).annotate_for_user(self.user).first()
+            project = (
+                Project.archived_objects.filter(uid=project.uid)
+                .annotate_for_user(self.user)
+                .first()
+            )
         else:
-            project = Project.active_objects.filter(uid=project.uid).annotate_for_user(self.user).first()
+            project = (
+                Project.active_objects.filter(uid=project.uid)
+                .annotate_for_user(self.user)
+                .first()
+            )
 
         if project_status:
-            inappnotification_type = InAppNotificationType.objects.get(slug='project-status-update')
+            inappnotification_type = InAppNotificationType.objects.get(
+                slug="project-status-update"
+            )
             project.create_inappnotifications(self.user, inappnotification_type)
 
         serializer = ProjectSerializer(instance=project)
@@ -357,7 +399,9 @@ class ProjectsListCountView(BaseView):
     def get(self, request, network_uid):
 
         network = get_object_or_404(Network, pk=network_uid)
-        queryset = Project.archived_objects.filter(network=network, visible_users__id=self.user.id)
+        queryset = Project.archived_objects.filter(
+            network=network, visible_users__id=self.user.id
+        )
         # author_queryset = queryset.filter(user=self.user)
         if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorPermissions()
@@ -369,7 +413,7 @@ class ProjectsListCountView(BaseView):
         # queryset = queryset.annotate_for_user(self.user)
         queryset = queryset.distinct()
 
-        data = {'archived_counts': queryset.count()}
+        data = {"archived_counts": queryset.count()}
         return Response(data, status=status.HTTP_200_OK)
 
 
@@ -382,7 +426,7 @@ class ProjectToDoListView(ToDoListView):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
 
-        archived = request.GET.get('archived', False)
+        archived = request.GET.get("archived", False)
         if archived:
             projects = Project.archived_objects
         else:
@@ -403,24 +447,25 @@ class ProjectToDoListView(ToDoListView):
         # todolists = author_todolists | todolists
 
         queryset = ToDo.objects.filter(
-            visible_users__id=self.user.id,
-            project=project, network=project.network).filter(Q(folder__in=todolists) | Q(folder__isnull=True))
+            visible_users__id=self.user.id, project=project, network=project.network
+        ).filter(Q(folder__in=todolists) | Q(folder__isnull=True))
 
         # author_queryset = queryset.filter(user=self.user)
         # queryset = get_privacy_filtered_results(member, queryset, self.user)
         # queryset = queryset | author_queryset
         sort_by_order = False
-        if request.GET.get('remove_section_tasks'):
+        if request.GET.get("remove_section_tasks"):
             sort_by_order = True
             sections = Section.objects.filter(project=project)
             section_sub_tasks_uids = SectionAttachments.objects.filter(
-                section__in=sections).values_list('todo_id', flat=True)
+                section__in=sections
+            ).values_list("todo_id", flat=True)
             queryset = queryset.exclude(uid__in=section_sub_tasks_uids)
 
         queryset = self.filter_results(queryset=queryset)
         queryset = queryset.annotate_for_user(self.user)
         if sort_by_order:
-            queryset = queryset.order_by('order')
+            queryset = queryset.order_by("order")
         return self.paginate(queryset)
 
     # def filter_results(self, queryset):
@@ -623,8 +668,13 @@ class SectionProjectListView(BaseView):
 
     def get(self, request, section_uid):
         section = get_object_or_404(Section, pk=section_uid)
-        queryset = [i.project for i in SectionAttachments.objects.filter(
-            section=section).order_by('order') if i.project]
+        queryset = [
+            i.project
+            for i in SectionAttachments.objects.filter(section=section).order_by(
+                "order"
+            )
+            if i.project
+        ]
         return self.paginate(queryset)
 
 
@@ -633,7 +683,7 @@ class ProjectSectionListView(BaseView):
     serializer_class = SectionSerializer
 
     def get(self, request, project_uid):
-        archived = request.GET.get('archived', False)
+        archived = request.GET.get("archived", False)
         if archived:
             projects = Project.archived_objects
         else:
@@ -643,7 +693,7 @@ class ProjectSectionListView(BaseView):
         project = get_object_or_404(Project, pk=project_uid)
         queryset = Section.objects.filter(project=project)
         # serializer = SectionSerializer(queryset, many=True, network=self.network, user=self.user)
-        return self.paginate(queryset.order_by('order'))
+        return self.paginate(queryset.order_by("order"))
 
 
 class ProjectToDosOrderView(BaseView):
@@ -652,38 +702,43 @@ class ProjectToDosOrderView(BaseView):
             "name": "contents",
             "required": False,
             "description": "contents Eg: [{'uid': 'uid', 'order': 'order }]",
-            "schema": coreschema.Array()
+            "schema": coreschema.Array(),
         },
     ]
 
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     def post(self, request, project_uid):
         project = get_object_or_404(Project, pk=project_uid)
         data = self.data.copy()
-        contents = data.get('contents', '{}')
+        contents = data.get("contents", "{}")
         try:
             contents = ast.literal_eval(contents)
         except:
-            raise ErrorBadRequest('Invalid contents')
+            raise ErrorBadRequest("Invalid contents")
         if contents:
             for item in contents:
-                if ToDo.objects.filter(uid=item['uid']).exists():
-                    todo = ToDo.objects.get(uid=item['uid'])
+                if ToDo.objects.filter(uid=item["uid"]).exists():
+                    todo = ToDo.objects.get(uid=item["uid"])
                     if todo.project == project:
-                        todo.order = int(item['order'])
-                        todo.saved_from = 'issues/views/projects/ln:533'
+                        todo.order = int(item["order"])
+                        todo.saved_from = "issues/views/projects/ln:533"
                         todo.save()
         return Response(status=status.HTTP_200_OK)
 
 
 class ProjectDuplicateView(BaseView):
-
     def put(self, request, project_uid):
         project = get_object_or_404(Project.objects.all(), pk=project_uid)
 
@@ -693,8 +748,8 @@ class ProjectDuplicateView(BaseView):
         for section in Section.objects.filter(project=project):
             old_uid = section.pk
             section.pk = None
-            section.name = section.name + '(Copy)'
-            section.slug = section.slug + '-copy'
+            section.name = section.name + "(Copy)"
+            section.slug = section.slug + "-copy"
             section.save()
             project_section_uid_maps[old_uid] = section.uid
 
@@ -704,8 +759,8 @@ class ProjectDuplicateView(BaseView):
             for section in Section.objects.filter(todo=todo):
                 old_uid = section.pk
                 section.pk = None
-                section.name = section.name + '(Copy)'
-                section.slug = section.slug + '-copy'
+                section.name = section.name + "(Copy)"
+                section.slug = section.slug + "-copy"
                 section.save()
                 section_uid_maps[old_uid] = section.uid
 
@@ -713,10 +768,12 @@ class ProjectDuplicateView(BaseView):
                 old_sub_task_id = sub_task.uid
                 sub_task.pk = None
                 sub_task.status = ToDo.Status.OPEN.value
-                sub_task.title = sub_task.title + '(Copy)'
+                sub_task.title = sub_task.title + "(Copy)"
                 sub_task.save()
                 sub_task_uids.append(sub_task.uid)
-                for sa in SectionAttachments.objects.filter(section__todo=todo, todo_id=old_sub_task_id):
+                for sa in SectionAttachments.objects.filter(
+                    section__todo=todo, todo_id=old_sub_task_id
+                ):
                     if sa.section_id in section_uid_maps:
                         sa.section_id = section_uid_maps[sa.section_id]
                         sa.todo = sub_task
@@ -724,56 +781,66 @@ class ProjectDuplicateView(BaseView):
                         sa.save()
             old_uid = todo.uid
             todo.pk = None
-            todo.title = todo.title + '(Copy)'
+            todo.title = todo.title + "(Copy)"
             todo.status = ToDo.Status.OPEN.value
             todo.save()
             todo = ToDo.all_objects.get(uid=todo.uid)
             project_todo_uid_maps[old_uid] = todo.uid
-            ToDo.sub_tasks.filter(content_uid=old_uid, uid__in=sub_task_uids).update(content_uid=todo.uid)
+            ToDo.sub_tasks.filter(content_uid=old_uid, uid__in=sub_task_uids).update(
+                content_uid=todo.uid
+            )
             Section.objects.filter(uid__in=section_uid_maps.values()).update(todo=todo)
 
         # data = self.data.copy()
         project.pk = None
-        project.name = project.name + '(Copy)'
+        project.name = project.name + "(Copy)"
         project.status = Project.Status.ON_TRACK.value
         project.save()
         project = Project.objects.get(uid=project.uid)
         project.delete_from_cache()
 
-        Section.objects.filter(uid__in=project_section_uid_maps.values()).update(project=project)
-        ToDo.objects.filter(uid__in=project_todo_uid_maps.values()).update(project=project)
+        Section.objects.filter(uid__in=project_section_uid_maps.values()).update(
+            project=project
+        )
+        ToDo.objects.filter(uid__in=project_todo_uid_maps.values()).update(
+            project=project
+        )
 
         serializer = ProjectSerializer(instance=project)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
 class ProjectSectionCountsView(BaseView):
-
     def get(self, request, project_uid, section_uid):
         section = get_object_or_404(Section, pk=section_uid)
         project = get_object_or_404(Project, pk=project_uid)
         if section.project != project:
             raise ErrorBadRequest()
-        todo_uids = SectionAttachments.objects.filter(section=section).values_list('todo_id', flat=True)
+        todo_uids = SectionAttachments.objects.filter(section=section).values_list(
+            "todo_id", flat=True
+        )
         queryset = ToDo.all_objects.filter(uid__in=todo_uids)
         data = {
-            'totalCount': queryset.count(),
-            'openCount': queryset.filter(status=ToDo.Status.OPEN.value).count(),
-            'closedCount': queryset.filter(status=ToDo.Status.CLOSED.value).count(),
-            'userCount': queryset.filter(assignee=self.user).count(),
+            "totalCount": queryset.count(),
+            "openCount": queryset.filter(status=ToDo.Status.OPEN.value).count(),
+            "closedCount": queryset.filter(status=ToDo.Status.CLOSED.value).count(),
+            "userCount": queryset.filter(assignee=self.user).count(),
         }
         return Response(data, status=status.HTTP_200_OK)
 
 
 class ProjectsBaseListView(BaseView):
-
     def get(self, request, network_uid):
 
         network = get_object_or_404(Network, pk=network_uid)
-        queryset = Project.active_objects.filter(network=network, visible_users__id=self.user.id)
+        queryset = Project.active_objects.filter(
+            network=network, visible_users__id=self.user.id
+        )
         # author_queryset = queryset.filter(user=self.user)
         if Member.objects.filter(network=network, user=self.user).exists():
-            return Response([{"id": project.uid, "name": project.name} for project in queryset], status=status.HTTP_200_OK)
+            return Response(
+                [{"id": project.uid, "name": project.name} for project in queryset],
+                status=status.HTTP_200_OK,
+            )
 
         return Response({}, status=status.HTTP_200_OK)
-

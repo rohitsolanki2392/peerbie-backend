@@ -32,4 +32,3 @@ def authorize_tokens(code):
 def refresh_token(token):
     token = app.acquire_token_by_refresh_token(token, SCOPE)
     return token
-

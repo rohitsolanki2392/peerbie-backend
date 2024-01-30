@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0029_network_points_table_privacy'),
+        ("networks", "0029_network_points_table_privacy"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='channel',
-            name='archived',
+            model_name="channel",
+            name="archived",
             field=models.BooleanField(default=False),
         ),
     ]

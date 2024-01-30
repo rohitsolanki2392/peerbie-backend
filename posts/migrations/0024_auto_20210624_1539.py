@@ -7,14 +7,19 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0027_useractivitylog_tasks_uids'),
-        ('posts', '0023_auto_20210413_1337'),
+        ("networks", "0027_useractivitylog_tasks_uids"),
+        ("posts", "0023_auto_20210413_1337"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='postattachment',
-            name='member',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='networks.Member'),
+            model_name="postattachment",
+            name="member",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                to="networks.Member",
+            ),
         ),
     ]

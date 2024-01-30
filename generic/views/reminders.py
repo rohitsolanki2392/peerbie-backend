@@ -1,9 +1,13 @@
 # from datetime import datetime
 import ast
-from .generic import GenericForUserListView, GenericDetailView, \
-    GenericForContentListView
+from .generic import (
+    GenericForUserListView,
+    GenericDetailView,
+    GenericForContentListView,
+)
 
 from ..models import Reminder
+
 # from offers.models import Offer
 
 # from notifications.models import InAppNotificationType
@@ -35,22 +39,23 @@ class ReminderForUserListView(GenericForUserListView):
     def create_hook(self, obj):
         "Log a like on an offer"
 
-        reminder_option = self.data.get('reminder_option', None)
-        event_reminder_option = self.data.get('event_reminder_option', None)
+        reminder_option = self.data.get("reminder_option", None)
+        event_reminder_option = self.data.get("event_reminder_option", None)
         # reminder_at = self.data.get('reminder', None)
-        repeat = self.data.get('repeat', '')
-        if repeat in ['True', 'true', True, 1, '1']:
+        repeat = self.data.get("repeat", "")
+        if repeat in ["True", "true", True, 1, "1"]:
             repeat = True
-        elif repeat in ['False', 'false', False, 0, '0']:
+        elif repeat in ["False", "false", False, 0, "0"]:
             repeat = False
         original_pk = obj.pk
         Reminder.objects.filter(
-            content_uid=obj.content_uid, content_type=obj.content_type).delete()
+            content_uid=obj.content_uid, content_type=obj.content_type
+        ).delete()
         if reminder_option:
             try:
                 reminder_option = ast.literal_eval(reminder_option)
             except:
-                raise ErrorBadRequest('Invalid reminder_option')
+                raise ErrorBadRequest("Invalid reminder_option")
             for item in reminder_option:
                 try:
                     reminder_option_key = Reminder.ReminderPeriod.from_slug(item)
@@ -72,7 +77,7 @@ class ReminderForUserListView(GenericForUserListView):
             try:
                 event_reminder_option = ast.literal_eval(event_reminder_option)
             except:
-                raise ErrorBadRequest('Invalid event_reminder_option')
+                raise ErrorBadRequest("Invalid event_reminder_option")
             for item in event_reminder_option:
                 try:
                     reminder_option_key = Reminder.EventReminderOptions.from_slug(item)
@@ -99,18 +104,22 @@ class ReminderDetailView(GenericDetailView):
 
     def put(self, request, username, pk):
         reminder = get_object_or_404(Reminder, pk=pk)
-        reminder_option = self.data.get('reminder_option', None)
-        event_reminder_option = self.data.get('event_reminder_option', None)
-        reminder_at = self.data.get('reminder', None)
-        repeat = self.data.get('repeat', '')
+        reminder_option = self.data.get("reminder_option", None)
+        event_reminder_option = self.data.get("event_reminder_option", None)
+        reminder_at = self.data.get("reminder", None)
+        repeat = self.data.get("repeat", "")
         if reminder_option:
-            reminder.reminder_option = Reminder.ReminderPeriod.from_slug(reminder_option)
+            reminder.reminder_option = Reminder.ReminderPeriod.from_slug(
+                reminder_option
+            )
 
         if event_reminder_option:
-            reminder.event_reminder_option = Reminder.EventReminderOptions.from_slug(event_reminder_option)
-        if repeat in ['True', 'true', True, 1, '1']:
+            reminder.event_reminder_option = Reminder.EventReminderOptions.from_slug(
+                event_reminder_option
+            )
+        if repeat in ["True", "true", True, 1, "1"]:
             repeat = True
-        elif repeat in ['False', 'false', False, 0, '0']:
+        elif repeat in ["False", "false", False, 0, "0"]:
             repeat = False
         reminder.repeat = repeat
         reminder.end = False

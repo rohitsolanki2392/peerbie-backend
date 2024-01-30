@@ -7,14 +7,19 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0042_member_apps_used'),
-        ('uploads', '0006_auto_20200824_1704'),
+        ("networks", "0042_member_apps_used"),
+        ("uploads", "0006_auto_20200824_1704"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='upload',
-            name='network',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='networks.Network'),
+            model_name="upload",
+            name="network",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="networks.Network",
+            ),
         ),
     ]

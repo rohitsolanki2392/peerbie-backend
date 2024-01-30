@@ -7,11 +7,10 @@ import payments.models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('payments', '0006_auto_20200811_1515'),
+        ("payments", "0006_auto_20200811_1515"),
     ]
 
     operations = [
-
         # migrations.AlterField(
         #     model_name='transaction',
         #     name='state',
@@ -23,8 +22,8 @@ class Migration(migrations.Migration):
         #     field=models.IntegerField(choices=[(1, 'Active'), (2, 'Free'), (3, 'Expired'), (4, 'Terminated'), (5, 'Suspended'), (6, 'Pending')], default=1, verbose_name='Status'),
         # ),
         migrations.AlterField(
-            model_name='transaction',
-            name='stripe_charge_id',
+            model_name="transaction",
+            name="stripe_charge_id",
             field=models.CharField(blank=True, max_length=120, null=True),
         ),
     ]

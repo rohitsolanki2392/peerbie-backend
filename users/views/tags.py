@@ -27,7 +27,7 @@ class TagsListView(BaseView):
 
     def get(self, request, username):
 
-        profile = get_object_or_404(Profile.objects.only('id'), uid=username)
+        profile = get_object_or_404(Profile.objects.only("id"), uid=username)
         user = profile.user
         if not self.user.profile.uid == username:
             raise ErrorPermissions()
@@ -39,15 +39,17 @@ class TagsListView(BaseView):
     def post(self, request, username):
         if self.user.profile.uid != username:
             raise ErrorPermissions()
-        contacts = self.data.get('contacts', None)
-        tag = self.data.get('tag', None)
+        contacts = self.data.get("contacts", None)
+        tag = self.data.get("tag", None)
         if not tag:
             raise ErrorBadRequest(_("tag needs to be specified."))
         if not contacts:
             raise ErrorBadRequest(_("contact uids needs to be specified."))
         contact_uids = [uid.strip() for uid in contacts.split("|")]
         tag = Tag.objects.get_or_create(user=self.user, label=tag)[0]
-        for contact in ContactInformation.objects.filter(uid__in=contact_uids, imported_users=self.user):
+        for contact in ContactInformation.objects.filter(
+            uid__in=contact_uids, imported_users=self.user
+        ):
             if tag not in contact.tags.all():
                 contact.tags.add(tag)
         serializer = TagSerializer(instance=tag)
@@ -64,6 +66,7 @@ class TagDetailView(BaseView):
 
     url: alpha/users/<musername>/tags/<uid>/
     """
+
     serializer_class = TagSerializer
 
     def get(self, request, username, uid):
@@ -77,8 +80,8 @@ class TagDetailView(BaseView):
         if self.user.profile.uid != username:
             raise ErrorPermissions()
         tag = get_object_or_404(Tag, user=self.user, uid=uid)
-        label = self.data.get('tag')
-        contacts = self.data.get('contacts', None)
+        label = self.data.get("tag")
+        contacts = self.data.get("contacts", None)
         if label:
             try:
                 tag.label = label
@@ -90,7 +93,9 @@ class TagDetailView(BaseView):
             for contact in ContactInformation.objects.filter(uid__in=contact_uids):
                 if tag not in contact.tags.all():
                     contact.tags.add(tag)
-            for contact in ContactInformation.objects.filter(imported_users=self.user).exclude(uid__in=contact_uids):
+            for contact in ContactInformation.objects.filter(
+                imported_users=self.user
+            ).exclude(uid__in=contact_uids):
                 if tag in contact.tags.all():
                     contact.tags.remove(tag)
         serializer = TagSerializer(instance=tag)

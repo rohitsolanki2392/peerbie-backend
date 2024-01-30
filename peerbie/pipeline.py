@@ -26,11 +26,11 @@ def load_user(backend, uid, details=None, is_new=None, *args, **kwargs):
 
 def save_avatar(backend, user, response, is_new=False, *args, **kwargs):
     from users.models import Profile
+
     # if is_new and response.get('picture'):
-    upload = Upload.create_from_url(response.get('picture'), owner=user)
+    upload = Upload.create_from_url(response.get("picture"), owner=user)
     profile = Profile.objects.get(user=user)
     profile.images.add(upload)
-
 
 
 def social_user(backend, uid, user=None, *args, **kwargs):
@@ -46,7 +46,9 @@ def social_user(backend, uid, user=None, *args, **kwargs):
     else:
         login(backend.strategy.request, user, provider)
 
-    return {'social': social,
-            'user': user,
-            'is_new': user is None,
-            'new_association': social is None}
+    return {
+        "social": social,
+        "user": user,
+        "is_new": user is None,
+        "new_association": social is None,
+    }

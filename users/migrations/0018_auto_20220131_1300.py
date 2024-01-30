@@ -9,34 +9,62 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('networks', '0037_auto_20211229_0854'),
-        ('users', '0017_partnerstackprofile'),
+        ("networks", "0037_auto_20211229_0854"),
+        ("users", "0017_partnerstackprofile"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='profile',
-            name='azure_ad_user_id',
+            model_name="profile",
+            name="azure_ad_user_id",
             field=models.TextField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='profile',
-            name='email_verified',
+            model_name="profile",
+            name="email_verified",
             field=models.BooleanField(default=True),
         ),
         migrations.CreateModel(
-            name='IdentityProvider',
+            name="IdentityProvider",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('provider', models.CharField(blank=True, choices=[('google', 'GOOGLE'), ('azure', 'AZURE_AD')], default='-', max_length=50)),
-                ('token_info', models.JSONField(blank=True, null=True)),
-                ('delta_link', models.TextField(blank=True, null=True)),
-                ('config', models.JSONField(blank=True, null=True)),
-                ('last_sync', models.DateTimeField(blank=True, null=True)),
-                ('in_progress', models.BooleanField(default=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('network', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='networks.Network')),
-                ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "provider",
+                    models.CharField(
+                        blank=True,
+                        choices=[("google", "GOOGLE"), ("azure", "AZURE_AD")],
+                        default="-",
+                        max_length=50,
+                    ),
+                ),
+                ("token_info", models.JSONField(blank=True, null=True)),
+                ("delta_link", models.TextField(blank=True, null=True)),
+                ("config", models.JSONField(blank=True, null=True)),
+                ("last_sync", models.DateTimeField(blank=True, null=True)),
+                ("in_progress", models.BooleanField(default=False)),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "network",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="networks.Network",
+                    ),
+                ),
+                (
+                    "user",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
         ),
     ]

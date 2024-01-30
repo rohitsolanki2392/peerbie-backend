@@ -9,21 +9,65 @@ import uuid
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0040_network_external_link_key'),
-        ('issues', '0055_project_status'),
-        ('users', '0022_auto_20220421_0543'),
+        ("networks", "0040_network_external_link_key"),
+        ("issues", "0055_project_status"),
+        ("users", "0022_auto_20220421_0543"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='ActivityLog',
+            name="ActivityLog",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('activity_type', models.IntegerField(choices=[(0, 'OPEN'), (1, 'IN_PROGRESS'), (2, 'FIXED'), (3, 'CLOSED'), (4, 'POOL'), (5, 'RELEASED'), (6, 'START_DAY'), (7, 'END_DAY')])),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('member', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='networks.Member')),
-                ('network', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='networks.Network')),
-                ('todo', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='issues.ToDo')),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                (
+                    "activity_type",
+                    models.IntegerField(
+                        choices=[
+                            (0, "OPEN"),
+                            (1, "IN_PROGRESS"),
+                            (2, "FIXED"),
+                            (3, "CLOSED"),
+                            (4, "POOL"),
+                            (5, "RELEASED"),
+                            (6, "START_DAY"),
+                            (7, "END_DAY"),
+                        ]
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "member",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="networks.Member",
+                    ),
+                ),
+                (
+                    "network",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="networks.Network",
+                    ),
+                ),
+                (
+                    "todo",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="issues.ToDo",
+                    ),
+                ),
             ],
             bases=(models.Model, utils.cache.mixins.CacheableMixin),
         ),

@@ -1,10 +1,12 @@
 # import pytz
 import os
 import uuid
+
 # import json
 import os.path
 from urllib.request import urlopen, Request, URLError
 from urllib.parse import quote
+
 # import json
 from PIL import Image
 from utils.cache.utils import cached
@@ -22,23 +24,25 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from utils.datastructures.hashpath import HashPathStorage
 
 from easy_thumbnails.files import get_thumbnailer
+
 # from  easy_thumbnails.exceptions import InvalidImageFormatError
 # from api.interfaces import ISerializable
 from geo.models import GeoDataSource
 from utils.datastructures import CustomEnum
 
 import logging
+
 fileio_logger = logging.getLogger("fileio")
 
 
 #
 # Options and constants
 #
-MEDIA_URL = getattr(settings, 'MEDIA_URL')
-MEDIA_ROOT = getattr(settings, 'MEDIA_ROOT')
-UPLOADS_URL = getattr(settings, 'UPLOADS_URL', MEDIA_URL)
-THUMBNAIL_SIZES = getattr(settings, 'THUMBNAIL_SIZES', [112])
-STOCK_IMAGE_THUMBNAIL_SIZES = getattr(settings, 'STOCK_IMAGE_THUMBNAIL_SIZES', [400])
+MEDIA_URL = getattr(settings, "MEDIA_URL")
+MEDIA_ROOT = getattr(settings, "MEDIA_ROOT")
+UPLOADS_URL = getattr(settings, "UPLOADS_URL", MEDIA_URL)
+THUMBNAIL_SIZES = getattr(settings, "THUMBNAIL_SIZES", [112])
+STOCK_IMAGE_THUMBNAIL_SIZES = getattr(settings, "STOCK_IMAGE_THUMBNAIL_SIZES", [400])
 
 
 #
@@ -53,11 +57,12 @@ class BaseManager(models.Manager):
 
 class Upload(models.Model):
     """Wraps an uploaded file with some meta information"""
+
     id = models.AutoField(primary_key=True)
     uid = models.CharField(max_length=50)
     created = models.DateTimeField(auto_now_add=True)
-    storage = models.SmallIntegerField(choices=((0, 'Local'), (1, 'S3')), default=0)
-    owner = models.ForeignKey(User, related_name='uploads', on_delete=models.CASCADE)
+    storage = models.SmallIntegerField(choices=((0, "Local"), (1, "S3")), default=0)
+    owner = models.ForeignKey(User, related_name="uploads", on_delete=models.CASCADE)
     path = models.CharField(max_length=100, default="")
     # sizes = models.CharField(max_length=100, null=True, blank=True)
     sizes = models.JSONField(null=True, blank=True)
@@ -72,8 +77,8 @@ class Upload(models.Model):
     )
 
     class Meta:
-        ordering = ('-created',)
-        unique_together = ('owner', 'uid')
+        ordering = ("-created",)
+        unique_together = ("owner", "uid")
 
     def __str__(self):
         return self.uid
@@ -82,14 +87,14 @@ class Upload(models.Model):
     @cached
     def serialized_data(self):
         return {
-            'uid': str(self.uid),
-            'url': self.url,
-            'owner': self.owner.username,
-            'type': self.content_type,
-            'thumbnails': self._gen_thumbnails(),
-            'sizes': self.sizes,
-            'name': self.name,
-            'created': str(self.created)
+            "uid": str(self.uid),
+            "url": self.url,
+            "owner": self.owner.username,
+            "type": self.content_type,
+            "thumbnails": self._gen_thumbnails(),
+            "sizes": self.sizes,
+            "name": self.name,
+            "created": str(self.created),
         }
 
     @property
@@ -121,7 +126,7 @@ class Upload(models.Model):
             image = Image.open(self.full_path)
             right_way_up = straighten_image(image)
             if not (right_way_up == image):
-                right_way_up.save(self.full_path, 'jpeg')
+                right_way_up.save(self.full_path, "jpeg")
         except:
             # If we can't load the image, just assume it's not an image and go on
             return
@@ -134,12 +139,14 @@ class Upload(models.Model):
         """Returns a dictionary of thumbnails"""
         thumbnails = {}
         thumbnailer = get_thumbnailer(self.full_path)
-        thumbnail_options = {'crop': True}
+        thumbnail_options = {"crop": True}
         for size in THUMBNAIL_SIZES:
-            thumbnail_options.update({'size': (size, size)})
+            thumbnail_options.update({"size": (size, size)})
             try:
-                rel_name = thumbnailer.get_thumbnail(thumbnail_options).url.split(MEDIA_ROOT)[1]
-                thumbnails[size] = UPLOADS_URL + rel_name.lstrip('/')
+                rel_name = thumbnailer.get_thumbnail(thumbnail_options).url.split(
+                    MEDIA_ROOT
+                )[1]
+                thumbnails[size] = UPLOADS_URL + rel_name.lstrip("/")
             except:
                 thumbnails[size] = None
         # manager = ThumbnailManager(self.full_path, THUMBNAIL_SIZES, MEDIA_ROOT, edge_color)
@@ -169,11 +176,11 @@ class Upload(models.Model):
         # os.umask(002)
 
         # Params
-        name = file_obj.name if file_obj.name else 'createdfromfile'
+        name = file_obj.name if file_obj.name else "createdfromfile"
         path = storage.save(name, file_obj)
         file_size = file_obj.size
         uid = os.path.basename(path)
-        content_type = getattr(file_obj, 'content_type', 'image/jpeg')
+        content_type = getattr(file_obj, "content_type", "image/jpeg")
         try:
             upload = Upload.objects.get(uid=uid, owner=owner)
         except Upload.DoesNotExist:
@@ -183,6 +190,7 @@ class Upload(models.Model):
             if edge_color:
                 # changes for eventbrite
                 from PIL import Image
+
                 # create thumbnails
                 upload.thumbnail_with_edge_color(edge_color)
                 image = Image.open(upload.full_path)
@@ -191,16 +199,16 @@ class Upload(models.Model):
                 upload.save()
                 # Update the event image into square(1*1) format
                 thumbnailer = get_thumbnailer(upload.full_path)
-                thumbnail_options = {'crop': True}
+                thumbnail_options = {"crop": True}
 
                 if thumbnail_sizes:
                     for size in STOCK_IMAGE_THUMBNAIL_SIZES:
-                        thumbnail_options.update({'size': (size, size)})
+                        thumbnail_options.update({"size": (size, size)})
                         thumbnailer.get_thumbnail(thumbnail_options)
                     # manager = ThumbnailManager(upload.full_path, STOCK_IMAGE_THUMBNAIL_SIZES, MEDIA_ROOT, edge_color)
                 else:
                     for size in THUMBNAIL_SIZES:
-                        thumbnail_options.update({'size': (size, size)})
+                        thumbnail_options.update({"size": (size, size)})
                         thumbnailer.get_thumbnail(thumbnail_options)
                     # manager = ThumbnailManager(upload.full_path, THUMBNAIL_SIZES, MEDIA_ROOT, edge_color)
                 # if width > height:
@@ -266,15 +274,21 @@ class Upload(models.Model):
 # Signals
 #
 
+
 def remove_file(sender, instance, **kwargs):
     """Make sure to delete the file after the DB record is deleted"""
     try:
         os.remove(instance.full_path)
-        fileio_logger.debug('Deleted upload: %s' % instance.full_path)
+        fileio_logger.debug("Deleted upload: %s" % instance.full_path)
     except Exception as e:
-        fileio_logger.debug("Error while deleting upload: %s", instance.full_path, exc_info=e)
+        fileio_logger.debug(
+            "Error while deleting upload: %s", instance.full_path, exc_info=e
+        )
 
-models.signals.post_delete.connect(remove_file, sender=Upload, dispatch_uid='uploads.models.remove_file')
+
+models.signals.post_delete.connect(
+    remove_file, sender=Upload, dispatch_uid="uploads.models.remove_file"
+)
 
 
 class GalleryQuerySet(QuerySet):
@@ -282,8 +296,7 @@ class GalleryQuerySet(QuerySet):
         "Returns the gallery for parent type"
         content_type = ContentType.objects.get_for_model(parent)
 
-        qs = self.filter(content_type=content_type,
-                         content_uid=parent.pk)
+        qs = self.filter(content_type=content_type, content_uid=parent.pk)
         if qs.exists():
             # There shouldn't be multiple galleries, but whatever
             gallery = qs[0]
@@ -301,17 +314,16 @@ class Gallery(models.Model):
     # Managers
     objects = BaseManager.from_queryset(GalleryQuerySet)()
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     title = models.CharField(max_length=100, null=True, blank=True)
     # content relationship
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
     content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
 
-    content = GenericForeignKey('content_type', 'content_uid')
+    content = GenericForeignKey("content_type", "content_uid")
 
     class Meta:
-        verbose_name_plural = 'Galleries'
+        verbose_name_plural = "Galleries"
 
     # def __str__(self):
     #     return self.title
@@ -347,29 +359,38 @@ class Gallery(models.Model):
 
 class GalleryItemQuerySet(models.QuerySet):
     "Simple mixin to define extra functionality in galleryitem querysets"
+
     def annotate_for_user(self, user):
         """Appends the relationships to the users to the results of the queryset"""
 
         galleryitem_ct = ContentType.objects.get_for_model(GalleryItem)
 
         return self.extra(
-            select=SortedDict([
-                ('rel_like', 'select uid from generic_like where \
+            select=SortedDict(
+                [
+                    (
+                        "rel_like",
+                        "select uid from generic_like where \
                         generic_like.content_uid=uploads_galleryitem.uid \
                         and generic_like.content_type_id=%s \
-                        and generic_like.user_id=%s limit 1'),
-                ('rel_flag', 'select uid from generic_flag where \
+                        and generic_like.user_id=%s limit 1",
+                    ),
+                    (
+                        "rel_flag",
+                        "select uid from generic_flag where \
                         generic_flag.content_uid=uploads_galleryitem.uid \
                         and generic_flag.content_type_id=%s \
-                        and generic_flag.user_id=%s limit 1'),
-            ]),
+                        and generic_flag.user_id=%s limit 1",
+                    ),
+                ]
+            ),
             select_params=(
                 galleryitem_ct.pk,
                 user.pk,
                 galleryitem_ct.pk,
                 user.pk,
                 galleryitem_ct.pk,
-            )
+            ),
         )
 
 
@@ -384,12 +405,13 @@ class GalleryItem(models.Model):
     # Manager
     objects = BaseManager.from_queryset(GalleryItemManagerQuerySet)()
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     image = models.OneToOneField(Upload, on_delete=models.CASCADE)
     gallery = models.ForeignKey(Gallery, on_delete=models.CASCADE)
     caption = models.CharField(max_length=120, null=True, blank=True)
-    source = models.ForeignKey(GeoDataSource, null=True, blank=True, on_delete=models.CASCADE)
+    source = models.ForeignKey(
+        GeoDataSource, null=True, blank=True, on_delete=models.CASCADE
+    )
     source_uid = models.CharField(max_length=32, null=True, blank=True)
 
     #
@@ -452,10 +474,13 @@ class StockImage(models.Model):
         INACTIVE = 0
         ACTIVE = 1
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
-    type = models.PositiveSmallIntegerField(choices=Types.as_user_friendly(), default=Types.EVENT)
-    state = models.PositiveSmallIntegerField(choices=States.as_user_friendly(), default=States.INACTIVE)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    type = models.PositiveSmallIntegerField(
+        choices=Types.as_user_friendly(), default=Types.EVENT
+    )
+    state = models.PositiveSmallIntegerField(
+        choices=States.as_user_friendly(), default=States.INACTIVE
+    )
     upload = models.ForeignKey(Upload, null=True, blank=True, on_delete=models.CASCADE)
     description = models.CharField(null=True, blank=True, max_length=100)
     created = models.DateTimeField(auto_now_add=True)

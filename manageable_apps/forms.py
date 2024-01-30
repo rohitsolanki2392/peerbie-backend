@@ -1,5 +1,12 @@
 from django import forms
-from manageable_apps.models import AppTemplate, Management, CustomApp, TableItem, AppTemplateDepartment, AppTemplateIndustry
+from manageable_apps.models import (
+    AppTemplate,
+    Management,
+    CustomApp,
+    TableItem,
+    AppTemplateDepartment,
+    AppTemplateIndustry,
+)
 from django.contrib.postgres.forms import SimpleArrayField, JSONField
 from django.core.exceptions import ValidationError
 from django.contrib.auth.models import User
@@ -120,6 +127,7 @@ class AppForm(forms.ModelForm):
     class Meta:
         model = CustomApp
         exclude = ["uid"]
+
     #
     # def _load_initial(self):
     #     """Extract data from the instance into a dictionary"""
@@ -155,11 +163,11 @@ class AppForm(forms.ModelForm):
         return cleaned_data
 
     def clean_icon(self):
-        data = self.cleaned_data['icon']
+        data = self.cleaned_data["icon"]
         if data:
             data = Upload.objects.filter(uid=data).first()
         return data
-        
+
     def clean(self):
         """
         Override.
@@ -170,15 +178,11 @@ class AppForm(forms.ModelForm):
         user = cleaned_data.get("user")
         if assignee:
             if not User.objects.filter(profile__uid=assignee).exists():
-                raise ValidationError(
-                    "Invalid assignee sent."
-                )
+                raise ValidationError("Invalid assignee sent.")
             cleaned_data["assignee"] = User.objects.get(profile__uid=assignee)
         if user:
             if not User.objects.filter(profile__uid=user).exists():
-                raise ValidationError(
-                    "Invalid username sent."
-                )
+                raise ValidationError("Invalid username sent.")
             cleaned_data["user"] = User.objects.get(profile__uid=user)
         # Make it squeaky clean and return
         cleaned_data = self.remove_empty_fields(cleaned_data)
@@ -222,7 +226,6 @@ class TableItemForm(forms.ModelForm):
     # action = JSONField(required=False)
     state = JSONField(required=False)
     actions = JSONField(required=False)
-
 
     class Meta:
         model = TableItem
@@ -320,24 +323,24 @@ class TemplateForm(forms.ModelForm):
     list_view_img = MultipleUploadField(max_uids=1, required=False)
     board_view_img = MultipleUploadField(max_uids=1, required=False)
 
-    class Meta: 
+    class Meta:
         model = AppTemplate
         exclude = ["uid", "user"]
-    
+
     def clean_workflow_view_img(self):
-        data = self.cleaned_data['workflow_view_img']
+        data = self.cleaned_data["workflow_view_img"]
         return data[0]
-    
+
     def clean_list_view_img(self):
-        data = self.cleaned_data['list_view_img']
+        data = self.cleaned_data["list_view_img"]
         return data[0]
-    
+
     def clean_board_view_img(self):
-        data = self.cleaned_data['board_view_img']
+        data = self.cleaned_data["board_view_img"]
         return data[0]
-    
+
     def clean_industry(self):
-        data = self.cleaned_data['industry']
+        data = self.cleaned_data["industry"]
         current_language = translation.get_language()
         if data:
             with translation.override(current_language):
@@ -345,10 +348,9 @@ class TemplateForm(forms.ModelForm):
         return data
 
     def clean_department(self):
-        data = self.cleaned_data['department']
+        data = self.cleaned_data["department"]
         current_language = translation.get_language()
         if data:
             with translation.override(current_language):
                 data = AppTemplateDepartment.objects.get_or_create(name=data)[0]
         return data
-    

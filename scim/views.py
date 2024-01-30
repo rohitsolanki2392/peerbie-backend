@@ -53,14 +53,14 @@ class SCIMJsonContentNegotiation(BaseContentNegotiation):
 
 
 class SCIMView(BaseView):
-    lookup_url_kwarg = 'uuid'  # argument in django URL pattern
+    lookup_url_kwarg = "uuid"  # argument in django URL pattern
     implemented = True
     content_negotiation_class = SCIMJsonContentNegotiation
 
     @property
     def lookup_field(self):
         """Database field, possibly redefined in the adapter"""
-        return getattr(self.scim_adapter, 'id_field', 'scim_id')
+        return getattr(self.scim_adapter, "id_field", "scim_id")
 
     @property
     def model_cls(self):
@@ -97,9 +97,9 @@ class SCIMView(BaseView):
 
         if lookup_url_kwarg not in self.kwargs:
             msg = (
-                f'Expected view {self.__class__.__name__} to be called with a URL keyword argument '
+                f"Expected view {self.__class__.__name__} to be called with a URL keyword argument "
                 f'named "{lookup_url_kwarg}". Fix your URL conf, or set the `.lookup_field` '
-                f'attribute on the view correctly.'
+                f"attribute on the view correctly."
             )
             raise exceptions.BadRequestError(msg)
 
@@ -117,8 +117,8 @@ class SCIMView(BaseView):
             raise exceptions.NotFoundError(uuid)
         except MultipleObjectsReturned:
             msg = (
-                f'Multiple objects returned by lookup of {lookup_url_kwarg} with value {uuid}. '
-                f'Make sure {lookup_url_kwarg} identifies a unique instance and try again.'
+                f"Multiple objects returned by lookup of {lookup_url_kwarg} with value {uuid}. "
+                f"Make sure {lookup_url_kwarg} identifies a unique instance and try again."
             )
             raise exceptions.BadRequestError(msg)
 
@@ -132,13 +132,15 @@ class SCIMView(BaseView):
             return super(SCIMView, self).dispatch(request, *args, **kwargs)
         except Exception as e:
             if not isinstance(e, exceptions.SCIMException):
-                logger.exception('Unable to complete SCIM call.')
+                logger.exception("Unable to complete SCIM call.")
                 e = exceptions.SCIMException(str(e))
 
             content = json.dumps(e.to_dict())
-            return HttpResponse(content=content,
-                                content_type=constants.SCIM_CONTENT_TYPE,
-                                status=e.status)
+            return HttpResponse(
+                content=content,
+                content_type=constants.SCIM_CONTENT_TYPE,
+                status=e.status,
+            )
 
     def status_501(self, request, *args, **kwargs):
         """
@@ -149,12 +151,12 @@ class SCIMView(BaseView):
 
     def load_body(self, body):
         decoded = body.decode(constants.ENCODING)
-        stripped = decoded.strip() or '{}'
+        stripped = decoded.strip() or "{}"
 
         try:
             return json.loads(stripped)
         except json.decoder.JSONDecodeError as e:
-            msg = 'Could not decode JSON body: ' + e.args[0]
+            msg = "Could not decode JSON body: " + e.args[0]
             raise exceptions.BadRequestError(msg)
 
 
@@ -165,37 +167,41 @@ class FilterMixin(object):
 
     def _page(self, request):
         try:
-            start = request.GET.get('startIndex', 1)
+            start = request.GET.get("startIndex", 1)
             if start is not None:
                 start = int(start)
                 if start < 1:
-                    raise exceptions.BadRequestError('Invalid startIndex (must be >= 1)')
+                    raise exceptions.BadRequestError(
+                        "Invalid startIndex (must be >= 1)"
+                    )
 
-            count = request.GET.get('count', 50)
+            count = request.GET.get("count", 50)
             if count is not None:
                 count = int(count)
 
             return start, count
 
         except ValueError as e:
-            raise exceptions.BadRequestError('Invalid pagination values: ' + str(e))
+            raise exceptions.BadRequestError("Invalid pagination values: " + str(e))
 
     def _search(self, request, query, start, count):
         try:
             qs = self.__class__.parser_getter().search(query, request)
         except (ValueError, SCIMParserError) as e:
-            raise exceptions.BadRequestError('Invalid filter/search query: ' + str(e))
+            raise exceptions.BadRequestError("Invalid filter/search query: " + str(e))
 
         extra_filter_kwargs = self.get_extra_filter_kwargs(request)
         qs = self._filter_raw_queryset_with_extra_filter_kwargs(qs, extra_filter_kwargs)
         extra_exclude_kwargs = self.get_extra_exclude_kwargs(request)
-        qs = self._filter_raw_queryset_with_extra_exclude_kwargs(qs, extra_exclude_kwargs)
+        qs = self._filter_raw_queryset_with_extra_exclude_kwargs(
+            qs, extra_exclude_kwargs
+        )
 
         return self._build_response(request, qs, start, count)
 
     def _get_nested_field(self, obj, attr_key):
         """Get a nested field for a given object, so 'a__b__c' returns a tuple with (obj.a.b.c, found)"""
-        tokens = attr_key.split('__')
+        tokens = attr_key.split("__")
         for field_name in tokens:
             if not hasattr(obj, field_name):
                 return None, False
@@ -207,8 +213,8 @@ class FilterMixin(object):
         for obj in qs:
             add_obj = True
             for attr_key, attr_val in extra_filter_kwargs.items():
-                if attr_key.endswith('__in'):
-                    attr_key = attr_key.replace('__in', '')
+                if attr_key.endswith("__in"):
+                    attr_key = attr_key.replace("__in", "")
                 else:
                     attr_val = [attr_val]
 
@@ -227,8 +233,8 @@ class FilterMixin(object):
         for obj in qs:
             add_obj = True
             for attr_key, attr_val in extra_exclude_kwargs.items():
-                if attr_key.endswith('__in'):
-                    attr_key = attr_key.replace('__in', '')
+                if attr_key.endswith("__in"):
+                    attr_key = attr_key.replace("__in", "")
                 else:
                     attr_val = [attr_val]
 
@@ -245,43 +251,48 @@ class FilterMixin(object):
     def _build_response(self, request, qs, start, count):
         try:
             total_count = sum(1 for _ in qs)
-            qs = qs[start - 1:(start - 1) + count]
+            qs = qs[start - 1 : (start - 1) + count]
             resources = [self.scim_adapter(o, request=request).to_dict() for o in qs]
             doc = {
-                'schemas': [constants.SchemaURI.LIST_RESPONSE],
-                'totalResults': total_count,
-                'itemsPerPage': count,
-                'startIndex': start,
-                'Resources': resources,
+                "schemas": [constants.SchemaURI.LIST_RESPONSE],
+                "totalResults": total_count,
+                "itemsPerPage": count,
+                "startIndex": start,
+                "Resources": resources,
             }
         except ValueError as e:
             raise exceptions.BadRequestError(str(e))
         else:
             content = json.dumps(doc)
-            return HttpResponse(content=content,
-                                content_type=constants.SCIM_CONTENT_TYPE)
+            return HttpResponse(
+                content=content, content_type=constants.SCIM_CONTENT_TYPE
+            )
 
 
 class SearchView(FilterMixin, SCIMView):
-    http_method_names = ['post']
+    http_method_names = ["post"]
 
     # override model class so correct extra_filter/exclude_kwarg getter is fetched
-    model_cls = 'search'
+    model_cls = "search"
 
     def post(self, request, *args, **kwargs):
         body = self.load_body(request.body)
-        if body.get('schemas') != [constants.SchemaURI.SERACH_REQUEST]:
-            raise exceptions.BadRequestError('Invalid schema uri. Must be SearchRequest.')
+        if body.get("schemas") != [constants.SchemaURI.SERACH_REQUEST]:
+            raise exceptions.BadRequestError(
+                "Invalid schema uri. Must be SearchRequest."
+            )
 
-        query = body.get('filter', request.GET.get('filter'))
+        query = body.get("filter", request.GET.get("filter"))
 
         if not query:
-            raise exceptions.BadRequestError('No filter query specified')
+            raise exceptions.BadRequestError("No filter query specified")
 
         response = self._search(request, query, *self._page(request))
         path = reverse(self.scim_adapter.url_name)
-        url = urljoin(get_base_scim_location_getter()(request=request), path).rstrip('/')
-        response['Location'] = url + '/.search'
+        url = urljoin(get_base_scim_location_getter()(request=request), path).rstrip(
+            "/"
+        )
+        response["Location"] = url + "/.search"
         return response
 
 
@@ -306,25 +317,24 @@ class GetView(object):
         obj = self.get_object()
         scim_obj = self.scim_adapter(obj, request=request)
         content = json.dumps(scim_obj.to_dict())
-        response = HttpResponse(content=content,
-                                content_type=constants.SCIM_CONTENT_TYPE)
-        response['Location'] = scim_obj.location
+        response = HttpResponse(
+            content=content, content_type=constants.SCIM_CONTENT_TYPE
+        )
+        response["Location"] = scim_obj.location
         return response
 
     def get_many(self, request):
-        query = request.GET.get('filter')
+        query = request.GET.get("filter")
         if query:
             return self._search(request, query, *self._page(request))
 
         extra_filter_kwargs = self.get_extra_filter_kwargs(request)
         extra_exclude_kwargs = self.get_extra_exclude_kwargs(request)
-        qs = self.model_cls.objects.filter(
-            **extra_filter_kwargs
-        ).exclude(
+        qs = self.model_cls.objects.filter(**extra_filter_kwargs).exclude(
             **extra_exclude_kwargs
         )
         qs = self.get_queryset_post_processor(request, qs)
-        qs = qs.order_by('id')
+        qs = qs.order_by("id")
         return self._build_response(request, qs, *self._page(request))
 
 
@@ -350,7 +360,7 @@ class PostView(object):
         body = self.load_body(request.body)
 
         if not body:
-            raise exceptions.BadRequestError('POST call made with empty body')
+            raise exceptions.BadRequestError("POST call made with empty body")
 
         scim_obj.validate_dict(body)
         scim_obj.from_dict(body)
@@ -366,10 +376,10 @@ class PostView(object):
             raise exceptions.IntegrityError(str(e))
 
         content = json.dumps(scim_obj.to_dict())
-        response = HttpResponse(content=content,
-                                content_type=constants.SCIM_CONTENT_TYPE,
-                                status=201)
-        response['Location'] = scim_obj.location
+        response = HttpResponse(
+            content=content, content_type=constants.SCIM_CONTENT_TYPE, status=201
+        )
+        response["Location"] = scim_obj.location
         return response
 
 
@@ -382,16 +392,17 @@ class PutView(object):
         body = self.load_body(request.body)
 
         if not body:
-            raise exceptions.BadRequestError('PUT call made with empty body')
+            raise exceptions.BadRequestError("PUT call made with empty body")
 
         scim_obj.validate_dict(body)
         scim_obj.from_dict(body)
         scim_obj.save()
 
         content = json.dumps(scim_obj.to_dict())
-        response = HttpResponse(content=content,
-                                content_type=constants.SCIM_CONTENT_TYPE)
-        response['Location'] = scim_obj.location
+        response = HttpResponse(
+            content=content, content_type=constants.SCIM_CONTENT_TYPE
+        )
+        response["Location"] = scim_obj.location
         return response
 
 
@@ -402,33 +413,38 @@ class PatchView(object):
         scim_obj = self.scim_adapter(obj, request=request)
         body = self.load_body(request.body)
 
-        operations = body.get('Operations')
+        operations = body.get("Operations")
 
         if not operations:
-            raise exceptions.BadRequestError('PATCH call made without operations array')
+            raise exceptions.BadRequestError("PATCH call made without operations array")
 
         with transaction.atomic():
             scim_obj.handle_operations(operations)
 
         content = json.dumps(scim_obj.to_dict())
-        response = HttpResponse(content=content,
-                                content_type=constants.SCIM_CONTENT_TYPE)
-        response['Location'] = scim_obj.location
+        response = HttpResponse(
+            content=content, content_type=constants.SCIM_CONTENT_TYPE
+        )
+        response["Location"] = scim_obj.location
         return response
 
 
-class UsersView(FilterMixin, GetView, PostView, PutView, PatchView, DeleteView, SCIMView):
+class UsersView(
+    FilterMixin, GetView, PostView, PutView, PatchView, DeleteView, SCIMView
+):
 
-    http_method_names = ['get', 'post', 'put', 'patch', 'delete']
+    http_method_names = ["get", "post", "put", "patch", "delete"]
 
     scim_adapter_getter = get_user_adapter
     model_cls_getter = get_user_model
     parser_getter = get_user_filter_parser
 
 
-class GroupsView(FilterMixin, GetView, PostView, PutView, PatchView, DeleteView, SCIMView):
+class GroupsView(
+    FilterMixin, GetView, PostView, PutView, PatchView, DeleteView, SCIMView
+):
 
-    http_method_names = ['get', 'post', 'put', 'patch', 'delete']
+    http_method_names = ["get", "post", "put", "patch", "delete"]
 
     scim_adapter_getter = get_group_adapter
     model_cls_getter = get_group_model
@@ -436,63 +452,66 @@ class GroupsView(FilterMixin, GetView, PostView, PutView, PatchView, DeleteView,
 
 
 class ServiceProviderConfigView(SCIMView):
-    http_method_names = ['get']
+    http_method_names = ["get"]
 
     def get(self, request):
         config = get_service_provider_config_model()(request=request)
         content = json.dumps(config.to_dict())
-        return HttpResponse(content=content,
-                            content_type=constants.SCIM_CONTENT_TYPE)
+        return HttpResponse(content=content, content_type=constants.SCIM_CONTENT_TYPE)
 
 
 class ResourceTypesView(SCIMView):
 
-    http_method_names = ['get']
+    http_method_names = ["get"]
 
     def type_dict_by_type_id(self, request):
         type_adapters = get_user_adapter(), get_group_adapter()
         type_dicts = [m.resource_type_dict(request) for m in type_adapters]
-        return {d['id']: d for d in type_dicts}
+        return {d["id"]: d for d in type_dicts}
 
     def get(self, request, uuid=None, *args, **kwargs):
         if uuid:
             doc = self.type_dict_by_type_id(request).get(uuid)
             if not doc:
-                return HttpResponse(content_type=constants.SCIM_CONTENT_TYPE, status=404)
+                return HttpResponse(
+                    content_type=constants.SCIM_CONTENT_TYPE, status=404
+                )
 
         else:
-            key_func = lambda o: o.get('id')  # noqa: E731
+            key_func = lambda o: o.get("id")  # noqa: E731
             type_dicts = self.type_dict_by_type_id(request).values()
             types = list(sorted(type_dicts, key=key_func))
             doc = {
-                'schemas': [constants.SchemaURI.LIST_RESPONSE],
-                'Resources': types,
+                "schemas": [constants.SchemaURI.LIST_RESPONSE],
+                "Resources": types,
             }
 
-        return HttpResponse(content=json.dumps(doc),
-                            content_type=constants.SCIM_CONTENT_TYPE)
+        return HttpResponse(
+            content=json.dumps(doc), content_type=constants.SCIM_CONTENT_TYPE
+        )
 
 
 class SchemasView(SCIMView):
 
-    http_method_names = ['get']
+    http_method_names = ["get"]
 
-    schemas_by_uri = {s['id']: s for s in get_all_schemas_getter()()}
+    schemas_by_uri = {s["id"]: s for s in get_all_schemas_getter()()}
 
     def get(self, request, uuid=None, *args, **kwargs):
         if uuid:
             doc = self.schemas_by_uri.get(uuid)
             if not doc:
-                return HttpResponse(content_type=constants.SCIM_CONTENT_TYPE, status=404)
+                return HttpResponse(
+                    content_type=constants.SCIM_CONTENT_TYPE, status=404
+                )
 
         else:
-            key_func = lambda o: o.get('id')  # noqa: E731
+            key_func = lambda o: o.get("id")  # noqa: E731
             schemas = list(sorted(self.schemas_by_uri.values(), key=key_func))
             doc = {
-                'schemas': [constants.SchemaURI.LIST_RESPONSE],
-                'Resources': schemas,
+                "schemas": [constants.SchemaURI.LIST_RESPONSE],
+                "Resources": schemas,
             }
 
         content = json.dumps(doc)
-        return HttpResponse(content=content,
-                            content_type=constants.SCIM_CONTENT_TYPE)
+        return HttpResponse(content=content, content_type=constants.SCIM_CONTENT_TYPE)

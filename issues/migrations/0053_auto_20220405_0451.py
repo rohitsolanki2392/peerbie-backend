@@ -6,28 +6,38 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0052_auto_20220221_1653'),
+        ("issues", "0052_auto_20220221_1653"),
     ]
 
     operations = [
         migrations.AddIndex(
-            model_name='customer',
-            index=models.Index(fields=['network'], name='issues_cust_network_b33497_idx'),
+            model_name="customer",
+            index=models.Index(
+                fields=["network"], name="issues_cust_network_b33497_idx"
+            ),
         ),
         migrations.AddIndex(
-            model_name='issue',
-            index=models.Index(fields=['network'], name='issues_issu_network_285dc0_idx'),
+            model_name="issue",
+            index=models.Index(
+                fields=["network"], name="issues_issu_network_285dc0_idx"
+            ),
         ),
         migrations.AddIndex(
-            model_name='product',
-            index=models.Index(fields=['network'], name='issues_prod_network_a1f653_idx'),
+            model_name="product",
+            index=models.Index(
+                fields=["network"], name="issues_prod_network_a1f653_idx"
+            ),
         ),
         migrations.AddIndex(
-            model_name='project',
-            index=models.Index(fields=['network'], name='issues_proj_network_b418dc_idx'),
+            model_name="project",
+            index=models.Index(
+                fields=["network"], name="issues_proj_network_b418dc_idx"
+            ),
         ),
         migrations.AddIndex(
-            model_name='todo',
-            index=models.Index(fields=['network'], name='issues_todo_network_1432bb_idx'),
+            model_name="todo",
+            index=models.Index(
+                fields=["network"], name="issues_todo_network_1432bb_idx"
+            ),
         ),
     ]

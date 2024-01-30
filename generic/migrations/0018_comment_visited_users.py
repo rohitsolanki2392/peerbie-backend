@@ -8,13 +8,17 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('generic', '0017_section_order'),
+        ("generic", "0017_section_order"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='comment',
-            name='visited_users',
-            field=models.ManyToManyField(blank=True, related_name='comment_seen_users', to=settings.AUTH_USER_MODEL),
+            model_name="comment",
+            name="visited_users",
+            field=models.ManyToManyField(
+                blank=True,
+                related_name="comment_seen_users",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
     ]

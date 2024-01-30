@@ -8,13 +8,15 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('posts', '0025_post_visible_users'),
+        ("posts", "0025_post_visible_users"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='post',
-            name='visited_users',
-            field=models.ManyToManyField(blank=True, related_name='post_seen_users', to=settings.AUTH_USER_MODEL),
+            model_name="post",
+            name="visited_users",
+            field=models.ManyToManyField(
+                blank=True, related_name="post_seen_users", to=settings.AUTH_USER_MODEL
+            ),
         ),
     ]

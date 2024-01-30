@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('posts', '0014_remove_post_role_details'),
+        ("posts", "0014_remove_post_role_details"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='post',
-            name='role_details',
-            field= models.JSONField(blank=True, null=True),
+            model_name="post",
+            name="role_details",
+            field=models.JSONField(blank=True, null=True),
         ),
     ]

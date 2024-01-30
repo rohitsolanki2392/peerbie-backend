@@ -21,7 +21,7 @@ from notifications.models import InAppNotificationType
 from payments.models import Reward, RewardTrigger
 from networks.models import Member
 
-loger = logging.getLogger('commands')
+loger = logging.getLogger("commands")
 
 
 class VoteForPostListView(BaseView):
@@ -30,17 +30,27 @@ class VoteForPostListView(BaseView):
 
     fields = []
     for f in VoteForm().fields:
-        fields.append({
-            "name": f, "required": VoteForm().fields[f].required,
-            "description": VoteForm().fields[f].help_text,
-            "schema": coreschema.String()})
+        fields.append(
+            {
+                "name": f,
+                "required": VoteForm().fields[f].required,
+                "description": VoteForm().fields[f].help_text,
+                "schema": coreschema.String(),
+            }
+        )
 
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     def post(self, request, post_uid):
 
@@ -49,17 +59,19 @@ class VoteForPostListView(BaseView):
         form = VoteForm(self.data)
         if self.user.is_authenticated:
             if form.is_valid():
-                choice = Choice.objects.get(uid=self.data['choice'])
+                choice = Choice.objects.get(uid=self.data["choice"])
                 if self.user.votes.filter(choice=choice).exists():
-                    raise ErrorBadRequest(_('User already voted for this question'))
+                    raise ErrorBadRequest(_("User already voted for this question"))
                 if post.state != Post.States.ACTIVE.value:
-                    raise ErrorBadRequest(_('Trying to vote for an inactive question'))
+                    raise ErrorBadRequest(_("Trying to vote for an inactive question"))
                 vote = form.save()
                 vote.choice = choice
                 vote.user = self.user
                 vote.save()
                 choice.save()
-                inappnotification_type = InAppNotificationType.objects.get(slug='question-vote')
+                inappnotification_type = InAppNotificationType.objects.get(
+                    slug="question-vote"
+                )
                 post.create_inappnotifications(self.user, inappnotification_type)
                 section = post.summarized.get("section", {})
                 post.summarized = post.get_serialized_data
@@ -70,15 +82,26 @@ class VoteForPostListView(BaseView):
                 post.delete_from_cache()
 
                 reward_trigger = RewardTrigger.objects.filter(
-                    trigger='vote', context=RewardTrigger.Contexts.SYSTEM.value).first()
+                    trigger="vote", context=RewardTrigger.Contexts.SYSTEM.value
+                ).first()
                 member = None
                 if post.network:
-                    reward_trigger = RewardTrigger.objects.filter(context_uid=str(post.network.uid), trigger='vote',
-                                                                  context=RewardTrigger.Contexts.NETWORK.value).first()
-                    member = Member.objects.filter(network=post.network, user=self.user).first()
+                    reward_trigger = RewardTrigger.objects.filter(
+                        context_uid=str(post.network.uid),
+                        trigger="vote",
+                        context=RewardTrigger.Contexts.NETWORK.value,
+                    ).first()
+                    member = Member.objects.filter(
+                        network=post.network, user=self.user
+                    ).first()
                 if reward_trigger:
-                    Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
-                                          context=reward_trigger.context, condition_table=self, member=member)
+                    Reward.assign_to_user(
+                        user=self.user,
+                        reward_trigger=reward_trigger,
+                        context=reward_trigger.context,
+                        condition_table=self,
+                        member=member,
+                    )
                 serializer = VoteSerializer(instance=vote)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:

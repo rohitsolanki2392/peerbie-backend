@@ -6,19 +6,19 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0045_auto_20211009_0749'),
-        ('generic', '0012_auto_20211016_1641'),
+        ("issues", "0045_auto_20211009_0749"),
+        ("generic", "0012_auto_20211016_1641"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='section',
-            name='projects',
-            field=models.ManyToManyField(blank=True, to='issues.Project'),
+            model_name="section",
+            name="projects",
+            field=models.ManyToManyField(blank=True, to="issues.Project"),
         ),
         migrations.AddField(
-            model_name='section',
-            name='todos',
-            field=models.ManyToManyField(blank=True, to='issues.ToDo'),
+            model_name="section",
+            name="todos",
+            field=models.ManyToManyField(blank=True, to="issues.ToDo"),
         ),
     ]

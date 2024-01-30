@@ -9,32 +9,67 @@ import uuid
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0007_member_todolist'),
-        ('contenttypes', '0002_remove_content_type_name'),
+        ("networks", "0007_member_todolist"),
+        ("contenttypes", "0002_remove_content_type_name"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('generic', '0005_auto_20200520_1653'),
+        ("generic", "0005_auto_20200520_1653"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='invite',
-            name='context',
-            field=models.PositiveSmallIntegerField(choices=[(0, 'SIGNUP'), (1, 'NETWORK'), (2, 'CHANNEL')], default=0),
+            model_name="invite",
+            name="context",
+            field=models.PositiveSmallIntegerField(
+                choices=[(0, "SIGNUP"), (1, "NETWORK"), (2, "CHANNEL")], default=0
+            ),
         ),
         migrations.CreateModel(
-            name='Follow',
+            name="Follow",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('content_uid', models.UUIDField(blank=True, db_index=True, editable=False, null=True)),
-                ('content_type', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='contenttypes.ContentType')),
-                ('network', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='networks.Network')),
-                ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "content_uid",
+                    models.UUIDField(
+                        blank=True, db_index=True, editable=False, null=True
+                    ),
+                ),
+                (
+                    "content_type",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="contenttypes.ContentType",
+                    ),
+                ),
+                (
+                    "network",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="networks.Network",
+                    ),
+                ),
+                (
+                    "user",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'ordering': ('-created',),
-                'get_latest_by': 'created',
-                'abstract': False,
+                "ordering": ("-created",),
+                "get_latest_by": "created",
+                "abstract": False,
             },
         ),
     ]

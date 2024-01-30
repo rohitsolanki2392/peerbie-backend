@@ -1,4 +1,3 @@
-
 from uploads.models import Upload, GalleryItem, StockImage
 
 from rest_framework import serializers
@@ -7,7 +6,6 @@ from api.serializers import BaseModelSerializer
 
 
 class UploadSerializer(BaseModelSerializer):
-
     def _summarized(self, obj):
         data = self._simplified(obj)
         return data
@@ -15,14 +13,14 @@ class UploadSerializer(BaseModelSerializer):
     @cached(timeout=18000)
     def _simplified(self, obj):
         return {
-            'url': obj.url,
-            'thumbnails': obj._gen_thumbnails(),
-            'uid': obj.uid,
-            'sizes': obj.get_sizes,
-            'name': obj.name,
-            'owner': obj.owner.username,
-            'type': obj.content_type,
-            'created': obj.created
+            "url": obj.url,
+            "thumbnails": obj._gen_thumbnails(),
+            "uid": obj.uid,
+            "sizes": obj.get_sizes,
+            "name": obj.name,
+            "owner": obj.owner.username,
+            "type": obj.content_type,
+            "created": obj.created,
         }
 
 
@@ -46,7 +44,6 @@ class UploadSerializer(BaseModelSerializer):
 
 
 class GalleryItemSerializer(serializers.ModelSerializer):
-
     class Meta:
         model = GalleryItem
         fields = "__all__"
@@ -61,11 +58,11 @@ class StockImageSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
     def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        self.many = kwargs.pop('many', False)
-        self.point = kwargs.pop('point', None)
-        self.member = kwargs.pop('member', None)
+        self.network = kwargs.pop("network", None)
+        self.user = kwargs.pop("user", None)
+        self.many = kwargs.pop("many", False)
+        self.point = kwargs.pop("point", None)
+        self.member = kwargs.pop("member", None)
         super(StockImageSerializer, self).__init__()
 
     def get_upload(self, obj):

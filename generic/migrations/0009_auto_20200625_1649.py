@@ -7,19 +7,29 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('posts', '0017_remove_post_attachments'),
-        ('generic', '0008_remove_comment_attachments'),
+        ("posts", "0017_remove_post_attachments"),
+        ("generic", "0008_remove_comment_attachments"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='comment',
-            name='post',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='posts.Post'),
+            model_name="comment",
+            name="post",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="posts.Post",
+            ),
         ),
         migrations.AddField(
-            model_name='like',
-            name='post',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='posts.Post'),
+            model_name="like",
+            name="post",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="posts.Post",
+            ),
         ),
     ]

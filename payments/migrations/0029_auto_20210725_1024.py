@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('payments', '0028_networkcurrentplan_renewal_frequency'),
+        ("payments", "0028_networkcurrentplan_renewal_frequency"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='reward',
-            name='description',
+            model_name="reward",
+            name="description",
             field=models.CharField(max_length=240),
         ),
     ]

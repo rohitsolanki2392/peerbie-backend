@@ -6,23 +6,23 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0058_auto_20220711_0849'),
+        ("issues", "0058_auto_20220711_0849"),
     ]
 
     operations = [
         migrations.RenameField(
-            model_name='project',
-            old_name='outcome_counts',
-            new_name='happy_counts',
+            model_name="project",
+            old_name="outcome_counts",
+            new_name="happy_counts",
         ),
         migrations.AddField(
-            model_name='project',
-            name='neutral_counts',
+            model_name="project",
+            name="neutral_counts",
             field=models.IntegerField(default=0),
         ),
         migrations.AddField(
-            model_name='project',
-            name='sad_counts',
+            model_name="project",
+            name="sad_counts",
             field=models.IntegerField(default=0),
         ),
     ]

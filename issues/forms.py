@@ -1,6 +1,7 @@
 import codecs
 
 import requests
+
 # import json
 import string
 
@@ -10,6 +11,7 @@ from django import forms
 from django.utils.translation import ugettext as _
 from django.contrib.auth.models import User
 from issues.models import Issue, Attachment, Project, Customer, ToDo, Product
+
 # from utils.forms.fields.datetime import TZAwareDateTimeField
 from uploads.fields import MultipleUploadField
 from uploads.models import Upload, Gallery
@@ -23,7 +25,7 @@ from payments.models import Currency
 # from geo.models import City
 from utils.helpers import validate_assign_reward
 
-DATA_SOURCE = GeoDataSource.from_code('geonames')
+DATA_SOURCE = GeoDataSource.from_code("geonames")
 
 
 class IssueForm(forms.Form):
@@ -40,7 +42,7 @@ class IssueForm(forms.Form):
     attachmentType = forms.ChoiceField(
         choices=Attachment.AttachmentTypes.as_user_friendly_slugs(),
         initial=Attachment.AttachmentTypes.PHOTO.value,
-        required=False
+        required=False,
     )
 
     url = forms.URLField(required=False)
@@ -48,14 +50,13 @@ class IssueForm(forms.Form):
     type = forms.ChoiceField(
         choices=Issue.Types.as_user_friendly_slugs(),
         initial=Issue.Types.ISSUE.value,
-        required=False
+        required=False,
     )
 
     products = forms.CharField(required=False)
     project = forms.CharField(required=False)
     status = forms.ChoiceField(
-        choices=Issue.Status.as_user_friendly_slugs(),
-        required=False
+        choices=Issue.Status.as_user_friendly_slugs(), required=False
     )
     priority = forms.ChoiceField(
         choices=Issue.PriorityType.as_user_friendly_slugs(),
@@ -63,18 +64,19 @@ class IssueForm(forms.Form):
         initial=Issue.PriorityType.P1.value,
     )
     estimate = forms.FloatField(required=False, initial=0, min_value=0, max_value=500)
-    version_number = forms.FloatField(required=False, initial=0, min_value=0, max_value=500)
+    version_number = forms.FloatField(
+        required=False, initial=0, min_value=0, max_value=500
+    )
     assigned_user = forms.CharField(required=False)
     repeat_cycle = forms.ChoiceField(
         choices=Issue.RepeatCycles.as_user_friendly_slugs(),
         initial=Issue.RepeatCycles.DAILY.value,
-        required=False
+        required=False,
     )
     one_off = forms.DateTimeField(required=False)
     estimated_time = forms.DateTimeField(required=False)
     repeat_freequency = forms.ChoiceField(
-        choices=Issue.RepeatFreequency.as_user_friendly_slugs(),
-        required=False
+        choices=Issue.RepeatFreequency.as_user_friendly_slugs(), required=False
     )
 
     deal_size = forms.FloatField(required=False)
@@ -82,17 +84,17 @@ class IssueForm(forms.Form):
     sales_channel = forms.ChoiceField(
         choices=Issue.SalesChannels.as_user_friendly_slugs(),
         initial=Issue.SalesChannels.NONE.value,
-        required=False
+        required=False,
     )
     deal_type = forms.ChoiceField(
         choices=Issue.DealTypes.as_user_friendly_slugs(),
         initial=Issue.DealTypes.NONE.value,
-        required=False
+        required=False,
     )
     customer_type = forms.ChoiceField(
         choices=Issue.CustomerTypes.as_user_friendly_slugs(),
         initial=Issue.CustomerTypes.NONE.value,
-        required=False
+        required=False,
     )
     street1 = forms.CharField(max_length=100, required=False)
     street2 = forms.CharField(max_length=100, required=False)
@@ -107,63 +109,73 @@ class IssueForm(forms.Form):
     contact_name = forms.CharField(max_length=75, required=False)
 
     FIELD_NAME_MAP = {
-        'title': 'title',
-        'description': 'description',
-        'channel': 'channel',
-        'estimate': 'estimate',
-        'deal_size': 'deal_size',
+        "title": "title",
+        "description": "description",
+        "channel": "channel",
+        "estimate": "estimate",
+        "deal_size": "deal_size",
         # 'currency': 'currency',
-        'sales_channel': 'sales_channel',
-        'deal_type': 'deal_type',
-        'customer_type': 'customer_type',
+        "sales_channel": "sales_channel",
+        "deal_type": "deal_type",
+        "customer_type": "customer_type",
         # 'fix_date': 'fixDate',
         # 'closed_date': 'closedDate',
-        'repeat_cycle': 'repeat_cycle',
-        'version_number': 'version_number',
-        'network': 'network',
-        'assignee': 'assigned_user',
-        'one_off': 'one_off',
-        'project': 'project',
-        'estimated_time': 'estimated_time',
-        'repeat_freequency': 'repeat_freequency'
+        "repeat_cycle": "repeat_cycle",
+        "version_number": "version_number",
+        "network": "network",
+        "assignee": "assigned_user",
+        "one_off": "one_off",
+        "project": "project",
+        "estimated_time": "estimated_time",
+        "repeat_freequency": "repeat_freequency",
     }
 
     def get_preview(self, url):
         image = None
-        headers = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_5)\
-            AppleWebKit/537.36 (KHTML, like Gecko) Chrome/50.0.2661.102 Safari/537.36'}
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_5)\
+            AppleWebKit/537.36 (KHTML, like Gecko) Chrome/50.0.2661.102 Safari/537.36"
+        }
 
         html = requests.get(url, headers=headers).text
         soup = BeautifulSoup(html)
 
         if soup.head:
-            title = soup.head.find('title')
+            title = soup.head.find("title")
         else:
-            title = soup.find('title')
+            title = soup.find("title")
         if title:
             title = title.get_text().strip()
-        description = soup.find('meta', attrs={'name': 'og:description'}) or soup.find(
-            'meta', attrs={'property': 'description'}) or soup.find('meta', attrs={'name': 'description'})
-        if description is not None and description.attrs.get('content'):
-            description = description.attrs.get('content')
+        description = (
+            soup.find("meta", attrs={"name": "og:description"})
+            or soup.find("meta", attrs={"property": "description"})
+            or soup.find("meta", attrs={"name": "description"})
+        )
+        if description is not None and description.attrs.get("content"):
+            description = description.attrs.get("content")
         else:
-            description = ''
-            for line in soup.body.findAll('p'):
+            description = ""
+            for line in soup.body.findAll("p"):
                 if len(line.text) > 25 and len(description) < 500:
                     description += line.get_text()
 
-        img_list = soup.findAll('meta', {"property": 'og:image'})
+        img_list = soup.findAll("meta", {"property": "og:image"})
         for og_image in img_list:
-            if not og_image.get('content'):
+            if not og_image.get("content"):
                 continue
-            image = og_image['content']
+            image = og_image["content"]
         if image is None:
-            for i in soup.body.findAll(lambda tag: tag.name in ['img']):
-                if i.attrs.get('src', '').startswith('http') and not image:
-                    image = i.attrs.get('src')
+            for i in soup.body.findAll(lambda tag: tag.name in ["img"]):
+                if i.attrs.get("src", "").startswith("http") and not image:
+                    image = i.attrs.get("src")
         parsed_uri = urlparse(url)
-        domain = '{uri.scheme}://{uri.netloc}/'.format(uri=parsed_uri)
-        return {'title': title, 'description': description, 'image': image, 'source': domain}
+        domain = "{uri.scheme}://{uri.netloc}/".format(uri=parsed_uri)
+        return {
+            "title": title,
+            "description": description,
+            "image": image,
+            "source": domain,
+        }
 
     def _load_initial(self):
         """Extract data from the instance into a dictionary"""
@@ -172,7 +184,7 @@ class IssueForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         """Initiate the form as if it was a ModelForm"""
-        self.instance = kwargs.pop('instance', None)
+        self.instance = kwargs.pop("instance", None)
 
         # Do the normal initialization
         super(IssueForm, self).__init__(*args, **kwargs)
@@ -204,17 +216,17 @@ class IssueForm(forms.Form):
         """
         data = self.cleaned_data
         address = None
-        street_1 = data.get('street1', '')
-        unit = data.get('unit', None)
-        building_number = data.get('building_number', None)
-        street_2 = data.get('street2', '')
-        city_uid = data.get('city_uid', None)
-        state_name = data.get('state_name', None)
-        zipcode = data.get('zip_code', None)
-        contact_name = data.get('contact_name', None)
-        contact_number = data.get('contact_number')
-        email = data.get('email')
-        country_code = data.get('country_code', None)
+        street_1 = data.get("street1", "")
+        unit = data.get("unit", None)
+        building_number = data.get("building_number", None)
+        street_2 = data.get("street2", "")
+        city_uid = data.get("city_uid", None)
+        state_name = data.get("state_name", None)
+        zipcode = data.get("zip_code", None)
+        contact_name = data.get("contact_name", None)
+        contact_number = data.get("contact_number")
+        email = data.get("email")
+        country_code = data.get("country_code", None)
 
         # if street_1 or street_2:
         #     if not street_1:
@@ -227,7 +239,7 @@ class IssueForm(forms.Form):
             try:
                 City.objects.filter(uid=city_uid).exists()
             except:
-                raise ErrorBadRequest('Invalid City Uid passed')
+                raise ErrorBadRequest("Invalid City Uid passed")
 
         try:
             city = City.objects.get(uid=city_uid) if city_uid else None
@@ -264,30 +276,40 @@ class IssueForm(forms.Form):
         # Make it squeaky clean and return
         cleaned_data = self.remove_empty_fields(cleaned_data)
 
-        if 'repeat_cycle' in cleaned_data:
-            cleaned_data['repeat_cycle'] = Issue.RepeatCycles.from_slug(cleaned_data['repeat_cycle'])
+        if "repeat_cycle" in cleaned_data:
+            cleaned_data["repeat_cycle"] = Issue.RepeatCycles.from_slug(
+                cleaned_data["repeat_cycle"]
+            )
         else:
-            cleaned_data['repeat_cycle'] = Issue.RepeatCycles.DAILY.value
+            cleaned_data["repeat_cycle"] = Issue.RepeatCycles.DAILY.value
 
-        if 'repeat_freequency' in cleaned_data:
-            cleaned_data['repeat_freequency'] = Issue.RepeatFreequency.from_slug(cleaned_data['repeat_freequency'])
+        if "repeat_freequency" in cleaned_data:
+            cleaned_data["repeat_freequency"] = Issue.RepeatFreequency.from_slug(
+                cleaned_data["repeat_freequency"]
+            )
         else:
-            cleaned_data['repeat_freequency'] = 0
+            cleaned_data["repeat_freequency"] = 0
 
-        if 'sales_channel' in cleaned_data:
-            cleaned_data['sales_channel'] = Issue.SalesChannels.from_slug(cleaned_data['sales_channel'])
+        if "sales_channel" in cleaned_data:
+            cleaned_data["sales_channel"] = Issue.SalesChannels.from_slug(
+                cleaned_data["sales_channel"]
+            )
         else:
-            cleaned_data['sales_channel'] = 0
+            cleaned_data["sales_channel"] = 0
 
-        if 'deal_type' in cleaned_data:
-            cleaned_data['deal_type'] = Issue.DealTypes.from_slug(cleaned_data['deal_type'])
+        if "deal_type" in cleaned_data:
+            cleaned_data["deal_type"] = Issue.DealTypes.from_slug(
+                cleaned_data["deal_type"]
+            )
         else:
-            cleaned_data['deal_type'] = 0
+            cleaned_data["deal_type"] = 0
 
-        if 'customer_type' in cleaned_data:
-            cleaned_data['customer_type'] = Issue.CustomerTypes.from_slug(cleaned_data['customer_type'])
+        if "customer_type" in cleaned_data:
+            cleaned_data["customer_type"] = Issue.CustomerTypes.from_slug(
+                cleaned_data["customer_type"]
+            )
         else:
-            cleaned_data['customer_type'] = 0
+            cleaned_data["customer_type"] = 0
 
         return cleaned_data
 
@@ -311,44 +333,46 @@ class IssueForm(forms.Form):
 
     def clean_priority(self):
         """Clean product."""
-        priority = self.cleaned_data.get('priority', None)
+        priority = self.cleaned_data.get("priority", None)
         if priority:
-            self.cleaned_data['priority'] = Issue.PriorityType.from_slug(priority)
+            self.cleaned_data["priority"] = Issue.PriorityType.from_slug(priority)
         return priority
 
     def clean_currency(self):
         """Clean product."""
-        symbol = self.cleaned_data.get('currency', None)
+        symbol = self.cleaned_data.get("currency", None)
         if symbol:
             if not Currency.objects.filter(symbol=symbol).exists():
                 raise forms.ValidationError(_("Invalid Currency"))
-            self.cleaned_data['currency'] = Currency.objects.get(symbol=symbol)
+            self.cleaned_data["currency"] = Currency.objects.get(symbol=symbol)
         return symbol
 
     def clean_project(self):
         """Clean project."""
-        project = self.cleaned_data.get('project', None)
+        project = self.cleaned_data.get("project", None)
         if project:
             if Project.active_objects.filter(uid=project).exists():
                 project = Project.active_objects.get(uid=project)
-                self.cleaned_data['project'] = project
+                self.cleaned_data["project"] = project
             else:
                 raise forms.ValidationError(_("Invalid project"))
         return project
 
     def clean_status(self):
         """Clean product."""
-        status = self.cleaned_data.get('status', None)
+        status = self.cleaned_data.get("status", None)
         if status:
-            self.cleaned_data['status'] = Issue.Status.from_slug(status)
+            self.cleaned_data["status"] = Issue.Status.from_slug(status)
         return status
 
     def clean_url(self):
-        url = self.cleaned_data.get('url', '')
+        url = self.cleaned_data.get("url", "")
         if url:
             try:
-                headers = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_5)\
-                AppleWebKit/537.36 (KHTML, like Gecko) Chrome/50.0.2661.102 Safari/537.36'}
+                headers = {
+                    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_5)\
+                AppleWebKit/537.36 (KHTML, like Gecko) Chrome/50.0.2661.102 Safari/537.36"
+                }
                 ret = requests.get(url, headers=headers)
             except:
                 raise forms.ValidationError(_("'%s' is not a valid url") % url)
@@ -358,7 +382,7 @@ class IssueForm(forms.Form):
 
     def clean_channel(self):
         """Sets the channel from a uid sent by the app"""
-        channel = self.cleaned_data.get('channel', None)
+        channel = self.cleaned_data.get("channel", None)
 
         if channel:
             if not Channel.objects.filter(uid=channel).exists():
@@ -369,27 +393,27 @@ class IssueForm(forms.Form):
 
     def clean_network(self):
         """Sets the network from a uid sent by the app"""
-        network = self.cleaned_data.get('network', None)
+        network = self.cleaned_data.get("network", None)
 
         if network:
             if not Network.objects.filter(uid=network).exists():
                 raise forms.ValidationError(_("Invalid Network"))
             else:
                 network = Network.objects.get(uid=network)
-                self.cleaned_data['network'] = network
+                self.cleaned_data["network"] = network
                 return network
         return None
 
     def clean_assigned_user(self):
         """Sets the network from a uid sent by the app"""
-        assignee = self.cleaned_data.get('assigned_user', None)
+        assignee = self.cleaned_data.get("assigned_user", None)
 
         if assignee:
             if not User.objects.filter(profile__uid=assignee).exists():
                 raise forms.ValidationError(_("Invalid Assigned User"))
             else:
                 assignee = User.objects.filter(profile__uid=assignee).first()
-                self.cleaned_data['assigned_user'] = assignee
+                self.cleaned_data["assigned_user"] = assignee
                 return assignee
         return None
 
@@ -405,41 +429,50 @@ class IssueForm(forms.Form):
         self.parse_address(issue)
         # self.set_point(issue)
         # self.set_upload(issue)
-        if self.cleaned_data.get('type'):
-            issue.type = Issue.Types.from_slug(self.cleaned_data['type'])
+        if self.cleaned_data.get("type"):
+            issue.type = Issue.Types.from_slug(self.cleaned_data["type"])
 
-        if self.cleaned_data.get('priority'):
-            issue.priority = Issue.PriorityType.from_slug(self.cleaned_data['priority'])
+        if self.cleaned_data.get("priority"):
+            issue.priority = Issue.PriorityType.from_slug(self.cleaned_data["priority"])
         else:
             issue.priority = Issue.PriorityType.NONE.value
 
-        if self.cleaned_data.get('currency'):
-            issue.currency = Currency.objects.get(symbol=self.cleaned_data.get('currency'))
+        if self.cleaned_data.get("currency"):
+            issue.currency = Currency.objects.get(
+                symbol=self.cleaned_data.get("currency")
+            )
 
-        if self.cleaned_data.get('status'):
-            issue.status = Issue.Status.from_slug(self.cleaned_data['status'])
+        if self.cleaned_data.get("status"):
+            issue.status = Issue.Status.from_slug(self.cleaned_data["status"])
             if issue.status == Issue.Status.CLOSED.value:
-                slug = 'closed-issue'
-                validate_assign_reward.delay(instance_id=issue.uid, instance_type='Issue', slug=slug,
-                                             user_id=issue.user_id, network_id=issue.network_id)
+                slug = "closed-issue"
+                validate_assign_reward.delay(
+                    instance_id=issue.uid,
+                    instance_type="Issue",
+                    slug=slug,
+                    user_id=issue.user_id,
+                    network_id=issue.network_id,
+                )
 
         return issue
 
     def save_m2m(self, instance):
         "This method needs to be called after the instance has been saved"
         try:
-            images = self.data.getlist('images')
+            images = self.data.getlist("images")
         except:
-            images = self.data['images']
+            images = self.data["images"]
         # remove duplication without altering order
-        images = [x for i, x in enumerate(images) if x not in images[i + 1:]]
+        images = [x for i, x in enumerate(images) if x not in images[i + 1 :]]
         # If there's nothing to do, ignore
         if not images:
             return
         # Attachment.objects.filter(issue=instance).delete()
         Attachment.objects.filter(issue=instance).delete()
         content_type = ContentType.objects.get_for_model(instance)
-        gallery, created = Gallery.objects.get_or_create(content_type=content_type, content_uid=instance.uid)
+        gallery, created = Gallery.objects.get_or_create(
+            content_type=content_type, content_uid=instance.uid
+        )
 
         for id in images:
             upload = Upload.objects.filter(uid=id)
@@ -465,7 +498,7 @@ class IssueForm(forms.Form):
         # Attachment.objects.filter(issue=instance).delete()
         Attachment.objects.filter(issue=instance).delete()
         # if not instance.type == Issue.Types.EVENT.value:
-        url = self.cleaned_data.get('url')
+        url = self.cleaned_data.get("url")
         attachment = Attachment(issue=instance)
         attachment.url = url
         attachment.type = Attachment.AttachmentTypes.URL.value
@@ -473,7 +506,7 @@ class IssueForm(forms.Form):
         attachment.save()
 
     def save_location(self, instance):
-        location = self.cleaned_data.get('location')
+        location = self.cleaned_data.get("location")
         location = Location.objects.get(uid=location)
         Attachment.objects.filter(issue=instance).delete()
         if not Attachment.objects.filter(issue=instance, location=location).exists():
@@ -482,15 +515,21 @@ class IssueForm(forms.Form):
             attachment.type = Attachment.AttachmentTypes.LOCATION.value
             attachment.save()
         else:
-            attachment = Attachment.objects.filter(issue=instance, location=location).first()
+            attachment = Attachment.objects.filter(
+                issue=instance, location=location
+            ).first()
 
         network = instance.network
-        if network and (not network.static_locations) and attachment.location not in network.locations.all():
-                network.locations.add(attachment.location)
-                network.save()
+        if (
+            network
+            and (not network.static_locations)
+            and attachment.location not in network.locations.all()
+        ):
+            network.locations.add(attachment.location)
+            network.save()
 
     def save_member(self, instance):
-        member = self.cleaned_data.get('member')
+        member = self.cleaned_data.get("member")
         member = Member.objects.get(uid=member)
         Attachment.objects.filter(issue=instance).delete()
         # Attachment.objects.filter(
@@ -507,7 +546,9 @@ class IssueForm(forms.Form):
         except:
             attachments = self.data[attachment_type]
         # remove duplication without altering order
-        attachments = [x for i, x in enumerate(attachments) if x not in attachments[i + 1:]]
+        attachments = [
+            x for i, x in enumerate(attachments) if x not in attachments[i + 1 :]
+        ]
         # If there's nothing to do, ignore
         if not attachments:
             return
@@ -540,15 +581,14 @@ class CustomerForm(forms.Form):
     attachmentType = forms.ChoiceField(
         choices=Attachment.AttachmentTypes.as_user_friendly_slugs(),
         initial=Attachment.AttachmentTypes.PHOTO.value,
-        required=False
+        required=False,
     )
 
     url = forms.URLField(required=False)
 
     products = forms.CharField(required=False)
     status = forms.ChoiceField(
-        choices=Customer.Status.as_user_friendly_slugs(),
-        required=False
+        choices=Customer.Status.as_user_friendly_slugs(), required=False
     )
     # estimate = forms.FloatField(required=False, initial=0, min_value=0)
     # version_number = forms.FloatField(required=False, initial=0)
@@ -559,17 +599,17 @@ class CustomerForm(forms.Form):
     sales_channel = forms.ChoiceField(
         choices=Customer.SalesChannels.as_user_friendly_slugs(),
         initial=Customer.SalesChannels.NONE.value,
-        required=False
+        required=False,
     )
     deal_type = forms.ChoiceField(
         choices=Customer.DealTypes.as_user_friendly_slugs(),
         initial=Customer.DealTypes.NONE.value,
-        required=False
+        required=False,
     )
     customer_type = forms.ChoiceField(
         choices=Customer.CustomerTypes.as_user_friendly_slugs(),
         initial=Customer.CustomerTypes.NONE.value,
-        required=False
+        required=False,
     )
     street1 = forms.CharField(max_length=100, required=False)
     street2 = forms.CharField(max_length=100, required=False)
@@ -589,23 +629,23 @@ class CustomerForm(forms.Form):
     )
 
     FIELD_NAME_MAP = {
-        'title': 'title',
-        'description': 'description',
-        'channel': 'channel',
+        "title": "title",
+        "description": "description",
+        "channel": "channel",
         # 'estimate': 'estimate',
-        'deal_size': 'deal_size',
+        "deal_size": "deal_size",
         # 'currency': 'currency',
-        'sales_channel': 'sales_channel',
-        'deal_type': 'deal_type',
-        'customer_type': 'customer_type',
+        "sales_channel": "sales_channel",
+        "deal_type": "deal_type",
+        "customer_type": "customer_type",
         # 'fix_date': 'fixDate',
         # 'closed_date': 'closedDate',
         # 'repeat_cycle': 'repeat_cycle',
         # 'version_number': 'version_number',
-        'network': 'network',
-        'assignee': 'assigned_user',
-        'status': 'status',
-        'priority': 'priority',
+        "network": "network",
+        "assignee": "assigned_user",
+        "status": "status",
+        "priority": "priority",
         # 'currency': 'currency',
         # 'one_off': 'one_off',
         # 'project': 'project',
@@ -615,40 +655,50 @@ class CustomerForm(forms.Form):
 
     def get_preview(self, url):
         image = None
-        headers = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_5)\
-            AppleWebKit/537.36 (KHTML, like Gecko) Chrome/50.0.2661.102 Safari/537.36'}
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_5)\
+            AppleWebKit/537.36 (KHTML, like Gecko) Chrome/50.0.2661.102 Safari/537.36"
+        }
 
         html = requests.get(url, headers=headers).text
         soup = BeautifulSoup(html)
 
         if soup.head:
-            title = soup.head.find('title')
+            title = soup.head.find("title")
         else:
-            title = soup.find('title')
+            title = soup.find("title")
         if title:
             title = title.get_text().strip()
-        description = soup.find('meta', attrs={'name': 'og:description'}) or soup.find(
-            'meta', attrs={'property': 'description'}) or soup.find('meta', attrs={'name': 'description'})
-        if description is not None and description.attrs.get('content'):
-            description = description.attrs.get('content')
+        description = (
+            soup.find("meta", attrs={"name": "og:description"})
+            or soup.find("meta", attrs={"property": "description"})
+            or soup.find("meta", attrs={"name": "description"})
+        )
+        if description is not None and description.attrs.get("content"):
+            description = description.attrs.get("content")
         else:
-            description = ''
-            for line in soup.body.findAll('p'):
+            description = ""
+            for line in soup.body.findAll("p"):
                 if len(line.text) > 25 and len(description) < 500:
                     description += line.get_text()
 
-        img_list = soup.findAll('meta', {"property": 'og:image'})
+        img_list = soup.findAll("meta", {"property": "og:image"})
         for og_image in img_list:
-            if not og_image.get('content'):
+            if not og_image.get("content"):
                 continue
-            image = og_image['content']
+            image = og_image["content"]
         if image is None:
-            for i in soup.body.findAll(lambda tag: tag.name in ['img']):
-                if i.attrs.get('src', '').startswith('http') and not image:
-                    image = i.attrs.get('src')
+            for i in soup.body.findAll(lambda tag: tag.name in ["img"]):
+                if i.attrs.get("src", "").startswith("http") and not image:
+                    image = i.attrs.get("src")
         parsed_uri = urlparse(url)
-        domain = '{uri.scheme}://{uri.netloc}/'.format(uri=parsed_uri)
-        return {'title': title, 'description': description, 'image': image, 'source': domain}
+        domain = "{uri.scheme}://{uri.netloc}/".format(uri=parsed_uri)
+        return {
+            "title": title,
+            "description": description,
+            "image": image,
+            "source": domain,
+        }
 
     def _load_initial(self):
         """Extract data from the instance into a dictionary"""
@@ -657,7 +707,7 @@ class CustomerForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         """Initiate the form as if it was a ModelForm"""
-        self.instance = kwargs.pop('instance', None)
+        self.instance = kwargs.pop("instance", None)
 
         # Do the normal initialization
         super(CustomerForm, self).__init__(*args, **kwargs)
@@ -689,17 +739,17 @@ class CustomerForm(forms.Form):
         """
         data = self.cleaned_data
         address = None
-        street_1 = data.get('street1', '')
-        unit = data.get('unit', None)
-        building_number = data.get('building_number', None)
-        street_2 = data.get('street2', '')
-        city_uid = data.get('city_uid', None)
-        state_name = data.get('state_name', None)
-        zipcode = data.get('zip_code', None)
-        contact_name = data.get('contact_name', None)
-        contact_number = data.get('contact_number')
-        email = data.get('email')
-        country_code = data.get('country_code', None)
+        street_1 = data.get("street1", "")
+        unit = data.get("unit", None)
+        building_number = data.get("building_number", None)
+        street_2 = data.get("street2", "")
+        city_uid = data.get("city_uid", None)
+        state_name = data.get("state_name", None)
+        zipcode = data.get("zip_code", None)
+        contact_name = data.get("contact_name", None)
+        contact_number = data.get("contact_number")
+        email = data.get("email")
+        country_code = data.get("country_code", None)
 
         # if street_1 or street_2:
         #     if not street_1:
@@ -712,7 +762,7 @@ class CustomerForm(forms.Form):
             try:
                 City.objects.filter(uid=city_uid).exists()
             except:
-                raise ErrorBadRequest('Invalid City Uid passed')
+                raise ErrorBadRequest("Invalid City Uid passed")
 
         try:
             city = City.objects.get(uid=city_uid) if city_uid else None
@@ -749,30 +799,38 @@ class CustomerForm(forms.Form):
         # Make it squeaky clean and return
         cleaned_data = self.remove_empty_fields(cleaned_data)
 
-        if 'sales_channel' in cleaned_data:
-            cleaned_data['sales_channel'] = Customer.SalesChannels.from_slug(cleaned_data['sales_channel'])
+        if "sales_channel" in cleaned_data:
+            cleaned_data["sales_channel"] = Customer.SalesChannels.from_slug(
+                cleaned_data["sales_channel"]
+            )
         else:
-            cleaned_data['sales_channel'] = 0
+            cleaned_data["sales_channel"] = 0
 
-        if 'deal_type' in cleaned_data:
-            cleaned_data['deal_type'] = Customer.DealTypes.from_slug(cleaned_data['deal_type'])
+        if "deal_type" in cleaned_data:
+            cleaned_data["deal_type"] = Customer.DealTypes.from_slug(
+                cleaned_data["deal_type"]
+            )
         else:
-            cleaned_data['deal_type'] = 0
+            cleaned_data["deal_type"] = 0
 
-        if 'customer_type' in cleaned_data:
-            cleaned_data['customer_type'] = Customer.CustomerTypes.from_slug(cleaned_data['customer_type'])
+        if "customer_type" in cleaned_data:
+            cleaned_data["customer_type"] = Customer.CustomerTypes.from_slug(
+                cleaned_data["customer_type"]
+            )
         else:
-            cleaned_data['customer_type'] = 0
+            cleaned_data["customer_type"] = 0
 
-        if 'priority' in cleaned_data:
-            cleaned_data['priority'] = Customer.PriorityType.from_slug(cleaned_data['priority'])
+        if "priority" in cleaned_data:
+            cleaned_data["priority"] = Customer.PriorityType.from_slug(
+                cleaned_data["priority"]
+            )
         else:
-            cleaned_data['priority'] = 4
+            cleaned_data["priority"] = 4
 
-        if 'status' in cleaned_data:
-            cleaned_data['status'] = Customer.Status.from_slug(cleaned_data['status'])
+        if "status" in cleaned_data:
+            cleaned_data["status"] = Customer.Status.from_slug(cleaned_data["status"])
         else:
-            cleaned_data['status'] = 0
+            cleaned_data["status"] = 0
 
         return cleaned_data
 
@@ -796,26 +854,28 @@ class CustomerForm(forms.Form):
 
     def clean_currency(self):
         """Clean product."""
-        symbol = self.cleaned_data.get('currency', None)
+        symbol = self.cleaned_data.get("currency", None)
         if symbol:
             if not Currency.objects.filter(symbol=symbol).exists():
                 raise forms.ValidationError(_("Invalid Currency"))
-            self.cleaned_data['currency'] = Currency.objects.get(symbol=symbol)
+            self.cleaned_data["currency"] = Currency.objects.get(symbol=symbol)
         return symbol
 
     def clean_status(self):
         """Clean product."""
-        status = self.cleaned_data.get('status', None)
+        status = self.cleaned_data.get("status", None)
         if status:
-            self.cleaned_data['status'] = Customer.Status.from_slug(status)
+            self.cleaned_data["status"] = Customer.Status.from_slug(status)
         return status
 
     def clean_url(self):
-        url = self.cleaned_data.get('url', '')
+        url = self.cleaned_data.get("url", "")
         if url:
             try:
-                headers = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_5)\
-                AppleWebKit/537.36 (KHTML, like Gecko) Chrome/50.0.2661.102 Safari/537.36'}
+                headers = {
+                    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_5)\
+                AppleWebKit/537.36 (KHTML, like Gecko) Chrome/50.0.2661.102 Safari/537.36"
+                }
                 ret = requests.get(url, headers=headers)
             except:
                 raise forms.ValidationError(_("'%s' is not a valid url") % url)
@@ -825,7 +885,7 @@ class CustomerForm(forms.Form):
 
     def clean_channel(self):
         """Sets the channel from a uid sent by the app"""
-        channel = self.cleaned_data.get('channel', None)
+        channel = self.cleaned_data.get("channel", None)
 
         if channel:
             if not Channel.objects.filter(uid=channel).exists():
@@ -836,27 +896,27 @@ class CustomerForm(forms.Form):
 
     def clean_network(self):
         """Sets the network from a uid sent by the app"""
-        network = self.cleaned_data.get('network', None)
+        network = self.cleaned_data.get("network", None)
 
         if network:
             if not Network.objects.filter(uid=network).exists():
                 raise forms.ValidationError(_("Invalid Network"))
             else:
                 network = Network.objects.get(uid=network)
-                self.cleaned_data['network'] = network
+                self.cleaned_data["network"] = network
                 return network
         return None
 
     def clean_assigned_user(self):
         """Sets the network from a uid sent by the app"""
-        assignee = self.cleaned_data.get('assigned_user', None)
+        assignee = self.cleaned_data.get("assigned_user", None)
 
         if assignee:
             if not User.objects.filter(profile__uid=assignee).exists():
                 raise forms.ValidationError(_("Invalid Assigned User"))
             else:
                 assignee = User.objects.filter(profile__uid=assignee).first()
-                self.cleaned_data['assigned_user'] = assignee
+                self.cleaned_data["assigned_user"] = assignee
                 return assignee
         return None
 
@@ -870,8 +930,10 @@ class CustomerForm(forms.Form):
 
         self.copy_values(customer)
         self.parse_address(customer)
-        if self.cleaned_data.get('currency'):
-            customer.currency = Currency.objects.get(symbol=self.cleaned_data.get('currency'))
+        if self.cleaned_data.get("currency"):
+            customer.currency = Currency.objects.get(
+                symbol=self.cleaned_data.get("currency")
+            )
 
         # if self.cleaned_data.get('priority'):
         #     customer.priority = Customer.PriorityType.from_slug(self.cleaned_data['priority'])
@@ -885,18 +947,20 @@ class CustomerForm(forms.Form):
     def save_m2m(self, instance):
         "This method needs to be called after the instance has been saved"
         try:
-            images = self.data.getlist('images')
+            images = self.data.getlist("images")
         except:
-            images = self.data['images']
+            images = self.data["images"]
         # remove duplication without altering order
-        images = [x for i, x in enumerate(images) if x not in images[i + 1:]]
+        images = [x for i, x in enumerate(images) if x not in images[i + 1 :]]
         # If there's nothing to do, ignore
         if not images:
             return
         # Attachment.objects.filter(customer=instance).delete()
         Attachment.objects.filter(customer=instance).delete()
         content_type = ContentType.objects.get_for_model(instance)
-        gallery, created = Gallery.objects.get_or_create(content_type=content_type, content_uid=instance.uid)
+        gallery, created = Gallery.objects.get_or_create(
+            content_type=content_type, content_uid=instance.uid
+        )
 
         for id in images:
             upload = Upload.objects.filter(uid=id)
@@ -922,7 +986,7 @@ class CustomerForm(forms.Form):
         # Attachment.objects.filter(customer=instance).delete()
         Attachment.objects.filter(customer=instance).delete()
         # if not instance.type == Issue.Types.EVENT.value:
-        url = self.cleaned_data.get('url')
+        url = self.cleaned_data.get("url")
         attachment = Attachment(customer=instance)
         attachment.url = url
         attachment.type = Attachment.AttachmentTypes.URL.value
@@ -930,7 +994,7 @@ class CustomerForm(forms.Form):
         attachment.save()
 
     def save_location(self, instance):
-        location = self.cleaned_data.get('location')
+        location = self.cleaned_data.get("location")
         location = Location.objects.get(uid=location)
         Attachment.objects.filter(customer=instance).delete()
         if not Attachment.objects.filter(customer=instance, location=location).exists():
@@ -939,15 +1003,21 @@ class CustomerForm(forms.Form):
             attachment.type = Attachment.AttachmentTypes.LOCATION.value
             attachment.save()
         else:
-            attachment = Attachment.objects.filter(customer=instance, location=location).first()
+            attachment = Attachment.objects.filter(
+                customer=instance, location=location
+            ).first()
 
         network = instance.network
-        if network and (not network.static_locations) and attachment.location not in network.locations.all():
-                network.locations.add(attachment.location)
-                network.save()
+        if (
+            network
+            and (not network.static_locations)
+            and attachment.location not in network.locations.all()
+        ):
+            network.locations.add(attachment.location)
+            network.save()
 
     def save_member(self, instance):
-        member = self.cleaned_data.get('member')
+        member = self.cleaned_data.get("member")
         member = Member.objects.get(uid=member)
         Attachment.objects.filter(customer=instance).delete()
         # Attachment.objects.filter(
@@ -964,7 +1034,9 @@ class CustomerForm(forms.Form):
         except:
             attachments = self.data[attachment_type]
         # remove duplication without altering order
-        attachments = [x for i, x in enumerate(attachments) if x not in attachments[i + 1:]]
+        attachments = [
+            x for i, x in enumerate(attachments) if x not in attachments[i + 1 :]
+        ]
         # If there's nothing to do, ignore
         if not attachments:
             return
@@ -997,7 +1069,7 @@ class ToDoForm(forms.Form):
     attachmentType = forms.ChoiceField(
         choices=Attachment.AttachmentTypes.as_user_friendly_slugs(),
         initial=Attachment.AttachmentTypes.PHOTO.value,
-        required=False
+        required=False,
     )
 
     url = forms.URLField(required=False)
@@ -1005,14 +1077,13 @@ class ToDoForm(forms.Form):
     type = forms.ChoiceField(
         choices=ToDo.Types.as_user_friendly_slugs(),
         initial=ToDo.Types.TODO.value,
-        required=False
+        required=False,
     )
 
     products = forms.CharField(required=False)
     project = forms.CharField(required=False)
     status = forms.ChoiceField(
-        choices=ToDo.Status.as_user_friendly_slugs(),
-        required=False
+        choices=ToDo.Status.as_user_friendly_slugs(), required=False
     )
     priority = forms.ChoiceField(
         choices=ToDo.PriorityType.as_user_friendly_slugs(),
@@ -1025,77 +1096,86 @@ class ToDoForm(forms.Form):
     repeat_cycle = forms.ChoiceField(
         choices=ToDo.RepeatCycles.as_user_friendly_slugs(),
         initial=ToDo.RepeatCycles.DAILY.value,
-        required=False
+        required=False,
     )
     one_off = forms.DateTimeField(required=False)
     estimated_time = forms.DateTimeField(required=False)
     repeat_freequency = forms.ChoiceField(
-        choices=ToDo.RepeatFreequency.as_user_friendly_slugs(),
-        required=False
+        choices=ToDo.RepeatFreequency.as_user_friendly_slugs(), required=False
     )
     order = forms.IntegerField(required=False)
     start_time = forms.DateTimeField(required=False)
     outcome = forms.ChoiceField(
         initial=ToDo.OutcomeTypes.NONE.value,
         choices=ToDo.OutcomeTypes.as_user_friendly_slugs(),
-        required=False
+        required=False,
     )
 
     FIELD_NAME_MAP = {
-        'title': 'title',
-        'description': 'description',
-        'channel': 'channel',
-        'estimate': 'estimate',
-        'repeat_cycle': 'repeat_cycle',
-        'version_number': 'version_number',
-        'network': 'network',
-        'assignee': 'assigned_user',
-        'one_off': 'one_off',
-        'project': 'project',
-        'estimated_time': 'estimated_time',
-        'start_time': 'start_time',
-        'repeat_freequency': 'repeat_freequency',
-        'status': 'status',
-        'order': 'order',
-        'outcome': 'outcome',
+        "title": "title",
+        "description": "description",
+        "channel": "channel",
+        "estimate": "estimate",
+        "repeat_cycle": "repeat_cycle",
+        "version_number": "version_number",
+        "network": "network",
+        "assignee": "assigned_user",
+        "one_off": "one_off",
+        "project": "project",
+        "estimated_time": "estimated_time",
+        "start_time": "start_time",
+        "repeat_freequency": "repeat_freequency",
+        "status": "status",
+        "order": "order",
+        "outcome": "outcome",
     }
 
     def get_preview(self, url):
         image = None
-        headers = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_5)\
-            AppleWebKit/537.36 (KHTML, like Gecko) Chrome/50.0.2661.102 Safari/537.36'}
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_5)\
+            AppleWebKit/537.36 (KHTML, like Gecko) Chrome/50.0.2661.102 Safari/537.36"
+        }
 
         html = requests.get(url, headers=headers).text
         soup = BeautifulSoup(html)
 
         if soup.head:
-            title = soup.head.find('title')
+            title = soup.head.find("title")
         else:
-            title = soup.find('title')
+            title = soup.find("title")
         if title:
             title = title.get_text().strip()
-        description = soup.find('meta', attrs={'name': 'og:description'}) or soup.find(
-            'meta', attrs={'property': 'description'}) or soup.find('meta', attrs={'name': 'description'})
-        if description is not None and description.attrs.get('content'):
-            description = description.attrs.get('content')
+        description = (
+            soup.find("meta", attrs={"name": "og:description"})
+            or soup.find("meta", attrs={"property": "description"})
+            or soup.find("meta", attrs={"name": "description"})
+        )
+        if description is not None and description.attrs.get("content"):
+            description = description.attrs.get("content")
         else:
-            description = ''
-            for line in soup.body.findAll('p'):
+            description = ""
+            for line in soup.body.findAll("p"):
                 if len(line.text) > 25 and len(description) < 500:
                     description += line.get_text()
 
-        img_list = soup.findAll('meta', {"property": 'og:image'})
+        img_list = soup.findAll("meta", {"property": "og:image"})
         for og_image in img_list:
-            if not og_image.get('content'):
+            if not og_image.get("content"):
                 continue
-            image = og_image['content']
+            image = og_image["content"]
         if image is None:
-            for i in soup.body.findAll(lambda tag: tag.name in ['img']):
-                if i.attrs.get('src', '').startswith('http') and not image:
-                    image = i.attrs.get('src')
+            for i in soup.body.findAll(lambda tag: tag.name in ["img"]):
+                if i.attrs.get("src", "").startswith("http") and not image:
+                    image = i.attrs.get("src")
         parsed_uri = urlparse(url)
-        domain = '{uri.scheme}://{uri.netloc}/'.format(uri=parsed_uri)
-        return {'title': title, 'description': description, 'image': image, 'source': domain}
+        domain = "{uri.scheme}://{uri.netloc}/".format(uri=parsed_uri)
+        return {
+            "title": title,
+            "description": description,
+            "image": image,
+            "source": domain,
+        }
 
     def _load_initial(self):
         """Extract data from the instance into a dictionary"""
@@ -1104,7 +1184,7 @@ class ToDoForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         """Initiate the form as if it was a ModelForm"""
-        self.instance = kwargs.pop('instance', None)
+        self.instance = kwargs.pop("instance", None)
 
         # Do the normal initialization
         super(ToDoForm, self).__init__(*args, **kwargs)
@@ -1140,20 +1220,26 @@ class ToDoForm(forms.Form):
         # Make it squeaky clean and return
         cleaned_data = self.remove_empty_fields(cleaned_data)
 
-        if 'repeat_cycle' in cleaned_data:
-            cleaned_data['repeat_cycle'] = ToDo.RepeatCycles.from_slug(cleaned_data['repeat_cycle'])
+        if "repeat_cycle" in cleaned_data:
+            cleaned_data["repeat_cycle"] = ToDo.RepeatCycles.from_slug(
+                cleaned_data["repeat_cycle"]
+            )
         else:
-            cleaned_data['repeat_cycle'] = ToDo.RepeatCycles.DAILY.value
+            cleaned_data["repeat_cycle"] = ToDo.RepeatCycles.DAILY.value
 
-        if 'repeat_freequency' in cleaned_data:
-            cleaned_data['repeat_freequency'] = ToDo.RepeatFreequency.from_slug(cleaned_data['repeat_freequency'])
+        if "repeat_freequency" in cleaned_data:
+            cleaned_data["repeat_freequency"] = ToDo.RepeatFreequency.from_slug(
+                cleaned_data["repeat_freequency"]
+            )
         else:
-            cleaned_data['repeat_freequency'] = 0
+            cleaned_data["repeat_freequency"] = 0
 
-        if 'outcome' in cleaned_data:
-            cleaned_data['outcome'] = ToDo.OutcomeTypes.from_slug(cleaned_data['outcome'])
+        if "outcome" in cleaned_data:
+            cleaned_data["outcome"] = ToDo.OutcomeTypes.from_slug(
+                cleaned_data["outcome"]
+            )
         else:
-            cleaned_data['outcome'] = 0
+            cleaned_data["outcome"] = 0
 
         return cleaned_data
 
@@ -1177,18 +1263,18 @@ class ToDoForm(forms.Form):
 
     def clean_priority(self):
         """Clean product."""
-        priority = self.cleaned_data.get('priority', None)
+        priority = self.cleaned_data.get("priority", None)
         if priority:
-            self.cleaned_data['priority'] = ToDo.PriorityType.from_slug(priority)
+            self.cleaned_data["priority"] = ToDo.PriorityType.from_slug(priority)
         return priority
 
     def clean_project(self):
         """Clean project."""
-        project = self.cleaned_data.get('project', None)
+        project = self.cleaned_data.get("project", None)
         if project:
             if Project.active_objects.filter(uid=project).exists():
                 project = Project.active_objects.get(uid=project)
-                self.cleaned_data['project'] = project
+                self.cleaned_data["project"] = project
             else:
                 raise forms.ValidationError(_("Invalid project"))
         return project
@@ -1201,13 +1287,15 @@ class ToDoForm(forms.Form):
     #     return status
 
     def clean_url(self):
-        url = self.cleaned_data.get('url', '')
-        if not url and 'url' in self.data:
-            url = self.data['url']
+        url = self.cleaned_data.get("url", "")
+        if not url and "url" in self.data:
+            url = self.data["url"]
         if url:
             try:
-                headers = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_5)\
-                AppleWebKit/537.36 (KHTML, like Gecko) Chrome/50.0.2661.102 Safari/537.36'}
+                headers = {
+                    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_5)\
+                AppleWebKit/537.36 (KHTML, like Gecko) Chrome/50.0.2661.102 Safari/537.36"
+                }
                 ret = requests.get(url, headers=headers)
             except:
                 raise forms.ValidationError(_("'%s' is not a valid url") % url)
@@ -1217,7 +1305,7 @@ class ToDoForm(forms.Form):
 
     def clean_channel(self):
         """Sets the channel from a uid sent by the app"""
-        channel = self.cleaned_data.get('channel', None)
+        channel = self.cleaned_data.get("channel", None)
 
         if channel:
             if not Channel.objects.filter(uid=channel).exists():
@@ -1228,27 +1316,27 @@ class ToDoForm(forms.Form):
 
     def clean_network(self):
         """Sets the network from a uid sent by the app"""
-        network = self.cleaned_data.get('network', None)
+        network = self.cleaned_data.get("network", None)
 
         if network:
             if not Network.objects.filter(uid=network).exists():
                 raise forms.ValidationError(_("Invalid Network"))
             else:
                 network = Network.objects.get(uid=network)
-                self.cleaned_data['network'] = network
+                self.cleaned_data["network"] = network
                 return network
         return None
 
     def clean_assigned_user(self):
         """Sets the network from a uid sent by the app"""
-        assignee = self.cleaned_data.get('assigned_user', None)
+        assignee = self.cleaned_data.get("assigned_user", None)
 
         if assignee:
             if not User.objects.filter(profile__uid=assignee).exists():
                 raise forms.ValidationError(_("Invalid Assigned User"))
             else:
                 assignee = User.objects.filter(profile__uid=assignee).first()
-                self.cleaned_data['assigned_user'] = assignee
+                self.cleaned_data["assigned_user"] = assignee
                 return assignee
         return None
 
@@ -1261,38 +1349,45 @@ class ToDoForm(forms.Form):
             todo = ToDo()
 
         self.copy_values(todo)
-        if self.cleaned_data.get('type'):
-            todo.type = ToDo.Types.from_slug(self.cleaned_data['type'])
+        if self.cleaned_data.get("type"):
+            todo.type = ToDo.Types.from_slug(self.cleaned_data["type"])
 
-        if self.cleaned_data.get('priority'):
-            todo.priority = ToDo.PriorityType.from_slug(self.cleaned_data['priority'])
+        if self.cleaned_data.get("priority"):
+            todo.priority = ToDo.PriorityType.from_slug(self.cleaned_data["priority"])
         else:
             todo.priority = ToDo.PriorityType.NONE.value
 
-        if self.cleaned_data.get('status'):
-            todo.status = ToDo.Status.from_slug(self.cleaned_data['status'])
+        if self.cleaned_data.get("status"):
+            todo.status = ToDo.Status.from_slug(self.cleaned_data["status"])
             if todo.status == ToDo.Status.CLOSED.value:
-                slug = 'closed-todo'
-                validate_assign_reward.delay(instance_id=todo.uid, instance_type='ToDo', slug=slug,
-                                             user_id=todo.user_id, network_id=todo.network_id)
+                slug = "closed-todo"
+                validate_assign_reward.delay(
+                    instance_id=todo.uid,
+                    instance_type="ToDo",
+                    slug=slug,
+                    user_id=todo.user_id,
+                    network_id=todo.network_id,
+                )
 
         return todo
 
     def save_m2m(self, instance):
         "This method needs to be called after the instance has been saved"
         try:
-            images = self.data.getlist('images')
+            images = self.data.getlist("images")
         except:
-            images = self.data['images']
+            images = self.data["images"]
         # remove duplication without altering order
-        images = [x for i, x in enumerate(images) if x not in images[i + 1:]]
+        images = [x for i, x in enumerate(images) if x not in images[i + 1 :]]
         # If there's nothing to do, ignore
         if not images:
             return
         # Attachment.objects.filter(issue=instance).delete()
         Attachment.objects.filter(todo=instance).delete()
         content_type = ContentType.objects.get_for_model(instance)
-        gallery, created = Gallery.objects.get_or_create(content_type=content_type, content_uid=instance.uid)
+        gallery, created = Gallery.objects.get_or_create(
+            content_type=content_type, content_uid=instance.uid
+        )
 
         for id in images:
             upload = Upload.objects.filter(uid=id)
@@ -1318,7 +1413,7 @@ class ToDoForm(forms.Form):
         # Attachment.objects.filter(issue=instance).delete()
         Attachment.objects.filter(todo=instance).delete()
         # if not instance.type == Issue.Types.EVENT.value:
-        url = self.cleaned_data.get('url')
+        url = self.cleaned_data.get("url")
         if not url and "url" in self.data:
             url = self.data["url"]
 
@@ -1329,8 +1424,8 @@ class ToDoForm(forms.Form):
         attachment.save()
 
     def save_location(self, instance):
-        location = self.cleaned_data.get('location')
-        if not location and 'location' in self.data:
+        location = self.cleaned_data.get("location")
+        if not location and "location" in self.data:
             location = self.data["location"]
         location = Location.objects.get(uid=location)
         Attachment.objects.filter(todo=instance).delete()
@@ -1340,15 +1435,21 @@ class ToDoForm(forms.Form):
             attachment.type = Attachment.AttachmentTypes.LOCATION.value
             attachment.save()
         else:
-            attachment = Attachment.objects.filter(todo=instance, location=location).first()
+            attachment = Attachment.objects.filter(
+                todo=instance, location=location
+            ).first()
 
         network = instance.network
-        if network and (not network.static_locations) and attachment.location not in network.locations.all():
-                network.locations.add(attachment.location)
-                network.save()
+        if (
+            network
+            and (not network.static_locations)
+            and attachment.location not in network.locations.all()
+        ):
+            network.locations.add(attachment.location)
+            network.save()
 
     def save_member(self, instance):
-        member = self.cleaned_data.get('member')
+        member = self.cleaned_data.get("member")
         if not member and "member" in self.data:
             member = self.data["member"]
         member = Member.objects.get(uid=member)
@@ -1367,7 +1468,9 @@ class ToDoForm(forms.Form):
         except:
             attachments = self.data[attachment_type]
         # remove duplication without altering order
-        attachments = [x for i, x in enumerate(attachments) if x not in attachments[i + 1:]]
+        attachments = [
+            x for i, x in enumerate(attachments) if x not in attachments[i + 1 :]
+        ]
         # If there's nothing to do, ignore
         if not attachments:
             return
@@ -1388,58 +1491,80 @@ class ToDoForm(forms.Form):
 
 class CustomerCSVGenerateForm(forms.Form):
 
-    network = forms.CharField(label='Network', widget=forms.TextInput(
-        attrs={'class': 'vForeignKeyRawIdAdminField'}), required=True)
+    network = forms.CharField(
+        label="Network",
+        widget=forms.TextInput(attrs={"class": "vForeignKeyRawIdAdminField"}),
+        required=True,
+    )
 
-    product = forms.ModelMultipleChoiceField(queryset=Product.objects.all(), label='product', required=False)
+    product = forms.ModelMultipleChoiceField(
+        queryset=Product.objects.all(), label="product", required=False
+    )
     customer_type = forms.ChoiceField(
-        choices=Customer.CustomerTypes.as_user_friendly_slugs(), label='customer_type', required=False)
+        choices=Customer.CustomerTypes.as_user_friendly_slugs(),
+        label="customer_type",
+        required=False,
+    )
     customer_status = forms.ChoiceField(
-        choices=Customer.Status.as_user_friendly_slugs(), label='customer_status', required=False)
+        choices=Customer.Status.as_user_friendly_slugs(),
+        label="customer_status",
+        required=False,
+    )
     deal_type = forms.ChoiceField(
-        choices=Customer.DealTypes.as_user_friendly_slugs(), label='deal_type', required=False)
-    deal_size = forms.DecimalField(label='deal_size', required=False)
-    currency = forms.ModelMultipleChoiceField(queryset=Currency.objects.all(), label='currency', required=False)
+        choices=Customer.DealTypes.as_user_friendly_slugs(),
+        label="deal_type",
+        required=False,
+    )
+    deal_size = forms.DecimalField(label="deal_size", required=False)
+    currency = forms.ModelMultipleChoiceField(
+        queryset=Currency.objects.all(), label="currency", required=False
+    )
 
     class Media:
-        js = ('admin/js/admin/RelatedObjectLookups.js',)
+        js = ("admin/js/admin/RelatedObjectLookups.js",)
 
 
 class CustomerAdminImportForm(forms.Form):
     data_dict = {
-        'title': 'title',
-        'description': 'description',
-        'assignee': '9012345780',
-        'priority': 'P1',
-        'products': 'products',
-        'status': 'customer_status',
-        'customer_type': 'customer_type',
-        'deal_type': 'deal_type',
-        'deal_size': 'deal_size',
-        'currency': 'currency',
-        'contact_number': 'contact_number',
-        'contact_name': 'contact_name',
-        'contact_email': 'contact_email@example.com',
+        "title": "title",
+        "description": "description",
+        "assignee": "9012345780",
+        "priority": "P1",
+        "products": "products",
+        "status": "customer_status",
+        "customer_type": "customer_type",
+        "deal_type": "deal_type",
+        "deal_size": "deal_size",
+        "currency": "currency",
+        "contact_number": "contact_number",
+        "contact_name": "contact_name",
+        "contact_email": "contact_email@example.com",
     }
-    network = forms.CharField(label='Network', widget=forms.TextInput(
-        attrs={'class': 'vForeignKeyRawIdAdminField'}), required=True)
-    csv_file = forms.FileField(label='CSV File')
+    network = forms.CharField(
+        label="Network",
+        widget=forms.TextInput(attrs={"class": "vForeignKeyRawIdAdminField"}),
+        required=True,
+    )
+    csv_file = forms.FileField(label="CSV File")
 
     class Media:
-        js = ('admin/js/admin/RelatedObjectLookups.js',)
+        js = ("admin/js/admin/RelatedObjectLookups.js",)
 
     def clean_csv_file(self):
         import csv
-        csv_file = self.cleaned_data['csv_file']
+
+        csv_file = self.cleaned_data["csv_file"]
 
         try:
-            csv.Sniffer().sniff(csv_file.read(102400).decode('UTF-8'))
+            csv.Sniffer().sniff(csv_file.read(102400).decode("UTF-8"))
             csv_file.seek(0)
         except Exception as e:
             print(e)
             raise forms.ValidationError("Upload a valid CSV file!")
         try:
-            records = csv.DictReader(codecs.iterdecode(self.cleaned_data['csv_file'], 'utf-8'))
+            records = csv.DictReader(
+                codecs.iterdecode(self.cleaned_data["csv_file"], "utf-8")
+            )
         except Exception as e:
             raise forms.ValidationError(e.message)
         try:
@@ -1451,11 +1576,19 @@ class CustomerAdminImportForm(forms.Form):
         for row in records:
             if "".join(row.values()):
                 if len(row) > no_of_fields:
-                    raise forms.ValidationError(_("Line Number: %d :- Extra Column!!") % (records.line_num - 1,))
-                if len(row['contact_email']) > 75:
                     raise forms.ValidationError(
-                        _("Line Number: %d :- Email length greater than 75!!") % (records.line_num - 1,))
-                if len(row['assignee']) <= 10:
+                        _("Line Number: %d :- Extra Column!!") % (records.line_num - 1,)
+                    )
+                if len(row["contact_email"]) > 75:
                     raise forms.ValidationError(
-                        _("Line Number: %d :- Invalid phone number(Should contain countrycode) Eg:19015145784, 1: country code, 19015145784 - phone no") % (records.line_num - 1,))
+                        _("Line Number: %d :- Email length greater than 75!!")
+                        % (records.line_num - 1,)
+                    )
+                if len(row["assignee"]) <= 10:
+                    raise forms.ValidationError(
+                        _(
+                            "Line Number: %d :- Invalid phone number(Should contain countrycode) Eg:19015145784, 1: country code, 19015145784 - phone no"
+                        )
+                        % (records.line_num - 1,)
+                    )
         return csv_file

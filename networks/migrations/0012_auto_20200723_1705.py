@@ -6,13 +6,16 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0011_networkengagementsreportproxymodel_networkreferalreportproxymodel_report_userinvitestatus_userreport'),
+        (
+            "networks",
+            "0011_networkengagementsreportproxymodel_networkreferalreportproxymodel_report_userinvitestatus_userreport",
+        ),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='member',
-            name='role_details',
+            model_name="member",
+            name="role_details",
             field=models.JSONField(blank=True, null=True),
         ),
     ]

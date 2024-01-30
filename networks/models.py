@@ -2,9 +2,11 @@ import uuid
 from functools import reduce
 import itertools
 import re
+
 # import pytz
 # import ast
 import json
+
 # import pattern.en
 from uuid import UUID
 import datetime as dt
@@ -16,6 +18,7 @@ from dateutil.relativedelta import relativedelta
 from django.db.models.functions import Cast
 from django.dispatch import receiver
 from django.template.defaultfilters import default
+
 # from uuidfield import UUIDField
 from django.utils.translation import ugettext as _
 
@@ -23,6 +26,7 @@ from django.db import models
 from django.db.models.signals import post_save, pre_delete
 from django.conf import settings
 from django.db.models import Q, QuerySet, FloatField, Sum
+
 # from django.db.models import QuerySet
 
 from django.contrib.postgres.fields import ArrayField
@@ -39,6 +43,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 
 from oauth2_provider.models import RefreshToken
 from utils.datastructures import CustomEnum
+
 # from api.interfaces import ISerializable
 # from cache.mixins import CacheableMixin
 from uploads.models import Upload
@@ -46,7 +51,13 @@ from uploads.serializers import UploadSerializer
 
 # from users.models import Profile
 from users.tasks import create_user_identity_in_mongo, delete_user_info_from_mongo
-from notifications.models import InAppNotifications, InAppNotificationType, UserNetworkNotificationSetting, UserNotification
+from notifications.models import (
+    InAppNotifications,
+    InAppNotificationType,
+    UserNetworkNotificationSetting,
+    UserNotification,
+)
+
 #     UserContentNotification, UserNetworkNotificationSetting
 # from search.utils.postgresql import generate_tsquery
 # from geo.models import Postcode
@@ -55,6 +66,7 @@ from django.contrib.postgres.search import SearchVector, SearchQuery
 from users.models import get_user_full_name, ActivityLog
 
 from utils.cache.utils import cached
+
 # from networks.signals import update_new_member, update_new_channel_member
 
 # SERVICES_ORDER = list(Service.objects.all().values_list('slug', flat=True))
@@ -64,9 +76,9 @@ def filterable_roles():
     keys = []
     for i in GROUP_ROLES:
         for k in GROUP_ROLES[i]:
-            if GROUP_ROLES[i][k]['filterable'] is True:
-                if GROUP_ROLES[i][k]['key'] not in keys:
-                    keys.append(GROUP_ROLES[i][k]['key'])
+            if GROUP_ROLES[i][k]["filterable"] is True:
+                if GROUP_ROLES[i][k]["key"] not in keys:
+                    keys.append(GROUP_ROLES[i][k]["key"])
     return keys
 
 
@@ -88,29 +100,41 @@ class GeoObject(gismodels.Model):
 
 
 class NetworkQuerySet(gismodels.QuerySet):
-
     def annotate_for_user(self, user):
         """Appends the relationships to the users to the results of the queryset"""
 
         network_ct = ContentType.objects.get_for_model(Network)
 
-        return self.extra(select=SortedDict([
-                         ('rel_welcome', 'select uid from generic_welcome where \
+        return self.extra(
+            select=SortedDict(
+                [
+                    (
+                        "rel_welcome",
+                        "select uid from generic_welcome where \
                             generic_welcome.content_uid=networks_network.uid \
                             and generic_welcome.content_type_id=%s \
-                            and generic_welcome.user_id=%s limit 1')]),
-            select_params=(network_ct.pk, user.pk))
+                            and generic_welcome.user_id=%s limit 1",
+                    )
+                ]
+            ),
+            select_params=(network_ct.pk, user.pk),
+        )
 
     def fulltext(self, string):
 
         if not string:
             return self
 
-        return self.annotate(search=SearchVector('name')).filter(
-            Q(search=SearchQuery(string)) | Q(about__icontains=string) |
-            Q(mission_statement__icontains=string) | Q(name__icontains=string) |
-            Q(name_tr__icontains=string) | Q(name_en__icontains=string) |
-            Q(validation_value__icontains=string) | Q(website__icontains=string))
+        return self.annotate(search=SearchVector("name")).filter(
+            Q(search=SearchQuery(string))
+            | Q(about__icontains=string)
+            | Q(mission_statement__icontains=string)
+            | Q(name__icontains=string)
+            | Q(name_tr__icontains=string)
+            | Q(name_en__icontains=string)
+            | Q(validation_value__icontains=string)
+            | Q(website__icontains=string)
+        )
 
     #     """Add SQL to do a full-text lookup on the tsvector fields"""
     #     # If the string is empty, then do nothing
@@ -172,67 +196,137 @@ class Network(GeoObject, CacheableMixin):
         RELAVANT = 1
         NONE = 2
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
-    admin = models.ForeignKey(User, related_name='network_admin', on_delete=models.CASCADE)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    admin = models.ForeignKey(
+        User, related_name="network_admin", on_delete=models.CASCADE
+    )
     name = models.CharField(max_length=120)
     created = models.DateTimeField(auto_now_add=True)
     # expires = models.DateTimeField(null=True, blank=True)
     state = models.IntegerField(default=0, choices=States.as_user_friendly())
     verified = models.BooleanField(default=False)
     volunteer_network = models.BooleanField(default=False)
-    network_type = models.IntegerField(default=0, choices=[(settings.CONFIGURATIONS[i]['value'], i.title())
-                                                           for i in settings.CONFIGURATIONS.keys()],
-                                       verbose_name='Network Types')
+    network_type = models.IntegerField(
+        default=0,
+        choices=[
+            (settings.CONFIGURATIONS[i]["value"], i.title())
+            for i in settings.CONFIGURATIONS.keys()
+        ],
+        verbose_name="Network Types",
+    )
     network_type_other = models.CharField(max_length=60, blank=True)
     website = models.URLField(max_length=200, blank=True)
-    logo = models.ForeignKey(Upload, related_name='network_logo', blank=True, null=True, on_delete=models.SET_NULL)
+    logo = models.ForeignKey(
+        Upload,
+        related_name="network_logo",
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+    )
     mission_statement = models.TextField(blank=True)
     about = models.CharField(max_length=150, blank=True)
-    coverage = models.IntegerField(default=0, choices=CoverageTypes.as_user_friendly(), verbose_name='Coverage')
-    city = models.ForeignKey('geo.City', related_name='city', null=True, blank=True, on_delete=models.SET_NULL)
-    geostate = models.ForeignKey('geo.State', related_name='state', null=True, blank=True, on_delete=models.SET_NULL)
-    address = models.ForeignKey('geo.Address', related_name='address', null=True, blank=True, on_delete=models.SET_NULL)
-    api_request_state = models.IntegerField(default=0, choices=ApiRequestStates.as_user_friendly())
+    coverage = models.IntegerField(
+        default=0, choices=CoverageTypes.as_user_friendly(), verbose_name="Coverage"
+    )
+    city = models.ForeignKey(
+        "geo.City",
+        related_name="city",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+    )
+    geostate = models.ForeignKey(
+        "geo.State",
+        related_name="state",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+    )
+    address = models.ForeignKey(
+        "geo.Address",
+        related_name="address",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+    )
+    api_request_state = models.IntegerField(
+        default=0, choices=ApiRequestStates.as_user_friendly()
+    )
     # aggregates = models.BooleanField(default=False)
-    pinned_post = models.OneToOneField('posts.Post', related_name="pinned_post", null=True, blank=True,
-                                       on_delete=models.SET_NULL)
+    pinned_post = models.OneToOneField(
+        "posts.Post",
+        related_name="pinned_post",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+    )
     pinned_post_expiration = models.DateTimeField(null=True, blank=True)
     send_weekly_report = models.BooleanField(default=True)
-    department = models.ManyToManyField('network_settings.Department', blank=True)
-    post_category = models.ManyToManyField('posts.Category', blank=True)
+    department = models.ManyToManyField("network_settings.Department", blank=True)
+    post_category = models.ManyToManyField("posts.Category", blank=True)
     validation_value = models.CharField(max_length=50, null=True, blank=True)
-    roles = models.ManyToManyField('network_settings.Role', blank=True, through='network_settings.NetworkRole')
-    service = models.ManyToManyField('network_settings.Service', blank=True, related_name="network_service")
+    roles = models.ManyToManyField(
+        "network_settings.Role", blank=True, through="network_settings.NetworkRole"
+    )
+    service = models.ManyToManyField(
+        "network_settings.Service", blank=True, related_name="network_service"
+    )
     sub_category = models.IntegerField(default=0, db_column="sub_category_id")
-    reward_trigger = models.ManyToManyField('payments.RewardTrigger', related_name='networks', blank=True)
+    reward_trigger = models.ManyToManyField(
+        "payments.RewardTrigger", related_name="networks", blank=True
+    )
     points_earning = models.BooleanField(default=False)
-    sharability = models.BooleanField(default=True, verbose_name='Shareability')
+    sharability = models.BooleanField(default=True, verbose_name="Shareability")
     welcome = models.BooleanField(default=True)
     referability = models.BooleanField(default=True)
     add_member = models.BooleanField(default=True)
     account = models.CharField(max_length=32, null=True, blank=True)
     welcome_duration = models.BigIntegerField(null=True, blank=True, default=30)
     country = models.ForeignKey(
-        'geo.Country', related_name='networks_country', null=True, blank=True, on_delete=models.SET_NULL)
-    sub_type = models.DecimalField(
-        max_digits=10, decimal_places=1, null=True)
+        "geo.Country",
+        related_name="networks_country",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+    )
+    sub_type = models.DecimalField(max_digits=10, decimal_places=1, null=True)
     # info_image = models.ForeignKey(Upload, null=True, blank=True)
-    locations = models.ManyToManyField('network_settings.Location', blank=True, related_name="networks_locations")
+    locations = models.ManyToManyField(
+        "network_settings.Location", blank=True, related_name="networks_locations"
+    )
     static_locations = models.BooleanField(default=False)
     list_locations = models.BooleanField(default=False)
     list_votes = models.BooleanField(default=False)
     title = models.CharField(max_length=100, null=True, blank=True)
-    availability_choices = models.ManyToManyField('network_settings.AvailabilityChoice', blank=True,
-                                                  related_name="networks_status")
+    availability_choices = models.ManyToManyField(
+        "network_settings.AvailabilityChoice",
+        blank=True,
+        related_name="networks_status",
+    )
     status_change_notification = models.BooleanField(default=False)
 
     # Managed app settings
-    contributor = models.ForeignKey('network_settings.Contributor', related_name='network_contributor',
-                                    blank=True, null=True, on_delete=models.SET_NULL)
-    app_logo = models.ForeignKey(Upload, related_name='app_logo', blank=True, null=True, on_delete=models.SET_NULL)
+    contributor = models.ForeignKey(
+        "network_settings.Contributor",
+        related_name="network_contributor",
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+    )
+    app_logo = models.ForeignKey(
+        Upload,
+        related_name="app_logo",
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+    )
     splash_page = models.ForeignKey(
-        Upload, related_name='app_splash_page', blank=True, null=True, on_delete=models.SET_NULL)
+        Upload,
+        related_name="app_splash_page",
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+    )
     ios_app_url = models.CharField(max_length=500, blank=True, null=True)
     and_app_url = models.CharField(max_length=500, blank=True, null=True)
     ios_app_id = models.CharField(max_length=500, blank=True, null=True)
@@ -240,12 +334,20 @@ class Network(GeoObject, CacheableMixin):
     ios_package_name = models.CharField(max_length=500, blank=True, null=True)
     and_package_name = models.CharField(max_length=500, blank=True, null=True)
     app_url = models.CharField(max_length=500, blank=True, null=True)
-    location_categories = models.ManyToManyField('network_settings.LocationCategory', blank=True,
-                                                 related_name="networks_location_categories")
-    subscriptions = models.ManyToManyField('network_settings.SubscriptionTemplate', blank=True,
-                                           related_name="networks_membership_levels")
+    location_categories = models.ManyToManyField(
+        "network_settings.LocationCategory",
+        blank=True,
+        related_name="networks_location_categories",
+    )
+    subscriptions = models.ManyToManyField(
+        "network_settings.SubscriptionTemplate",
+        blank=True,
+        related_name="networks_membership_levels",
+    )
     post_category_title = models.BooleanField(default=False)
-    issue_products = models.ManyToManyField('issues.Product', blank=True, related_name='products')
+    issue_products = models.ManyToManyField(
+        "issues.Product", blank=True, related_name="products"
+    )
 
     timezone = models.CharField(max_length=20, null=True, blank=True)
     reminder_settings = models.JSONField()
@@ -253,8 +355,12 @@ class Network(GeoObject, CacheableMixin):
     week_days = ArrayField(models.IntegerField(), null=True, blank=True)
     show_contents_from_period = models.IntegerField(default=0)
     privacy_settings = models.JSONField(null=True, blank=True)
-    points_table_privacy = models.IntegerField(default=0, choices=PointsTablePrivacyChoices.as_user_friendly())
-    notification_settings = models.IntegerField(default=1, choices=NotificationSettings.as_user_friendly())
+    points_table_privacy = models.IntegerField(
+        default=0, choices=PointsTablePrivacyChoices.as_user_friendly()
+    )
+    notification_settings = models.IntegerField(
+        default=1, choices=NotificationSettings.as_user_friendly()
+    )
 
     # To handle stripe subscriptions.
     stripe_customer_id = models.CharField(max_length=240, null=True, blank=True)
@@ -277,7 +383,7 @@ class Network(GeoObject, CacheableMixin):
             "time_zone": "Asia/Aden",
             "week_start": "Monday",
             "work_day_ends": "18",
-            "work_day_starts": "7"
+            "work_day_starts": "7",
         }
 
     # class Meta:
@@ -294,6 +400,7 @@ class Network(GeoObject, CacheableMixin):
     @property
     def serialized_data(self):
         from networks.serializers import NetworkSerializer
+
         return NetworkSerializer(instance=self).data
 
     @property
@@ -305,22 +412,35 @@ class Network(GeoObject, CacheableMixin):
 
     @property
     def get_network_type(self):
-        return [i for i in settings.CONFIGURATIONS if settings.CONFIGURATIONS[i]['value'] == self.network_type][0]
+        return [
+            i
+            for i in settings.CONFIGURATIONS
+            if settings.CONFIGURATIONS[i]["value"] == self.network_type
+        ][0]
 
     @property
     def get_sub_type(self):
         sub_type = None
         if self.sub_type:
-            network_type = settings.CONFIGURATIONS[[i for i in settings.CONFIGURATIONS if
-                                                    settings.CONFIGURATIONS[i]['value'] == self.network_type][0]]
-            if network_type.get('sub_type'):
-                sub_type = [i for i in network_type['sub_type'] if 'sub_type' in network_type and
-                            network_type['sub_type'][i]['value'] == str(self.sub_type)][0]
+            network_type = settings.CONFIGURATIONS[
+                [
+                    i
+                    for i in settings.CONFIGURATIONS
+                    if settings.CONFIGURATIONS[i]["value"] == self.network_type
+                ][0]
+            ]
+            if network_type.get("sub_type"):
+                sub_type = [
+                    i
+                    for i in network_type["sub_type"]
+                    if "sub_type" in network_type
+                    and network_type["sub_type"][i]["value"] == str(self.sub_type)
+                ][0]
         return sub_type
 
     @property
     def availability_status_choices(self):
-        return self.availability_choices.all().values_list('name', flat=True)
+        return self.availability_choices.all().values_list("name", flat=True)
 
     @property
     def safe_logo(self):
@@ -333,38 +453,43 @@ class Network(GeoObject, CacheableMixin):
     @property
     @cached
     def get_active_members_count(self):
-        return Member.objects.filter(network=self, state=Member.States.Active.value).count()
+        return Member.objects.filter(
+            network=self, state=Member.States.Active.value
+        ).count()
 
     @property
     def get_logo_url(self):
         media_url = settings.MEDIA_URL
         try:
-            logo = self.safe_logo['thumbnails']['112']
+            logo = self.safe_logo["thumbnails"]["112"]
         except:
             if self.network_type == 0:
-                logo = media_url + 'media/school.jpeg'
+                logo = media_url + "media/school.jpeg"
             elif self.network_type == 1:
-                logo = media_url + 'media/university.jpeg'
+                logo = media_url + "media/university.jpeg"
             elif self.network_type == 2:
-                logo = media_url + 'media/community.jpeg'
+                logo = media_url + "media/community.jpeg"
             elif self.network_type == 3:
-                logo = media_url + 'media/neighborhood.jpeg'
+                logo = media_url + "media/neighborhood.jpeg"
             elif self.network_type == 4:
-                logo = media_url + 'media/membership.jpeg'
+                logo = media_url + "media/membership.jpeg"
             elif self.network_type == 5:
-                logo = media_url + 'media/work.jpeg'
+                logo = media_url + "media/work.jpeg"
         return logo
 
     @property
     @cached
     def get_active_members_count(self):
-        return Member.objects.filter(network=self, state=Member.States.Active.value).count()
+        return Member.objects.filter(
+            network=self, state=Member.States.Active.value
+        ).count()
 
     @property
     @cached
     def get_pending_membership_count(self):
         return Member.objects.filter(
-            network=self, state=Member.States.Pending.value).count()
+            network=self, state=Member.States.Pending.value
+        ).count()
 
     @cached(timeout=21600)
     def get_logo(self):
@@ -373,20 +498,27 @@ class Network(GeoObject, CacheableMixin):
     @cached(timeout=21600)
     def get_roles(self):
         from network_settings.models import Role
+
         roles = []
-        role_list = self.roles.filter(type=Role.RoleTypes.MEMBER.value).values('slug', 'name', 'validation_method')
+        role_list = self.roles.filter(type=Role.RoleTypes.MEMBER.value).values(
+            "slug", "name", "validation_method"
+        )
         for role in role_list:
-            roles.append({
-                'slug': role['slug'],
-                'name': role['name'],
-                'validationMethod': role['validation_method']
-            })
+            roles.append(
+                {
+                    "slug": role["slug"],
+                    "name": role["name"],
+                    "validationMethod": role["validation_method"],
+                }
+            )
         return roles
 
     def delete(self, *args, **kwargs):
-        InAppNotifications.objects.filter(content_type=ContentType.objects.get_for_model(self),
-                                          content_uid=self.pk).delete()
+        InAppNotifications.objects.filter(
+            content_type=ContentType.objects.get_for_model(self), content_uid=self.pk
+        ).delete()
         from payments.models import Reward
+
         Reward.objects.filter(network=self).delete()
         super(Network, self).delete(*args, **kwargs)
 
@@ -398,36 +530,52 @@ class Network(GeoObject, CacheableMixin):
         """Return the distance between network and user."""
         if self.point and location:
             from geo.geo_utils import find_distance_between_points
-            return find_distance_between_points(location.y, location.x, self.point.y, self.point.x)
+
+            return find_distance_between_points(
+                location.y, location.x, self.point.y, self.point.x
+            )
         return None
 
     def create_inappnotifications(self, inappnotification_type, user=None):
-        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
-                                 user=user, network=self)
+        msg = InAppNotifications(
+            inappnotification_type=inappnotification_type,
+            content=self,
+            user=user,
+            network=self,
+        )
         msg.save()
 
     def downgrade_free_plan(self, force=False):
         from network_settings.models import SubscriptionTemplate
         from payments.models import NetworkCurrentPlan
+
         role = self.roles.all().first()
-        subscription_template = SubscriptionTemplate.get_free_plan(role_id = role.id if role else 6)
+        subscription_template = SubscriptionTemplate.get_free_plan(
+            role_id=role.id if role else 6
+        )
         member = Member.objects.filter(network=self, user=self.admin).first()
         if not member:
             member = Member.objects.filter(
-                network=self, type=Member.Types.Admin.value).first()
+                network=self, type=Member.Types.Admin.value
+            ).first()
         if not member:
-            member = Member(user=self.admin, network=self, state=Member.States.Active.value)
+            member = Member(
+                user=self.admin, network=self, state=Member.States.Active.value
+            )
             member.save()
             self.delete_from_cache()
         if not member:
-            error_msg = 'Subscription creation failed no membership for user {0}- on network {1}'.format(
-                self.admin, self.name)
+            error_msg = "Subscription creation failed no membership for user {0}- on network {1}".format(
+                self.admin, self.name
+            )
             print(error_msg)
-            return {'errors': error_msg}
+            return {"errors": error_msg}
         plan = NetworkCurrentPlan.objects.filter(network=self).first()
         if not plan:
             plan = NetworkCurrentPlan(user=self.admin, network=self)
-        plan.renewal_freequency = SubscriptionTemplate.RenewalFreequencies.LIFETIME.value
+        plan.renewal_freequency = (
+            SubscriptionTemplate.RenewalFreequencies.LIFETIME.value
+        )
         plan.subscription_template = subscription_template
         plan.number_of_seats = 20
         plan.start_date = datetime.now()
@@ -435,11 +583,12 @@ class Network(GeoObject, CacheableMixin):
         plan.user = self.admin
         plan.source = plan.OTHER
         plan.save()
-        
+
     def create_trial_subscription(self, subscription_template=None, force=False):
         """Create a subscription plan for given network."""
         from network_settings.models import SubscriptionTemplate
         from payments.models import NetworkCurrentPlan
+
         if self.admin:
             current_plan = NetworkCurrentPlan.create_f2s6_subscription(self)
             if current_plan:
@@ -464,50 +613,74 @@ class Network(GeoObject, CacheableMixin):
             # subscription_template = SubscriptionTemplate.get_free_plan(role_id = role.id if role else 6)
             # subscription_template = SubscriptionTemplate.objects.exclude(stripe_price_id__isnull=True).filter(
             #     name='Premium').first()
-            subscription_template = SubscriptionTemplate.objects.exclude(stripe_price_id__isnull=True).filter(
-                name='Pro').first()
+            subscription_template = (
+                SubscriptionTemplate.objects.exclude(stripe_price_id__isnull=True)
+                .filter(name="Pro")
+                .first()
+            )
         if subscription_template:
             member = Member.objects.filter(network=self, user=self.admin).first()
             if not member:
                 member = Member.objects.filter(
-                    network=self, type=Member.Types.Admin.value).first()
+                    network=self, type=Member.Types.Admin.value
+                ).first()
             if not member:
-                member = Member(user=self.admin, network=self, state=Member.States.Active.value)
+                member = Member(
+                    user=self.admin, network=self, state=Member.States.Active.value
+                )
                 member.save()
                 self.delete_from_cache()
             if not member:
-                error_msg = 'Subscription creation failed no membership for user {0}- on network {1}'.format(
-                    self.admin, self.name)
+                error_msg = "Subscription creation failed no membership for user {0}- on network {1}".format(
+                    self.admin, self.name
+                )
                 print(error_msg)
                 errors.append(error_msg)
-                return {'errors': errors}
+                return {"errors": errors}
             if subscription_template.stripe_price_id:
                 stripe_customer_id = self.admin.profile.get_stripe_customer_id()
-                renewal_freq = subscription_template.RenewalFreequencies.MONTHLY.to_slug(
-                    subscription_template.RenewalFreequencies.MONTHLY.value)
-                response = subscription_template.purchase_subscription(member, stripe_customer_id, None, None,
-                                                                   renewal_freq, seats_count=0, is_trial=True)
-                print('Subscription {0} created for {1}'.format(subscription_template.name, self.name))
+                renewal_freq = (
+                    subscription_template.RenewalFreequencies.MONTHLY.to_slug(
+                        subscription_template.RenewalFreequencies.MONTHLY.value
+                    )
+                )
+                response = subscription_template.purchase_subscription(
+                    member,
+                    stripe_customer_id,
+                    None,
+                    None,
+                    renewal_freq,
+                    seats_count=0,
+                    is_trial=True,
+                )
+                print(
+                    "Subscription {0} created for {1}".format(
+                        subscription_template.name, self.name
+                    )
+                )
                 return response
             else:
 
                 plan = NetworkCurrentPlan.objects.filter(network=self).first()
                 if not plan:
-                    plan = NetworkCurrentPlan(user=self.admin, network = self)
-                plan.renewal_freequency=SubscriptionTemplate.RenewalFreequencies.LIFETIME.value
+                    plan = NetworkCurrentPlan(user=self.admin, network=self)
+                plan.renewal_freequency = (
+                    SubscriptionTemplate.RenewalFreequencies.LIFETIME.value
+                )
                 plan.subscription_template = subscription_template
-                plan.number_of_seats= 20
+                plan.number_of_seats = 20
                 plan.start_date = datetime.now()
-                plan.renewable_date = datetime.now() + timedelta(days=4380) # 12 years.
+                plan.renewable_date = datetime.now() + timedelta(days=4380)  # 12 years.
                 plan.user = self.admin
                 plan.source = plan.OTHER
-                plan.save() 
+                plan.save()
         else:
-            error_msg = 'No Subscription template found for {0}-Type-{1}'.format(
-                self.name, self.get_network_type_display())
+            error_msg = "No Subscription template found for {0}-Type-{1}".format(
+                self.name, self.get_network_type_display()
+            )
             print(error_msg)
             errors.append(error_msg)
-        return {'errors': errors}
+        return {"errors": errors}
 
     @property
     def points_table_privacy_as_slug(self):
@@ -525,19 +698,24 @@ class Network(GeoObject, CacheableMixin):
     def get_stripe_customer_id(self):
         if not self.stripe_customer_id:
             user = self.admin
-            if not getattr(user, 'email', None):
-                admin = Member.objects.filter(network=self, type=Member.Types.Admin.value,
-                                              user__email__isnull=False).exclude(user__email='').first()
+            if not getattr(user, "email", None):
+                admin = (
+                    Member.objects.filter(
+                        network=self,
+                        type=Member.Types.Admin.value,
+                        user__email__isnull=False,
+                    )
+                    .exclude(user__email="")
+                    .first()
+                )
                 user = admin if admin else user
             stripe.api_key = settings.STRIPE_SECRET_KEY
             if user.email:
-                customer = stripe.Customer.create(
-                    email=user.email)
+                customer = stripe.Customer.create(email=user.email)
                 self.stripe_customer_id = customer.id
                 self.save()
             else:
-                customer = stripe.Customer.create(
-                    email=f"{self.name}_test@peerbie.com")
+                customer = stripe.Customer.create(email=f"{self.name}_test@peerbie.com")
                 self.stripe_customer_id = customer.id
                 self.save()
         return self.stripe_customer_id
@@ -570,10 +748,10 @@ class Network(GeoObject, CacheableMixin):
         if self.stripe_customer_id:
             stripe.api_key = settings.STRIPE_SECRET_KEY
             cards = stripe.PaymentMethod.list(
-                customer=self.stripe_customer_id,
-                type="card")
+                customer=self.stripe_customer_id, type="card"
+            )
             try:
-                card = cards.get('data')[0]
+                card = cards.get("data")[0]
                 self.stripe_payments_dump = json.dumps(card)
                 self.save()
                 return card
@@ -596,25 +774,25 @@ class Network(GeoObject, CacheableMixin):
                 stripe.Customer.modify(
                     self.stripe_customer_id,
                     invoice_settings={
-                        'default_payment_method': payment_method_id,
+                        "default_payment_method": payment_method_id,
                     },
                 )
-                return True, ''
+                return True, ""
             except InvalidRequestError as e:
                 return False, e
-        return False, ''
+        return False, ""
 
     def parse_stripe_data(self, response=None, use_cached=False):
-        valid_data = ['name', 'email', 'phone', 'address', 'shipping']
+        valid_data = ["name", "email", "phone", "address", "shipping"]
         if not response and self.stripe_customer_id:
             response = self.get_stripe_account(use_cached=use_cached)
-        response_data = {"id": response.get('id')}
+        response_data = {"id": response.get("id")}
         for key in valid_data:
             response_data[key] = response.get(key)
         return response_data
 
     def update_stripe_data(self, post_data):
-        valid_data = ['name', 'email', 'phone', 'address', 'shipping']
+        valid_data = ["name", "email", "phone", "address", "shipping"]
         customer_id = self.get_stripe_customer_id()
         try:
             data = {}
@@ -636,11 +814,9 @@ class Network(GeoObject, CacheableMixin):
                     "line1": "line1",
                     "line2": "line2",
                     "postal_code": "postal_code",
-                    "state": "state"
+                    "state": "state",
                 },
-                "shipping": {
-                    "address": {}
-                }
+                "shipping": {"address": {}},
             }
             return {"error": "Invalid Data", "sample": sample}
 
@@ -649,84 +825,122 @@ class Network(GeoObject, CacheableMixin):
         current_plan = self.network_current_plan.all().first()
         return current_plan.subscription_template if current_plan else None
 
-
-    def sort_member_by_points(self, filter_by=None, year=None, members=None, rank_type="current"):
+    def sort_member_by_points(
+        self, filter_by=None, year=None, members=None, rank_type="current"
+    ):
         """Return a sorted list of members based on the points"""
         from payments.models import PointTotal, DailyPoints, MonthlyPoints, WeeklyPoints
 
         sorted_members = None
         if not members:
-            members = Member.objects.filter(
-                network=self, state=Member.States.Active.value).exclude(
-                member_role__role__slug='external').values_list('uid', flat=True)
-            
-        if filter_by == 'All Time':
-            sorted_members = list(PointTotal.objects.filter(network=self,
-                                                member_id__in=members).order_by(
-                '-total').values_list('user_id', flat=True))
-        elif filter_by == 'Daily':
+            members = (
+                Member.objects.filter(network=self, state=Member.States.Active.value)
+                .exclude(member_role__role__slug="external")
+                .values_list("uid", flat=True)
+            )
+
+        if filter_by == "All Time":
+            sorted_members = list(
+                PointTotal.objects.filter(network=self, member_id__in=members)
+                .order_by("-total")
+                .values_list("user_id", flat=True)
+            )
+        elif filter_by == "Daily":
             if rank_type == "previous":
                 day = (datetime.today() - timedelta(days=1)).date()
             else:
                 day = datetime.today().date()
-            sorted_members = list(DailyPoints.objects.filter(date=day, network=self,
-                                                 member_id__in=members).order_by(
-                '-daily_points').values_list('member_id', flat=True))
-        elif filter_by == 'Yesterday':
+            sorted_members = list(
+                DailyPoints.objects.filter(
+                    date=day, network=self, member_id__in=members
+                )
+                .order_by("-daily_points")
+                .values_list("member_id", flat=True)
+            )
+        elif filter_by == "Yesterday":
             if rank_type == "previous":
                 day = (datetime.today() - timedelta(days=2)).date()
             else:
                 day = (datetime.today() - timedelta(days=1)).date()
-            sorted_members = list(DailyPoints.objects.filter(date=day, network=self,
-                                                 member_id__in=members).order_by(
-                '-daily_points').values_list('member_id', flat=True))
-        elif filter_by == 'Weekly':
+            sorted_members = list(
+                DailyPoints.objects.filter(
+                    date=day, network=self, member_id__in=members
+                )
+                .order_by("-daily_points")
+                .values_list("member_id", flat=True)
+            )
+        elif filter_by == "Weekly":
             if rank_type == "previous":
                 last_week_day = (datetime.today() - timedelta(days=7)).date()
                 week_date = WeeklyPoints.get_week_starting_day(today=last_week_day)
             else:
                 week_date = WeeklyPoints.get_week_starting_day()
-            sorted_members = list(WeeklyPoints.objects.filter(date=week_date, network=self,
-                                                  member_id__in=members).order_by(
-                '-weekly_points').values_list('member_id', flat=True))
-        elif filter_by == 'Monthly':
+            sorted_members = list(
+                WeeklyPoints.objects.filter(
+                    date=week_date, network=self, member_id__in=members
+                )
+                .order_by("-weekly_points")
+                .values_list("member_id", flat=True)
+            )
+        elif filter_by == "Monthly":
             if rank_type == "previous":
-                last_month = date(day=1, month=datetime.today().month, year=datetime.today().year) - timedelta(days=1)
+                last_month = date(
+                    day=1, month=datetime.today().month, year=datetime.today().year
+                ) - timedelta(days=1)
                 month_date = MonthlyPoints.get_month_starting_day(today=last_month)
             else:
                 month_date = MonthlyPoints.get_month_starting_day()
-            sorted_members = list(MonthlyPoints.objects.filter(date=month_date, network=self,
-                                                   member_id__in=members).order_by(
-                '-monthly_points').values_list('member_id', flat=True))
-        elif filter_by == 'Yearly':
+            sorted_members = list(
+                MonthlyPoints.objects.filter(
+                    date=month_date, network=self, member_id__in=members
+                )
+                .order_by("-monthly_points")
+                .values_list("member_id", flat=True)
+            )
+        elif filter_by == "Yearly":
             if year is None:
                 year = datetime.now().year
             if rank_type == "previous":
                 year = int(year) - 1
-            sorted_members = list(MonthlyPoints.objects.filter(date__year=year, network=self,
-                                                   member_id__in=members
-                                                   ).values('member_id').annotate(
-                points=Sum('monthly_points')).order_by('-points').values_list('member_id', flat=True))
+            sorted_members = list(
+                MonthlyPoints.objects.filter(
+                    date__year=year, network=self, member_id__in=members
+                )
+                .values("member_id")
+                .annotate(points=Sum("monthly_points"))
+                .order_by("-points")
+                .values_list("member_id", flat=True)
+            )
         return sorted_members
 
 
 class MemberQueryset(gismodels.QuerySet):
-
     def annotate_for_user(self, user):
         """Appends the relationships to the users to the results of the queryset"""
 
         member_ct = ContentType.objects.get_for_model(Member)
 
-        return self.extra(select=SortedDict([
-                         ('rel_welcome', 'select uid from generic_welcome where \
+        return self.extra(
+            select=SortedDict(
+                [
+                    (
+                        "rel_welcome",
+                        "select uid from generic_welcome where \
                             generic_welcome.content_uid=networks_member.uid \
                             and generic_welcome.content_type_id=%s \
-                            and generic_welcome.user_id=%s limit 1'),
-                         ('rel_flagged', 'select uid from generic_flag where \
+                            and generic_welcome.user_id=%s limit 1",
+                    ),
+                    (
+                        "rel_flagged",
+                        "select uid from generic_flag where \
                             generic_flag.content_uid=networks_member.uid \
                             and generic_flag.content_type_id=%s \
-                            and generic_flag.user_id=%s limit 1')]),
-            select_params=(member_ct.pk, user.pk, member_ct.pk, user.pk))
+                            and generic_flag.user_id=%s limit 1",
+                    ),
+                ]
+            ),
+            select_params=(member_ct.pk, user.pk, member_ct.pk, user.pk),
+        )
 
     def fulltext(self, string):
         """Add SQL to do a full-text lookup on the tsvector fields"""
@@ -734,11 +948,13 @@ class MemberQueryset(gismodels.QuerySet):
         if not string:
             return self
 
-        return self.filter(Q(role_details__icontains=string) |
-                           Q(formatted_role__icontains=string) |
-                           Q(user__username__icontains=string) |
-                           Q(user__first_name__icontains=string) |
-                           Q(user__last_name__icontains=string))
+        return self.filter(
+            Q(role_details__icontains=string)
+            | Q(formatted_role__icontains=string)
+            | Q(user__username__icontains=string)
+            | Q(user__first_name__icontains=string)
+            | Q(user__last_name__icontains=string)
+        )
 
     def textsearch(self, string):
         """Add SQL to do a full-text lookup on the tsvector fields"""
@@ -746,20 +962,32 @@ class MemberQueryset(gismodels.QuerySet):
         if not string:
             return self
 
-        return self.filter(Q(role_details__icontains=string) | Q(formatted_role__icontains=string) |
-                           Q(network__name__exact=string) | Q(network__about__exact=string) |
-                           Q(network__mission_statement__exact=string))
+        return self.filter(
+            Q(role_details__icontains=string)
+            | Q(formatted_role__icontains=string)
+            | Q(network__name__exact=string)
+            | Q(network__about__exact=string)
+            | Q(network__mission_statement__exact=string)
+        )
 
     def weighted_by_state(self):
         """Add weights to the query and sort by them"""
         return self.extra(
-            select=SortedDict([(
-                'weight_state', 'case when networks_member.state=%d then 1.0 when \
+            select=SortedDict(
+                [
+                    (
+                        "weight_state",
+                        "case when networks_member.state=%d then 1.0 when \
                         networks_member.state=%d then 2.0 when networks_member.state=%d \
-                        then 3.0 else 4.0 end' % (Member.States.Expired.value,
-                                                  Member.States.Active.value,
-                                                  Member.States.Pending.value)),
-                               ]),
+                        then 3.0 else 4.0 end"
+                        % (
+                            Member.States.Expired.value,
+                            Member.States.Active.value,
+                            Member.States.Pending.value,
+                        ),
+                    ),
+                ]
+            ),
         )
 
 
@@ -785,72 +1013,125 @@ class Member(models.Model, CacheableMixin):
         Uninvited = 1
         Accepted = 2
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
-    network = models.ForeignKey(Network, related_name='member_network', on_delete=models.CASCADE)
-    user = models.ForeignKey(User, related_name='network_member', on_delete=models.CASCADE)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    network = models.ForeignKey(
+        Network, related_name="member_network", on_delete=models.CASCADE
+    )
+    user = models.ForeignKey(
+        User, related_name="network_member", on_delete=models.CASCADE
+    )
     state = models.IntegerField(default=0, choices=States.as_user_friendly())
     expires = models.DateTimeField(null=True, blank=True)
-    referred_by_content_type = models.ForeignKey(ContentType, blank=True, null=True, on_delete=models.CASCADE)
+    referred_by_content_type = models.ForeignKey(
+        ContentType, blank=True, null=True, on_delete=models.CASCADE
+    )
     referred_by_id = models.CharField(max_length=32, null=True, blank=True)
-    referred_object = GenericForeignKey('referred_by_content_type', 'referred_by_id')
+    referred_object = GenericForeignKey("referred_by_content_type", "referred_by_id")
     referred_by_member = models.CharField(max_length=32, null=True, blank=True)
     primary_role = models.CharField(max_length=250, null=True, blank=True)
     role_details = models.JSONField(null=True, blank=True)
     joined = models.DateTimeField(default=datetime.utcnow)
     # member_info = models.TextField(null=True, blank=True)
     # primary_role = models.TextField(null=True, blank=True)
-    member_role = models.ForeignKey('network_settings.MemberRole',
-                                    related_name='member_role', null=True, blank=True, on_delete=models.SET_NULL)
+    member_role = models.ForeignKey(
+        "network_settings.MemberRole",
+        related_name="member_role",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+    )
     validated = models.BooleanField(default=False, blank=True, null=True)
     # lead = models.BooleanField(default=False)
     verification_code = models.CharField(max_length=8, null=True, blank=True)
     verification_expires = models.DateTimeField(null=True, blank=True)
     formatted_role = models.TextField(null=True, blank=True)
     bio_line = models.TextField(null=True, blank=True)
-    availability_status = models.TextField(null=True, blank=True, default=_('Available'))
+    availability_status = models.TextField(
+        null=True, blank=True, default=_("Available")
+    )
     last_seen = models.DateTimeField(blank=True, null=True)
     posts_last_seen = models.DateTimeField(blank=True, null=True)
     verification_email = models.EmailField(blank=True, null=True)
     type = models.IntegerField(default=0, choices=Types.as_user_friendly())
     visibility = models.BooleanField(default=True)
     profession = models.CharField(max_length=100, null=True, blank=True)
-    current_location = models.ForeignKey('users.UserAddress', related_name='member_current_address',
-                                         null=True, blank=True, on_delete=models.SET_NULL)
-    hometown_location = models.ForeignKey('users.UserAddress', related_name='member_home_location',
-                                          null=True, blank=True, on_delete=models.SET_NULL)
+    current_location = models.ForeignKey(
+        "users.UserAddress",
+        related_name="member_current_address",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+    )
+    hometown_location = models.ForeignKey(
+        "users.UserAddress",
+        related_name="member_home_location",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+    )
     folder = models.ForeignKey(
-        'folders.Folder', related_name='favorite', null=True, blank=True, on_delete=models.SET_NULL)
+        "folders.Folder",
+        related_name="favorite",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+    )
     responsibility = models.CharField(max_length=250, null=True, blank=True)
     volunteer_network = models.ForeignKey(
-        Network, related_name='volunteer_networks', null=True, blank=True, on_delete=models.SET_NULL)
-    city = models.ForeignKey('geo.City', null=True, blank=True, on_delete=models.SET_NULL)
+        Network,
+        related_name="volunteer_networks",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+    )
+    city = models.ForeignKey(
+        "geo.City", null=True, blank=True, on_delete=models.SET_NULL
+    )
     membership_level = models.ForeignKey(
-        'network_settings.SubscriptionTemplate', related_name="subscription",
-        null=True, blank=True, on_delete=models.SET_NULL)
+        "network_settings.SubscriptionTemplate",
+        related_name="subscription",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+    )
 
-    todolist = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.SET_NULL)
-    manager = models.ForeignKey('Member', null=True, blank=True, on_delete=models.CASCADE, related_name='role_manager')
+    todolist = models.ForeignKey(
+        "folders.Folder", null=True, blank=True, on_delete=models.SET_NULL
+    )
+    manager = models.ForeignKey(
+        "Member",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="role_manager",
+    )
     paid = models.BooleanField(default=False)
     notifications_last_seen = models.DateTimeField(blank=True, null=True)
     privacy_settings = models.JSONField(null=True, blank=True)
-    contact = models.ForeignKey('users.ContactInformation', null=True, blank=True, on_delete=models.CASCADE)
+    contact = models.ForeignKey(
+        "users.ContactInformation", null=True, blank=True, on_delete=models.CASCADE
+    )
 
     # User import :- i
-    invite_status = models.IntegerField(default=0, choices=InviteStatus.as_user_friendly())
+    invite_status = models.IntegerField(
+        default=0, choices=InviteStatus.as_user_friendly()
+    )
     reminders_last_sent = models.JSONField(default=get_reminders_last_sent_default)
 
-    zapier = models.ForeignKey(RefreshToken, null=True, blank=True, on_delete=models.SET_NULL)
+    zapier = models.ForeignKey(
+        RefreshToken, null=True, blank=True, on_delete=models.SET_NULL
+    )
     apps_used = models.CharField(max_length=250, null=True, blank=True)
 
     @property
     def my_relations(self):
-        return {'flagged': getattr(self, 'rel_flagged', None)}
+        return {"flagged": getattr(self, "rel_flagged", None)}
 
     @property
     def serialized_data(self):
         from users.serializers import UserSerializer
-        summarized = UserSerializer(instance=self.user, property='simplified').data
+
+        summarized = UserSerializer(instance=self.user, property="simplified").data
 
         # 'images': [{
         #         'sizes': self.user.profile.image.sizes,
@@ -862,14 +1143,18 @@ class Member(models.Model, CacheableMixin):
         #     'last_name': self.user.last_name,
         #     'user_id': self.user_id,
         #     'name': self.user.profile.get_full_name,
-        summarized.update({
-            'primary_role': self.get_primary_role,
-            'formatted_role': self.get_formatted_role,
-            'manager': True if Member.objects.filter(manager=self).exists() else False,
-            'uid': str(self.uid),
-            'availability_status': self.availability_status,
-            'paid': self.paid
-        })
+        summarized.update(
+            {
+                "primary_role": self.get_primary_role,
+                "formatted_role": self.get_formatted_role,
+                "manager": True
+                if Member.objects.filter(manager=self).exists()
+                else False,
+                "uid": str(self.uid),
+                "availability_status": self.availability_status,
+                "paid": self.paid,
+            }
+        )
         return summarized
 
     @property
@@ -930,10 +1215,13 @@ class Member(models.Model, CacheableMixin):
     @property
     def post_uid(self):
         from posts.models import Post
-        if Post.objects.filter(
-                postattachment__member=self, welcome_post=True).exists():
-            return Post.objects.filter(
-                postattachment__member=self, welcome_post=True).values('uid').first()['uid']
+
+        if Post.objects.filter(postattachment__member=self, welcome_post=True).exists():
+            return (
+                Post.objects.filter(postattachment__member=self, welcome_post=True)
+                .values("uid")
+                .first()["uid"]
+            )
 
         return None
 
@@ -948,31 +1236,59 @@ class Member(models.Model, CacheableMixin):
     @property
     def title(self):
         from users.models import Work
-        return Work.objects.filter(network=self.network, user=self.user).values('title').first()['title'] \
-            if Work.objects.filter(network=self.network, user=self.user).exists() else None
+
+        return (
+            Work.objects.filter(network=self.network, user=self.user)
+            .values("title")
+            .first()["title"]
+            if Work.objects.filter(network=self.network, user=self.user).exists()
+            else None
+        )
 
     @property
     def company(self):
         from users.models import Work
-        return Work.objects.filter(network=self.network, user=self.user).values('company').first()['company'] \
-            if Work.objects.filter(network=self.network, user=self.user).exists() else None
+
+        return (
+            Work.objects.filter(network=self.network, user=self.user)
+            .values("company")
+            .first()["company"]
+            if Work.objects.filter(network=self.network, user=self.user).exists()
+            else None
+        )
 
     @property
     def set_notification_controls(self):
-        if self.role.slug in ['employee', 'high_school_student', 'candidate',
-                              'volunteer']:
+        if self.role.slug in [
+            "employee",
+            "high_school_student",
+            "candidate",
+            "volunteer",
+        ]:
             setting = UserNetworkNotificationSetting(
-                network=self.network, user=self.user,
+                network=self.network,
+                user=self.user,
                 notification_type=UserNetworkNotificationSetting.NotificationType.ALL.value,
-                mute_period=UserNetworkNotificationSetting.MutePeriod.ALL_THE_TIME.value)
+                mute_period=UserNetworkNotificationSetting.MutePeriod.ALL_THE_TIME.value,
+            )
             setting.save()
-        elif self.role.slug in ['student', 'high_school_alumni', 'alumni',
-                                'school_faculty', 'faculty', 'graduate',
-                                'immigrant', 'parent', 'resident']:
+        elif self.role.slug in [
+            "student",
+            "high_school_alumni",
+            "alumni",
+            "school_faculty",
+            "faculty",
+            "graduate",
+            "immigrant",
+            "parent",
+            "resident",
+        ]:
             setting = UserNetworkNotificationSetting(
-                network=self.network, user=self.user,
+                network=self.network,
+                user=self.user,
                 notification_type=UserNetworkNotificationSetting.NotificationType.ONLY_ME.value,
-                mute_period=UserNetworkNotificationSetting.MutePeriod.ALL_THE_TIME.value)
+                mute_period=UserNetworkNotificationSetting.MutePeriod.ALL_THE_TIME.value,
+            )
             setting.save()
 
     @property
@@ -991,22 +1307,37 @@ class Member(models.Model, CacheableMixin):
 
     @property
     def activity_notification_count(self):
-        return self.user.messages.filter(
-            network_id=self.network_id, state=InAppNotifications.States.UNREAD.value,
-            created__gt=self.notifications_last_seen or self.joined).exclude(
-            inappnotification_type__type=InAppNotificationType.Types.ACCOUNT.value).count()
+        return (
+            self.user.messages.filter(
+                network_id=self.network_id,
+                state=InAppNotifications.States.UNREAD.value,
+                created__gt=self.notifications_last_seen or self.joined,
+            )
+            .exclude(
+                inappnotification_type__type=InAppNotificationType.Types.ACCOUNT.value
+            )
+            .count()
+        )
 
     @property
     def account_notification_count(self):
-        return self.user.profile.get_content_account_inappnotifications(
-            network=self.network).filter(
-            created__gt=self.notifications_last_seen or self.joined,
-            state=InAppNotifications.States.UNREAD.value).count()
+        return (
+            self.user.profile.get_content_account_inappnotifications(
+                network=self.network
+            )
+            .filter(
+                created__gt=self.notifications_last_seen or self.joined,
+                state=InAppNotifications.States.UNREAD.value,
+            )
+            .count()
+        )
 
     @property
     @cached
     def name(self):
-        user_name = self.user.first_name if self.user.first_name else self.user.last_name
+        user_name = (
+            self.user.first_name if self.user.first_name else self.user.last_name
+        )
         if not user_name:
             user_name = get_user_full_name(self.user)
         return user_name
@@ -1014,28 +1345,38 @@ class Member(models.Model, CacheableMixin):
     @property
     def get_network_details(self):
         return {
-            'uid': self.network.uid,
-            'name': self.network.formatted_name,
-            'logo': self.network.safe_logo,
-            'networkType': self.network.network_type,
-            'sub_type': str(self.network.sub_type) if self.network.sub_type else None,
-            'and_app_url': self.network.and_app_url,
-            'ios_app_url': self.network.ios_app_url,
-            'inviteOnly': self.network.api_request_state == Network.ApiRequestStates.Invite_Only.value,
-            'validationValue': self.network.validation_value
+            "uid": self.network.uid,
+            "name": self.network.formatted_name,
+            "logo": self.network.safe_logo,
+            "networkType": self.network.network_type,
+            "sub_type": str(self.network.sub_type) if self.network.sub_type else None,
+            "and_app_url": self.network.and_app_url,
+            "ios_app_url": self.network.ios_app_url,
+            "inviteOnly": self.network.api_request_state
+            == Network.ApiRequestStates.Invite_Only.value,
+            "validationValue": self.network.validation_value,
         }
 
     @property
     def done_end_day(self):
         today = date.today()
-        return False if UserActivityLog.objects.filter(
-            user=self.user, network=self.network,
-            start_time__date=today, end_time__isnull=True).exists() else True
+        return (
+            False
+            if UserActivityLog.objects.filter(
+                user=self.user,
+                network=self.network,
+                start_time__date=today,
+                end_time__isnull=True,
+            ).exists()
+            else True
+        )
 
     class Meta:
-        ordering = ('-joined',)
+        ordering = ("-joined",)
         constraints = [
-            models.UniqueConstraint(fields=['network', 'user'], name='user_network_pairs')
+            models.UniqueConstraint(
+                fields=["network", "user"], name="user_network_pairs"
+            )
         ]
 
     def __str__(self):
@@ -1052,15 +1393,24 @@ class Member(models.Model, CacheableMixin):
 
     def deactivate(self):
         from users.models import NetworkLeave
+
         network_leave = NetworkLeave(
-            network=self.network, user=self.user, joined=self.joined, left=datetime.utcnow())
+            network=self.network,
+            user=self.user,
+            joined=self.joined,
+            left=datetime.utcnow(),
+        )
         network_leave.save()
         self.delete()
 
     @property
     # @cached
     def role(self):
-        return self.member_role.role if (self.member_role and self.member_role.role) else None
+        return (
+            self.member_role.role
+            if (self.member_role and self.member_role.role)
+            else None
+        )
 
     @property
     # @cached
@@ -1076,12 +1426,18 @@ class Member(models.Model, CacheableMixin):
     def member_type(self):
         mtype = self.Types.to_slug(self.type)
         if self.network.admin_id == self.user_id:
-            mtype = 'admin'
+            mtype = "admin"
         return mtype
 
-    def create_inappnotifications(self, inappnotification_type, user=None, send_notification_flag=False, post=None):
-        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
-                                 user=user, network=self.network)
+    def create_inappnotifications(
+        self, inappnotification_type, user=None, send_notification_flag=False, post=None
+    ):
+        msg = InAppNotifications(
+            inappnotification_type=inappnotification_type,
+            content=self,
+            user=user,
+            network=self.network,
+        )
         if post:
             msg.content_privacy = post.content_privacy
             msg.custom_privacy = post.custom_privacy
@@ -1089,34 +1445,45 @@ class Member(models.Model, CacheableMixin):
 
     def save(self, *args, **kwargs):
 
-        if str(self.network_id) == '9405571b-8df0-4ea6-80cf-5a4ff294874b':
+        if str(self.network_id) == "9405571b-8df0-4ea6-80cf-5a4ff294874b":
             self.state = self.States.Active.value
         super(Member, self).save(*args, **kwargs)
-        mute = UserNotification.objects.filter(user=self.user, network=self.network).order_by("-created").first()
+        mute = (
+            UserNotification.objects.filter(user=self.user, network=self.network)
+            .order_by("-created")
+            .first()
+        )
         if not mute:
             mute = UserNotification.objects.get_or_create(
-                user=self.user, network=self.network, notification_type=UserNotification.NotificationType.ALL.value,
-                notification_method = ["phone", "email"])
+                user=self.user,
+                network=self.network,
+                notification_type=UserNotification.NotificationType.ALL.value,
+                notification_method=["phone", "email"],
+            )
 
         create_user_identity_in_mongo.delay(self.user_id, insert=False)
 
     @property
     def user_items(self):
         from issues.models import Issue, ToDo, Customer
+
         if hasattr(self, "tasksExists"):
             return {
                 "tasksExists": self.tasksExists,
                 "issuesExists": self.issuesExists,
-                "customerExists": self.customerExists
+                "customerExists": self.customerExists,
             }
         else:
             return {
-                'tasksExists': ToDo.objects.filter(
-                    user=self.user, network=self.network).exists(),
-                'issuesExists': Issue.objects.filter(
-                    user=self.user, network=self.network).exists(),
-                'customerExists': Customer.objects.filter(
-                    user=self.user, network=self.network).exists(),
+                "tasksExists": ToDo.objects.filter(
+                    user=self.user, network=self.network
+                ).exists(),
+                "issuesExists": Issue.objects.filter(
+                    user=self.user, network=self.network
+                ).exists(),
+                "customerExists": Customer.objects.filter(
+                    user=self.user, network=self.network
+                ).exists(),
             }
 
     @property
@@ -1125,85 +1492,148 @@ class Member(models.Model, CacheableMixin):
         values = []
         if self.role_details:
             for i in range(len(self.role_details)):
-                for j in map(dict, itertools.combinations(self.role_details.items(), i + 1)):
+                for j in map(
+                    dict, itertools.combinations(self.role_details.items(), i + 1)
+                ):
                     values.append(j)
 
         if self.membership_level_id:
             values.append({"membership_level": str(self.membership_level.uid)})
-            values.append({"renewalStatus": str(self.membership_level.RenewalFreequencies.to_slug(
-                                self.membership_level.renewal_freequency)) })
+            values.append(
+                {
+                    "renewalStatus": str(
+                        self.membership_level.RenewalFreequencies.to_slug(
+                            self.membership_level.renewal_freequency
+                        )
+                    )
+                }
+            )
         if self.member_transaction.exists():
             from payments.models import Transaction
-            transaction = self.member_transaction.values('status', 'on_trial').first()
-            values.append({"status": str(Transaction.MembershipStatus.to_slug(transaction['status']))})
-            values.append({"trialPeriod": str(Transaction.TrialChoices.to_slug(transaction['on_trial']))})
+
+            transaction = self.member_transaction.values("status", "on_trial").first()
+            values.append(
+                {
+                    "status": str(
+                        Transaction.MembershipStatus.to_slug(transaction["status"])
+                    )
+                }
+            )
+            values.append(
+                {
+                    "trialPeriod": str(
+                        Transaction.TrialChoices.to_slug(transaction["on_trial"])
+                    )
+                }
+            )
         if values:
             query = reduce(lambda q, value: q | Q(content_privacy=value), values, Q())
             return query
         return None
 
-    def privacy_settings_conditions(self, key='calendar'):
+    def privacy_settings_conditions(self, key="calendar"):
         values = []
         if self.role_details:
             for i in range(len(self.role_details)):
-                for j in map(dict, itertools.combinations(self.role_details.items(), i + 1)):
+                for j in map(
+                    dict, itertools.combinations(self.role_details.items(), i + 1)
+                ):
                     values.append({key: j})
 
         if self.membership_level_id:
             values.append({key: {"membership_level": str(self.membership_level.uid)}})
-            values.append({key: {"renewalStatus": str(self.membership_level.RenewalFreequencies.to_slug(
-                                self.membership_level.renewal_freequency))}})
+            values.append(
+                {
+                    key: {
+                        "renewalStatus": str(
+                            self.membership_level.RenewalFreequencies.to_slug(
+                                self.membership_level.renewal_freequency
+                            )
+                        )
+                    }
+                }
+            )
         if self.member_transaction.exists():
             from payments.models import Transaction
-            transaction = self.member_transaction.values('status', 'on_trial').first()
-            values.append({key: {"status": str(Transaction.MembershipStatus.to_slug(transaction['status']))}})
-            values.append({key: {"trialPeriod": str(Transaction.TrialChoices.to_slug(transaction['on_trial']))}})
+
+            transaction = self.member_transaction.values("status", "on_trial").first()
+            values.append(
+                {
+                    key: {
+                        "status": str(
+                            Transaction.MembershipStatus.to_slug(transaction["status"])
+                        )
+                    }
+                }
+            )
+            values.append(
+                {
+                    key: {
+                        "trialPeriod": str(
+                            Transaction.TrialChoices.to_slug(transaction["on_trial"])
+                        )
+                    }
+                }
+            )
         if values:
             query = reduce(lambda q, value: q | Q(privacy_settings=value), values, Q())
             return query
         return None
 
     def get_points(self, filter_by=None, year=None):
-        """Prefetching the relevent points in views. 
-            All date filters are included in prefetch
+        """Prefetching the relevent points in views.
+        All date filters are included in prefetch
         """
         from payments.models import PointTotal
+
         starting_point = 0
         points = 0
-        if filter_by == 'All Time':
+        if filter_by == "All Time":
             starting_point = 0
-            total_points = PointTotal.objects.filter(user=self.user, network=self.network).only('total').first()
+            total_points = (
+                PointTotal.objects.filter(user=self.user, network=self.network)
+                .only("total")
+                .first()
+            )
             points = total_points.total if total_points else 0
-        elif filter_by == 'Daily':
+        elif filter_by == "Daily":
             daily_reward = self.member_daily_reward.all()
             starting_point = daily_reward[0].starting_points if daily_reward else 0
             points = daily_reward[0].daily_points if daily_reward else 0
-        elif filter_by == 'Yesterday':
+        elif filter_by == "Yesterday":
             yesterday_reward = self.member_daily_reward.all()
-            starting_point = yesterday_reward[0].starting_points if yesterday_reward else 0
+            starting_point = (
+                yesterday_reward[0].starting_points if yesterday_reward else 0
+            )
             points = yesterday_reward[0].daily_points if yesterday_reward else 0
-        elif filter_by == 'Weekly':
+        elif filter_by == "Weekly":
             weekly_reward = self.member_weekly_reward.all()
             points = weekly_reward[0].weekly_points if weekly_reward else 0
             starting_point = weekly_reward[0].starting_points if weekly_reward else 0
-        elif filter_by == 'Monthly':
+        elif filter_by == "Monthly":
             monthly_reward = self.member_monthly_reward.all()
             points = monthly_reward[0].monthly_points if monthly_reward else 0
             starting_point = monthly_reward[0].starting_points if monthly_reward else 0
-        elif filter_by == 'Yearly':
+        elif filter_by == "Yearly":
             if year is None:
                 year = datetime.now().year
             monthly_rewards = self.member_monthly_reward.all()
-            starting_point = monthly_rewards[0].starting_points if monthly_rewards else 0
-            total = monthly_rewards.annotate(reward=Cast('monthly_points', FloatField())).aggregate(Sum('reward'))
-            points = total.get('reward__sum', 0) or 0
+            starting_point = (
+                monthly_rewards[0].starting_points if monthly_rewards else 0
+            )
+            total = monthly_rewards.annotate(
+                reward=Cast("monthly_points", FloatField())
+            ).aggregate(Sum("reward"))
+            points = total.get("reward__sum", 0) or 0
         return starting_point, points
 
     def get_current_rank(self, filter_by=None, year=None, members=None):
-        sorted_members = self.network.sort_member_by_points(filter_by=filter_by, year=year, members=members)
+        sorted_members = self.network.sort_member_by_points(
+            filter_by=filter_by, year=year, members=members
+        )
 
         try:
-            if filter_by == 'All Time':
+            if filter_by == "All Time":
                 return list(sorted_members).index(self.user.id) + 1
             else:
                 return list(sorted_members).index(self.uid) + 1
@@ -1211,40 +1641,56 @@ class Member(models.Model, CacheableMixin):
             return len(sorted_members) + 1
 
     def get_previous_rank(self, filter_by=None, year=None, members=None):
-        if filter_by == 'All Time':
+        if filter_by == "All Time":
             return 1
-        
-        sorted_members = self.network.sort_member_by_points(filter_by=filter_by, year=year, members=members, rank_type="previous")
+
+        sorted_members = self.network.sort_member_by_points(
+            filter_by=filter_by, year=year, members=members, rank_type="previous"
+        )
         try:
             return list(sorted_members).index(self.uid) + 1
         except ValueError:
-            return len(sorted_members) + 1        
+            return len(sorted_members) + 1
 
     def get_team_members(self):
         if self.manager:
-            return Member.objects.filter(
-                network=self.network, state=Member.States.Active.value).exclude(
-                member_role__role__slug='external').filter(Q(manager=self) | Q(manager=self.manager)
-                                                           ).select_related('user', 'user__profile')
+            return (
+                Member.objects.filter(
+                    network=self.network, state=Member.States.Active.value
+                )
+                .exclude(member_role__role__slug="external")
+                .filter(Q(manager=self) | Q(manager=self.manager))
+                .select_related("user", "user__profile")
+            )
         else:
-            return Member.objects.filter(manager=self).select_related('user', 'user__profile')
+            return Member.objects.filter(manager=self).select_related(
+                "user", "user__profile"
+            )
 
     def get_department_members(self):
-        department = self.role_details.get('department') if self.role_details else None
-        return Member.objects.filter(
-            role_details__department=department,
-            network=self.network, state=Member.States.Active.value).exclude(
-            member_role__role__slug='external'
-        ).select_related('user', 'user__profile')
+        department = self.role_details.get("department") if self.role_details else None
+        return (
+            Member.objects.filter(
+                role_details__department=department,
+                network=self.network,
+                state=Member.States.Active.value,
+            )
+            .exclude(member_role__role__slug="external")
+            .select_related("user", "user__profile")
+        )
 
     def get_open_tasks(self):
         """Open Tasks for member."""
         from issues.models import ToDo
-        return ToDo.objects.filter(
-            Q(network=self.network),
-            Q(user=self.user) | Q(assignee=self.user)).exclude(
-            ~Q(assignee=self.user)).exclude(
-            folder__archived=True).filter(status=ToDo.Status.OPEN.value)
+
+        return (
+            ToDo.objects.filter(
+                Q(network=self.network), Q(user=self.user) | Q(assignee=self.user)
+            )
+            .exclude(~Q(assignee=self.user))
+            .exclude(folder__archived=True)
+            .filter(status=ToDo.Status.OPEN.value)
+        )
 
     # def get_open_tasks(self):
     #     """Open Tasks for member."""
@@ -1271,7 +1717,9 @@ class Member(models.Model, CacheableMixin):
         :return:
         """
         if isinstance(self.network.reminder_settings, str):
-            reminder_settings = json.loads(self.network.reminder_settings.replace("'", '"'))
+            reminder_settings = json.loads(
+                self.network.reminder_settings.replace("'", '"')
+            )
         elif isinstance(self.network.reminder_settings, dict):
             reminder_settings = self.network.reminder_settings
         else:
@@ -1304,7 +1752,7 @@ class Member(models.Model, CacheableMixin):
     def is_working_day(self):
         if self.network.week_days:
             return self.member_localized_time.weekday() in self.network.week_days
-        return self.member_localized_time.weekday()  not in [5, 6]
+        return self.member_localized_time.weekday() not in [5, 6]
 
     def check_working_day(self, user_date):
         if self.network.week_days:
@@ -1313,90 +1761,116 @@ class Member(models.Model, CacheableMixin):
 
     @property
     def network_work_start_hour(self):
-        return int(self.get_network_reminder_settings.get('work_day_starts', '9'))
+        return int(self.get_network_reminder_settings.get("work_day_starts", "9"))
 
     @property
     def network_work_end_hour(self):
-        return int(self.get_network_reminder_settings.get('work_day_ends', '18'))
+        return int(self.get_network_reminder_settings.get("work_day_ends", "18"))
 
     def get_today_closed_tasks(self):
         """Get Tasks member closed today."""
         now = self.member_localized_time
         from issues.models import ToDo
-        return ToDo.objects.filter(user=self.user, network=self.network,
-                                   closed_date__date=now.date())
+
+        return ToDo.objects.filter(
+            user=self.user, network=self.network, closed_date__date=now.date()
+        )
 
     @property
     def has_started_day(self):
         """Check if user has already started day."""
         now = self.member_localized_time
         return UserActivityLog.objects.filter(
-            user=self.user, network=self.network, start_time__date=now.date()).exists()
+            user=self.user, network=self.network, start_time__date=now.date()
+        ).exists()
 
     @property
     def has_ended_day(self):
         """Check if user has already started day."""
         now = self.member_localized_time
         return UserActivityLog.objects.filter(
-            user=self.user, network=self.network,
-            start_time__date=now.date(), end_time__isnull=False).exists()
+            user=self.user,
+            network=self.network,
+            start_time__date=now.date(),
+            end_time__isnull=False,
+        ).exists()
 
     def check_send_notification(self, inappnotification_type):
         """Send in app notification if doesnt exits."""
         now = self.member_localized_time
         if not InAppNotifications.objects.filter(
-                inappnotification_type=inappnotification_type,
-                user=self.user, created__date=now.date(),
-                network=self.network).exists():
+            inappnotification_type=inappnotification_type,
+            user=self.user,
+            created__date=now.date(),
+            network=self.network,
+        ).exists():
             msg = InAppNotifications(
                 custom_privacy=[self.user.id],
-                inappnotification_type=inappnotification_type, content=self,
-                user=self.user, network=self.network)
+                inappnotification_type=inappnotification_type,
+                content=self,
+                user=self.user,
+                network=self.network,
+            )
             msg.save()
 
     def check_send_forgot_start_day_notification(self):
         """Check and send forgot start-day notification."""
         if self.get_open_tasks() and not self.has_started_day:
-            inappnotification_type = InAppNotificationType.objects.get(slug='forgot-start-day')
+            inappnotification_type = InAppNotificationType.objects.get(
+                slug="forgot-start-day"
+            )
             self.check_send_notification(inappnotification_type)
             print('Have you forgotten to take "Start-Day" action?')
 
     def check_send_create_todo_tasks(self):
         """Check and send forgot create to-do tasks notification."""
         if self.has_started_day and not self.get_open_tasks():
-            inappnotification_type = InAppNotificationType.objects.get(slug='create-todo-tasks')
+            inappnotification_type = InAppNotificationType.objects.get(
+                slug="create-todo-tasks"
+            )
             self.check_send_notification(inappnotification_type)
             print("It's time to add some to-do tasks and get productive!")
 
     def check_send_forgot_end_day(self):
         """Check and send forgot-end-day tasks notification."""
         if self.has_started_day and not self.has_ended_day:
-            inappnotification_type = InAppNotificationType.objects.get(slug='forgot-end-day')
+            inappnotification_type = InAppNotificationType.objects.get(
+                slug="forgot-end-day"
+            )
             self.check_send_notification(inappnotification_type)
             print('Have you forgotten to take "End-Day" action?')
 
     def check_send_pending_tasks_complete_notification(self):
         """Check and send pending-tasks-complete tasks notification."""
         if self.has_started_day and not self.get_today_closed_tasks():
-            inappnotification_type = InAppNotificationType.objects.get(slug='pending-tasks-complete')
+            inappnotification_type = InAppNotificationType.objects.get(
+                slug="pending-tasks-complete"
+            )
             self.check_send_notification(inappnotification_type)
-            print('You have pending tasks to complete today')
+            print("You have pending tasks to complete today")
 
     def check_send_congrats_end_day_notification(self):
         """Check and send pending-tasks-complete tasks notification."""
         if self.has_started_day and self.get_today_closed_tasks():
-            inappnotification_type = InAppNotificationType.objects.get(slug='congrats-end-day')
+            inappnotification_type = InAppNotificationType.objects.get(
+                slug="congrats-end-day"
+            )
             self.check_send_notification(inappnotification_type)
             print("Good Job! You've achieved plenty today :)")
             from utils.helpers import validate_assign_reward
-            validate_assign_reward.delay(instance_id=self.uid, instance_type='Member',
-                                         slug='congrats-end-day',
-                                         member_id=self.uid, user_id=self.user.id,
-                                         network_id=self.network.uid)
+
+            validate_assign_reward.delay(
+                instance_id=self.uid,
+                instance_type="Member",
+                slug="congrats-end-day",
+                member_id=self.uid,
+                user_id=self.user.id,
+                network_id=self.network.uid,
+            )
 
     def get_grouped_tasks(self):
         """Grouped tasks"""
-        tasks = self.get_open_tasks().order_by('-created')
+        tasks = self.get_open_tasks().order_by("-created")
         today_tasks = self.get_open_tasks_today()
         all_tasks = [t.title for t in today_tasks]
         data = {"present": today_tasks}
@@ -1409,7 +1883,7 @@ class Member(models.Model, CacheableMixin):
                 elif t.is_past:
                     pasts = data.get("past", [])
                     pasts.append(t)
-                    data['past'] = pasts
+                    data["past"] = pasts
                 # elif t.one_off and t.one_off.date() == datetime.today().date():
                 #     present = data.get("present", [])
                 #     present.append(t)
@@ -1421,6 +1895,7 @@ class Member(models.Model, CacheableMixin):
         """Fetch users today's open tasks"""
 
         from issues.models import ToDo
+
         created_date = datetime.now()
         end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
         start_of_month = created_date + relativedelta(day=1)
@@ -1430,26 +1905,47 @@ class Member(models.Model, CacheableMixin):
         start_of_week = created_date - start_delta
         end_of_week = start_of_week + timedelta(days=5)
         queryset = self.get_open_tasks()
-        filter_conditions = [Q(created__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
-                             Q(one_off__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
-                             Q(open_date__range=[start_of_month, end_of_month],
-                               repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
-                             Q(open_date__range=[start_of_week, end_of_week],
-                               repeat_cycle=ToDo.RepeatCycles.WEEKLY.value)]
-        queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
-        queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
+        filter_conditions = [
+            Q(
+                created__date=created_date.date(),
+                repeat_cycle=ToDo.RepeatCycles.DAILY.value,
+            )
+            | Q(
+                one_off__date=created_date.date(),
+                repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value,
+            )
+            | Q(
+                open_date__range=[start_of_month, end_of_month],
+                repeat_cycle=ToDo.RepeatCycles.MONTHLY.value,
+            )
+            | Q(
+                open_date__range=[start_of_week, end_of_week],
+                repeat_cycle=ToDo.RepeatCycles.WEEKLY.value,
+            )
+        ]
+        queryset = (
+            queryset.filter(reduce(lambda a, b: a & b, filter_conditions))
+            if filter_conditions
+            else queryset
+        )
+        queryset = queryset.distinct().order_by(
+            "status", "estimated_time", "one_off", "repeat_cycle", "folder"
+        )
         return list(queryset)
 
     def get_start_tasks(self):
         now = self.member_localized_time
         if self.is_working_day:
-            if self.reminder_task_email_sent_time and self.reminder_task_email_sent_time.date() == now.date():
+            if (
+                self.reminder_task_email_sent_time
+                and self.reminder_task_email_sent_time.date() == now.date()
+            ):
                 return []
             elif now.hour == self.network_work_start_hour:
                 self.get_reminders_last_sent["task_email"] = now
                 self.task_reminder_last_sent = self.get_reminders_last_sent
                 self.save()
-                qs = self.get_open_tasks().values_list('title', flat=True).distinct()
+                qs = self.get_open_tasks().values_list("title", flat=True).distinct()
                 self.fetch_send_task_reminder_mail()
                 return list(qs)
         return []
@@ -1457,6 +1953,7 @@ class Member(models.Model, CacheableMixin):
     def fetch_send_task_reminder_mail(self):
         """Send tasks email."""
         from networks.tasks import send_task_reminder_mail
+
         send_task_reminder_mail.delay(member_id=self.pk)
 
     @cached
@@ -1466,12 +1963,20 @@ class Member(models.Model, CacheableMixin):
     @cached
     def get_member_based_services(self, network):
         services = None
-        if NetworkRole.objects.filter(network=network, role_id=self.member_role.role_id).exists():
-            cr = NetworkRole.objects.filter(network=network, role_id=self.member_role.role_id)[0]
-            service_list = self.network.service.all().values('slug', 'name')
-            services = [{'name': i['name'], 'slug': i['slug']}
-                        for i in cr.service.all().values('slug', 'name') if i in service_list]
+        if NetworkRole.objects.filter(
+            network=network, role_id=self.member_role.role_id
+        ).exists():
+            cr = NetworkRole.objects.filter(
+                network=network, role_id=self.member_role.role_id
+            )[0]
+            service_list = self.network.service.all().values("slug", "name")
+            services = [
+                {"name": i["name"], "slug": i["slug"]}
+                for i in cr.service.all().values("slug", "name")
+                if i in service_list
+            ]
             return services
+
 
 class ChannelBaseManager(models.Manager):
     """Filter objects that are Promotions"""
@@ -1486,20 +1991,30 @@ class ArchivedManager(models.Manager):
 
 
 class ChannelQuerySet(QuerySet):
-
     def annotate_for_user(self, user):
         """Appends the relationships to the users to the results of the queryset"""
 
         channel_ct = ContentType.objects.get_for_model(Channel)
-        return self.extra(select=SortedDict([
-                         ('channel_member_id', 'select cm.uid from networks_channelmember as cm inner join \
+        return self.extra(
+            select=SortedDict(
+                [
+                    (
+                        "channel_member_id",
+                        "select cm.uid from networks_channelmember as cm inner join \
                             networks_member ON cm.member_id = networks_member.uid \
-                            and networks_member.user_id=%s and cm.channel_id=networks_channel.uid limit 1'),
-                         ('rel_muted', 'select uid from notifications_usercontentnotification where \
+                            and networks_member.user_id=%s and cm.channel_id=networks_channel.uid limit 1",
+                    ),
+                    (
+                        "rel_muted",
+                        "select uid from notifications_usercontentnotification where \
                             notifications_usercontentnotification.content_uid=networks_channel.uid \
                             and notifications_usercontentnotification.content_type_id=%s \
-                            and notifications_usercontentnotification.user_id=%s limit 1')]),
-            select_params=(user.pk, channel_ct.pk, user.pk))
+                            and notifications_usercontentnotification.user_id=%s limit 1",
+                    ),
+                ]
+            ),
+            select_params=(user.pk, channel_ct.pk, user.pk),
+        )
 
     def fulltext(self, string):
         """Add SQL to do a full-text lookup on the tsvector fields"""
@@ -1507,9 +2022,11 @@ class ChannelQuerySet(QuerySet):
         if not string:
             return self
 
-        return self.annotate(search=SearchVector('name', 'description')).filter(
-            Q(search=SearchQuery(string)) |
-            Q(description__icontains=string) | Q(name__icontains=string))
+        return self.annotate(search=SearchVector("name", "description")).filter(
+            Q(search=SearchQuery(string))
+            | Q(description__icontains=string)
+            | Q(name__icontains=string)
+        )
 
 
 class ChannelManagerQuerySet(ChannelQuerySet):
@@ -1532,13 +2049,22 @@ class Channel(models.Model, CacheableMixin):
         Secret = 3
         External = 4
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
-    network = models.ForeignKey(Network, related_name='networks', on_delete=models.CASCADE)
-    moderator = models.ForeignKey(User, related_name='channel_moderator', on_delete=models.CASCADE)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    network = models.ForeignKey(
+        Network, related_name="networks", on_delete=models.CASCADE
+    )
+    moderator = models.ForeignKey(
+        User, related_name="channel_moderator", on_delete=models.CASCADE
+    )
     access = models.IntegerField(default=0, choices=AccessTypes.as_user_friendly())
     created = models.DateTimeField(auto_now_add=True)
-    logo = models.ForeignKey(Upload, related_name='channel_logo', blank=True, null=True, on_delete=models.SET_NULL)
+    logo = models.ForeignKey(
+        Upload,
+        related_name="channel_logo",
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+    )
     name = models.CharField(max_length=100)
     description = models.TextField(blank=True, null=True)
     content_privacy = models.JSONField(null=True, blank=True)
@@ -1553,13 +2079,15 @@ class Channel(models.Model, CacheableMixin):
     @cached
     def serialized_data(self):
         from networks.serializers import ChannelSerializer
+
         return ChannelSerializer(instance=self).data
 
     @property
     # @cached
     def member_count(self):
         return ChannelMember.objects.filter(
-            channel=self, state=ChannelMember.States.Active.value).count()
+            channel=self, state=ChannelMember.States.Active.value
+        ).count()
 
     # @cached
     def get_memberships(self, user):
@@ -1568,27 +2096,33 @@ class Channel(models.Model, CacheableMixin):
     @property
     def post_count(self):
         from posts.models import Post
+
         return Post.objects.filter(channel=self).count()
 
     @property
     # @cached
     def request_count(self):
         return ChannelMember.objects.filter(
-            channel=self,
-            state=ChannelMember.States.Requested.value).count()
+            channel=self, state=ChannelMember.States.Requested.value
+        ).count()
 
     @property
     # @cached
     def user_ids(self):
         return self.channel_member.filter(
-            state=ChannelMember.States.Active.value).values_list('member__user__username', flat=True)
+            state=ChannelMember.States.Active.value
+        ).values_list("member__user__username", flat=True)
 
     @property
     # @cached
     def formatted_custom_privacy(self):
         if self.custom_privacy and self.custom_privacy != []:
-            return [{'id': user.id, 'name': get_user_full_name(user)} for user in
-                    User.objects.filter(id__in=self.custom_privacy).only('id', 'username', 'first_name', 'last_name')]
+            return [
+                {"id": user.id, "name": get_user_full_name(user)}
+                for user in User.objects.filter(id__in=self.custom_privacy).only(
+                    "id", "username", "first_name", "last_name"
+                )
+            ]
         return None
 
     # def save(self, *args, **kwargs):
@@ -1612,9 +2146,11 @@ class Channel(models.Model, CacheableMixin):
     @property
     # @cached
     def get_admins(self):
-        admins = list(ChannelMember.objects.filter(
-            channel=self, type=ChannelMember.Types.Admin.value).values_list(
-            'member__user__username', flat=True))
+        admins = list(
+            ChannelMember.objects.filter(
+                channel=self, type=ChannelMember.Types.Admin.value
+            ).values_list("member__user__username", flat=True)
+        )
         if self.moderator.username not in admins:
             admins.append(self.moderator.username)
         return admins
@@ -1623,28 +2159,34 @@ class Channel(models.Model, CacheableMixin):
     @cached
     def simplified(self):
         return {
-            'uid': str(self.uid),
-            'name': self.name,
-            'admins': self.get_admins,
-            'access': self.access
+            "uid": str(self.uid),
+            "name": self.name,
+            "admins": self.get_admins,
+            "access": self.access,
         }
 
 
 class ChannelMemberQueryset(QuerySet):
-
     def weighted_by_type(self):
         """Add weights to the query and sort by them"""
         return self.extra(
-            select=SortedDict([(
-                'weight_type', 'case when networks_subnetwork_member.type=%d then 1.0 when \
-                networks_subnetwork_member.type=%d then 2.0 else 3.0 end' %
-                (ChannelMember.Types.Admin.value, ChannelMember.Types.Normal.value))
-            ]),
+            select=SortedDict(
+                [
+                    (
+                        "weight_type",
+                        "case when networks_subnetwork_member.type=%d then 1.0 when \
+                networks_subnetwork_member.type=%d then 2.0 else 3.0 end"
+                        % (
+                            ChannelMember.Types.Admin.value,
+                            ChannelMember.Types.Normal.value,
+                        ),
+                    )
+                ]
+            ),
         )
 
 
 class ChannelMember(models.Model, CacheableMixin):
-
     class States(CustomEnum):
         Requested = 0
         Active = 1
@@ -1654,10 +2196,11 @@ class ChannelMember(models.Model, CacheableMixin):
         Normal = 0
         Admin = 1
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
-    channel = models.ForeignKey(Channel, related_name='channel_member', on_delete=models.CASCADE)
-    member = models.ForeignKey(Member, related_name='member', on_delete=models.CASCADE)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    channel = models.ForeignKey(
+        Channel, related_name="channel_member", on_delete=models.CASCADE
+    )
+    member = models.ForeignKey(Member, related_name="member", on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
     state = models.IntegerField(default=1, choices=States.as_user_friendly())
     type = models.IntegerField(default=0, choices=Types.as_user_friendly())
@@ -1669,18 +2212,23 @@ class ChannelMember(models.Model, CacheableMixin):
     def member_type(self):
         mtype = self.Types.to_slug(self.type)
         if self.channel.moderator_id == self.member.user_id:
-            mtype = 'admin'
+            mtype = "admin"
         return mtype
 
     @property
     @cached
     def serialized_data(self):
         from networks.serializers import ChannelMemberSerializer
+
         return ChannelMemberSerializer(instance=self).data
 
     def create_inappnotifications(self, inappnotification_type, user=None):
-        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
-                                 user=user, network=self.member.network)
+        msg = InAppNotifications(
+            inappnotification_type=inappnotification_type,
+            content=self,
+            user=user,
+            network=self.member.network,
+        )
         msg.save()
 
 
@@ -1689,7 +2237,9 @@ class UserActivityLog(models.Model):
     network = models.ForeignKey(Network, on_delete=models.CASCADE)
     start_time = models.DateTimeField()
     end_time = models.DateTimeField(null=True, blank=True)
-    post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
+    post = models.ForeignKey(
+        "posts.Post", null=True, blank=True, on_delete=models.CASCADE
+    )
     tasks_uids = ArrayField(models.CharField(max_length=50), null=True, blank=True)
 
     @property
@@ -1703,29 +2253,43 @@ class UserActivityLog(models.Model):
             total_hours = time_diff.seconds // 3600
             total_minutes = (time_diff.seconds // 60) % 60
             if len(str(total_minutes)) == 1:
-                total_minutes = '0%s' % total_minutes
+                total_minutes = "0%s" % total_minutes
             total_time = "%s.%s" % (total_hours, total_minutes)
-            if total_time == '0.00' and self.member:
+            if total_time == "0.00" and self.member:
                 if self.end_day_activity_log:
-                    text_worked = re.findall(r'(\d+.\d+)', self.end_day_activity_log.end_day_properties["textWorked"])
+                    text_worked = re.findall(
+                        r"(\d+.\d+)",
+                        self.end_day_activity_log.end_day_properties["textWorked"],
+                    )
                     total_time = text_worked[0] if text_worked else "0"
             return total_time
-        return '0'
+        return "0"
 
     @property
     def member(self):
         return Member.objects.filter(user=self.user, network=self.network).first()
 
     def create_inappnotifications(self, inappnotification_type):
-        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
-                                 user=self.user, network=self.network)
+        msg = InAppNotifications(
+            inappnotification_type=inappnotification_type,
+            content=self,
+            user=self.user,
+            network=self.network,
+        )
         msg.save()
 
     @property
     def end_day_activity_log(self):
-        return ActivityLog.objects.filter(
-                    member=self.member, network=self.network, created__date=self.start_time.date(),
-                    activity_type=ActivityLog.ActivityType.END_DAY.value).order_by('-created').first()
+        return (
+            ActivityLog.objects.filter(
+                member=self.member,
+                network=self.network,
+                created__date=self.start_time.date(),
+                activity_type=ActivityLog.ActivityType.END_DAY.value,
+            )
+            .order_by("-created")
+            .first()
+        )
 
     @property
     def all_tasks_uids(self):
@@ -1737,22 +2301,28 @@ class UserActivityLog(models.Model):
     def total_tasks(self):
         count = 0
         for log in UserActivityLog.objects.filter(
-                network=self.network,
-                user=self.user,
-                start_time__date=datetime.now().date()):
+            network=self.network, user=self.user, start_time__date=datetime.now().date()
+        ):
             count += len(log.tasks_uids) if log.tasks_uids else 0
         if self.end_day_activity_log and self.end_day_activity_log.tasks_uids:
-            count = len(self.end_day_activity_log.tasks_uids) if len(self.end_day_activity_log.tasks_uids) > count else count
+            count = (
+                len(self.end_day_activity_log.tasks_uids)
+                if len(self.end_day_activity_log.tasks_uids) > count
+                else count
+            )
         return count
 
 
 class NetworkSSOConfig(models.Model):
     """Model to save sso connfigurtions of  networks"""
+
     # default_attrs = {'attr_user_permanent_id': 'name_id',
     #     'attr_username': 'name_id',
     #     'attr_email': 'name_id'}
 
-    created_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name="sso_created_by")
+    created_by = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="sso_created_by"
+    )
     network = models.OneToOneField(Network, on_delete=models.CASCADE)
     provider_name = models.CharField(max_length=250)
     saml_url = models.URLField(max_length=500)
@@ -1769,11 +2339,13 @@ class NetworkSSOConfig(models.Model):
     def get_value_for_network(cls, network_uid):
         if cls.objects.filter(network_id=network_uid).exists():
             config = cls.objects.filter(network_id=network_uid).first()
-            config_dict = {str(config.network_id): {
-                "entity_id": config.saml_issuer_url,
-                "url": config.saml_url,
-                "x509cert": config.saml_certificate.replace("\r", ""),
-            }}
+            config_dict = {
+                str(config.network_id): {
+                    "entity_id": config.saml_issuer_url,
+                    "url": config.saml_url,
+                    "x509cert": config.saml_certificate.replace("\r", ""),
+                }
+            }
             if config.attributes:
                 config_dict[str(config.network_id)].update(config.attributes)
             return config_dict
@@ -1783,7 +2355,9 @@ class NetworkSSOConfig(models.Model):
 class Domain(models.Model):
     """network domains"""
 
-    created_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name="domain_created_by")
+    created_by = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="domain_created_by"
+    )
     network = models.ForeignKey(Network, on_delete=models.CASCADE)
     name = models.CharField(max_length=150, unique=True)
     verified = models.BooleanField(default=False)
@@ -1796,8 +2370,11 @@ class Domain(models.Model):
 
 class SCIMApplication(models.Model):
     """SCIM authenticated user and network relation"""
+
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="scim_user")
-    network = models.ForeignKey(Network, on_delete=models.CASCADE, related_name="scim_network")
+    network = models.ForeignKey(
+        Network, on_delete=models.CASCADE, related_name="scim_network"
+    )
     invite = models.BooleanField(default=False)
     refresh_token = models.TextField(null=True, blank=True)
     expiry = models.DateTimeField(null=True, blank=True)
@@ -1824,13 +2401,14 @@ class UUIDEncoder(json.JSONEncoder):
 def push_to_queue(body, queue="socketio-queue"):
     import pika
     from django.conf import settings
+
     parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
     connection = pika.BlockingConnection(parameters)
 
     channel = connection.channel()
 
     channel.queue_declare(queue=queue, durable=True, exclusive=False, auto_delete=False)
-    channel.basic_publish(exchange='', routing_key=queue, body=body)
+    channel.basic_publish(exchange="", routing_key=queue, body=body)
 
     connection.close()
 
@@ -1843,46 +2421,50 @@ def send_verification(instance):
     instance.delete_from_cache()
     data = UserSerializer(instance=instance.user, network=instance.network).data
     membership = {}
-    membership['formatted_role'] = instance.formatted_role
-    membership['primary_role'] = instance.primary_role
-    membership['member_id'] = str(uuid.UUID(str(instance.uid)))
-    data['membership'] = membership
+    membership["formatted_role"] = instance.formatted_role
+    membership["primary_role"] = instance.primary_role
+    membership["member_id"] = str(uuid.UUID(str(instance.uid)))
+    data["membership"] = membership
 
-    body = json.dumps({
-        'type': 'verification',
-        'user': data}, cls=UUIDEncoder)
+    body = json.dumps({"type": "verification", "user": data}, cls=UUIDEncoder)
     push_to_queue(body)
 
 
 def notify_verification(sender, instance, created, raw, **kwargs):
-    if (instance._Member__original_state != instance.state) and (instance.state == Member.States.Active.value):
+    if (instance._Member__original_state != instance.state) and (
+        instance.state == Member.States.Active.value
+    ):
         send_verification(instance)
 
 
-post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_save')
+post_save.connect(notify_verification, sender=Member, dispatch_uid="member_post_save")
 
 
 @receiver(pre_delete, sender=Member)
 def membership_removal_cleanup(sender, instance, using, **kwargs):
     member = instance
 
-    body = json.dumps({
-        'type': 'member-delete',
-        'memberId': str(member.uid)
-    })
+    body = json.dumps({"type": "member-delete", "memberId": str(member.uid)})
 
     push_to_queue(body)
 
-    system = User.objects.filter(username='system').get()
+    system = User.objects.filter(username="system").get()
 
-    other_admin = Member.objects.filter(network=member.network,
-                                        type=Member.Types.Admin.value).exclude(uid=member.uid).first() or system
+    other_admin = (
+        Member.objects.filter(network=member.network, type=Member.Types.Admin.value)
+        .exclude(uid=member.uid)
+        .first()
+        or system
+    )
 
     if member.network.admin == member.user and other_admin == system:
         member.network.admin = other_admin
     from folders.models import Folder
+
     Folder.objects.filter(network=member.network, user=member.user).update(user=system)
-    member_owned_channels = Channel.all_objects.filter(moderator=member.user, network=member.network)
+    member_owned_channels = Channel.all_objects.filter(
+        moderator=member.user, network=member.network
+    )
     if not member.network.admin == member.user:
         member_owned_channels.update(moderator=member.network.admin)
     else:
@@ -1893,13 +2475,17 @@ def membership_removal_cleanup(sender, instance, using, **kwargs):
     delete_user_info_from_mongo.delay(member.user_id, str(member.network_id))
     create_user_identity_in_mongo.delay(member.user_id, insert=False)
 
+
 @receiver(pre_delete, sender=ChannelMember)
 def membership_removal_cleanup(sender, instance, using, **kwargs):
     from networks.tasks import update_visible_contents_of_channel
+
     update_visible_contents_of_channel.delay(instance.channel_id)
+
 
 def update_channel_member(sender, instance, created, raw, **kwargs):
     from networks.tasks import update_visible_contents_of_channel
+
     update_visible_contents_of_channel.delay(instance.channel_id)
 
 
@@ -1908,19 +2494,26 @@ def assign_welcome_tasks_new_member(sender, instance, created, raw, **kwargs):
 
     if created and instance.network:
         from posts.models import Post, Category
-        if instance.type == Member.Types.Admin.value or instance.network.admin == instance.user:
-            post = Post(author=instance.user, network=instance.network,
-                        commentable=True,
-                        shareable=True,
-                        state=Post.States.ACTIVE.value,
-                        welcome_post=True, category=Category.objects.get(slug='recommendations')
-                        )
+
+        if (
+            instance.type == Member.Types.Admin.value
+            or instance.network.admin == instance.user
+        ):
+            post = Post(
+                author=instance.user,
+                network=instance.network,
+                commentable=True,
+                shareable=True,
+                state=Post.States.ACTIVE.value,
+                welcome_post=True,
+                category=Category.objects.get(slug="recommendations"),
+            )
             post.title = "Welcome to Peerbie! 🎉"
             body = [
                 "Welcome to Peerbie! 🎉",
                 "We're excited to have you join our community, and we're here to help you make the most of your experience.",
                 "To get started, we've put together a few resources and key actions for you:",
-                '''1. Learn Peerbie in 2 Minutes! 🚀 Check out our quick "Learn Peerbie in 2 Minutes" video to get an overview of our platform and its features.''',
+                """1. Learn Peerbie in 2 Minutes! 🚀 Check out our quick "Learn Peerbie in 2 Minutes" video to get an overview of our platform and its features.""",
                 "This brief introduction will help you understand the basics and get started right away. Watch it here: https://youtu.be/KG3xg4LMGlg",
                 "2. Visit Peerbie Academy 🎓 Dive deeper into Peerbie's features and functionalities by exploring our Peerbie Academy.",
                 "Here, you'll find comprehensive articles, guides, and tips to help you master the platform and enhance your collaboration experience.",
@@ -1934,13 +2527,17 @@ def assign_welcome_tasks_new_member(sender, instance, created, raw, **kwargs):
                 "We're committed to supporting you every step of the way."
                 "If you have any questions or need assistance, feel free to reach out. We're always here to help!",
                 "Happy collaborating! 🚀",
-                "Your friends at Peerbie"]
+                "Your friends at Peerbie",
+            ]
             post.body = "\n".join(body)
             try:
                 if instance.member_role.role.default_content_privacy:
-                        resp = instance.role_details
-                        post.content_privacy = {instance.member_role.role.default_content_privacy: resp[
-                            instance.member_role.role.default_content_privacy]}
+                    resp = instance.role_details
+                    post.content_privacy = {
+                        instance.member_role.role.default_content_privacy: resp[
+                            instance.member_role.role.default_content_privacy
+                        ]
+                    }
             except:
                 pass
             # if member.member.all().count() == 1:

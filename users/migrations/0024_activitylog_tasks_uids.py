@@ -7,13 +7,18 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0023_activitylog'),
+        ("users", "0023_activitylog"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='activitylog',
-            name='tasks_uids',
-            field=django.contrib.postgres.fields.ArrayField(base_field=models.CharField(max_length=50), blank=True, null=True, size=None),
+            model_name="activitylog",
+            name="tasks_uids",
+            field=django.contrib.postgres.fields.ArrayField(
+                base_field=models.CharField(max_length=50),
+                blank=True,
+                null=True,
+                size=None,
+            ),
         ),
     ]

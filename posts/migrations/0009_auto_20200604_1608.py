@@ -6,13 +6,13 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('posts', '0008_auto_20200520_1600'),
+        ("posts", "0008_auto_20200520_1600"),
     ]
 
     operations = [
         migrations.RenameField(
-            model_name='post',
-            old_name='geo_point',
-            new_name='point',
+            model_name="post",
+            old_name="geo_point",
+            new_name="point",
         ),
     ]

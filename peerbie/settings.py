@@ -19,8 +19,7 @@ import glob
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-modules = glob.glob(os.path.join(
-    os.path.dirname(__file__), 'settings', '*.py'))
+modules = glob.glob(os.path.join(os.path.dirname(__file__), "settings", "*.py"))
 modules.sort()
 
 # execute all the modules in order

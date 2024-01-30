@@ -40,7 +40,11 @@ def delete_selected_uploads(modeladmin, request, queryset):
         attachments = PostAttachment.objects.filter(upload=upload)
         for attachment in attachments:
             if attachment.offer.offerattachment_set.count() == 1:
-                msg = upload.uid + " cannot be deleted since it is the only image for Offer " + attachment.offer.product_name
+                msg = (
+                    upload.uid
+                    + " cannot be deleted since it is the only image for Offer "
+                    + attachment.offer.product_name
+                )
                 msgs.append(msg)
                 exclude.append(upload.id)
                 break
@@ -67,12 +71,13 @@ def delete_selected_uploads(modeladmin, request, queryset):
     # Populate deletable_objects, a data structure of all related objects that
     # will also be deleted.
     deletable_objects, perms_needed, protected = get_deleted_objects(
-        queryset, opts, request.user, modeladmin.admin_site, using)
+        queryset, opts, request.user, modeladmin.admin_site, using
+    )
 
     # The user has already confirmed the deletion.
     # Do the deletion and return a None to display the change list view again.
 
-    if request.POST.get('post'):
+    if request.POST.get("post"):
         if perms_needed:
             raise PermissionDenied
         n = queryset.count()
@@ -81,9 +86,11 @@ def delete_selected_uploads(modeladmin, request, queryset):
                 obj_display = force_text(obj)
                 modeladmin.log_deletion(request, obj, obj_display)
             queryset.delete()
-            modeladmin.message_user(request, _("Successfully deleted %(count)d %(items)s.") % {
-                "count": n, "items": model_ngettext(modeladmin.opts, n)
-            })
+            modeladmin.message_user(
+                request,
+                _("Successfully deleted %(count)d %(items)s.")
+                % {"count": n, "items": model_ngettext(modeladmin.opts, n)},
+            )
         # Return None to display the change list page again.
         return None
 
@@ -102,23 +109,32 @@ def delete_selected_uploads(modeladmin, request, queryset):
         "title": title,
         "objects_name": objects_name,
         "deletable_objects": [deletable_objects],
-        'queryset': queryset,
+        "queryset": queryset,
         "perms_lacking": perms_needed,
         "protected": protected,
         "opts": opts,
         "root_path": modeladmin.admin_site.root_path,
         "app_label": app_label,
-        'action_checkbox_name': helpers.ACTION_CHECKBOX_NAME,
+        "action_checkbox_name": helpers.ACTION_CHECKBOX_NAME,
     }
 
     # Display the confirmation page
-    return render(modeladmin.delete_selected_confirmation_template or [
-        "admin/%s/%s/delete_selected_confirmation_override.html" % (app_label, opts.object_name.lower()),
-        "admin/%s/delete_selected_confirmation_override.html" % app_label,
-        "admin/delete_selected_confirmation_override.html"
-    ], context, context_instance=template.RequestContext(request))
+    return render(
+        modeladmin.delete_selected_confirmation_template
+        or [
+            "admin/%s/%s/delete_selected_confirmation_override.html"
+            % (app_label, opts.object_name.lower()),
+            "admin/%s/delete_selected_confirmation_override.html" % app_label,
+            "admin/delete_selected_confirmation_override.html",
+        ],
+        context,
+        context_instance=template.RequestContext(request),
+    )
 
-delete_selected_uploads.short_description = ugettext("Delete selected %(verbose_name_plural)s")
+
+delete_selected_uploads.short_description = ugettext(
+    "Delete selected %(verbose_name_plural)s"
+)
 
 
 class UploadAdminForm(forms.ModelForm):
@@ -126,7 +142,7 @@ class UploadAdminForm(forms.ModelForm):
 
     class Meta:
         model = Upload
-        exclude = ['uid', 'path', 'thumbnail']
+        exclude = ["uid", "path", "thumbnail"]
 
     def save(self, commit=False):
         """Override to perform the hashing"""
@@ -135,7 +151,7 @@ class UploadAdminForm(forms.ModelForm):
 
         # added processing
         if not instance.path:
-            payload = self.files['payload']
+            payload = self.files["payload"]
             instance = Upload.create_from_file(payload, instance.owner)
             # storage = HashPathStorage()
             #
@@ -154,16 +170,16 @@ class UploadAdminForm(forms.ModelForm):
 
 
 class UploadAdmin(admin.ModelAdmin):
-    search_fields = ['uid', 'owner__username']
-    list_display = ['uid', 'owner', 'created']
-    raw_id_fields = ['owner']
+    search_fields = ["uid", "owner__username"]
+    list_display = ["uid", "owner", "created"]
+    raw_id_fields = ["owner"]
     actions = [delete_selected_uploads]
     form = UploadAdminForm
 
     def get_actions(self, request):
         actions = super(UploadAdmin, self).get_actions(request)
-        if 'delete_selected' in actions:
-            del actions['delete_selected']
+        if "delete_selected" in actions:
+            del actions["delete_selected"]
         return actions
 
 
@@ -172,13 +188,13 @@ class GalleryItemInline(admin.TabularInline):
     verbose_name_plural = "Gallery Items"
     extra = 1
     model = GalleryItem
-    raw_id_fields = ['image']
+    raw_id_fields = ["image"]
 
 
 class GalleryAdmin(admin.ModelAdmin):
-    search_fields = ['uid', 'title']
-    list_display = ['uid', 'title']
-    raw_id_fields = ['content_type']
+    search_fields = ["uid", "title"]
+    list_display = ["uid", "title"]
+    raw_id_fields = ["content_type"]
     inlines = [GalleryItemInline]
 
 
@@ -191,9 +207,9 @@ class StockImageForm(forms.ModelForm):
 
 
 class StockImageAdmin(admin.ModelAdmin):
-    search_fields = ['description']
-    list_display = ['uid', 'description', 'img_type', 'created']
-    raw_id_fields = ['upload']
+    search_fields = ["description"]
+    list_display = ["uid", "description", "img_type", "created"]
+    raw_id_fields = ["upload"]
 
     form = StockImageForm
 
@@ -201,11 +217,12 @@ class StockImageAdmin(admin.ModelAdmin):
         return dict(StockImage.Types.as_user_friendly())[int(obj.type)]
 
     def save_model(self, request, obj, form, change):
-        if form.cleaned_data.get('upload_image', False):
-            payload = form.cleaned_data['upload_image']
+        if form.cleaned_data.get("upload_image", False):
+            payload = form.cleaned_data["upload_image"]
             upload = Upload.create_from_file(payload, request.user)
             obj.upload = upload
         obj.save()
+
 
 admin.site.register(Upload, UploadAdmin)
 admin.site.register(Gallery, GalleryAdmin)

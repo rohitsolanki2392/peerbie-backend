@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0002_auto_20200516_1612'),
+        ("users", "0002_auto_20200516_1612"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='profile',
-            name='zoom_token',
+            model_name="profile",
+            name="zoom_token",
             field=models.TextField(blank=True, null=True),
         ),
     ]

@@ -14,123 +14,283 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('network_settings', '0001_initial'),
-        ('networks', '0001_initial'),
+        ("network_settings", "0001_initial"),
+        ("networks", "0001_initial"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='Category',
+            name="Category",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=100)),
-                ('name_en', models.CharField(max_length=100, null=True)),
-                ('name_tr', models.CharField(max_length=100, null=True)),
-                ('slug', models.SlugField()),
-                ('service_category', models.BooleanField(default=False)),
-                ('type', models.IntegerField(
-                    choices=[(0, 'EVENT'),
-                             (1, 'POST'), (2, 'OFFER'), (3, 'QUESTION'),
-                             (4, 'RECOMMENDATION'), (5, 'ISSUE')], default=1)),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=100)),
+                ("name_en", models.CharField(max_length=100, null=True)),
+                ("name_tr", models.CharField(max_length=100, null=True)),
+                ("slug", models.SlugField()),
+                ("service_category", models.BooleanField(default=False)),
+                (
+                    "type",
+                    models.IntegerField(
+                        choices=[
+                            (0, "EVENT"),
+                            (1, "POST"),
+                            (2, "OFFER"),
+                            (3, "QUESTION"),
+                            (4, "RECOMMENDATION"),
+                            (5, "ISSUE"),
+                        ],
+                        default=1,
+                    ),
+                ),
             ],
             options={
-                'verbose_name_plural': 'Categories',
-                'ordering': ('type',),
+                "verbose_name_plural": "Categories",
+                "ordering": ("type",),
             },
         ),
         migrations.CreateModel(
-            name='Choice',
+            name="Choice",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('choice', models.CharField(max_length=250)),
-                ('votes', models.IntegerField(default=0)),
-                ('order', models.SmallIntegerField(default=0)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("choice", models.CharField(max_length=250)),
+                ("votes", models.IntegerField(default=0)),
+                ("order", models.SmallIntegerField(default=0)),
             ],
             options={
-                'ordering': ('order',),
+                "ordering": ("order",),
             },
         ),
         migrations.CreateModel(
-            name='Post',
+            name="Post",
             fields=[
-                ('geo_point', django.contrib.gis.db.models.fields.PointField(blank=True, null=True, srid=4326)),
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('state', models.IntegerField(
-                    choices=[(0, 'DRAFT'), (1, 'ACTIVE'), (2, 'ARCHIVED'), (3, 'DELETED_BY_SYSTEM'),
-                             (4, 'DELETED_BY_USER'), (5, 'DELETED_ON_CASCADE'), (6, 'DELETED_BY_STAFF'),
-                             (7, 'PENDING_ACTIVATION'), (8, 'SOLD')], default=posts.models.Post.States['DRAFT'])),
-                ('title', models.TextField(blank=True, null=True)),
-                ('body', models.TextField(blank=True, null=True)),
-                ('content_uid', models.UUIDField(blank=True, db_index=True, editable=False, null=True)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('modified', models.DateTimeField(auto_now=True)),
-                ('rating', models.IntegerField(blank=True, default=0, null=True)),
-                ('role_details',  models.JSONField()),
-                ('content_privacy',  models.JSONField()),
-                ('custom_privacy', django.contrib.postgres.fields.ArrayField(
-                    base_field=models.IntegerField(), size=None)),
-                ('related_id', models.CharField(blank=True, max_length=32, null=True)),
-                ('shareable', models.BooleanField(default=True)),
-                ('commentable', models.BooleanField(default=True)),
-                ('type', models.IntegerField(
-                    choices=[(0, 'EVENT'), (1, 'POST'), (2, 'OFFER'), (3, 'QUESTION'), (4, 'RECOMMENDATION'),
-                             (5, 'ISSUE')],
-                    default=1)),
-                ('cost', models.CharField(blank=True, max_length=20, null=True)),
-                ('link', models.URLField(blank=True, max_length=255, null=True)),
-                ('starts', models.DateTimeField(blank=True, null=True)),
-                ('ends', models.DateTimeField(blank=True, null=True)),
-                ('phone', models.CharField(blank=True, max_length=20, null=True)),
-                ('email', models.CharField(blank=True, max_length=100, null=True)),
-                ('venue_name', models.CharField(blank=True, max_length=200, null=True)),
-                ('price_high', models.DecimalField(blank=True, decimal_places=2, default=0, max_digits=10, null=True)),
-                ('public', models.BooleanField(blank=True, default=False, null=True)),
-                ('condition', models.IntegerField(
-                    blank=True,
-                    choices=[(-1, 'NONE'), (0, 'NEW'), (1, 'USED'), (2, 'NEEDS_FIXING'), (3, 'OPEN_BOX'),
-                             (4, 'REFURBISHED')],
-                    default=-1, null=True)),
-                ('fixed_price', models.BooleanField(blank=True, default=True, null=True)),
-                ('show_results', models.BooleanField(blank=True, default=False, null=True)),
-                ('collection_post', models.BooleanField(blank=True, default=False, null=True)),
-                ('welcome_post', models.BooleanField(blank=True, default=False, null=True)),
-                ('share_url', models.URLField(blank=True, max_length=255, null=True)),
+                (
+                    "geo_point",
+                    django.contrib.gis.db.models.fields.PointField(
+                        blank=True, null=True, srid=4326
+                    ),
+                ),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                (
+                    "state",
+                    models.IntegerField(
+                        choices=[
+                            (0, "DRAFT"),
+                            (1, "ACTIVE"),
+                            (2, "ARCHIVED"),
+                            (3, "DELETED_BY_SYSTEM"),
+                            (4, "DELETED_BY_USER"),
+                            (5, "DELETED_ON_CASCADE"),
+                            (6, "DELETED_BY_STAFF"),
+                            (7, "PENDING_ACTIVATION"),
+                            (8, "SOLD"),
+                        ],
+                        default=posts.models.Post.States["DRAFT"],
+                    ),
+                ),
+                ("title", models.TextField(blank=True, null=True)),
+                ("body", models.TextField(blank=True, null=True)),
+                (
+                    "content_uid",
+                    models.UUIDField(
+                        blank=True, db_index=True, editable=False, null=True
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                ("modified", models.DateTimeField(auto_now=True)),
+                ("rating", models.IntegerField(blank=True, default=0, null=True)),
+                ("role_details", models.JSONField()),
+                ("content_privacy", models.JSONField()),
+                (
+                    "custom_privacy",
+                    django.contrib.postgres.fields.ArrayField(
+                        base_field=models.IntegerField(), size=None
+                    ),
+                ),
+                ("related_id", models.CharField(blank=True, max_length=32, null=True)),
+                ("shareable", models.BooleanField(default=True)),
+                ("commentable", models.BooleanField(default=True)),
+                (
+                    "type",
+                    models.IntegerField(
+                        choices=[
+                            (0, "EVENT"),
+                            (1, "POST"),
+                            (2, "OFFER"),
+                            (3, "QUESTION"),
+                            (4, "RECOMMENDATION"),
+                            (5, "ISSUE"),
+                        ],
+                        default=1,
+                    ),
+                ),
+                ("cost", models.CharField(blank=True, max_length=20, null=True)),
+                ("link", models.URLField(blank=True, max_length=255, null=True)),
+                ("starts", models.DateTimeField(blank=True, null=True)),
+                ("ends", models.DateTimeField(blank=True, null=True)),
+                ("phone", models.CharField(blank=True, max_length=20, null=True)),
+                ("email", models.CharField(blank=True, max_length=100, null=True)),
+                ("venue_name", models.CharField(blank=True, max_length=200, null=True)),
+                (
+                    "price_high",
+                    models.DecimalField(
+                        blank=True,
+                        decimal_places=2,
+                        default=0,
+                        max_digits=10,
+                        null=True,
+                    ),
+                ),
+                ("public", models.BooleanField(blank=True, default=False, null=True)),
+                (
+                    "condition",
+                    models.IntegerField(
+                        blank=True,
+                        choices=[
+                            (-1, "NONE"),
+                            (0, "NEW"),
+                            (1, "USED"),
+                            (2, "NEEDS_FIXING"),
+                            (3, "OPEN_BOX"),
+                            (4, "REFURBISHED"),
+                        ],
+                        default=-1,
+                        null=True,
+                    ),
+                ),
+                (
+                    "fixed_price",
+                    models.BooleanField(blank=True, default=True, null=True),
+                ),
+                (
+                    "show_results",
+                    models.BooleanField(blank=True, default=False, null=True),
+                ),
+                (
+                    "collection_post",
+                    models.BooleanField(blank=True, default=False, null=True),
+                ),
+                (
+                    "welcome_post",
+                    models.BooleanField(blank=True, default=False, null=True),
+                ),
+                ("share_url", models.URLField(blank=True, max_length=255, null=True)),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Vote',
+            name="Vote",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('choice', models.ForeignKey(
-                    on_delete=django.db.models.deletion.CASCADE, related_name='choices', to='posts.Choice')),
-                ('user', models.ForeignKey(
-                    on_delete=django.db.models.deletion.CASCADE, related_name='votes', to=settings.AUTH_USER_MODEL)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "choice",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="choices",
+                        to="posts.Choice",
+                    ),
+                ),
+                (
+                    "user",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="votes",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'ordering': ('created',),
+                "ordering": ("created",),
             },
         ),
         migrations.CreateModel(
-            name='PostAttachment',
+            name="PostAttachment",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('type', models.IntegerField(
-                    choices=[(0, 'PHOTO'), (1, 'URL'), (2, 'DOC'), (3, 'LOCATION'),
-                             (4, 'MEMBER'), (5, 'VIDEO'), (6, 'AUDIO')],
-                    default=posts.models.PostAttachment.AttachmentTypes['PHOTO'])),
-                ('url', models.URLField(blank=True, null=True)),
-                ('preview', models.TextField(blank=True, null=True)),
-                ('location', models.ForeignKey(
-                    blank=True, null=True, on_delete=django.db.models.deletion.CASCADE,
-                    to='network_settings.Location')),
-                ('member', models.ForeignKey(
-                    blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='networks.Member')),
-                ('post', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='posts.Post')),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                (
+                    "type",
+                    models.IntegerField(
+                        choices=[
+                            (0, "PHOTO"),
+                            (1, "URL"),
+                            (2, "DOC"),
+                            (3, "LOCATION"),
+                            (4, "MEMBER"),
+                            (5, "VIDEO"),
+                            (6, "AUDIO"),
+                        ],
+                        default=posts.models.PostAttachment.AttachmentTypes["PHOTO"],
+                    ),
+                ),
+                ("url", models.URLField(blank=True, null=True)),
+                ("preview", models.TextField(blank=True, null=True)),
+                (
+                    "location",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="network_settings.Location",
+                    ),
+                ),
+                (
+                    "member",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="networks.Member",
+                    ),
+                ),
+                (
+                    "post",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, to="posts.Post"
+                    ),
+                ),
             ],
         ),
     ]

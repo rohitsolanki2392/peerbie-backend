@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0030_auto_20230423_1447'),
+        ("users", "0030_auto_20230423_1447"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='emailvalidation',
-            name='email_verified',
+            model_name="emailvalidation",
+            name="email_verified",
             field=models.BooleanField(default=False),
         ),
     ]

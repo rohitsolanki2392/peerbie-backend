@@ -1,4 +1,8 @@
-from .generic import GenericForUserListView, GenericDetailView, GenericForContentListView
+from .generic import (
+    GenericForUserListView,
+    GenericDetailView,
+    GenericForContentListView,
+)
 
 from ..models import Follow
 from network_settings.models import Location
@@ -13,7 +17,7 @@ class FollowForUserListView(GenericForUserListView):
 
     def filter_hook(self, queryset):
         """Override to sort follows by featured"""
-        queryset = queryset.order_by('-created')
+        queryset = queryset.order_by("-created")
 
         return queryset
 
@@ -38,5 +42,9 @@ class FollowForLocationListView(GenericForContentListView):
     serializer_class = FollowSerializer
 
     def create_hook(self, obj):
-        inappnotification_type = InAppNotificationType.objects.get(slug='location-follow')
-        obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
+        inappnotification_type = InAppNotificationType.objects.get(
+            slug="location-follow"
+        )
+        obj.create_inappnotifications(
+            user=self.user, inappnotification_type=inappnotification_type
+        )

@@ -1,6 +1,6 @@
-
 # import json
 import logging
+
 # import time
 import pymongo
 from bson import ObjectId
@@ -9,14 +9,17 @@ from datetime import datetime
 from celery.decorators import task
 from django.contrib.contenttypes.models import ContentType
 from django.conf import settings
+
 # from django.contrib.contenttypes.models import ContentType
 from django.contrib.gis.geos import Point
 from django.core.mail import EmailMessage
 from django.db.models import Q
 from django.template.loader import get_template
+
 # from django.utils.translation import ugettext as _
 # from django.utils import translation
 from django.contrib.auth.models import User, update_last_login
+
 # from utils.layer_client import PlatformClient
 from folders.models import FolderContents
 from devices.models import OnDemandNotification, Device, Record
@@ -24,51 +27,68 @@ from posts.models import Post
 from relationships.models import Relationship
 from networks.models import Network, Member, ChannelMember
 from issues.models import ToDo
-from notifications.models import InAppNotificationType, UserNotification,\
-    UserContentNotification, UserNetworkNotificationSetting, InAppNotifications, UsersInAppNotification
+from notifications.models import (
+    InAppNotificationType,
+    UserNotification,
+    UserContentNotification,
+    UserNetworkNotificationSetting,
+    InAppNotifications,
+    UsersInAppNotification,
+)
 
 from geo.geo_utils import find_distance_between_points
 
 from django.contrib.staticfiles import finders
 from email.mime.image import MIMEImage
-from generic.models import Like, Share, Comment, Rating, Flag, Follow, \
-    Purchase, RSVP, Dislike, Reminder, Welcome
+from generic.models import (
+    Like,
+    Share,
+    Comment,
+    Rating,
+    Flag,
+    Follow,
+    Purchase,
+    RSVP,
+    Dislike,
+    Reminder,
+    Welcome,
+)
 from utils.constants import BONUS_REWARD_SLUG
 from utils.helpers import get_privacy_filtered_results
 from users.models import Profile
 
-logger = logging.getLogger('celery.tasks.device_tasks')
-RECORD_LOCATION_DISTANCE = getattr(settings, 'DEVICE_RECORD_LOCATION_DISTANCE_M', 100)
+logger = logging.getLogger("celery.tasks.device_tasks")
+RECORD_LOCATION_DISTANCE = getattr(settings, "DEVICE_RECORD_LOCATION_DISTANCE_M", 100)
 
 
 @task
 def login_alert_email(content, email):
-    subject = content.get('subject')
-    from_email = 'no-reply@peerbie.com'
+    subject = content.get("subject")
+    from_email = "no-reply@peerbie.com"
 
-    message = get_template('email/login_alert.html').render(content)
+    message = get_template("email/login_alert.html").render(content)
     msg = EmailMessage(subject, message, to=[email], from_email=from_email)
-    with open(finders.find('img/date.png'), 'rb') as f:
+    with open(finders.find("img/date.png"), "rb") as f:
         time_icon = f.read()
         time_icon = MIMEImage(time_icon)
-        time_icon.add_header('Content-ID', '<time_icon>')
+        time_icon.add_header("Content-ID", "<time_icon>")
         msg.attach(time_icon)
-    with open(finders.find('img/location.png'), 'rb') as f:
+    with open(finders.find("img/location.png"), "rb") as f:
         location_icon = f.read()
         location_icon = MIMEImage(location_icon)
-        location_icon.add_header('Content-ID', '<location_icon>')
+        location_icon.add_header("Content-ID", "<location_icon>")
         msg.attach(location_icon)
-    with open(finders.find('img/device1.png'), 'rb') as f:
+    with open(finders.find("img/device1.png"), "rb") as f:
         device_icon = f.read()
         device_icon = MIMEImage(device_icon)
-        device_icon.add_header('Content-ID', '<device_icon>')
+        device_icon.add_header("Content-ID", "<device_icon>")
         msg.attach(device_icon)
-    with open(finders.find('img/account.png'), 'rb') as f:
+    with open(finders.find("img/account.png"), "rb") as f:
         account_icon = f.read()
         account_icon = MIMEImage(account_icon)
-        account_icon.add_header('Content-ID', '<account_icon>')
+        account_icon.add_header("Content-ID", "<account_icon>")
         msg.attach(account_icon)
-    msg.content_subtype = 'html'
+    msg.content_subtype = "html"
     msg.send()
 
 
@@ -79,8 +99,10 @@ def send_ondemand_notification(user_id, ondemand_noti_uid, network, user=None):
     device_user = User.objects.get(id=user_id)
     ondemand_notification = OnDemandNotification.objects.get(uid=ondemand_noti_uid)
     count = 0
-    for device in device_user.devices.filter(Q(network_id=network) | Q(network__isnull=True)):
-        logger.info('Sending ondemand notification to device:%s', str(device))
+    for device in device_user.devices.filter(
+        Q(network_id=network) | Q(network__isnull=True)
+    ):
+        logger.info("Sending ondemand notification to device:%s", str(device))
 
         # send notification to the device selected by admin
         device.send_ondemand_notification(ondemand_notification, network, user=user)
@@ -94,8 +116,11 @@ def log_notification(user, notification):
     if isinstance(notification.content, Comment):
         notifications = InAppNotifications.objects.filter(
             content_type=ContentType.objects.get_for_model(Comment),
-            content_uid=notification.content_uid).exclude(uid=notification.uid)
-        if UsersInAppNotification.objects.filter(user=user, notification__in=notifications).exists():
+            content_uid=notification.content_uid,
+        ).exclude(uid=notification.uid)
+        if UsersInAppNotification.objects.filter(
+            user=user, notification__in=notifications
+        ).exists():
             create_log = False
     if create_log:
         un = UsersInAppNotification(user=user, notification=notification)
@@ -116,27 +141,29 @@ def send_notifications(content):
         # if UserNotification.objects.filter(user=user, mute=True).exclude(
         #         notification_method__icontains='phone').exists():
         #     phone_notifications = False
-        if content.inappnotification_type.slug == 'new-channel-member-request':
+        if content.inappnotification_type.slug == "new-channel-member-request":
             user = content.channel.moderator
-        if content.inappnotification_type.slug == 'new-member-request':
+        if content.inappnotification_type.slug == "new-member-request":
             user = network.admin
 
-        if content.inappnotification_type.slug == 'new-channel-member-by-admin':
+        if content.inappnotification_type.slug == "new-channel-member-by-admin":
             user = content.content.member.user
 
-        if content.inappnotification_type.slug == 'comment-reply':
+        if content.inappnotification_type.slug == "comment-reply":
             if content.content.parent:
                 user = content.content.parent.user
             else:
                 user = content.content.get_parent().user
 
-        if content.inappnotification_type.slug == 'todo-assigned':
+        if content.inappnotification_type.slug == "todo-assigned":
             user = content.content.assignee
 
         if content.inappnotification_type.slug == BONUS_REWARD_SLUG:
             user = content.content.user
-        if content.inappnotification_type.slug == 'todo-comment':
-            if not hasattr(content.content, 'content') and isinstance(content.content.content, ToDo):
+        if content.inappnotification_type.slug == "todo-comment":
+            if not hasattr(content.content, "content") and isinstance(
+                content.content.content, ToDo
+            ):
                 return
             todo = content.content.content
 
@@ -152,10 +179,14 @@ def send_notifications(content):
                 elif content.user == assignee:
                     user = todo_user
 
-
         if Post.objects.filter(
-                author=user,  network=network, type=Post.Types.EVENT.value, category__slug='focus-time',
-                starts__lte=datetime.now(), ends__gte=datetime.now()).exists():
+            author=user,
+            network=network,
+            type=Post.Types.EVENT.value,
+            category__slug="focus-time",
+            starts__lte=datetime.now(),
+            ends__gte=datetime.now(),
+        ).exists():
             return
 
         log_notification(user, content)
@@ -181,16 +212,20 @@ def send_notifications(content):
             for device in user.devices.filter(network=network):
                 device.send_notification(content)
 
-        if content.inappnotification_type.slug == 'comment-mention':
+        if content.inappnotification_type.slug == "comment-mention":
             for user in content.content.mentioned_users.all():
                 log_notification(user, content)
                 if send_notification and phone_notifications:
                     for device in user.devices.filter(network=network):
                         device.send_notification(content)
-        if content.inappnotification_type.slug == 'classified-sold'\
-                or content.inappnotification_type.slug == 'classfied-removed':
+        if (
+            content.inappnotification_type.slug == "classified-sold"
+            or content.inappnotification_type.slug == "classfied-removed"
+        ):
             for f in FolderContents.objects.filter(
-                    content_type=ContentType.objects.get_for_model(Post), content_uid=content.content_uid):
+                content_type=ContentType.objects.get_for_model(Post),
+                content_uid=content.content_uid,
+            ):
                 user = f.user
                 log_notification(user, content)
                 if send_notification and phone_notifications:
@@ -198,36 +233,56 @@ def send_notifications(content):
                         device.send_notification(content)
     else:
         if network:
-            if hasattr(content, 'visible_users'):
-                members = Member.objects.filter(network=network, user__in=content.visible_users.all())
+            if hasattr(content, "visible_users"):
+                members = Member.objects.filter(
+                    network=network, user__in=content.visible_users.all()
+                )
             else:
                 if content.channel_id:
                     member_uids = ChannelMember.objects.filter(
-                        channel=content.channel).values_list('member_id', flat=True)
-                    members = Member.objects.filter(uid__in=member_uids, state=Member.States.Active.value).select_related(
-                        'user')
+                        channel=content.channel
+                    ).values_list("member_id", flat=True)
+                    members = Member.objects.filter(
+                        uid__in=member_uids, state=Member.States.Active.value
+                    ).select_related("user")
                 else:
-                    members = Member.objects.filter(network=network, state=Member.States.Active.value).select_related(
-                        'user')
-                if content.inappnotification_type.slug in ['start-day', 'end-day']:
-                    if network.notification_settings == Network.NotificationSettings.MANAGER.value:
+                    members = Member.objects.filter(
+                        network=network, state=Member.States.Active.value
+                    ).select_related("user")
+                if content.inappnotification_type.slug in ["start-day", "end-day"]:
+                    if (
+                        network.notification_settings
+                        == Network.NotificationSettings.MANAGER.value
+                    ):
                         members = Member.objects.filter(
-                            uid=content.content.member.manager_id, network=content.network)
-                    elif network.notification_settings == Network.NotificationSettings.RELAVANT.value:
+                            uid=content.content.member.manager_id,
+                            network=content.network,
+                        )
+                    elif (
+                        network.notification_settings
+                        == Network.NotificationSettings.RELAVANT.value
+                    ):
                         members = Member.objects.filter(
-                            manager=content.content.member.manager, network=content.network)
+                            manager=content.content.member.manager,
+                            network=content.network,
+                        )
                     else:
                         members = Member.objects.none()
             for member in members.exclude(user=content.user):
                 send_notification = True
-                if content.inappnotification_type.slug == 'new-network-member' and \
-                        member.member_role.role.slug == 'external':
+                if (
+                    content.inappnotification_type.slug == "new-network-member"
+                    and member.member_role.role.slug == "external"
+                ):
                     send_notification = False
                 log_notification(member.user, content)
                 if not member.role_details:
                     send_notification = False
                     continue
-                if content.custom_privacy and member.user.id not in content.custom_privacy:
+                if (
+                    content.custom_privacy
+                    and member.user.id not in content.custom_privacy
+                ):
                     send_notification = False
                     continue
 
@@ -239,9 +294,14 @@ def send_notifications(content):
                             send_notification = False
                             continue
 
-                if content.channel_id and not ChannelMember.objects.filter(
-                        member=member, state=ChannelMember.States.Active.value,
-                        channel=content.channel).exists():
+                if (
+                    content.channel_id
+                    and not ChannelMember.objects.filter(
+                        member=member,
+                        state=ChannelMember.States.Active.value,
+                        channel=content.channel,
+                    ).exists()
+                ):
                     send_notification = False
                     continue
 
@@ -271,7 +331,10 @@ def send_notifications(content):
                     #         send_notification = False
                     #         continue
 
-                    if comment.mentioned_users.exists() and member.user in comment.mentioned_users.all():
+                    if (
+                        comment.mentioned_users.exists()
+                        and member.user in comment.mentioned_users.all()
+                    ):
                         send_notification = False
                     if comment.parent and member.user == comment.parent.user:
                         send_notification = False
@@ -290,19 +353,35 @@ def send_notifications(content):
                 #     send_notification = False
                 # -----------
 
-                if isinstance(content.content, (Like, Comment, Rating, Flag, Follow, Purchase,
-                                                RSVP, Dislike, Share, Reminder, Welcome)):
+                if isinstance(
+                    content.content,
+                    (
+                        Like,
+                        Comment,
+                        Rating,
+                        Flag,
+                        Follow,
+                        Purchase,
+                        RSVP,
+                        Dislike,
+                        Share,
+                        Reminder,
+                        Welcome,
+                    ),
+                ):
                     rel_content = content.content.content
                 else:
                     rel_content = content.content
                 try:
                     queryset = rel_content._meta.managers[0].filter(pk=rel_content.pk)
-                    queryset = get_privacy_filtered_results(member, queryset, member.user)
+                    queryset = get_privacy_filtered_results(
+                        member, queryset, member.user
+                    )
                     if not queryset.exists():
                         send_notification = False
                 except Exception as e:
-                    print (e)
-                    logger = logging.getLogger('send_notifications')
+                    print(e)
+                    logger = logging.getLogger("send_notifications")
                     # print "Error while logging device information, UDID: %s" % udid
                     logger.error("Error while filtering query", exc_info=e)
                     pass
@@ -319,7 +398,10 @@ def send_notifications(content):
 
                 log_notification(content.user, content)
 
-                if content.custom_privacy and contact.user.id not in content.custom_privacy:
+                if (
+                    content.custom_privacy
+                    and contact.user.id not in content.custom_privacy
+                ):
                     continue
                 # --------------- Unblock me -------
                 # if UserNotification.objects.filter(user=contact.user, contact=contact, mute=True).exists():
@@ -364,54 +446,70 @@ def send_layer_notification(username, conversation_id, message_type, message):
 
     # participants = conversation['participants']
 
-    conversation_name = conversation['conversationName']
-    network_id = conversation['networkId']
-    metadata = {u'network_id': network_id,
-                u'conversationName': conversation_name}
+    conversation_name = conversation["conversationName"]
+    network_id = conversation["networkId"]
+    metadata = {"network_id": network_id, "conversationName": conversation_name}
 
-    if network_id and network_id != 'contacts':
+    if network_id and network_id != "contacts":
         network = Network.objects.get(uid=network_id)
     else:
         network = None
 
-    data = {'name': sender.profile.get_full_name,
-            'username': str(sender.profile.uid),
-            'conversation_id': conversation_id, 'network': network,
-            'conversation_name': conversation_name, 'metadata': metadata,
-            'message_type': message_type, 'message': message, 'sender': sender,
-            'profile_pic': sender.profile.image.url if sender.profile.image else None}
-    uids = db.users.find({"_id": {"$in": conversation['participants']}}).distinct('username')
+    data = {
+        "name": sender.profile.get_full_name,
+        "username": str(sender.profile.uid),
+        "conversation_id": conversation_id,
+        "network": network,
+        "conversation_name": conversation_name,
+        "metadata": metadata,
+        "message_type": message_type,
+        "message": message,
+        "sender": sender,
+        "profile_pic": sender.profile.image.url if sender.profile.image else None,
+    }
+    uids = db.users.find({"_id": {"$in": conversation["participants"]}}).distinct(
+        "username"
+    )
 
     if str(sender.profile.uid) in uids:
         uids.remove(str(sender.profile.uid))
-        
+
     for profile in Profile.objects.filter(uid__in=uids):
-        if network and UserNotification.objects.filter(user=profile.user, network=network).exists():
-            user_mute_setting = UserNotification.objects.filter(user=profile.user, network=network).first()
+        if (
+            network
+            and UserNotification.objects.filter(
+                user=profile.user, network=network
+            ).exists()
+        ):
+            user_mute_setting = UserNotification.objects.filter(
+                user=profile.user, network=network
+            ).first()
             if user_mute_setting and user_mute_setting.is_muted:
                 continue
 
-        for device in profile.user.devices.filter(Q(network=network) | Q(network__isnull=True)).distinct():
+        for device in profile.user.devices.filter(
+            Q(network=network) | Q(network__isnull=True)
+        ).distinct():
             device.send_layer_notification(data)
 
 
 @task
 def update_device_badge_count(data):
 
-    string = data.get('near', '')
+    string = data.get("near", "")
     try:
-        lst = string.strip().split(',')
+        lst = string.strip().split(",")
         lat, lon = (float(lst[0]), float(lst[1]))
         location = Point(lon, lat)
     except:
         location = None
 
-    token = data.get('token')
-    os = 1 if data.get('token') else 0
-    udid = data.get('udid')
+    token = data.get("token")
+    os = 1 if data.get("token") else 0
+    udid = data.get("udid")
     Device.objects.filter(udid=udid).update(badge_count=0)
     device = Device.objects.filter(token=token, udid=udid).first()
-    username = data.get('username')
+    username = data.get("username")
     user = User.objects.get(username=username)
     update_last_login(None, user)
     if not device:
@@ -441,20 +539,28 @@ def log_device(create_record, os, udid, token, user, email, city, network, locat
             user = User.objects.get(id=user)
         device = Device.retrieve(os, udid, token, user, email, city, network)
         if create_record and location:
-            records = Record.objects.filter(
-                device=device).order_by('-created')
+            records = Record.objects.filter(device=device).order_by("-created")
             if records and records[0].point:
                 if records[0].point:
-                    if find_distance_between_points(
-                            records[0].point.y, records[0].point.x,
-                            location.y, location.x) > RECORD_LOCATION_DISTANCE:
+                    if (
+                        find_distance_between_points(
+                            records[0].point.y,
+                            records[0].point.x,
+                            location.y,
+                            location.x,
+                        )
+                        > RECORD_LOCATION_DISTANCE
+                    ):
                         if Device.objects.filter(udid=device.udid).exists():
                             Record.create(device, location=location)
             else:
                 if Device.objects.filter(udid=device.udid, token=token).exists():
                     Record.create(device, location=location)
     except Exception as e:
-        logger = logging.getLogger('important.devices.logging')
+        logger = logging.getLogger("important.devices.logging")
         # print "Error while logging device information, UDID: %s" % udid
-        logger.error("Error while logging device information,  UDID : '%s' token: '%s'" % (
-            udid, token), exc_info=e)
+        logger.error(
+            "Error while logging device information,  UDID : '%s' token: '%s'"
+            % (udid, token),
+            exc_info=e,
+        )

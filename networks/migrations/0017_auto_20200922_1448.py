@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0016_auto_20200915_1007'),
+        ("networks", "0016_auto_20200915_1007"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='network',
-            name='share_url',
+            model_name="network",
+            name="share_url",
             field=models.URLField(blank=True, max_length=255, null=True),
         ),
     ]

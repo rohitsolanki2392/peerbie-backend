@@ -3,11 +3,15 @@ from networks.models import Member, Network
 
 
 class NetworkTranslationOptions(TranslationOptions):
-    fields = ('name',)
+    fields = ("name",)
 
 
 class MemberTranslationOptions(TranslationOptions):
-    fields = ('formatted_role', 'primary_role',)
+    fields = (
+        "formatted_role",
+        "primary_role",
+    )
+
 
 translator.register(Network, NetworkTranslationOptions)
 translator.register(Member, MemberTranslationOptions)

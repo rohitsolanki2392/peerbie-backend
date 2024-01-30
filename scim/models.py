@@ -22,44 +22,44 @@ class SCIMServiceProviderConfig(object):
     @property
     def meta(self):
         return {
-            'location': self.location,
-            'resourceType': 'ServiceProviderConfig',
+            "location": self.location,
+            "resourceType": "ServiceProviderConfig",
         }
 
     @property
     def location(self):
-        path = reverse('scim:service-provider-config')
+        path = reverse("scim:service-provider-config")
         return urljoin(get_base_scim_location_getter()(self.request), path)
 
     def to_dict(self):
         return {
-            'schemas': [constants.SchemaURI.SERVICE_PROVIDER_CONFIG],
-            'documentationUri': scim_settings.DOCUMENTATION_URI,
-            'patch': {
-                'supported': True,
+            "schemas": [constants.SchemaURI.SERVICE_PROVIDER_CONFIG],
+            "documentationUri": scim_settings.DOCUMENTATION_URI,
+            "patch": {
+                "supported": True,
             },
-            'bulk': {
-                'supported': False,
-                'maxOperations': 1000,
-                'maxPayloadSize': 1048576,
+            "bulk": {
+                "supported": False,
+                "maxOperations": 1000,
+                "maxPayloadSize": 1048576,
             },
             # Django-SCIM2 does not fully support the SCIM2.0 filtering spec.
             # Until it does, let's under promise and over deliver to the world.
-            'filter': {
-                'supported': False,
-                'maxResults': 50,
+            "filter": {
+                "supported": False,
+                "maxResults": 50,
             },
-            'changePassword': {
-                'supported': True,
+            "changePassword": {
+                "supported": True,
             },
-            'sort': {
-                'supported': False,
+            "sort": {
+                "supported": False,
             },
-            'etag': {
-                'supported': False,
+            "etag": {
+                "supported": False,
             },
-            'authenticationSchemes': scim_settings.AUTHENTICATION_SCHEMES,
-            'meta': self.meta,
+            "authenticationSchemes": scim_settings.AUTHENTICATION_SCHEMES,
+            "meta": self.meta,
         }
 
 
@@ -102,13 +102,15 @@ class AbstractSCIMCommonAttributesMixin(models.Model):
       privacy.
     """
     scim_id = models.CharField(
-        _('SCIM ID'),
+        _("SCIM ID"),
         max_length=254,
         null=True,
         blank=True,
         default=None,
         unique=True,
-        help_text=_('A unique identifier for a SCIM resource as defined by the service provider.'),
+        help_text=_(
+            "A unique identifier for a SCIM resource as defined by the service provider."
+        ),
     )
 
     """
@@ -133,13 +135,15 @@ class AbstractSCIMCommonAttributesMixin(models.Model):
       attribute is OPTIONAL.
     """
     scim_external_id = models.CharField(
-        _('SCIM External ID'),
+        _("SCIM External ID"),
         max_length=254,
         null=True,
         blank=True,
         default=None,
         db_index=True,
-        help_text=_('A string that is an identifier for the resource as defined by the provisioning client.'),
+        help_text=_(
+            "A string that is an identifier for the resource as defined by the provisioning client."
+        ),
     )
 
     def set_scim_id(self, is_new):
@@ -175,7 +179,7 @@ class AbstractSCIMUserMixin(AbstractSCIMCommonAttributesMixin):
       REQUIRED and is case insensitive.
     """
     scim_username = models.CharField(
-        _('SCIM Username'),
+        _("SCIM Username"),
         max_length=254,
         null=True,
         blank=True,
@@ -204,7 +208,7 @@ class AbstractSCIMGroupMixin(AbstractSCIMCommonAttributesMixin):
       A human-readable name for the Group.  REQUIRED.
     """
     scim_display_name = models.CharField(
-        _('SCIM Display Name'),
+        _("SCIM Display Name"),
         max_length=254,
         null=True,
         blank=True,
@@ -218,7 +222,9 @@ class AbstractSCIMGroupMixin(AbstractSCIMCommonAttributesMixin):
 
     def set_scim_display_name(self, is_new):
         if is_new:
-            self.__class__.objects.filter(id=self.id).update(scim_display_name=self.name)
+            self.__class__.objects.filter(id=self.id).update(
+                scim_display_name=self.name
+            )
             self.scim_display_name = self.name
 
     def save(self, *args, **kwargs):

@@ -6,18 +6,18 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('folders', '0002_auto_20200515_0634'),
+        ("folders", "0002_auto_20200515_0634"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='folder',
-            name='content_privacy',
+            model_name="folder",
+            name="content_privacy",
             field=models.JSONField(blank=True, null=True),
         ),
         migrations.AlterField(
-            model_name='foldercontents',
-            name='content_privacy',
+            model_name="foldercontents",
+            name="content_privacy",
             field=models.JSONField(blank=True, null=True),
         ),
     ]

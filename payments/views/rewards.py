@@ -28,10 +28,10 @@ class RewardTriggerListViewBase(BaseView):
     def get(self, request, network_uid):
         try:
             network = get_object_or_404(Network, pk=network_uid)
-            queryset = network.reward_trigger.all().order_by('name')
-            query = self.request.GET.get('query', None)
+            queryset = network.reward_trigger.all().order_by("name")
+            query = self.request.GET.get("query", None)
             if query is None:
-                key = '%s_reward_trigger_qs' % str(network_uid)
+                key = "%s_reward_trigger_qs" % str(network_uid)
                 if key in cache:
                     queryset = cache.get(key)
                 else:
@@ -91,7 +91,7 @@ class RewardTriggerDetailView(BaseView):
 
         reward_trigger = get_object_or_404(RewardTrigger, pk=reward_uid)
         network = get_object_or_404(Network, pk=network_uid)
-        reward_value = self.data.get('reward_value')
+        reward_value = self.data.get("reward_value")
         if reward_value:
             network.reward_trigger.remove(reward_trigger)
             reward_trigger.pk = None
@@ -112,7 +112,10 @@ class RewardTriggerDetailView(BaseView):
         delete = False
         network = get_object_or_404(Network, pk=network_uid)
         reward_trigger = get_object_or_404(RewardTrigger, pk=reward_uid)
-        if network in reward_trigger.networks.all() and reward_trigger.networks.count() == 1:
+        if (
+            network in reward_trigger.networks.all()
+            and reward_trigger.networks.count() == 1
+        ):
             delete = True
         network.reward_trigger.remove(reward_trigger)
         if delete:

@@ -6,13 +6,13 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0008_auto_20200604_1608'),
-        ('network_settings', '0005_auto_20200604_1608'),
+        ("networks", "0008_auto_20200604_1608"),
+        ("network_settings", "0005_auto_20200604_1608"),
     ]
 
     operations = [
         migrations.RenameModel(
-            old_name='CircleRole',
-            new_name='NetworkRole',
+            old_name="CircleRole",
+            new_name="NetworkRole",
         ),
     ]

@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0009_profile_last_sent_activity_mail'),
+        ("users", "0009_profile_last_sent_activity_mail"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='profile',
-            name='stripe_customer_id',
+            model_name="profile",
+            name="stripe_customer_id",
             field=models.CharField(blank=True, max_length=240, null=True),
         ),
     ]

@@ -5,14 +5,14 @@ from django.core.cache import cache
 from .key import Key
 
 
-logger = logging.getLogger('caching')
+logger = logging.getLogger("caching")
 
 #
 # High level functionality
 #
 
 
-def set(obj, value, suffix='', timeout=300):
+def set(obj, value, suffix="", timeout=300):
     """
     Stores an object in the cache.
     """
@@ -52,6 +52,7 @@ def exists(obj):
     key = Key(obj)
     return key.exists()
 
+
 #
 # Decorators
 #
@@ -86,13 +87,14 @@ def cached(func=None, timeout=900, version=1):
 
     # The decorator was called with arguments
     if func is None:
+
         def decorator(func):
             return decorated(func)
+
         return decorator
 
     # The decorator was called without arguments
     return decorated(func)
-
 
 
 def get_data_from_cache(key):

@@ -6,13 +6,23 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0034_auto_20230611_1540'),
+        ("users", "0034_auto_20230611_1540"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='profile',
-            name='source',
-            field=models.IntegerField(choices=[(0, 'PEERBIE'), (1, 'PARTNERSTACK'), (2, 'APPSUMO'), (3, 'EXTERNAL'), (4, 'F26'), (5, 'CES')], default=0),
+            model_name="profile",
+            name="source",
+            field=models.IntegerField(
+                choices=[
+                    (0, "PEERBIE"),
+                    (1, "PARTNERSTACK"),
+                    (2, "APPSUMO"),
+                    (3, "EXTERNAL"),
+                    (4, "F26"),
+                    (5, "CES"),
+                ],
+                default=0,
+            ),
         ),
     ]

@@ -101,10 +101,10 @@ def default_base_scim_location_getter(request=None, *args, **kwargs):
     base_scim_location_parts = (
         scim_settings.SCHEME,
         scim_settings.NETLOC,
-        '',  # path
-        '',  # params
-        '',  # query
-        ''   # fragment
+        "",  # path
+        "",  # params
+        "",  # query
+        "",  # fragment
     )
 
     base_scim_location = urlunparse(base_scim_location_parts)
@@ -118,6 +118,7 @@ def default_get_extra_model_filter_kwargs_getter(model):
 
     :param model:
     """
+
     def get_extra_filter_kwargs(request, *args, **kwargs):
         """
         Return extra filter kwargs for the given model.
@@ -137,6 +138,7 @@ def default_get_extra_model_exclude_kwargs_getter(model):
 
     :param model:
     """
+
     def get_extra_exclude_kwargs(request, *args, **kwargs):
         """
         Return extra exclude kwargs for the given model.
@@ -157,6 +159,7 @@ def default_get_object_post_processor_getter(model):
 
     :param model:
     """
+
     def get_object_post_processor(request, obj, *args, **kwargs):
         """
         Perform any post processing on object to be returned from SCIMView.get_object().
@@ -179,6 +182,7 @@ def default_get_queryset_post_processor_getter(model):
 
     :param model:
     """
+
     def get_queryset_post_processor(request, qs, *args, **kwargs):
         """
         Perform any post processing on queryset to be returned from GetView.get_many().
@@ -198,8 +202,8 @@ def clean_structure_of_passwords(obj):
     if isinstance(obj, dict):
         new_obj = {}
         for key, value in obj.items():
-            if 'password' in key.lower():
-                new_obj[key] = '*' * len(value) if value else None
+            if "password" in key.lower():
+                new_obj[key] = "*" * len(value) if value else None
             else:
                 new_obj[key] = clean_structure_of_passwords(value)
 

@@ -12,7 +12,15 @@ class ConvertToTimezone(Func):
         expressions = datetime_field, timezone_field
         super(ConvertToTimezone, self).__init__(*expressions, **extra)
 
-    def as_sql(self, compiler, connection, fn=None, template=None, arg_joiner=None, **extra_context):
+    def as_sql(
+        self,
+        compiler,
+        connection,
+        fn=None,
+        template=None,
+        arg_joiner=None,
+        **extra_context
+    ):
         params = []
         sql_parts = []
         for arg in self.source_expressions:

@@ -353,7 +353,9 @@ class ActivityLog(models.Model, CacheableMixin):
     def workday_duration(self):
         total_time = 0
         if self.end_day_properties:
-            text_worked = re.findall(r'(\d+.\d+)', self.end_day_properties["textWorked"])
+            text_worked = re.findall(
+                r"(\d+.\d+)", self.end_day_properties["textWorked"]
+            )
             total_time = text_worked[0] if text_worked else 0
         return total_time
 
@@ -567,7 +569,7 @@ class Profile(models.Model, CacheableMixin):
             self.ActivityEmailStatuses.NO_ISSUES.value,
             self.ActivityEmailStatuses.NO_TODO.value,
             self.ActivityEmailStatuses.N0_TODO_CREATED.value,
-            self.ActivityEmailStatuses.NO_INVITE.value
+            self.ActivityEmailStatuses.NO_INVITE.value,
         ]
 
     def send_promotion_email(self, email_condition: int, circulate=False):
@@ -1047,22 +1049,27 @@ class ZapierSubscription(models.Model):
         Customer -- check network, channel
         Post/Event check, channel
         """
-        filter_conditions = [Q(network=instance.network), Q(user__in=instance.visible_users.all())]
-        if getattr(instance, 'channel'):
+        filter_conditions = [
+            Q(network=instance.network),
+            Q(user__in=instance.visible_users.all()),
+        ]
+        if getattr(instance, "channel"):
             filter_conditions.append(Q(channel=instance.channel))
-        if instance.__class__.__name__  == 'Issue' and instance.product:
-            filter_conditions.append(Q(product=instance.product, type='issue'))
-        if instance.__class__.__name__  == 'ToDo' and instance.folder:
-            filter_conditions.append(Q(todolist=instance.folder, type='todo'))
-        if instance.__class__.__name__ == 'Customer':
-            filter_conditions.append(Q(type='customer'))
-        if instance.__class__.__name__ == 'Post':
+        if instance.__class__.__name__ == "Issue" and instance.product:
+            filter_conditions.append(Q(product=instance.product, type="issue"))
+        if instance.__class__.__name__ == "ToDo" and instance.folder:
+            filter_conditions.append(Q(todolist=instance.folder, type="todo"))
+        if instance.__class__.__name__ == "Customer":
+            filter_conditions.append(Q(type="customer"))
+        if instance.__class__.__name__ == "Post":
             if instance.type == instance.Types.EVENT.value:
-                filter_conditions.append(Q(type='event'))
+                filter_conditions.append(Q(type="event"))
             else:
-                filter_conditions.append(Q(type='post'))
+                filter_conditions.append(Q(type="post"))
 
-        for subscription in ZapierSubscription.objects.filter(reduce(lambda a, b: a & b, filter_conditions)):
+        for subscription in ZapierSubscription.objects.filter(
+            reduce(lambda a, b: a & b, filter_conditions)
+        ):
             requests.post(subscription.url, data)
 
 
@@ -1111,12 +1118,16 @@ def create_profile(sender, instance, created, raw, **kwargs):
 
         profile = Profile(user=instance, contact=contact)
         profile.save()
-        mute = UserNotification(user=instance,
-                                notification_type=UserNotification.NotificationType.ALL.value,
-                                notification_method=["phone", "email"])
+        mute = UserNotification(
+            user=instance,
+            notification_type=UserNotification.NotificationType.ALL.value,
+            notification_method=["phone", "email"],
+        )
         mute.save()
 
-        if EmailValidation.objects.filter(email=instance.username, email_verified=True).exists():
+        if EmailValidation.objects.filter(
+            email=instance.username, email_verified=True
+        ).exists():
             profile.email_verified = True
             profile.save()
             EmailValidation.objects.filter(email=instance.username).delete()

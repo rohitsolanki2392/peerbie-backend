@@ -7,35 +7,104 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0018_auto_20220131_1300'),
-
+        ("users", "0018_auto_20220131_1300"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='profile',
-            name='scim_external_id',
-            field=models.CharField(blank=True, db_index=True, default=None, help_text='A string that is an identifier for the resource as defined by the provisioning client.', max_length=254, null=True, verbose_name='SCIM External ID'),
+            model_name="profile",
+            name="scim_external_id",
+            field=models.CharField(
+                blank=True,
+                db_index=True,
+                default=None,
+                help_text="A string that is an identifier for the resource as defined by the provisioning client.",
+                max_length=254,
+                null=True,
+                verbose_name="SCIM External ID",
+            ),
         ),
         migrations.AddField(
-            model_name='profile',
-            name='scim_id',
-            field=models.CharField(blank=True, default=None, help_text='A unique identifier for a SCIM resource as defined by the service provider.', max_length=254, null=True, unique=True, verbose_name='SCIM ID'),
+            model_name="profile",
+            name="scim_id",
+            field=models.CharField(
+                blank=True,
+                default=None,
+                help_text="A unique identifier for a SCIM resource as defined by the service provider.",
+                max_length=254,
+                null=True,
+                unique=True,
+                verbose_name="SCIM ID",
+            ),
         ),
         migrations.AddField(
-            model_name='profile',
-            name='scim_username',
-            field=models.CharField(blank=True, db_index=True, default=None, help_text="A service provider's unique identifier for the user", max_length=254, null=True, verbose_name='SCIM Username'),
+            model_name="profile",
+            name="scim_username",
+            field=models.CharField(
+                blank=True,
+                db_index=True,
+                default=None,
+                help_text="A service provider's unique identifier for the user",
+                max_length=254,
+                null=True,
+                verbose_name="SCIM Username",
+            ),
         ),
         migrations.CreateModel(
-            name='SCIMGroup',
+            name="SCIMGroup",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('scim_id', models.CharField(blank=True, default=None, help_text='A unique identifier for a SCIM resource as defined by the service provider.', max_length=254, null=True, unique=True, verbose_name='SCIM ID')),
-                ('scim_external_id', models.CharField(blank=True, db_index=True, default=None, help_text='A string that is an identifier for the resource as defined by the provisioning client.', max_length=254, null=True, verbose_name='SCIM External ID')),
-                ('scim_display_name', models.CharField(blank=True, db_index=True, default=None, help_text='A human-readable name for the Group.', max_length=254, null=True, verbose_name='SCIM Display Name')),
-                ('modified', models.DateTimeField(auto_now=True)),
-                ('scim_group', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, to='auth.Group')),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "scim_id",
+                    models.CharField(
+                        blank=True,
+                        default=None,
+                        help_text="A unique identifier for a SCIM resource as defined by the service provider.",
+                        max_length=254,
+                        null=True,
+                        unique=True,
+                        verbose_name="SCIM ID",
+                    ),
+                ),
+                (
+                    "scim_external_id",
+                    models.CharField(
+                        blank=True,
+                        db_index=True,
+                        default=None,
+                        help_text="A string that is an identifier for the resource as defined by the provisioning client.",
+                        max_length=254,
+                        null=True,
+                        verbose_name="SCIM External ID",
+                    ),
+                ),
+                (
+                    "scim_display_name",
+                    models.CharField(
+                        blank=True,
+                        db_index=True,
+                        default=None,
+                        help_text="A human-readable name for the Group.",
+                        max_length=254,
+                        null=True,
+                        verbose_name="SCIM Display Name",
+                    ),
+                ),
+                ("modified", models.DateTimeField(auto_now=True)),
+                (
+                    "scim_group",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE, to="auth.Group"
+                    ),
+                ),
             ],
         ),
     ]

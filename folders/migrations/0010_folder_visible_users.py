@@ -8,13 +8,13 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('folders', '0009_folder_status_post'),
+        ("folders", "0009_folder_status_post"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='folder',
-            name='visible_users',
+            model_name="folder",
+            name="visible_users",
             field=models.ManyToManyField(blank=True, to=settings.AUTH_USER_MODEL),
         ),
     ]

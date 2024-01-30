@@ -7,29 +7,54 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('geo', '0009_auto_20210224_1449'),
-        ('payments', '0031_couponcode_couponredeem'),
+        ("geo", "0009_auto_20210224_1449"),
+        ("payments", "0031_couponcode_couponredeem"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='couponcode',
-            name='country',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='country_coupons', to='geo.Country'),
+            model_name="couponcode",
+            name="country",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="country_coupons",
+                to="geo.Country",
+            ),
         ),
         migrations.AddField(
-            model_name='couponcode',
-            name='name',
+            model_name="couponcode",
+            name="name",
             field=models.CharField(max_length=128, null=True),
         ),
         migrations.AddField(
-            model_name='couponcode',
-            name='network_type',
-            field=models.IntegerField(choices=[(6, 'Public'), (1, 'University'), (5, 'Enterprise'), (3, 'Neighborhood'), (4, 'Clubs'), (0, 'School'), (2, 'Community'), (7, 'Friends_Family'), (8, 'Elections')], default=0, verbose_name='Network Types'),
+            model_name="couponcode",
+            name="network_type",
+            field=models.IntegerField(
+                choices=[
+                    (6, "Public"),
+                    (1, "University"),
+                    (5, "Enterprise"),
+                    (3, "Neighborhood"),
+                    (4, "Clubs"),
+                    (0, "School"),
+                    (2, "Community"),
+                    (7, "Friends_Family"),
+                    (8, "Elections"),
+                ],
+                default=0,
+                verbose_name="Network Types",
+            ),
         ),
         migrations.AlterField(
-            model_name='couponredeem',
-            name='renewal_freequency',
-            field=models.IntegerField(blank=True, choices=[(0, 'NULL'), (2, 'MONTHLY'), (6, 'YEARLY')], default=0, null=True),
+            model_name="couponredeem",
+            name="renewal_freequency",
+            field=models.IntegerField(
+                blank=True,
+                choices=[(0, "NULL"), (2, "MONTHLY"), (6, "YEARLY")],
+                default=0,
+                null=True,
+            ),
         ),
     ]

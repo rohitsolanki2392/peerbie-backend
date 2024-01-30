@@ -5,27 +5,28 @@ import uuid
 
 
 def create_uuid(apps, schema_editor):
-    Profile = apps.get_model('users', 'Profile')
+    Profile = apps.get_model("users", "Profile")
     for profile in Profile.objects.all():
         profile.uid = uuid.uuid4()
         profile.save()
 
+
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0031_emailvalidation_email_verified'),
+        ("users", "0031_emailvalidation_email_verified"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='profile',
-            name='uid',
+            model_name="profile",
+            name="uid",
             field=models.UUIDField(default=uuid.uuid4, editable=False, null=True),
         ),
         migrations.RunPython(create_uuid, reverse_code=migrations.RunPython.noop),
         migrations.AlterField(
-            model_name='profile',
-            name='uid',
-            field=models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
-        )
+            model_name="profile",
+            name="uid",
+            field=models.UUIDField(default=uuid.uuid4, editable=False, unique=True),
+        ),
     ]

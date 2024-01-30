@@ -41,10 +41,10 @@ class AppSerializer(BaseModelSerializer):
             "workflow": obj.workflow,
             "states": self.get_states(obj),
             "actions": self.get_actions(obj),
-            }
-        states,actions = [], []
+        }
+        states, actions = [], []
         if obj.workflow:
-            states,actions = WorkFlow(workflow_data).get_sorted_actions_and_states()
+            states, actions = WorkFlow(workflow_data).get_sorted_actions_and_states()
 
         data = {
             "uid": obj.uid,
@@ -57,15 +57,14 @@ class AppSerializer(BaseModelSerializer):
             "actions": actions,
             "created": obj.created,
             "colour": obj.colour,
-            'custom_privacy': obj.formatted_custom_privacy,
-            'content_privacy': obj.content_privacy,
+            "custom_privacy": obj.formatted_custom_privacy,
+            "content_privacy": obj.content_privacy,
             "icon": self.get_icon(obj),
             "assignee": self.get_assignee(obj),
             "states": obj.states,
             "form_title": obj.form_title,
-            'status': obj.status_label,
-            "workflow": obj.workflow
-
+            "status": obj.status_label,
+            "workflow": obj.workflow,
         }
         return data
 
@@ -83,7 +82,9 @@ class AppSerializer(BaseModelSerializer):
     @cached
     def get_assignee(self, obj):
         if obj.assignee:
-            return UserSerializer(obj.assignee, network=self.network, user=obj.user).data
+            return UserSerializer(
+                obj.assignee, network=self.network, user=obj.user
+            ).data
         return {}
 
     def get_states(self, obj):
@@ -92,11 +93,21 @@ class AppSerializer(BaseModelSerializer):
     def get_actions(self, obj):
         if obj.actions:
             for action in obj.actions:
-                if "assignedUser" in action and action['assignedUser']:
+                if "assignedUser" in action and action["assignedUser"]:
                     assigned_user = action["assignedUser"]["username"]
-                    if assigned_user and validate_uuid4(assigned_user) and Profile.objects.filter(uid=assigned_user).exists():
-                        user = Profile.objects.select_related("user").get(uid=assigned_user).user
-                        action["assignedUser"] = UserSerializer(user, network=self.network, user=obj.user).data
+                    if (
+                        assigned_user
+                        and validate_uuid4(assigned_user)
+                        and Profile.objects.filter(uid=assigned_user).exists()
+                    ):
+                        user = (
+                            Profile.objects.select_related("user")
+                            .get(uid=assigned_user)
+                            .user
+                        )
+                        action["assignedUser"] = UserSerializer(
+                            user, network=self.network, user=obj.user
+                        ).data
         return obj.actions
 
 
@@ -109,7 +120,7 @@ class AppSharedFormSerializer(BaseModelSerializer):
             "colour": obj.colour,
             "icon": obj.icon,
             "form_title": obj.form_title,
-            'status': obj.status_label,
+            "status": obj.status_label,
         }
         return data
 
@@ -126,10 +137,10 @@ class TableItemSerializer(BaseModelSerializer):
             "workflow": obj.app.workflow,
             "states": obj.app.get_states(),
             "actions": actions,
-            }
+        }
         _, actions = WorkFlow(workflow_data).get_sorted_actions_and_states()
 
-        states = [{"colour": '#ffffff', "textColour": "#333333", "state": "New"}]
+        states = [{"colour": "#ffffff", "textColour": "#333333", "state": "New"}]
         data = {
             "uid": obj.uid,
             "user": self.get_user(obj),
@@ -145,10 +156,10 @@ class TableItemSerializer(BaseModelSerializer):
             "comment_count": obj.comments.count(),
             "attachments": obj.attachments,
             "actions": actions,
-            "assigned_user": self.get_assigned_user(obj, action)
+            "assigned_user": self.get_assigned_user(obj, action),
         }
         return data
-    
+
     def get_actions(self, obj):
         """
         If there is any update happend in the workflow the instead of updating the table item obj
@@ -159,22 +170,29 @@ class TableItemSerializer(BaseModelSerializer):
         table_item_actions = obj.actions or obj.app.actions
         updated_actions = None
         new_action = app_actions[0] if not obj.action else obj.action
-        existing_actions = [action for action in table_item_actions if action["name"] in [_an["name"] for _an in app_actions]]
+        existing_actions = [
+            action
+            for action in table_item_actions
+            if action["name"] in [_an["name"] for _an in app_actions]
+        ]
         if existing_actions and len(app_actions) != len(table_item_actions):
             for action in existing_actions:
                 for i, _action in enumerate(app_actions):
                     if action["name"] == _action["name"]:
                         app_actions[i] = action
             updated_actions = app_actions
-            if obj.state["state"] != 'New' and obj.action and updated_actions:
+            if obj.state["state"] != "New" and obj.action and updated_actions:
                 try:
-                    old_action_index = [i for i, _an in enumerate(updated_actions) if _an["name"] == obj.action["name"]][0]
-                    new_action = updated_actions[old_action_index+1]
+                    old_action_index = [
+                        i
+                        for i, _an in enumerate(updated_actions)
+                        if _an["name"] == obj.action["name"]
+                    ][0]
+                    new_action = updated_actions[old_action_index + 1]
                 except IndexError:
-                    pass 
+                    pass
 
         return new_action, updated_actions if updated_actions else table_item_actions
-
 
     @cached(timeout=600)
     def _simplified(self, obj):
@@ -191,13 +209,19 @@ class TableItemSerializer(BaseModelSerializer):
             if "name" in item and isinstance(obj.data, dict):
                 item["value"] = obj.data.get(item["name"])
                 data.append(item)
-                if item["name"] == "attachment" and item["type"] == "attachment" and item["name"]:
-                    upload = Upload.objects.filter(uid=obj.data.get(item["name"])).first()
+                if (
+                    item["name"] == "attachment"
+                    and item["type"] == "attachment"
+                    and item["name"]
+                ):
+                    upload = Upload.objects.filter(
+                        uid=obj.data.get(item["name"])
+                    ).first()
                     if upload:
-                        item["value"] =  upload.serialized_data
+                        item["value"] = upload.serialized_data
 
         return data
-    
+
     @cached
     def get_action_assigned_user(self, user):
         return UserSerializer(user, network=self.network, user=user).data
@@ -205,17 +229,29 @@ class TableItemSerializer(BaseModelSerializer):
     def get_assigned_user(self, obj, action):
         assigned_user = obj.user
         if assigned_user:
-            return UserSerializer(assigned_user, network=self.network, user=assigned_user).data
+            return UserSerializer(
+                assigned_user, network=self.network, user=assigned_user
+            ).data
         else:
-            assigned_user = action["assignedUser"]["username"] if action and "assignedUser" in action and action["assignedUser"] else None
-            if assigned_user and validate_uuid4(assigned_user) and Profile.objects.filter(uid=assigned_user).exists():
-                user = Profile.objects.select_related("user").get(uid=assigned_user).user
+            assigned_user = (
+                action["assignedUser"]["username"]
+                if action and "assignedUser" in action and action["assignedUser"]
+                else None
+            )
+            if (
+                assigned_user
+                and validate_uuid4(assigned_user)
+                and Profile.objects.filter(uid=assigned_user).exists()
+            ):
+                user = (
+                    Profile.objects.select_related("user").get(uid=assigned_user).user
+                )
                 return self.get_action_assigned_user(user)
         return {}
 
 
 class TableItemSimplifiedSerializer(BaseModelSerializer):
-    @cached(timeout=600,version=2)
+    @cached(timeout=600, version=2)
     def _summarized(self, obj):
 
         data = {
@@ -228,7 +264,7 @@ class TableItemSimplifiedSerializer(BaseModelSerializer):
             "attachments": obj.attachments,
         }
         return data
-    
+
     @cached
     def get_data(self, obj):
         data = []
@@ -236,20 +272,25 @@ class TableItemSimplifiedSerializer(BaseModelSerializer):
             if "name" in item and isinstance(obj.data, dict):
                 item["value"] = obj.data.get(item["name"])
                 data.append(item)
-                if item["name"] == "attachment" and item["type"] == "attachment" and item["name"]:
-                    upload = Upload.objects.filter(uid=obj.data.get(item["name"])).first()
+                if (
+                    item["name"] == "attachment"
+                    and item["type"] == "attachment"
+                    and item["name"]
+                ):
+                    upload = Upload.objects.filter(
+                        uid=obj.data.get(item["name"])
+                    ).first()
                     if upload:
-                        item["value"] =  upload.serialized_data
+                        item["value"] = upload.serialized_data
 
         return data
-    
-    @cached(timeout=600,version=2)
+
+    @cached(timeout=600, version=2)
     def _simplified(self, obj):
         return self._summarized(obj)
 
 
 class TemplateSerializer(BaseModelSerializer):
-
     def _summarized(self, obj):
         data = {
             "uid": obj.uid,
@@ -271,11 +312,10 @@ class TemplateSerializer(BaseModelSerializer):
             "created": obj.created,
         }
         return data
-    
 
     def get_icon(self, obj):
         return UploadSerializer(obj.icon).data if obj.icon_id else None
-    
+
     def get_industry(self, obj):
         if obj.industry_id:
             return {
@@ -283,7 +323,7 @@ class TemplateSerializer(BaseModelSerializer):
                 "name": obj.industry.name,
             }
         return None
-    
+
     def get_department(self, obj):
         if obj.department_id:
             return {
@@ -294,16 +334,24 @@ class TemplateSerializer(BaseModelSerializer):
 
     def _simplified(self, obj):
         return self._summarized(obj)
-    
+
     def get_workflow_view_img(self, obj):
-        return UploadSerializer(obj.workflow_view_img).data if obj.workflow_view_img_id else None
+        return (
+            UploadSerializer(obj.workflow_view_img).data
+            if obj.workflow_view_img_id
+            else None
+        )
 
     def get_list_view_img(self, obj):
-        return UploadSerializer(obj.list_view_img).data if obj.list_view_img_id else None
-    
+        return (
+            UploadSerializer(obj.list_view_img).data if obj.list_view_img_id else None
+        )
+
     def get_board_view_img(self, obj):
-        return UploadSerializer(obj.board_view_img).data if obj.board_view_img_id else None
-    
+        return (
+            UploadSerializer(obj.board_view_img).data if obj.board_view_img_id else None
+        )
+
 
 class AppTemplateDepartmentSerializer(BaseModelSerializer):
     def _summarized(self, obj):
@@ -312,11 +360,11 @@ class AppTemplateDepartmentSerializer(BaseModelSerializer):
             "name": obj.name,
         }
         return data
-    
+
     def _simplified(self, obj):
         return self._summarized(obj)
-    
-    
+
+
 class AppTemplateIndustrySerializer(BaseModelSerializer):
     def _summarized(self, obj):
         data = {
@@ -324,6 +372,6 @@ class AppTemplateIndustrySerializer(BaseModelSerializer):
             "name": obj.name,
         }
         return data
-    
+
     def _simplified(self, obj):
         return self._summarized(obj)

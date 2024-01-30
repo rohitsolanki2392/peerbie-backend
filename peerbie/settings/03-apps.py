@@ -111,5 +111,17 @@ MIGTAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBHkwdwIBAQQgrkrT9RZV8rX/jaq+
 CYkk9GZNepwT5tRB9yJLY3xs8m1Y+whwKWE7aeSHf4twdSrhLlToCL1CiF+YC5zQ
 sCmyv7Gk
 -----END PRIVATE KEY-----"""
+
+BC_SOCIAL_AUTH_APPLE_ID_CLIENT = 'com.andone.peerbie.buyukcekmece'             # Your client_id com.application.your, aka "Service ID"
+BC_SOCIAL_AUTH_APPLE_ID_TEAM = '83R7B6MEHQ'               # Your Team ID, ie K2232113
+BC_SOCIAL_AUTH_APPLE_ID_KEY = '6SXBG42DFU'                # Your Key ID, ie Y2P99J3N81K
+BC_SOCIAL_AUTH_APPLE_ID_SECRET = """
+-----BEGIN PRIVATE KEY-----
+MIGTAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBHkwdwIBAQQgp937b5+AUJ0qBlL+
+OorBXyc0VWD8wBQnIkpjJdyLhFKgCgYIKoZIzj0DAQehRANCAAQ2dHeHNS54ZN79
+mVBQMULXwGn+PSQKJZ/yvp0+Jg2611cA29HnKecOa8WaJCXzrTit3tmQPZV4dyT3
+7ZDjrsbY
+-----END PRIVATE KEY-----"""
+
 SOCIAL_AUTH_APPLE_ID_SCOPE = ['email', 'name']
 SOCIAL_AUTH_APPLE_ID_EMAIL_AS_USERNAME = True   # If you want to use email as username

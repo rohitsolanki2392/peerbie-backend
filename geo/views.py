@@ -490,7 +490,7 @@ class NeighbourhoodListView(BaseView):
             # queryset.values_list('name', 'distance')
         else:
             queryset.values_list('name')
-        queryset = queryset.only('name')[0:20]  # Only show the closest 10
+        queryset = queryset.only('name')#[0:20]  # Only show the closest 10
 
         return queryset
 

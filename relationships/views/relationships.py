@@ -179,8 +179,9 @@ class RelationshipUpdateView(BaseView):
             raise ErrorPermissions()
 
         state = self.data.get('state', 0)
-        relationship.state = state
+        relationship.state = int(state)
         relationship.save()
+        relationship.refresh_from_db()
         serializer = RelationshipSerializer(
             instance=relationship, network=self.network, user=self.user,
             request=self.request)

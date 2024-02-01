@@ -45,3 +45,12 @@ class JWTDjangoStrategy(DjangoStrategy):
                 value = resolve_url(value)
 
         return value
+
+
+    def redirect(self, url):
+        if self.request.user.is_authenticated:
+            refresh = RefreshToken.for_user(self.request.user)
+            acccess_token = str(refresh.access_token)
+            if url == getattr(settings, "SOCIAL_AUTH_LOGIN_REDIRECT_URL"):
+                url = f'{url}?ssocode={acccess_token}'
+        return super().redirect(url)

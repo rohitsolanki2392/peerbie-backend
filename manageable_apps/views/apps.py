@@ -233,10 +233,7 @@ class AppDetailView(AppsListView):
             self.data["title"] = app.title
 
         if "description" not in self.data:
-            self.data["description"] = app.title
-
-        if "description" not in self.data:
-            self.data["description"] = app.title
+            self.data["description"] = app.description
 
         if "icon" not in self.data and app.icon_id:
             self.data["icon"] = app.icon.uid

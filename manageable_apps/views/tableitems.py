@@ -314,7 +314,7 @@ class TableItemDetailView(TableItemsListView):
             generate_comment = True
             for action in self.data["actions"]:
                 if (
-                    action["opid"].split("-1")[0].replace("|", " ")
+                    action["opid"].split("~:~1")[0].replace("|", " ")
                     == self.data["state"]["state"]
                 ):
                     next_action = action
@@ -409,7 +409,7 @@ class TableItemNextActionView(BaseView):
             if table_item.actions:
                 for action in table_item.actions:
                     if (
-                        action["opid"].split("-1")[0].replace("|", " ")
+                        action["opid"].split("~:~1")[0].replace("|", " ")
                         == self.data["state"]["state"]
                     ):
                         next_action = action

@@ -2,7 +2,7 @@ from django.contrib import admin
 
 # Register your models here.
 
-from manageable_apps.models import AppTemplateDepartment, AppTemplateIndustry, TableItem
+from manageable_apps.models import AppTemplateDepartment, AppTemplateIndustry, TableItem, AppTemplate, CustomApp
 from networks.filters import Created, Modified
 
 
@@ -21,3 +21,7 @@ class TableItemAdmin(admin.ModelAdmin):
 admin.site.register(AppTemplateDepartment)
 admin.site.register(AppTemplateIndustry)
 admin.site.register(TableItem, TableItemAdmin)
+admin.site.register(AppTemplate)
+admin.site.register(CustomApp)
+
+

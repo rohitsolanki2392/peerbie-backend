@@ -104,14 +104,14 @@ class WorkFlow:
                 [
                     state
                     for state in states
-                    if state["state"] == workflow_operators[seq].split("-")[0]
+                    if state["state"] == workflow_operators[seq].split("~:~")[0]
                 ]
             ):
                 states.extend(
                     [
                         state
                         for state in self.states
-                        if state["state"] == workflow_operators[seq].split("-")[0]
+                        if state["state"] == workflow_operators[seq].split("~:~")[0]
                     ]
                 )
 

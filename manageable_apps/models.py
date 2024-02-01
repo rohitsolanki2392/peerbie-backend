@@ -111,7 +111,7 @@ class CustomApp(ManagementBase):
     )
 
     def __str__(self):
-        return f"Table Item : APP > {self.title}"
+        return f"APP > {self.title} [{self.network_id}]"
 
     def save(self, *args, **kwargs):
         user_keys = ["assignee", "assignedUser", "assigned_user"]
@@ -478,6 +478,10 @@ class AppTemplate(models.Model):
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
 
+
+    def __str__(self):
+
+        return f"{self.title} [{self.network_id}]"
     @property
     def get_template_details(self) -> tuple:
         """

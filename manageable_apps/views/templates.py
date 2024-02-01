@@ -48,6 +48,13 @@ class CustomFlowTemplateDetialView(BaseView):
         data = TemplateSerializer(template).data
         return Response(data)
 
+    def delete(self, request, template_uid):
+        if not self.user.is_authenticated:
+            raise ErrorCredentials()
+        template = get_object_or_404(AppTemplate, pk=template_uid)
+        template.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+    
 
 class CustomFlowTemplateCreateView(BaseView):
     serializer_class = TemplateSerializer

@@ -158,8 +158,8 @@ SWAGGER_SETTINGS = {
     "SECURITY_DEFINITIONS": {
         "api_key": {"type": "apiKey", "in": "header", "name": "Authorization"}
     },
-    "LOGIN_URL": "/login/",
-    "LOGOUT_URL": "/logout/",
+    'LOGIN_URL': '/accounts/login/', 
+    'LOGOUT_URL': '/accounts/logout/'
 }
 
 

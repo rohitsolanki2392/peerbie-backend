@@ -128,22 +128,6 @@ class AppForm(forms.ModelForm):
         model = CustomApp
         exclude = ["uid"]
 
-    #
-    # def _load_initial(self):
-    #     """Extract data from the instance into a dictionary"""
-    #     for field_name, initial_name in self.FIELD_NAME_MAP.items():
-    #         self.initial[initial_name] = getattr(self.instance, field_name)
-
-    # def __init__(self, *args, **kwargs):
-    #     """Initiate the form as if it was a ModelForm"""
-    #     self.instance = kwargs.pop("instance", None)
-    #
-    #     # Do the normal initialization
-    #     super(AppForm, self).__init__(*args, **kwargs)
-    #
-    #     # Prepopulate if the user passes an instance
-    #     if self.instance is not None:
-    #         self._load_initial()
 
     def remove_empty_fields(self, cleaned_data):
         """
@@ -188,36 +172,6 @@ class AppForm(forms.ModelForm):
         cleaned_data = self.remove_empty_fields(cleaned_data)
         return cleaned_data
 
-    #     """
-    #     Iterate over all the fields and decide what to copy from where
-    #     """
-    #
-    #     for field_name, cleaned_name in self.FIELD_NAME_MAP.items():
-    #         # Copy over values from cleaned_data if present
-    #         if cleaned_name in self.cleaned_data:
-    #             value = self.cleaned_data[cleaned_name]
-    #             setattr(member, field_name, value)
-    #         # If initial is defined, reuse that value
-    #         elif cleaned_name in self.initial:
-    #             value = self.initial[cleaned_name]
-    #             setattr(member, field_name, value)
-    #         # Worst case situation, just use the default
-    #         elif cleaned_name in self.fields:
-    #             value = self.fields[cleaned_name].initial
-    #             setattr(member, field_name, value)
-
-    # def save(self):
-    #     # If there's a previous instance, reuse that
-    #     if self.instance is not None:
-    #         app = self.instance
-    #     else:
-    #         # Set sensible defaults if this is a newly created network
-    #         app = CustomApp()
-    #
-    #     # Save values to the management
-    #     self.copy_values(app)
-    #     return app
-
 
 class TableItemForm(forms.ModelForm):
     user = forms.CharField(required=False)
@@ -231,27 +185,6 @@ class TableItemForm(forms.ModelForm):
         model = TableItem
         exclude = ["uid", "action"]
 
-    # FIELD_NAME_MAP = {
-    #     "app_id": "app",
-    #     "user_id": "user",
-    #     "data": "data",
-    # }
-
-    # def _load_initial(self):
-    #     """Extract data from the instance into a dictionary"""
-    #     for field_name, initial_name in self.FIELD_NAME_MAP.items():
-    #         self.initial[initial_name] = getattr(self.instance, field_name)
-    #
-    # def __init__(self, *args, **kwargs):
-    #     """Initiate the form as if it was a ModelForm"""
-    #     self.instance = kwargs.pop("instance", None)
-    #
-    #     # Do the normal initialization
-    #     super(TableItemForm, self).__init__(*args, **kwargs)
-    #
-    #     # Prepopulate if the user passes an instance
-    #     if self.instance is not None:
-    #         self._load_initial()
 
     def remove_empty_fields(self, cleaned_data):
         """
@@ -280,37 +213,6 @@ class TableItemForm(forms.ModelForm):
         # Make it squeaky clean and return
         cleaned_data = self.remove_empty_fields(cleaned_data)
         return cleaned_data
-
-    # def copy_values(self, member):
-    #     """
-    #     Iterate over all the fields and decide what to copy from where
-    #     """
-    #
-    #     for field_name, cleaned_name in self.FIELD_NAME_MAP.items():
-    #         # Copy over values from cleaned_data if present
-    #         if cleaned_name in self.cleaned_data:
-    #             value = self.cleaned_data[cleaned_name]
-    #             setattr(member, field_name, value)
-    #         # If initial is defined, reuse that value
-    #         elif cleaned_name in self.initial:
-    #             value = self.initial[cleaned_name]
-    #             setattr(member, field_name, value)
-    #         # Worst case situation, just use the default
-    #         elif cleaned_name in self.fields:
-    #             value = self.fields[cleaned_name].initial
-    #             setattr(member, field_name, value)
-
-    # def save(self):
-    #     # If there's a previous instance, reuse that
-    #     if self.instance is not None:
-    #         table_item = self.instance
-    #     else:
-    #         # Set sensible defaults if this is a newly created network
-    #         table_item = TableItem()
-    #
-    #     # Save values to the management
-    #     self.copy_values(table_item)
-    #     return table_item
 
 
 class TemplateForm(forms.ModelForm):

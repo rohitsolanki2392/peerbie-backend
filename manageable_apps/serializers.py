@@ -118,7 +118,7 @@ class AppSharedFormSerializer(BaseModelSerializer):
         data = {
             "columns": obj.columns,
             "colour": obj.colour,
-            "icon": obj.icon,
+            "icon": self.get_icon(obj),
             "form_title": obj.form_title,
             "status": obj.status_label,
         }
@@ -128,6 +128,9 @@ class AppSharedFormSerializer(BaseModelSerializer):
     def _simplified(self, obj):
         return self._summarized(obj)
 
+    def get_icon(self, obj):
+        return UploadSerializer(obj.icon).data if obj.icon_id else None
+    
 
 class TableItemSerializer(BaseModelSerializer):
     @cached(timeout=600)

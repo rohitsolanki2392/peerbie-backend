@@ -160,11 +160,16 @@ class AppsListView(BaseView):
             app.network = network
 
             if template:
-                actions, states, workflow, columns = template.get_template_details
+                (
+                    actions, states, workflow, columns, icon, colour, form_title
+                ) = template.get_template_details
                 app.actions = actions
                 app.states = states
                 app.workflow = workflow
                 app.columns = columns
+                app.icon = icon
+                app.colour = colour
+                app.form_title = form_title
 
             app.save()
             if not network.plan_quotas:

@@ -507,7 +507,7 @@ class AppTemplate(models.Model):
                     for field in action["fields"]:
                         if "uid" in field:
                             _uid = str(uuid.uuid4())
-                            uid_mapper[col["uid"]] = _uid
+                            uid_mapper[field["uid"]] = _uid
                             field["uid"] = _uid
                 actions.append(action)
 
@@ -527,10 +527,13 @@ class AppTemplate(models.Model):
             value["properties"]["state"] = state
             fields = value["properties"]["fields"] or []
             for field in fields:
-                state["uid"] = uid_mapper.get(field["uid"], field["uid"])
+                field["uid"] = uid_mapper.get(field["uid"], field["uid"])
             value["properties"]["fields"] = fields
             operators[key] = value
 
         self.workflow["operators"] = operators
 
-        return actions, states, self.workflow, columns
+        return (
+            actions, states, self.workflow, columns, self.icon, self.colour, 
+            self.form_title
+        )

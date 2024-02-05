@@ -35,6 +35,7 @@ from django.contrib.postgres.search import SearchVector, SearchQuery
 from django.db.models import Q
 
 from utils.cache.utils import cached
+from utils.cache.mixins import CacheableMixin
 
 
 error_log = logging.getLogger("commands")
@@ -96,7 +97,7 @@ class InAppNotificationsQuerySet(QuerySet):
         )
 
 
-class InAppNotifications(gismodels.Model):
+class InAppNotifications(gismodels.Model, CacheableMixin):
     class States(CustomEnum):
         DELETED = 0
         UNREAD = 1

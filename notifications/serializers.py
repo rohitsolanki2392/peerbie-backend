@@ -1,4 +1,5 @@
 from notifications.models import InAppNotifications, InAppNotificationType
+from notifications.models import InAppNotifications, InAppNotificationType
 from users.serializers import UserSerializer
 from users.models import get_user_full_name
 from folders.models import ToDoList
@@ -35,7 +36,7 @@ class InAppNotificationSerializer(BaseModelSerializer):
         return data
 
     @cached(timeout=21600)
-    def _simplified(self, obj):
+    def _simplified_cahed(self, obj):
         data = {
             "uid": obj.uid,
             "body": self.get_body(obj),
@@ -62,10 +63,15 @@ class InAppNotificationSerializer(BaseModelSerializer):
             if getattr(obj.content, "get_parent", None)
             else None,
         }
-        if obj.content and isinstance(obj.content, Relationship):
-            data["relationship_state"] = obj.content.state_slug
 
         return data
+
+    def _simplified(self, obj):
+        data = self._simplified_cahed(obj)
+        if obj.content and isinstance(obj.content, Relationship):
+            obj.content.refresh_from_db()
+            data["relationship_state"] = obj.content.state_slug
+        return  data
 
     @cached
     def get_content_type(self, obj):

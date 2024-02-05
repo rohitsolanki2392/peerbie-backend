@@ -206,6 +206,8 @@ class RelationshipUpdateView(BaseView):
         relationship.state = int(state)
         relationship.save()
         relationship.refresh_from_db()
+        for ina in InAppNotifications.objects.filter(network=relationship.network, content_uid=relationship.uid):
+            ina.delete_from_cache()
         serializer = RelationshipSerializer(
             instance=relationship,
             network=self.network,

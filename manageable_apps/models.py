@@ -70,6 +70,7 @@ class CustomApp(ManagementBase):
     class Status(CustomEnum):
         DRAFT = 0
         PUBLISHED = 1
+        CREATED = 2
 
     assignee = models.ForeignKey(
         User,
@@ -107,7 +108,7 @@ class CustomApp(ManagementBase):
     colour = models.CharField(max_length=50, null=True, blank=True)
     form_title = models.CharField(max_length=150, null=True, blank=True)
     status = models.IntegerField(
-        choices=Status.as_user_friendly(), default=Status.DRAFT.value
+        choices=Status.as_user_friendly(), default=Status.CREATED.value
     )
 
     def __str__(self):

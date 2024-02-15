@@ -38,6 +38,7 @@ from ..views.members import (
     MembershipPrivacyListView,
     ActivityLogListView,
     MemberPointListView,
+    ZapMembersListView
 )
 
 # from offers.views.offers import OfferForNetworkListView
@@ -497,6 +498,11 @@ urlpatterns = [
         "<uuid:network_uid>/zap-customers/",
         ZapCustomersListView.as_view(),
         name="networks-zap-customers",
+    ),
+    path(
+        "<uuid:network_uid>/zap-members/",
+        ZapMembersListView.as_view(),
+        name="networks-zap-members",
     ),
     path(
         "<uuid:network_uid>/zap-issues/",

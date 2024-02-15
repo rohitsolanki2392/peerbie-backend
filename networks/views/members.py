@@ -1673,3 +1673,25 @@ class MemberPointListView(BaseView):
             created_date = dparser.parse(self.request.GET.get("date"), fuzzy=True)
             queryset = queryset.filter(created__date=created_date.date())
         return self.paginate(queryset)
+
+
+class ZapMembersListView(BaseView):
+
+    serializer_class = PostSerializer
+
+    def get(self, request, network_uid):
+        data = {'availability_status': 'Available',
+                'email': 'albatotesting@peerbie.com',
+                'first_name': 'Albato',
+                'formatted_role': 'Employee-Operations-this month-Albato Integration',
+                'images': [],
+                'last_name': 'Testing',
+                'manager': False,
+                'name': 'Albato Testing',
+                'paid': False,
+                'primary_role': 'Albato Integration',
+                'privacy_settings': None,
+                'uid': '6d3da77d-159c-4b35-b1f5-e6d07d0c2a05',
+                'userId': 11618,
+                'username': '981afbf5-15a7-4f62-b91d-d9202098c3cf'}
+        return Response([data], status=status.HTTP_201_CREATED)

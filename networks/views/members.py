@@ -1677,7 +1677,7 @@ class MemberPointListView(BaseView):
 
 class ZapMembersListView(BaseView):
 
-    serializer_class = PostSerializer
+    serializer_class = MemberBaseSerializer
 
     def get(self, request, network_uid):
         data = {'availability_status': 'Available',

@@ -6,7 +6,11 @@ from rest_framework.response import Response
 from rest_framework import status
 
 from api.exceptions import ErrorBadRequest
-from .generic import GenericForUserListView, GenericDetailView, GenericForContentListView
+from .generic import (
+    GenericForUserListView,
+    GenericDetailView,
+    GenericForContentListView,
+)
 from ..forms import RSVPForm
 from ..serializers import RSVPSerializer
 from ..models import RSVP
@@ -30,6 +34,7 @@ class RSVPForUserListView(GenericForUserListView):
     form: generic.forms.RSVPForm
 
     """
+
     __generic_class__ = RSVP
     serializer_class = RSVPSerializer
 
@@ -39,15 +44,14 @@ class RSVPForUserListView(GenericForUserListView):
         now = datetime.utcnow()
         one_year = timedelta(365)
 
-        attending = self.request.GET.get('attending', None)
+        attending = self.request.GET.get("attending", None)
         if attending:
             queryset = queryset.extra(
-                where=["generic_rsvp.attending = %s"],
-                params=[attending]
+                where=["generic_rsvp.attending = %s"], params=[attending]
             )
 
         active_queryset = queryset.extra(
-            tables=['posts_post'],
+            tables=["posts_post"],
             where=[
                 "content_type_id=%s",
                 "posts_post.uid=generic_rsvp.content_uid",
@@ -61,18 +65,18 @@ class RSVPForUserListView(GenericForUserListView):
                 Post.States.ACTIVE.value,
                 True,
                 now + one_year,
-                now
+                now,
             ],
             select={
-                'ends': 'SELECT ends from posts_post WHERE posts_post.uid=generic_rsvp.content_uid',
-            }
+                "ends": "SELECT ends from posts_post WHERE posts_post.uid=generic_rsvp.content_uid",
+            },
         )
-        active_queryset = active_queryset.order_by('ends')
+        active_queryset = active_queryset.order_by("ends")
 
         # Filter on events that are 'current'
-        if self.request.GET.get('filter', None) == 'active':
+        if self.request.GET.get("filter", None) == "active":
             return active_queryset
-        '''else:
+        """else:
             expired_queryset = queryset.extra(
                 tables=['posts_post'],
                 where= [
@@ -92,7 +96,7 @@ class RSVPForUserListView(GenericForUserListView):
             )
             expired_queryset = expired_queryset.order_by('-ends')
             from itertools import chain
-            queryset = list(chain(active_queryset, expired_queryset))'''
+            queryset = list(chain(active_queryset, expired_queryset))"""
 
         return queryset
 
@@ -101,18 +105,22 @@ class RSVPForUserListView(GenericForUserListView):
 
         # create message for event-attendance
         # ~ if obj.content.author_id:
-        inappnotification_type = InAppNotificationType.objects.get(slug='event-attendance')
+        inappnotification_type = InAppNotificationType.objects.get(
+            slug="event-attendance"
+        )
         # ~ user = obj.content.author
-        obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
+        obj.create_inappnotifications(
+            user=self.user, inappnotification_type=inappnotification_type
+        )
 
-        attending = self.data.get('attending', 0)
+        attending = self.data.get("attending", 0)
         network = obj.content.network
         post = Post.objects.get(uid=obj.content_uid)
         summarized = post.summarized
-        summarized['rsvp_count'] = post.rsvps.count()
-        summarized['rsvp_maybe_count'] = post.rsvps.filter(attending=2).count()
-        summarized['rsvp_no_count'] = post.rsvps.filter(attending=0).count()
-        summarized['rsvp_yes_count'] = post.rsvps.filter(attending=1).count()
+        summarized["rsvp_count"] = post.rsvps.count()
+        summarized["rsvp_maybe_count"] = post.rsvps.filter(attending=2).count()
+        summarized["rsvp_no_count"] = post.rsvps.filter(attending=0).count()
+        summarized["rsvp_yes_count"] = post.rsvps.filter(attending=1).count()
         post.summarized = summarized
         post.update_related_counts
         post.save()
@@ -120,15 +128,22 @@ class RSVPForUserListView(GenericForUserListView):
         if network and network.points_earning and int(attending) == 1:
             member = Member.objects.filter(network=network, user=self.user).first()
             if RewardTrigger.objects.filter(
-                slug='event-attendance',
+                slug="event-attendance",
                 context=RewardTrigger.Contexts.NETWORK.value,
-                    context_uid=str(network.uid)).exists():
+                context_uid=str(network.uid),
+            ).exists():
                 reward_trigger = RewardTrigger.objects.filter(
-                    slug='event-attendance', context=RewardTrigger.Contexts.NETWORK.value,
-                    context_uid=str(network.uid)).first()
+                    slug="event-attendance",
+                    context=RewardTrigger.Contexts.NETWORK.value,
+                    context_uid=str(network.uid),
+                ).first()
                 Reward.assign_to_user(
-                    user=self.user, context=network, reward_trigger=reward_trigger,
-                    condition_table=obj, member=member)
+                    user=self.user,
+                    context=network,
+                    reward_trigger=reward_trigger,
+                    condition_table=obj,
+                    member=member,
+                )
 
 
 class RSVPDetailView(GenericDetailView):
@@ -142,6 +157,7 @@ class RSVPDetailView(GenericDetailView):
     form: generic.forms.RSVPForm
 
     """
+
     __generic_class__ = RSVP
     serializer_class = RSVPSerializer
 
@@ -149,7 +165,7 @@ class RSVPDetailView(GenericDetailView):
         rsvp = get_object_or_404(RSVP, pk=pk)
         form = RSVPForm(self.data)
         if form.is_valid():
-            rsvp.attending = self.data['attending']
+            rsvp.attending = self.data["attending"]
             rsvp.save()
             post = Post.objects.get(uid=rsvp.content_uid)
             post.update_related_counts
@@ -169,6 +185,7 @@ class RSVPForPostListView(GenericForContentListView):
     url: /alpha/events/event_uid/rsvps/
 
     """
+
     __generic_class__ = RSVP
     __content_class__ = Post
     serializer_class = RSVPSerializer
@@ -178,22 +195,25 @@ class RSVPForPostListView(GenericForContentListView):
 
         post = Post.objects.get(uid=obj.content_uid)
         summarized = post.summarized
-        summarized['rsvp_count'] = post.rsvps.count()
-        summarized['rsvp_maybe_count'] = post.rsvps.filter(attending=2).count()
-        summarized['rsvp_no_count'] = post.rsvps.filter(attending=0).count()
-        summarized['rsvp_yes_count'] = post.rsvps.filter(attending=1).count()
+        summarized["rsvp_count"] = post.rsvps.count()
+        summarized["rsvp_maybe_count"] = post.rsvps.filter(attending=2).count()
+        summarized["rsvp_no_count"] = post.rsvps.filter(attending=0).count()
+        summarized["rsvp_yes_count"] = post.rsvps.filter(attending=1).count()
         post.summarized = summarized
         post.update_related_counts
         post.save()
         post.delete_from_cache()
-        inappnotification_type = InAppNotificationType.objects.get(slug='event-attendance')
-        obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
+        inappnotification_type = InAppNotificationType.objects.get(
+            slug="event-attendance"
+        )
+        obj.create_inappnotifications(
+            user=self.user, inappnotification_type=inappnotification_type
+        )
 
     def filter_hook(self, queryset):
-        if self.request.GET.get('attending', None):
-            attending = self.request.GET.get('attending')
+        if self.request.GET.get("attending", None):
+            attending = self.request.GET.get("attending")
             queryset = queryset.extra(
-                where=["generic_rsvp.attending = %s"],
-                params=[attending]
+                where=["generic_rsvp.attending = %s"], params=[attending]
             )
         return queryset

@@ -18,6 +18,7 @@ class ShareForUserListView(GenericForUserListView):
     def filter_hook(self, queryset):
         """Override to just return offers"""
         from django.contrib.contenttypes.models import ContentType
+
         content_type = ContentType.objects.get_for_model(Post)
         return queryset.filter(share__content_type=content_type)
 

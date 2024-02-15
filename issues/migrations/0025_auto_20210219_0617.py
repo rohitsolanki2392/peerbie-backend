@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0024_auto_20210207_1429'),
+        ("issues", "0024_auto_20210207_1429"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='issue',
-            name='deal_size',
+            model_name="issue",
+            name="deal_size",
             field=models.BooleanField(blank=True, default=True, null=True),
         ),
     ]

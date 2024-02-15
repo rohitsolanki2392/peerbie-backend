@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('notifications', '0008_auto_20200617_1544'),
+        ("notifications", "0008_auto_20200617_1544"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='inappnotifications',
-            name='external_notification',
+            model_name="inappnotifications",
+            name="external_notification",
             field=models.BooleanField(default=False),
         ),
     ]

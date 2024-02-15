@@ -9,13 +9,18 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.OAUTH2_PROVIDER_REFRESH_TOKEN_MODEL),
-        ('networks', '0040_network_external_link_key'),
+        ("networks", "0040_network_external_link_key"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='member',
-            name='zapier',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.OAUTH2_PROVIDER_REFRESH_TOKEN_MODEL),
+            model_name="member",
+            name="zapier",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                to=settings.OAUTH2_PROVIDER_REFRESH_TOKEN_MODEL,
+            ),
         ),
     ]

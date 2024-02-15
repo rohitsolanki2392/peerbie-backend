@@ -8,13 +8,15 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('folders', '0010_folder_visible_users'),
+        ("folders", "0010_folder_visible_users"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='folder',
-            name='following_users',
-            field=models.ManyToManyField(null=True, related_name='following_users', to=settings.AUTH_USER_MODEL),
+            model_name="folder",
+            name="following_users",
+            field=models.ManyToManyField(
+                null=True, related_name="following_users", to=settings.AUTH_USER_MODEL
+            ),
         ),
     ]

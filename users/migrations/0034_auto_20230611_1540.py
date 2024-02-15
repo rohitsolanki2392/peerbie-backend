@@ -6,18 +6,18 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0033_auto_20230521_1646'),
+        ("users", "0033_auto_20230521_1646"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='emailvalidation',
-            name='expiry',
+            model_name="emailvalidation",
+            name="expiry",
             field=models.DateTimeField(blank=True, null=True),
         ),
         migrations.AlterField(
-            model_name='emailvalidation',
-            name='token',
+            model_name="emailvalidation",
+            name="token",
             field=models.CharField(blank=True, max_length=300, null=True),
         ),
     ]

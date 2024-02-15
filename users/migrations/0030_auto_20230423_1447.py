@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0029_emailvalidation'),
+        ("users", "0029_emailvalidation"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='emailvalidation',
-            name='token',
+            model_name="emailvalidation",
+            name="token",
             field=models.CharField(max_length=300),
         ),
     ]

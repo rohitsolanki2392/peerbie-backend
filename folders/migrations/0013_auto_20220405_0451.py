@@ -6,12 +6,14 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('folders', '0012_auto_20211124_1431'),
+        ("folders", "0012_auto_20211124_1431"),
     ]
 
     operations = [
         migrations.AddIndex(
-            model_name='folder',
-            index=models.Index(fields=['network'], name='folders_fol_network_09f73a_idx'),
+            model_name="folder",
+            index=models.Index(
+                fields=["network"], name="folders_fol_network_09f73a_idx"
+            ),
         ),
     ]

@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('posts', '0011_post_folder'),
+        ("posts", "0011_post_folder"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='post',
-            name='content_privacy',
-            field= models.JSONField(blank=True, null=True),
+            model_name="post",
+            name="content_privacy",
+            field=models.JSONField(blank=True, null=True),
         ),
     ]

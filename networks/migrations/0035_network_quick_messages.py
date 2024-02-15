@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0034_member_contact'),
+        ("networks", "0034_member_contact"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='network',
-            name='quick_messages',
+            model_name="network",
+            name="quick_messages",
             field=models.BooleanField(default=False),
         ),
     ]

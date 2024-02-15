@@ -8,13 +8,15 @@ from api.exceptions import ErrorPermissions, ErrorBadRequest
 from api.views import BaseView
 from generic.serializers import CommentSerializer
 from issues.serializers import ToDoSerializer, IssueSerializer, CustomerSerializer
+
 # from utils.helpers import get_privacy_filtered_results
 
 from ..models import HashTag
 from posts.serializers import PostSerializer
 from ..serializers import HashTagSerializer
 from networks.models import Network, Member
-loger = logging.getLogger('commands')
+
+loger = logging.getLogger("commands")
 
 
 class HashTagListView(BaseView):
@@ -30,14 +32,14 @@ class HashTagListView(BaseView):
     def get(self, request):
 
         queryset = HashTag.objects.all()
-        network = request.GET.get('network', None)
-        query = request.GET.get('query', None)
+        network = request.GET.get("network", None)
+        query = request.GET.get("query", None)
         if network:
             network = get_object_or_404(Network, pk=network)
             queryset = queryset.filter(network=network)
         if query:
             queryset = queryset.filter(name__icontains=query)
-        queryset = queryset.exclude(name='')
+        queryset = queryset.exclude(name="")
         return self.paginate(queryset)
 
 
@@ -102,17 +104,34 @@ class HashTagContentsView(HashTagListView):
         hashtag = get_object_or_404(HashTag, pk=hashtag_id)
         queryset = []
         if contents == "posts":
-            queryset = queryset = hashtag.get_posts.filter(visible_users__id=self.user.id)
+            queryset = queryset = hashtag.get_posts.filter(
+                visible_users__id=self.user.id
+            )
         elif contents == "comments":
             queryset = hashtag.get_comments
             from posts.models import Post
             from issues.models import Issue
-            posts = Post.objects.filter(uid__in=queryset.values_list('content_uid', flat=True))
-            issues = Issue.objects.filter(uid__in=queryset.values_list('content_uid', flat=True))
-            listable_posts_qs = list(posts.filter(visible_users__id=self.user.id).values_list('uid', flat=True))
-            listable_issues_qs = list(issues.filter(visible_users__id=self.user.id).values_list('uid', flat=True))
 
-            queryset = queryset.filter(content_uid__in=listable_posts_qs + listable_issues_qs)
+            posts = Post.objects.filter(
+                uid__in=queryset.values_list("content_uid", flat=True)
+            )
+            issues = Issue.objects.filter(
+                uid__in=queryset.values_list("content_uid", flat=True)
+            )
+            listable_posts_qs = list(
+                posts.filter(visible_users__id=self.user.id).values_list(
+                    "uid", flat=True
+                )
+            )
+            listable_issues_qs = list(
+                issues.filter(visible_users__id=self.user.id).values_list(
+                    "uid", flat=True
+                )
+            )
+
+            queryset = queryset.filter(
+                content_uid__in=listable_posts_qs + listable_issues_qs
+            )
 
         elif contents == "issues":
             queryset = hashtag.get_issues.filter(visible_users__id=self.user.id)

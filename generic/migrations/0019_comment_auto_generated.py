@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('generic', '0018_comment_visited_users'),
+        ("generic", "0018_comment_visited_users"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='comment',
-            name='auto_generated',
+            model_name="comment",
+            name="auto_generated",
             field=models.BooleanField(default=False),
         ),
     ]

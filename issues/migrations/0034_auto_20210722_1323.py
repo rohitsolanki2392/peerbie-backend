@@ -6,18 +6,30 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0033_customer_reference_id'),
+        ("issues", "0033_customer_reference_id"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='customer',
-            name='priority',
-            field=models.IntegerField(choices=[(0, 'P1'), (1, 'P2'), (2, 'P3'), (4, 'NONE')], default=4),
+            model_name="customer",
+            name="priority",
+            field=models.IntegerField(
+                choices=[(0, "P1"), (1, "P2"), (2, "P3"), (4, "NONE")], default=4
+            ),
         ),
         migrations.AlterField(
-            model_name='customer',
-            name='status',
-            field=models.IntegerField(choices=[(0, 'OPEN'), (1, 'IN_PROGRESS'), (2, 'FIXED'), (3, 'CLOSED'), (4, 'POOL'), (5, 'RELEASED')], default=0),
+            model_name="customer",
+            name="status",
+            field=models.IntegerField(
+                choices=[
+                    (0, "OPEN"),
+                    (1, "IN_PROGRESS"),
+                    (2, "FIXED"),
+                    (3, "CLOSED"),
+                    (4, "POOL"),
+                    (5, "RELEASED"),
+                ],
+                default=0,
+            ),
         ),
     ]

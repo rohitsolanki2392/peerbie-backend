@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('geo', '0007_auto_20210207_1429'),
+        ("geo", "0007_auto_20210207_1429"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='address',
-            name='contact_name',
+            model_name="address",
+            name="contact_name",
             field=models.CharField(blank=True, max_length=75, null=True),
         ),
     ]

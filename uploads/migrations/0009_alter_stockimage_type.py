@@ -7,13 +7,16 @@ import uploads.models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('uploads', '0008_stockimage_network'),
+        ("uploads", "0008_stockimage_network"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='stockimage',
-            name='type',
-            field=models.PositiveSmallIntegerField(choices=[(0, 'EVENT'), (1, 'GROUP'), (2, 'CF_ICON')], default=uploads.models.StockImage.Types['EVENT']),
+            model_name="stockimage",
+            name="type",
+            field=models.PositiveSmallIntegerField(
+                choices=[(0, "EVENT"), (1, "GROUP"), (2, "CF_ICON")],
+                default=uploads.models.StockImage.Types["EVENT"],
+            ),
         ),
     ]

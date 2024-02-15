@@ -7,35 +7,79 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('folders', '0010_folder_visible_users'),
-        ('networks', '0033_auto_20210830_1400'),
-        ('issues', '0045_auto_20211009_0749'),
-        ('generic', '0011_section'),
+        ("folders", "0010_folder_visible_users"),
+        ("networks", "0033_auto_20210830_1400"),
+        ("issues", "0045_auto_20211009_0749"),
+        ("generic", "0011_section"),
     ]
 
     operations = [
         migrations.RemoveField(
-            model_name='section',
-            name='projects',
+            model_name="section",
+            name="projects",
         ),
         migrations.RemoveField(
-            model_name='section',
-            name='todolists',
+            model_name="section",
+            name="todolists",
         ),
         migrations.RemoveField(
-            model_name='section',
-            name='todos',
+            model_name="section",
+            name="todos",
         ),
         migrations.CreateModel(
-            name='SectionAttachments',
+            name="SectionAttachments",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('order', models.SmallIntegerField()),
-                ('network', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='networks.Network')),
-                ('project', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='issues.Project')),
-                ('section', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='generic.Section')),
-                ('todo', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='issues.ToDo')),
-                ('todolist', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='folders.Folder')),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("order", models.SmallIntegerField()),
+                (
+                    "network",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="networks.Network",
+                    ),
+                ),
+                (
+                    "project",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="issues.Project",
+                    ),
+                ),
+                (
+                    "section",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="generic.Section",
+                    ),
+                ),
+                (
+                    "todo",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="issues.ToDo",
+                    ),
+                ),
+                (
+                    "todolist",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="folders.Folder",
+                    ),
+                ),
             ],
         ),
     ]

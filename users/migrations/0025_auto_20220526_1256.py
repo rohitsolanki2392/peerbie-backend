@@ -6,18 +6,30 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0024_activitylog_tasks_uids'),
+        ("users", "0024_activitylog_tasks_uids"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='activitylog',
-            name='text',
+            model_name="activitylog",
+            name="text",
             field=models.TextField(blank=True, null=True),
         ),
         migrations.AlterField(
-            model_name='activitylog',
-            name='activity_type',
-            field=models.IntegerField(choices=[(0, 'OPEN'), (1, 'IN_PROGRESS'), (2, 'PAUSED'), (3, 'CLOSED'), (4, 'DONE'), (5, 'UNDONE'), (6, 'START_DAY'), (7, 'END_DAY'), (8, 'STATUS_CHANGED')]),
+            model_name="activitylog",
+            name="activity_type",
+            field=models.IntegerField(
+                choices=[
+                    (0, "OPEN"),
+                    (1, "IN_PROGRESS"),
+                    (2, "PAUSED"),
+                    (3, "CLOSED"),
+                    (4, "DONE"),
+                    (5, "UNDONE"),
+                    (6, "START_DAY"),
+                    (7, "END_DAY"),
+                    (8, "STATUS_CHANGED"),
+                ]
+            ),
         ),
     ]

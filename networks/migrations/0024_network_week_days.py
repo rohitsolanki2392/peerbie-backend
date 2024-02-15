@@ -7,13 +7,15 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0023_member_notifications_last_seen'),
+        ("networks", "0023_member_notifications_last_seen"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='network',
-            name='week_days',
-            field=django.contrib.postgres.fields.ArrayField(base_field=models.IntegerField(), blank=True, null=True, size=None),
+            model_name="network",
+            name="week_days",
+            field=django.contrib.postgres.fields.ArrayField(
+                base_field=models.IntegerField(), blank=True, null=True, size=None
+            ),
         ),
     ]

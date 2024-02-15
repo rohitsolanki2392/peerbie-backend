@@ -8,13 +8,14 @@ import six
 from django.utils.translation import ugettext as _
 from django.utils.deprecation import RemovedInDjango40Warning
 
-__ALL__ = ['Enum']
+__ALL__ = ["Enum"]
 
 
 class SortedDict(dict):
     """
     A dictionary that keeps its keys in the order in which they're inserted.
     """
+
     def __new__(cls, *args, **kwargs):
         instance = super(SortedDict, cls).__new__(cls, *args, **kwargs)
         instance.keyOrder = []
@@ -23,7 +24,8 @@ class SortedDict(dict):
     def __init__(self, data=None):
         warnings.warn(
             "SortedDict is deprecated and will be removed in Django 1.9.",
-            RemovedInDjango40Warning, stacklevel=2
+            RemovedInDjango40Warning,
+            stacklevel=2,
         )
         if data is None or isinstance(data, dict):
             data = data or []
@@ -40,8 +42,9 @@ class SortedDict(dict):
                 super_set(key, value)
 
     def __deepcopy__(self, memo):
-        return self.__class__([(key, copy.deepcopy(value, memo))
-                               for key, value in self.items()])
+        return self.__class__(
+            [(key, copy.deepcopy(value, memo)) for key, value in self.items()]
+        )
 
     def __copy__(self):
         # The Python's default copy implementation will alter the state
@@ -127,7 +130,7 @@ class SortedDict(dict):
         Replaces the normal dict.__repr__ with a version that returns the keys
         in their sorted order.
         """
-        return '{%s}' % ', '.join('%r: %r' % (k, v) for k, v in six.iteritems(self))
+        return "{%s}" % ", ".join("%r: %r" % (k, v) for k, v in six.iteritems(self))
 
     def clear(self):
         super(SortedDict, self).clear()
@@ -136,7 +139,12 @@ class SortedDict(dict):
 
 def formatted_privacy_settings(content):
     from network_settings.models import Role
-    if not content.content_privacy and not content.custom_privacy and not content.channel_id:
+
+    if (
+        not content.content_privacy
+        and not content.custom_privacy
+        and not content.channel_id
+    ):
         return _("Everyone")
     if not content.network_id:
         return _("Contacts")
@@ -147,7 +155,7 @@ def formatted_privacy_settings(content):
             if content.content_privacy:
                 privacy = content.content_privacy
                 if len(privacy.keys()) == 2:
-                    role = privacy.pop('role', None)
+                    role = privacy.pop("role", None)
                     if not role:
                         return "".join(privacy.values())
                     else:
@@ -155,11 +163,11 @@ def formatted_privacy_settings(content):
                 if len(privacy.keys()) == 1:
                     return list(privacy.keys())[0].capitalize()
 
-                if len(privacy.keys()) == 1 and 'role' in privacy:
-                    role = privacy['role']
+                if len(privacy.keys()) == 1 and "role" in privacy:
+                    role = privacy["role"]
                     if Role.objects.filter(slug=role).exists():
                         return Role.objects.filter(slug=role).first().name
-                    return privacy['role']
+                    return privacy["role"]
             if content.channel_id:
                 return content.channel.name
             if content.network_id:
@@ -169,38 +177,43 @@ def formatted_privacy_settings(content):
 def get_date_in_months(date):
     current_date = datetime.utcnow()
     if date > current_date:
-        prefix = 'in '
+        prefix = "in "
         r = relativedelta.relativedelta(date, current_date)
     else:
-        prefix = ''
+        prefix = ""
         r = relativedelta.relativedelta(current_date, date)
     year = r.years
     month = r.months
     if year <= 2:
         if year * 12 > 30:
             if month != 0:
-                result = _("%(year)s years and %(month)s months") % {'year': year, 'month': month}
+                result = _("%(year)s years and %(month)s months") % {
+                    "year": year,
+                    "month": month,
+                }
             else:
-                result = _("%(year)s years") % {'year': year}
+                result = _("%(year)s years") % {"year": year}
         else:
             month = (year * 12) + month
             if month != 0:
                 if month == 1:
                     result = _("1 month")
                 else:
-                    result = _("%(month)s months") % {'month': month}
+                    result = _("%(month)s months") % {"month": month}
             else:
                 result = _("this month")
     else:
         if month != 0:
-            result = _("%(year)s years and %(month)s months") % {'year': year, 'month': month}
+            result = _("%(year)s years and %(month)s months") % {
+                "year": year,
+                "month": month,
+            }
         else:
-            result = _("%(year)s years") % {'year': year}
+            result = _("%(year)s years") % {"year": year}
     return prefix + result
 
 
 class CustomEnum(Enum):
-
     @classmethod
     def as_user_friendly(cls):
         return list((i[1].value, i[0]) for i in cls.__members__.items())

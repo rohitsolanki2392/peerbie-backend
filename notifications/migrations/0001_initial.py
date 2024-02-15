@@ -10,89 +10,234 @@ class Migration(migrations.Migration):
 
     initial = True
 
-    dependencies = [
-    ]
+    dependencies = []
 
     operations = [
         migrations.CreateModel(
-            name='InAppNotificationReport',
+            name="InAppNotificationReport",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('message_id', models.CharField(blank=True, max_length=50, null=True)),
-                ('status_message', models.CharField(blank=True, max_length=50, null=True)),
-                ('multicast_id', models.CharField(blank=True, max_length=500, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("message_id", models.CharField(blank=True, max_length=50, null=True)),
+                (
+                    "status_message",
+                    models.CharField(blank=True, max_length=50, null=True),
+                ),
+                (
+                    "multicast_id",
+                    models.CharField(blank=True, max_length=500, null=True),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='InAppNotifications',
+            name="InAppNotifications",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('state', models.PositiveSmallIntegerField(choices=[(0, 'DELETED'), (1, 'UNREAD'), (2, 'READ')], default=1)),
-                ('title', models.CharField(max_length=100)),
-                ('body', models.TextField(max_length=250)),
-                ('follow_url', models.CharField(blank=True, max_length=100, null=True)),
-                ('geo_point', django.contrib.gis.db.models.fields.PointField(blank=True, null=True, srid=4326)),
-                ('content_uid', models.UUIDField(blank=True, db_index=True, editable=False, null=True)),
-                ('public', models.BooleanField(default=False)),
-                ('content_privacy',  models.JSONField()),
-                ('custom_privacy', django.contrib.postgres.fields.ArrayField(base_field=models.IntegerField(), size=None)),
-                ('role_details',  models.JSONField()),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "state",
+                    models.PositiveSmallIntegerField(
+                        choices=[(0, "DELETED"), (1, "UNREAD"), (2, "READ")], default=1
+                    ),
+                ),
+                ("title", models.CharField(max_length=100)),
+                ("body", models.TextField(max_length=250)),
+                ("follow_url", models.CharField(blank=True, max_length=100, null=True)),
+                (
+                    "geo_point",
+                    django.contrib.gis.db.models.fields.PointField(
+                        blank=True, null=True, srid=4326
+                    ),
+                ),
+                (
+                    "content_uid",
+                    models.UUIDField(
+                        blank=True, db_index=True, editable=False, null=True
+                    ),
+                ),
+                ("public", models.BooleanField(default=False)),
+                ("content_privacy", models.JSONField()),
+                (
+                    "custom_privacy",
+                    django.contrib.postgres.fields.ArrayField(
+                        base_field=models.IntegerField(), size=None
+                    ),
+                ),
+                ("role_details", models.JSONField()),
             ],
             options={
-                'verbose_name_plural': 'InAppNotifications',
-                'ordering': ('-created',),
+                "verbose_name_plural": "InAppNotifications",
+                "ordering": ("-created",),
             },
         ),
         migrations.CreateModel(
-            name='InAppNotificationType',
+            name="InAppNotificationType",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=75)),
-                ('name_en', models.CharField(max_length=75, null=True)),
-                ('name_tr', models.CharField(max_length=75, null=True)),
-                ('slug', models.SlugField(max_length=75, unique=True)),
-                ('description', models.TextField(blank=True, max_length=500, null=True)),
-                ('type', models.PositiveSmallIntegerField(choices=[(0, 'ACTIVITY'), (1, 'ACCOUNT')], default=0)),
-                ('public', models.BooleanField(default=False)),
-                ('phone_notifications', models.BooleanField(default=True)),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=75)),
+                ("name_en", models.CharField(max_length=75, null=True)),
+                ("name_tr", models.CharField(max_length=75, null=True)),
+                ("slug", models.SlugField(max_length=75, unique=True)),
+                (
+                    "description",
+                    models.TextField(blank=True, max_length=500, null=True),
+                ),
+                (
+                    "type",
+                    models.PositiveSmallIntegerField(
+                        choices=[(0, "ACTIVITY"), (1, "ACCOUNT")], default=0
+                    ),
+                ),
+                ("public", models.BooleanField(default=False)),
+                ("phone_notifications", models.BooleanField(default=True)),
             ],
             options={
-                'verbose_name_plural': 'InAppNotification Type',
+                "verbose_name_plural": "InAppNotification Type",
             },
         ),
         migrations.CreateModel(
-            name='UserContentNotification',
+            name="UserContentNotification",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('content_uid', models.UUIDField(blank=True, db_index=True, editable=False, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "content_uid",
+                    models.UUIDField(
+                        blank=True, db_index=True, editable=False, null=True
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='UserNetworkNotificationSetting',
+            name="UserNetworkNotificationSetting",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('mute_period', models.PositiveSmallIntegerField(blank=True, choices=[(0, 'THIRTY_MINUTES'), (1, 'ONE_HOUR'), (2, 'TWO_HOUR'), (3, 'FOUR_HOUR'), (4, 'TODAY'), (5, 'THIS_WEEK'), (6, 'ALL_THE_TIME')], null=True)),
-                ('mute_from', models.DateTimeField(blank=True, null=True)),
-                ('notification_type', models.PositiveSmallIntegerField(blank=True, choices=[(0, 'ALL'), (1, 'ONLY_ME'), (2, 'NONE')], default=0, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "mute_period",
+                    models.PositiveSmallIntegerField(
+                        blank=True,
+                        choices=[
+                            (0, "THIRTY_MINUTES"),
+                            (1, "ONE_HOUR"),
+                            (2, "TWO_HOUR"),
+                            (3, "FOUR_HOUR"),
+                            (4, "TODAY"),
+                            (5, "THIS_WEEK"),
+                            (6, "ALL_THE_TIME"),
+                        ],
+                        null=True,
+                    ),
+                ),
+                ("mute_from", models.DateTimeField(blank=True, null=True)),
+                (
+                    "notification_type",
+                    models.PositiveSmallIntegerField(
+                        blank=True,
+                        choices=[(0, "ALL"), (1, "ONLY_ME"), (2, "NONE")],
+                        default=0,
+                        null=True,
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='UserNotification',
+            name="UserNotification",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('mute_period', models.PositiveSmallIntegerField(blank=True, choices=[(0, 'THIRTY_MINUTES'), (1, 'ONE_HOUR'), (2, 'TWO_HOUR'), (3, 'FOUR_HOUR'), (4, 'TODAY'), (5, 'THIS_WEEK'), (6, 'ALL_THE_TIME')], null=True)),
-                ('mute_from', models.DateTimeField(blank=True, null=True)),
-                ('mute_to', models.DateTimeField(blank=True, null=True)),
-                ('mute', models.BooleanField(default=False)),
-                ('daily_digest', models.BooleanField(default=False)),
-                ('content_uid', models.UUIDField(blank=True, db_index=True, editable=False, null=True)),
-                ('notification_method', django.contrib.postgres.fields.ArrayField(base_field=models.CharField(max_length=50), blank=True, null=True, size=None)),
-                ('notification_type', models.PositiveSmallIntegerField(blank=True, choices=[(0, 'ALL'), (1, 'ONLY_ME'), (2, 'NONE')], default=0, null=True)),
-                ('mute_items', models.CharField(blank=True, max_length=200, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "mute_period",
+                    models.PositiveSmallIntegerField(
+                        blank=True,
+                        choices=[
+                            (0, "THIRTY_MINUTES"),
+                            (1, "ONE_HOUR"),
+                            (2, "TWO_HOUR"),
+                            (3, "FOUR_HOUR"),
+                            (4, "TODAY"),
+                            (5, "THIS_WEEK"),
+                            (6, "ALL_THE_TIME"),
+                        ],
+                        null=True,
+                    ),
+                ),
+                ("mute_from", models.DateTimeField(blank=True, null=True)),
+                ("mute_to", models.DateTimeField(blank=True, null=True)),
+                ("mute", models.BooleanField(default=False)),
+                ("daily_digest", models.BooleanField(default=False)),
+                (
+                    "content_uid",
+                    models.UUIDField(
+                        blank=True, db_index=True, editable=False, null=True
+                    ),
+                ),
+                (
+                    "notification_method",
+                    django.contrib.postgres.fields.ArrayField(
+                        base_field=models.CharField(max_length=50),
+                        blank=True,
+                        null=True,
+                        size=None,
+                    ),
+                ),
+                (
+                    "notification_type",
+                    models.PositiveSmallIntegerField(
+                        blank=True,
+                        choices=[(0, "ALL"), (1, "ONLY_ME"), (2, "NONE")],
+                        default=0,
+                        null=True,
+                    ),
+                ),
+                ("mute_items", models.CharField(blank=True, max_length=200, null=True)),
             ],
         ),
     ]

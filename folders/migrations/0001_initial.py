@@ -9,43 +9,94 @@ class Migration(migrations.Migration):
 
     initial = True
 
-    dependencies = [
-    ]
+    dependencies = []
 
     operations = [
         migrations.CreateModel(
-            name='Folder',
+            name="Folder",
             fields=[
-                ('name', models.CharField(max_length=200)),
-                ('slug', models.SlugField(blank=True, null=True)),
-                ('issue_collection', models.BooleanField(blank=True, default=False, null=True)),
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('collaboration', models.BooleanField(blank=True, default=False, null=True)),
-                ('content_privacy', models.JSONField()),
-                ('custom_privacy', django.contrib.postgres.fields.ArrayField(
-                    base_field=models.IntegerField(), size=None)),
-                ('description', models.TextField(blank=True, null=True)),
-                ('visible', models.BooleanField(default=True)),
-                ('share_url', models.URLField(blank=True, max_length=255, null=True)),
-                ('repeat_cycle', models.IntegerField(
-                    blank=True, choices=[(0, 'NONE'), (1, 'DAILY'), (2, 'WEEKLY'), (3, 'MONTHLY'), (4, 'ONE_OFF')],
-                    null=True)),
-                ('collection_type', models.IntegerField(
-                    blank=True, choices=[(0, 'NONE'), (1, 'ISSUE'), (2, 'TODOLIST')], null=True)),
-                ('one_off', models.DateTimeField(blank=True, null=True))
+                ("name", models.CharField(max_length=200)),
+                ("slug", models.SlugField(blank=True, null=True)),
+                (
+                    "issue_collection",
+                    models.BooleanField(blank=True, default=False, null=True),
+                ),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "collaboration",
+                    models.BooleanField(blank=True, default=False, null=True),
+                ),
+                ("content_privacy", models.JSONField()),
+                (
+                    "custom_privacy",
+                    django.contrib.postgres.fields.ArrayField(
+                        base_field=models.IntegerField(), size=None
+                    ),
+                ),
+                ("description", models.TextField(blank=True, null=True)),
+                ("visible", models.BooleanField(default=True)),
+                ("share_url", models.URLField(blank=True, max_length=255, null=True)),
+                (
+                    "repeat_cycle",
+                    models.IntegerField(
+                        blank=True,
+                        choices=[
+                            (0, "NONE"),
+                            (1, "DAILY"),
+                            (2, "WEEKLY"),
+                            (3, "MONTHLY"),
+                            (4, "ONE_OFF"),
+                        ],
+                        null=True,
+                    ),
+                ),
+                (
+                    "collection_type",
+                    models.IntegerField(
+                        blank=True,
+                        choices=[(0, "NONE"), (1, "ISSUE"), (2, "TODOLIST")],
+                        null=True,
+                    ),
+                ),
+                ("one_off", models.DateTimeField(blank=True, null=True)),
             ],
         ),
         migrations.CreateModel(
-            name='FolderContents',
+            name="FolderContents",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('content_uid', models.UUIDField(blank=True, db_index=True, editable=False, null=True)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('content_privacy', models.JSONField()),
-                ('custom_privacy', django.contrib.postgres.fields.ArrayField(
-                    base_field=models.IntegerField(), size=None)),
-                ('modified', models.DateTimeField(auto_now=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                (
+                    "content_uid",
+                    models.UUIDField(
+                        blank=True, db_index=True, editable=False, null=True
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                ("content_privacy", models.JSONField()),
+                (
+                    "custom_privacy",
+                    django.contrib.postgres.fields.ArrayField(
+                        base_field=models.IntegerField(), size=None
+                    ),
+                ),
+                ("modified", models.DateTimeField(auto_now=True)),
             ],
         ),
     ]

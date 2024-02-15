@@ -13,6 +13,7 @@ from api.views import BaseView
 
 from api.exceptions import ErrorPermissions, ErrorBadRequest
 from ..models import Section, SectionAttachments
+
 # from payments.models import Reward, RewardTrigger
 from ..serializers import SectionSerializer
 from networks.models import Network, Member
@@ -33,64 +34,69 @@ class SectionsListView(BaseView):
             "name": "order",
             "required": False,
             "description": "Order",
-            "schema": coreschema.Integer()
+            "schema": coreschema.Integer(),
         },
         {
             "name": "project",
             "required": False,
             "description": "Project",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "todo",
             "required": False,
             "description": "To Do Uid",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "name",
             "required": True,
             "description": "Name",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "network",
             "required": True,
             "description": "Network",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
-
     ]
 
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     serializer_class = SectionSerializer
 
     def get(self, request):
 
         queryset = Section.objects.filter(user=self.user)
-        return self.paginate(queryset.order_by('order'))
+        return self.paginate(queryset.order_by("order"))
 
     def post(self, request):
         data = self.data
-        name = data.get('name')
+        name = data.get("name")
 
-        network = data.get('network')
-        todo_uid = data.get('todo', None)
-        project_uid = data.get('project', None)
-        order = data.get('order')
+        network = data.get("network")
+        todo_uid = data.get("todo", None)
+        project_uid = data.get("project", None)
+        order = data.get("order")
 
         if not network:
-            raise ErrorBadRequest('network is required')
+            raise ErrorBadRequest("network is required")
         if not name:
-            raise ErrorBadRequest('name is required')
+            raise ErrorBadRequest("name is required")
         if network and not Network.objects.filter(uid=network).exists():
-            raise ErrorBadRequest('Invalid network')
+            raise ErrorBadRequest("Invalid network")
         if len(name) >= 200:
             raise ErrorBadRequest("name cannot be greater than 200 characters")
         network = Network.objects.get(uid=network)
@@ -116,7 +122,9 @@ class SectionsListView(BaseView):
             section.order = int(order)
 
         section.save()
-        serializer = SectionSerializer(instance=section, network=self.network, user=self.user)
+        serializer = SectionSerializer(
+            instance=section, network=self.network, user=self.user
+        )
         return Response(serializer.data)
 
 
@@ -132,56 +140,63 @@ class SectionDetailView(BaseView):
             "name": "contents",
             "required": False,
             "description": "contents Eg: [{'content_type': 'todo|project|todolist', 'content_uid': 'uid', 'order': 'order }]",
-            "schema": coreschema.Array()
+            "schema": coreschema.Array(),
         },
         {
             "name": "project",
             "required": False,
             "description": "Project",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "todo",
             "required": False,
             "description": "To Do Uid",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "name",
             "required": True,
             "description": "Name",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
-
     ]
 
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     serializer_class = SectionSerializer
 
     def get(self, request, section_uid):
         section = get_object_or_404(Section, pk=section_uid)
 
-        serializer = SectionSerializer(instance=section, network=self.network, user=self.user)
+        serializer = SectionSerializer(
+            instance=section, network=self.network, user=self.user
+        )
         return Response(serializer.data)
 
     def put(self, request, section_uid):
         data = self.data
         section = get_object_or_404(Section, pk=section_uid)
-        contents = data.get('contents', '{}')
+        contents = data.get("contents", "{}")
         try:
             contents = ast.literal_eval(contents)
         except:
-            raise ErrorBadRequest('Invalid contents')
-        name = data.get('name')
+            raise ErrorBadRequest("Invalid contents")
+        name = data.get("name")
         slug = slugify(name)
-        todo_uid = data.get('todo', None)
-        project_uid = data.get('project', None)
+        todo_uid = data.get("todo", None)
+        project_uid = data.get("project", None)
 
         # if Section.objects.filter(slug=slug, network=section.network, user=self.user).exists():
         #     raise ErrorBadRequest('Section with same name already exists for user')
@@ -203,39 +218,48 @@ class SectionDetailView(BaseView):
             project.delete_from_cache()
 
         if contents:
-            if 'update' not in data:
+            if "update" not in data:
                 SectionAttachments.objects.filter(section=section).delete()
             for item in contents:
-                if item['content_type'] == 'todo' and ToDo.all_objects.filter(
-                        uid=item['content_uid']).exists():
-                    todo = ToDo.all_objects.get(
-                        uid=item['content_uid'])
+                if (
+                    item["content_type"] == "todo"
+                    and ToDo.all_objects.filter(uid=item["content_uid"]).exists()
+                ):
+                    todo = ToDo.all_objects.get(uid=item["content_uid"])
                     attachment = SectionAttachments(
                         network=section.network,
-                        section=section, todo=todo,
-                        order=int(item['order']))
+                        section=section,
+                        todo=todo,
+                        order=int(item["order"]),
+                    )
                     attachment.save()
 
-                if item['content_type'] == 'project' and Project.objects.filter(
-                        uid=item['content_uid']).exists():
-                    project = Project.objects.get(
-                        uid=item['content_uid'])
+                if (
+                    item["content_type"] == "project"
+                    and Project.objects.filter(uid=item["content_uid"]).exists()
+                ):
+                    project = Project.objects.get(uid=item["content_uid"])
                     attachment = SectionAttachments(
                         network=section.network,
-                        section=section, project=project,
-                        order=int(item['order']))
+                        section=section,
+                        project=project,
+                        order=int(item["order"]),
+                    )
                     attachment.save()
                     project.reset_counts
                     project.save()
                     project.delete_from_cache()
-                if item['content_type'] == 'todolist' and ToDoList.objects.filter(
-                        uid=item['content_uid']).exists():
-                    todolist = ToDoList.objects.get(
-                        uid=item['content_uid'])
+                if (
+                    item["content_type"] == "todolist"
+                    and ToDoList.objects.filter(uid=item["content_uid"]).exists()
+                ):
+                    todolist = ToDoList.objects.get(uid=item["content_uid"])
                     attachment = SectionAttachments(
                         network=section.network,
-                        section=section, todolist=todolist,
-                        order=int(item['order']))
+                        section=section,
+                        todolist=todolist,
+                        order=int(item["order"]),
+                    )
                     attachment.save()
 
         section.save()
@@ -244,7 +268,9 @@ class SectionDetailView(BaseView):
             section.todo.delete_from_cache()
         if section.project:
             section.project.delete_from_cache()
-        serializer = SectionSerializer(instance=section, network=self.network, user=self.user)
+        serializer = SectionSerializer(
+            instance=section, network=self.network, user=self.user
+        )
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, section_uid):
@@ -257,7 +283,7 @@ class SectionDetailView(BaseView):
         params = self.request.GET
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        if 'delete_all' in params:
+        if "delete_all" in params:
             for sa in SectionAttachments.objects.filter(section=section):
                 if sa.project:
                     sa.project.delete()
@@ -276,7 +302,7 @@ class ToDoSectionListView(BaseView):
 
     def get(self, request, todo_uid):
         todo = get_object_or_404(ToDo, pk=todo_uid)
-        queryset = Section.objects.filter(todo=todo).order_by('order')
+        queryset = Section.objects.filter(todo=todo).order_by("order")
         # serializer = SectionSerializer(queryset, many=True, network=self.network, user=self.user)
         return self.paginate(queryset)
 
@@ -287,45 +313,55 @@ class SectionContentDetailView(BaseView):
             "name": "uid",
             "required": False,
             "description": "Section Uid",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
     ]
 
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     def put(self, request, section_uid, content_type, content_uid):
         data = self.data.copy()
         section = get_object_or_404(Section, pk=section_uid)
-        new_section_uid = data.get('uid')
+        new_section_uid = data.get("uid")
         if not new_section_uid:
-            raise ErrorBadRequest('uid needs to be passed')
+            raise ErrorBadRequest("uid needs to be passed")
         if new_section_uid and not Section.objects.filter(uid=new_section_uid).exists():
-            raise ErrorBadRequest('Invalid uid')
+            raise ErrorBadRequest("Invalid uid")
         new_section = Section.objects.get(uid=new_section_uid)
 
-        if content_type == 'todo' and ToDo.all_objects.filter(
-                uid=content_uid).exists():
+        if content_type == "todo" and ToDo.all_objects.filter(uid=content_uid).exists():
             SectionAttachments.objects.filter(
-                section=section, todo=ToDo.all_objects.get(
-                    uid=content_uid)).update(section=new_section)
-        if content_type == 'project' and Project.objects.filter(
-                uid=content_uid).exists():
+                section=section, todo=ToDo.all_objects.get(uid=content_uid)
+            ).update(section=new_section)
+        if (
+            content_type == "project"
+            and Project.objects.filter(uid=content_uid).exists()
+        ):
             project = Project.objects.get(uid=content_uid)
-            SectionAttachments.objects.filter(
-                section=section, project=project).update(section=new_section)
+            SectionAttachments.objects.filter(section=section, project=project).update(
+                section=new_section
+            )
             project.reset_counts
             project.save()
             project.delete_from_cache()
-        if content_type == 'todolist' and ToDoList.objects.filter(
-                uid=content_uid).exists():
+        if (
+            content_type == "todolist"
+            and ToDoList.objects.filter(uid=content_uid).exists()
+        ):
             SectionAttachments.objects.filter(
-                section=section, todolist=ToDoList.objects.get(
-                    uid=content_uid)).update(section=new_section)
+                section=section, todolist=ToDoList.objects.get(uid=content_uid)
+            ).update(section=new_section)
 
         return Response(status=status.HTTP_200_OK)
 
@@ -338,26 +374,29 @@ class SectionContentDetailView(BaseView):
             section.project.delete_from_cache()
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        if content_type == 'todo' and ToDo.all_objects.filter(
-                uid=content_uid).exists():
+        if content_type == "todo" and ToDo.all_objects.filter(uid=content_uid).exists():
             SectionAttachments.objects.filter(
-                section=section, todo=ToDo.all_objects.get(
-                    uid=content_uid)).delete()
-        if content_type == 'project' and Project.objects.filter(
-                uid=content_uid).exists():
+                section=section, todo=ToDo.all_objects.get(uid=content_uid)
+            ).delete()
+        if (
+            content_type == "project"
+            and Project.objects.filter(uid=content_uid).exists()
+        ):
 
             SectionAttachments.objects.filter(
-                section=section, project=Project.objects.get(
-                    uid=content_uid)).delete()
+                section=section, project=Project.objects.get(uid=content_uid)
+            ).delete()
             project = Project.objects.get(uid=content_uid)
             project.reset_counts
             project.save()
             project.delete_from_cache()
-        if content_type == 'todolist' and ToDoList.objects.filter(
-                uid=content_uid).exists():
+        if (
+            content_type == "todolist"
+            and ToDoList.objects.filter(uid=content_uid).exists()
+        ):
             SectionAttachments.objects.filter(
-                section=section, todolist=ToDoList.objects.get(
-                    uid=content_uid)).delete()
+                section=section, todolist=ToDoList.objects.get(uid=content_uid)
+            ).delete()
 
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -368,29 +407,35 @@ class SectionsOrderView(BaseView):
             "name": "contents",
             "required": False,
             "description": "contents Eg: [{'uid': 'uid', 'order': 'order }]",
-            "schema": coreschema.Array()
+            "schema": coreschema.Array(),
         },
     ]
 
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     def post(self, request):
         data = self.data.copy()
-        contents = data.get('contents', '{}')
+        contents = data.get("contents", "{}")
         try:
             contents = ast.literal_eval(contents)
         except:
-            raise ErrorBadRequest('Invalid contents')
+            raise ErrorBadRequest("Invalid contents")
         if contents:
             for item in contents:
-                if Section.objects.filter(uid=item['uid']).exists():
-                    section = Section.objects.get(uid=item['uid'])
-                    section.order = int(item['order'])
+                if Section.objects.filter(uid=item["uid"]).exists():
+                    section = Section.objects.get(uid=item["uid"])
+                    section.order = int(item["order"])
                     if section.todo:
                         section.todo.delete_from_cache()
                     if section.project:
@@ -400,13 +445,16 @@ class SectionsOrderView(BaseView):
 
 
 class SectionAttachmentsReorderView(BaseView):
-
     def post(self, request, section_uid):
         section = get_object_or_404(Section, pk=section_uid)
-        target_task_id = self.data.get('target_task_id')
-        source_task_id = self.data.get('source_task_id')
-        target_task = SectionAttachments.objects.filter(section=section, todo_uid=target_task_id).first()
-        source_task = SectionAttachments.objects.filter(section=section, todo_uid=source_task_id).first()
+        target_task_id = self.data.get("target_task_id")
+        source_task_id = self.data.get("source_task_id")
+        target_task = SectionAttachments.objects.filter(
+            section=section, todo_uid=target_task_id
+        ).first()
+        source_task = SectionAttachments.objects.filter(
+            section=section, todo_uid=source_task_id
+        ).first()
         replace_order = source_task.order
         increment = False
         if target_task.order < source_task.order:
@@ -417,7 +465,9 @@ class SectionAttachmentsReorderView(BaseView):
             from_order = source_task.order
             to_order = target_task.order
 
-        for task in SectionAttachments.objects.filter(section=section, order__gte=from_order, order__lte=to_order):
+        for task in SectionAttachments.objects.filter(
+            section=section, order__gte=from_order, order__lte=to_order
+        ):
             if increment:
                 task.order += 1
             else:

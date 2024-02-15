@@ -2,6 +2,7 @@ import logging
 import coreapi
 import coreschema
 from rest_framework.schemas import ManualSchema
+
 # import ast
 from datetime import datetime
 from itertools import chain
@@ -34,7 +35,7 @@ from users.models import Profile
 
 from issues.serializers import IssueSerializer
 
-loger = logging.getLogger('commands')
+loger = logging.getLogger("commands")
 
 WEBUSERNAME = settings.WEBUSERNAME
 
@@ -56,52 +57,61 @@ class FolderListView(BaseView):
             "name": "custom_privacy",
             "required": False,
             "description": "Custom Privacy",
-            "schema": coreschema.Array()
+            "schema": coreschema.Array(),
         },
         {
             "name": "content_privacy",
             "required": False,
             "description": "Content Privacy",
-            "schema": coreschema.Object()
+            "schema": coreschema.Object(),
         },
         {
             "name": "collaboration",
             "required": False,
             "description": "Collaboration",
-            "schema": coreschema.Boolean()
+            "schema": coreschema.Boolean(),
         },
         {
             "name": "archived",
             "required": False,
             "description": "Archived",
-            "schema": coreschema.Boolean()
+            "schema": coreschema.Boolean(),
         },
         {
             "name": "channel",
             "required": False,
             "description": "Channel",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "network",
             "required": True,
             "description": "Network",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
-
     ]
     for f in FolderForm().fields:
-        fields.append({
-            "name": f, "required": FolderForm().fields[f].required,
-            "description": FolderForm().fields[f].help_text,
-            "schema": coreschema.String()})
+        fields.append(
+            {
+                "name": f,
+                "required": FolderForm().fields[f].required,
+                "description": FolderForm().fields[f].help_text,
+                "schema": coreschema.String(),
+            }
+        )
 
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     serializer_class = FolderListSerializer
 
@@ -133,9 +143,11 @@ class FolderListView(BaseView):
                 if not member:
                     raise ErrorCredentials()
                 if member.content_privacy_conditions:
-                    folders = folders.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                             member.content_privacy_conditions |
-                                             Q(custom_privacy__icontains=member.user_id))
+                    folders = folders.filter(
+                        Q(content_privacy__isnull=True, custom_privacy__isnull=True)
+                        | member.content_privacy_conditions
+                        | Q(custom_privacy__icontains=member.user_id)
+                    )
 
                     if folder not in folders:
                         raise ErrorCredentials()
@@ -143,18 +155,18 @@ class FolderListView(BaseView):
         return True
 
     def get(self, request):
-        collaboration = self.request.GET.get('collaboration', None)
-        archived = self.request.GET.get('archived', False)
+        collaboration = self.request.GET.get("collaboration", None)
+        archived = self.request.GET.get("archived", False)
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
         # Fulltext filter
         params = self.request.GET
 
-        network = params.get('network', None)
+        network = params.get("network", None)
         # channel_uid = params.get("channel", None)
-        collaboration = params.get('collaboration', None)
-        filter_type = params.get('type', None)
+        collaboration = params.get("collaboration", None)
+        filter_type = params.get("type", None)
 
         if network:
             network = get_object_or_404(Network, uid=network)
@@ -162,15 +174,17 @@ class FolderListView(BaseView):
                 raise ErrorPermissions()
             if archived:
                 queryset = Folder.archived_objects.filter(
-                    network=network, issue_collection=False,
-                    visible_users__id=self.user.id).filter(
-                    Q(user=self.user) | Q(visible=True))
+                    network=network,
+                    issue_collection=False,
+                    visible_users__id=self.user.id,
+                ).filter(Q(user=self.user) | Q(visible=True))
                 # author_folders = Folder.archived_objects.filter(user=self.user, issue_collection=False)
             else:
                 queryset = Folder.active_objects.filter(
-                    network=network, issue_collection=False,
-                    visible_users__id=self.user.id).filter(
-                    Q(user=self.user) | Q(visible=True))
+                    network=network,
+                    issue_collection=False,
+                    visible_users__id=self.user.id,
+                ).filter(Q(user=self.user) | Q(visible=True))
                 # author_folders = Folder.active_objects.filter(user=self.user, issue_collection=False)
             # queryset = folders.filter()
 
@@ -179,7 +193,7 @@ class FolderListView(BaseView):
             # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
         # queryset = author_folders | queryset
         else:
-            raise ErrorBadRequest('Network is required')
+            raise ErrorBadRequest("Network is required")
             # if archived:
             #     folders = Folder.archived_objects.filter(issue_collection=False)
             #     # author_folders = Folder.archived_objects.filter(user=self.user, issue_collection=False)
@@ -188,43 +202,44 @@ class FolderListView(BaseView):
             #     # author_folders = Folder.active_objects.filter(user=self.user, issue_collection=False)
             # queryset = folders.filter(visible_users=self.user)
             # queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
-        if 'role' in params:
-            search_pattern = '"role": "%s"' % (params['role'])
+        if "role" in params:
+            search_pattern = '"role": "%s"' % (params["role"])
             queryset = queryset.filter(content_privacy__icontains=search_pattern)
 
-        query = params.get('query', '')
+        query = params.get("query", "")
         if query:
             queryset = queryset.filter(
-                Q(name__icontains=query) |
-                Q(user__first_name__icontains=query) |
-                Q(user__last_name__icontains=query) |
-                Q(content_privacy__icontains=query)
-
+                Q(name__icontains=query)
+                | Q(user__first_name__icontains=query)
+                | Q(user__last_name__icontains=query)
+                | Q(content_privacy__icontains=query)
             )
         if filter_type:
-            if filter_type == 'own':
+            if filter_type == "own":
                 queryset = queryset.filter(user=self.user)
-            elif filter_type == 'following':
+            elif filter_type == "following":
                 queryset = queryset.filter(following_users=self.user)
             else:
-                queryset = queryset.exclude(Q(user=self.user) | Q(following_users=self.user))
+                queryset = queryset.exclude(
+                    Q(user=self.user) | Q(following_users=self.user)
+                )
         if collaboration:
-            collaboration = True if collaboration == 'true' else False
+            collaboration = True if collaboration == "true" else False
             queryset = queryset.filter(collaboration=collaboration)
         queryset = queryset.annotate_for_user(self.user)
         queryset = queryset.distinct()
 
-        return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
+        return self.paginate(queryset.order_by("repeat_cycle", "-open_count"))
 
     def post(self, request):
 
         if self.user.is_authenticated:
             data = self.data.copy()
-            custom_privacy = data.get('custom_privacy', None)
-            content_privacy = data.get('content_privacy', None)
-            archived = data.get('archived', False)
-            channel = data.get('channel', None)
-            network = data.get('network', None)
+            custom_privacy = data.get("custom_privacy", None)
+            content_privacy = data.get("content_privacy", None)
+            archived = data.get("archived", False)
+            channel = data.get("channel", None)
+            network = data.get("network", None)
             if network and not Network.objects.filter(uid=network).exists():
                 raise ErrorBadRequest("'%s' is not a valid network" % network)
             network = Network.objects.get(uid=network)
@@ -235,25 +250,31 @@ class FolderListView(BaseView):
                     channel = Channel.objects.get(uid=channel)
                     if not channel.network == network:
                         raise ErrorCredentials()
-                if not Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active.value) &
-                                             Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
+                if not Member.objects.filter(
+                    Q(network=network, user=self.user, state=Member.States.Active.value)
+                    & Q(expires__isnull=True)
+                    | Q(expires__gt=datetime.utcnow())
+                ).exists():
                     raise ErrorPermissions()
 
-                if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
-                                                    state=ChannelMember.States.Active.value).exists():
+                if not ChannelMember.objects.filter(
+                    channel=channel,
+                    member__user=self.user,
+                    state=ChannelMember.States.Active.value,
+                ).exists():
                     raise ErrorPermissions()
 
-            collaboration = data.get('collaboration', True)
-            if collaboration in ['True', 'true', True, 1, '1']:
+            collaboration = data.get("collaboration", True)
+            if collaboration in ["True", "true", True, 1, "1"]:
                 collaboration = True
-            elif collaboration in ['False', 'false', False, 0, '0']:
+            elif collaboration in ["False", "false", False, 0, "0"]:
                 collaboration = False
-            data['collaboration'] = collaboration
-            if archived in ['True', 'true', True, 1, '1']:
+            data["collaboration"] = collaboration
+            if archived in ["True", "true", True, 1, "1"]:
                 archived = True
             else:
                 archived = False
-            data['archived'] = archived
+            data["archived"] = archived
 
             form = FolderForm(data)
 
@@ -271,15 +292,23 @@ class FolderListView(BaseView):
                 folder.save()
                 if folder.visible:
                     if folder.collaboration:
-                        inappnotification_type = InAppNotificationType.objects.get(slug='new-folder-with-collaboration')
+                        inappnotification_type = InAppNotificationType.objects.get(
+                            slug="new-folder-with-collaboration"
+                        )
                     else:
-                        inappnotification_type = InAppNotificationType.objects.get(slug='new-folder')
+                        inappnotification_type = InAppNotificationType.objects.get(
+                            slug="new-folder"
+                        )
                     folder.create_inappnotifications(self.user, inappnotification_type)
                 Post.create_folder_post(folder)
                 folder.share_url = generate_branch_io_share_url(folder)
                 folder.save()
-                folder = Folder.objects.filter(uid=folder.uid).annotate_for_user(self.user)[0]
-                serializer = FolderSerializer(instance=folder, network=self.network, user=self.user)
+                folder = Folder.objects.filter(uid=folder.uid).annotate_for_user(
+                    self.user
+                )[0]
+                serializer = FolderSerializer(
+                    instance=folder, network=self.network, user=self.user
+                )
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
@@ -300,28 +329,26 @@ class FolderForUserListView(FolderListView):
             "name": "follow",
             "required": True,
             "description": "Follow",
-            "schema": coreschema.Boolean()
+            "schema": coreschema.Boolean(),
         },
         {
             "name": "archived",
             "required": False,
             "description": "Archived",
-            "schema": coreschema.Boolean()
+            "schema": coreschema.Boolean(),
         },
-
-
-
     ]
 
     field_definitions = []
     for field in fields:
         field_definitions.append(
             coreapi.Field(
-                field['name'],
-                required=field['required'],
-                description=field['description'],
+                field["name"],
+                required=field["required"],
+                description=field["description"],
                 location="path",
-                schema=field['schema'])
+                schema=field["schema"],
+            )
         )
 
     schema = ManualSchema(fields=field_definitions)
@@ -331,7 +358,7 @@ class FolderForUserListView(FolderListView):
     def get(self, request, username):
         profile = get_object_or_404(Profile, uid=username)
         user = profile.user
-        archived = request.GET.get('archived', False)
+        archived = request.GET.get("archived", False)
         # queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         # queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
         # Fulltext filter
@@ -339,46 +366,50 @@ class FolderForUserListView(FolderListView):
         params = self.request.GET
 
         # channel_uid = params.get("channel", None)
-        network = params.get('network', None)
-        collaboration = params.get('collaboration', None)
+        network = params.get("network", None)
+        collaboration = params.get("collaboration", None)
         if network:
             network = get_object_or_404(Network, uid=network)
         else:
             network = self.network
         if not network:
-            raise ErrorBadRequest('network should be included')
+            raise ErrorBadRequest("network should be included")
         if archived:
-            queryset = Folder.archived_objects.filter(network=network, user=user, issue_collection=False)
+            queryset = Folder.archived_objects.filter(
+                network=network, user=user, issue_collection=False
+            )
         else:
-            queryset = Folder.active_objects.filter(network=network, user=user, issue_collection=False)
-        if 'role' in params:
-            search_pattern = '"role": "%s"' % (params['role'])
+            queryset = Folder.active_objects.filter(
+                network=network, user=user, issue_collection=False
+            )
+        if "role" in params:
+            search_pattern = '"role": "%s"' % (params["role"])
             queryset = queryset.filter(content_privacy__icontains=search_pattern)
 
-        query = params.get('query', '')
-        channel = params.get('channel', '')
+        query = params.get("query", "")
+        channel = params.get("channel", "")
         if query:
             queryset = queryset.filter(name__icontains=query)
         if collaboration:
-            collaboration = True if collaboration == 'true' else False
+            collaboration = True if collaboration == "true" else False
             queryset = queryset.filter(collaboration=collaboration)
         if channel and Channel.objects.filter(uid=channel).exists():
             queryset = queryset.filter(channel_id=channel)
         queryset = queryset.annotate_for_user(self.user)
         queryset = queryset.distinct()
 
-        return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
+        return self.paginate(queryset.order_by("repeat_cycle", "-open_count"))
 
     def post(self, request, username):
         profile = get_object_or_404(Profile, uid=username)
         user = profile.user
-        folder = self.data.get('folder')
-        archived = self.data.get('archived', False)
+        folder = self.data.get("folder")
+        archived = self.data.get("archived", False)
 
-        follow = self.data.get('follow', True)
-        if follow in ['True', 'true', True, 1, '1']:
+        follow = self.data.get("follow", True)
+        if follow in ["True", "true", True, 1, "1"]:
             follow = True
-        elif follow in ['False', 'false', False, 0, '0']:
+        elif follow in ["False", "false", False, 0, "0"]:
             follow = False
 
         if archived:
@@ -394,7 +425,9 @@ class FolderForUserListView(FolderListView):
         elif not follow and user in folder.following_users.all():
             folder.following_users.remove(user)
         folder = queryset.filter(uid=folder.uid).annotate_for_user(self.user)[0]
-        serializer = FolderSerializer(instance=folder, network=self.network, user=self.user)
+        serializer = FolderSerializer(
+            instance=folder, network=self.network, user=self.user
+        )
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -427,7 +460,9 @@ class FolderDetailView(FolderListView):
         folder = get_object_or_404(folders, pk=folder_uid)
         if not self.check_folder_credentials(folder):
             raise ErrorCredentials()
-        queryset = folders.filter(uid=folder_uid, visible_users__id=self.user.id).annotate_for_user(self.user)
+        queryset = folders.filter(
+            uid=folder_uid, visible_users__id=self.user.id
+        ).annotate_for_user(self.user)
         # if folder.network and Member.objects.filter(network=folder.network, user=self.user).exists():
         #     member = Member.objects.filter(network=folder.network, user=self.user).first()
         #     # if folder.user != self.user:
@@ -435,11 +470,13 @@ class FolderDetailView(FolderListView):
         folder = queryset.first()
         if not folder:
             raise ErrorPermissions()
-        serializer = FolderSerializer(instance=folder, user=self.user, network=folder.network)
+        serializer = FolderSerializer(
+            instance=folder, user=self.user, network=folder.network
+        )
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, folder_uid):
-        archived = request.GET.get('archived', False)
+        archived = request.GET.get("archived", False)
         folders = Folder.objects
 
         folder = get_object_or_404(folders, pk=folder_uid)
@@ -450,8 +487,8 @@ class FolderDetailView(FolderListView):
         self.check_resource_ownership(folder)
         data = self.data.copy()
 
-        channel = data.get('channel', None)
-        archived = data.get('archived', False)
+        channel = data.get("channel", None)
+        archived = data.get("archived", False)
         network = folder.network
         if channel:
             if not Channel.objects.filter(uid=channel).exists():
@@ -460,28 +497,34 @@ class FolderDetailView(FolderListView):
                 channel = Channel.objects.get(uid=channel)
                 if not channel.network == network:
                     raise ErrorCredentials()
-            if not Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active.value) &
-                                         Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
+            if not Member.objects.filter(
+                Q(network=network, user=self.user, state=Member.States.Active.value)
+                & Q(expires__isnull=True)
+                | Q(expires__gt=datetime.utcnow())
+            ).exists():
                 raise ErrorPermissions()
 
-            if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
-                                                state=ChannelMember.States.Active.value).exists():
+            if not ChannelMember.objects.filter(
+                channel=channel,
+                member__user=self.user,
+                state=ChannelMember.States.Active.value,
+            ).exists():
                 raise ErrorPermissions()
 
-        content_privacy = data.get('content_privacy', None)
-        custom_privacy = data.get('custom_privacy', None)
-        collaboration = data.get('collaboration', False)
+        content_privacy = data.get("content_privacy", None)
+        custom_privacy = data.get("custom_privacy", None)
+        collaboration = data.get("collaboration", False)
 
-        if collaboration in ['True', 'true', True, 1, '1']:
+        if collaboration in ["True", "true", True, 1, "1"]:
             collaboration = True
-        elif collaboration in ['False', 'false', False, 0, '0']:
+        elif collaboration in ["False", "false", False, 0, "0"]:
             collaboration = False
-        data['collaboration'] = collaboration
-        if archived in ['True', 'true', True, 1, '1']:
+        data["collaboration"] = collaboration
+        if archived in ["True", "true", True, 1, "1"]:
             archived = True
-        elif archived in ['False', 'false', False, 0, '0']:
+        elif archived in ["False", "false", False, 0, "0"]:
             archived = False
-        data['archived'] = archived
+        data["archived"] = archived
 
         form = FolderForm(data, instance=folder)
         if form.is_valid():
@@ -510,7 +553,8 @@ class FolderDetailView(FolderListView):
         folder.delete()
         InAppNotifications.objects.filter(
             content_type=ContentType.objects.get_for_model(folder),
-            content_uid=folder.uid).delete()
+            content_uid=folder.uid,
+        ).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -525,30 +569,35 @@ class FolderContentsView(FolderListView):
             "name": "content_type",
             "required": False,
             "description": "Content Type",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "content_uid",
             "required": False,
             "description": "content uid",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
-
     ]
 
-    schema = ManualSchema(fields=[coreapi.Field(
-                field['name'],
-                required=field['required'],
-                description=field['description'],
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
                 location="path",
-                schema=field['schema']) for field in fields])
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     serializer_class = PostSerializer
 
     def get(self, request, folder_uid):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        archived = request.GET.get('archived', False)
+        archived = request.GET.get("archived", False)
         if archived:
             folders = Folder.archived_objects
         else:
@@ -558,7 +607,7 @@ class FolderContentsView(FolderListView):
         if self.check_folder_credentials(folder):
             queryset = folder.attachments
             params = self.request.GET
-            query = params.get('query', None)
+            query = params.get("query", None)
             channel_uid = params.get("channel", None)
             if query:
                 queryset = queryset.fulltext(query)
@@ -566,12 +615,16 @@ class FolderContentsView(FolderListView):
             if folder.network:
                 network = folder.network
                 member = Member.objects.filter(network=network, user=self.user).first()
-                queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+                queryset = get_privacy_filtered_results(
+                    member, queryset, self.user, channel_uid
+                )
             else:
-                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                           Q(custom_privacy__icontains=self.user.id) |
-                                           Q(user=self.user))
-            post_uids = queryset.values_list('content_uid', flat=True)
+                queryset = queryset.filter(
+                    Q(content_privacy__isnull=True, custom_privacy__isnull=True)
+                    | Q(custom_privacy__icontains=self.user.id)
+                    | Q(user=self.user)
+                )
+            post_uids = queryset.values_list("content_uid", flat=True)
             queryset = Post.objects.filter(uid__in=post_uids)
             queryset = queryset.annotate_for_user(self.user)
             return self.paginate(queryset)
@@ -580,7 +633,7 @@ class FolderContentsView(FolderListView):
 
     def post(self, request, folder_uid):
         data = self.data.copy()
-        archived = data.get('archived', False)
+        archived = data.get("archived", False)
         if archived:
             folders = Folder.archived_objects
         else:
@@ -591,18 +644,23 @@ class FolderContentsView(FolderListView):
             if not folder.collaboration and folder.user != self.user:
                 raise ErrorCredentials()
             content = None
-            content_type = data.get('content_type', '')
-            content_pk = data.get('content_uid', '')
+            content_type = data.get("content_type", "")
+            content_pk = data.get("content_uid", "")
             content_type = ContentType.objects.filter(model=content_type).first()
             if not content_type:
-                raise ErrorBadRequest(_('Invalid contentType'))
+                raise ErrorBadRequest(_("Invalid contentType"))
             else:
-                content = content_type.model_class().objects.filter(pk=content_pk).first()
+                content = (
+                    content_type.model_class().objects.filter(pk=content_pk).first()
+                )
                 if not content:
-                    raise ErrorBadRequest(_('Invalid contentType and contentUid pairs'))
-            if not FolderContents.objects.filter(folder=folder, content_type=content_type,
-                                                 content_uid=content.pk).exists():
-                attachment = FolderContents(folder=folder, content=content, user=self.user)
+                    raise ErrorBadRequest(_("Invalid contentType and contentUid pairs"))
+            if not FolderContents.objects.filter(
+                folder=folder, content_type=content_type, content_uid=content.pk
+            ).exists():
+                attachment = FolderContents(
+                    folder=folder, content=content, user=self.user
+                )
                 attachment.content_privacy = content.content_privacy
                 attachment.custom_privacy = content.custom_privacy
                 attachment.channel = content.channel
@@ -611,10 +669,14 @@ class FolderContentsView(FolderListView):
                     content.save()
                 attachment.save()
                 if folder.visible and folder.collaboration:
-                    inappnotification_type = InAppNotificationType.objects.get(slug='folder-content-added')
-                    attachment.create_inappnotifications(self.user, inappnotification_type)
+                    inappnotification_type = InAppNotificationType.objects.get(
+                        slug="folder-content-added"
+                    )
+                    attachment.create_inappnotifications(
+                        self.user, inappnotification_type
+                    )
             else:
-                raise ErrorBadRequest(_('Content already exists in folder'))
+                raise ErrorBadRequest(_("Content already exists in folder"))
             folder.delete_from_cache()
             folder = folders.filter(uid=folder_uid).annotate_for_user(self.user)[0]
             serializer = FolderSerializer(instance=folder, user=self.user)
@@ -624,7 +686,7 @@ class FolderContentsView(FolderListView):
 
     def delete(self, request, folder_uid):
         params = self.request.GET
-        archived = params.get('archived', False)
+        archived = params.get("archived", False)
         if archived:
             folders = Folder.archived_objects
         else:
@@ -632,25 +694,33 @@ class FolderContentsView(FolderListView):
 
         folder = get_object_or_404(folders, pk=folder_uid)
         if self.check_folder_credentials(folder):
-            content_type = params.get('contentType', '')
-            content_pk = params.get('contentUid', '')
+            content_type = params.get("contentType", "")
+            content_pk = params.get("contentUid", "")
             content_type = ContentType.objects.filter(model=content_type).first()
             if not content_type:
-                raise ErrorBadRequest(_('Invalid contentType'))
+                raise ErrorBadRequest(_("Invalid contentType"))
             else:
-                content = content_type.model_class().objects.filter(pk=content_pk).first()
+                content = (
+                    content_type.model_class().objects.filter(pk=content_pk).first()
+                )
                 if not content:
-                    raise ErrorBadRequest(_('Invalid contentType and contentUid pairs'))
-            attachment = FolderContents.objects.filter(folder=folder, content_type=content_type,
-                                                       content_uid=content_pk).first()
-            if attachment and (attachment.user == self.user or folder.user == self.user):
+                    raise ErrorBadRequest(_("Invalid contentType and contentUid pairs"))
+            attachment = FolderContents.objects.filter(
+                folder=folder, content_type=content_type, content_uid=content_pk
+            ).first()
+            if attachment and (
+                attachment.user == self.user or folder.user == self.user
+            ):
                 attachment.delete()
                 folder.delete_from_cache()
                 InAppNotifications.objects.filter(
                     content_type=ContentType.objects.get_for_model(attachment),
-                    content_uid=attachment.uid).delete()
+                    content_uid=attachment.uid,
+                ).delete()
                 if folder.visible and folder.collaboration:
-                    inappnotification_type = InAppNotificationType.objects.get(slug='folder-content-removed')
+                    inappnotification_type = InAppNotificationType.objects.get(
+                        slug="folder-content-removed"
+                    )
                     folder.create_inappnotifications(self.user, inappnotification_type)
             else:
                 raise ErrorCredentials()
@@ -684,13 +754,17 @@ class IssueCollectionsListView(BaseView):
             if folder.network_id and folder.content_privacy:
                 folders = Folder.objects.filter(uid=folder.uid)
                 network = folder.network_id
-                member = Member.objects.filter(user=self.user, network__uid=network).first()
+                member = Member.objects.filter(
+                    user=self.user, network__uid=network
+                ).first()
                 if not member:
                     raise ErrorCredentials()
                 if member.content_privacy_conditions:
-                    folders = folders.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                             member.content_privacy_conditions |
-                                             Q(custom_privacy__icontains=member.user_id))
+                    folders = folders.filter(
+                        Q(content_privacy__isnull=True, custom_privacy__isnull=True)
+                        | member.content_privacy_conditions
+                        | Q(custom_privacy__icontains=member.user_id)
+                    )
 
                     if folder not in folders:
                         raise ErrorCredentials()
@@ -701,17 +775,19 @@ class IssueCollectionsListView(BaseView):
         return True
 
     def get(self, request, network_uid):
-        collaboration = self.request.GET.get('collaboration', None)
+        collaboration = self.request.GET.get("collaboration", None)
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        network = get_object_or_404(Network.objects.only('uid'), uid=network_uid)
-        archived = request.GET.get('archived', False)
+        network = get_object_or_404(Network.objects.only("uid"), uid=network_uid)
+        archived = request.GET.get("archived", False)
         if archived:
             folders = Folder.archived_objects
         else:
             folders = Folder.active_objects
-        queryset = folders.filter(network=network, issue_collection=True, visible_users__id=self.user.id)
+        queryset = folders.filter(
+            network=network, issue_collection=True, visible_users__id=self.user.id
+        )
         # author_folders = folders.filter(user=self.user)
         # queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
@@ -721,40 +797,60 @@ class IssueCollectionsListView(BaseView):
 
         # network = params.get('network', None)
         # channel_uid = params.get("channel", None)
-        collaboration = params.get('collaboration', None)
+        collaboration = params.get("collaboration", None)
         member = Member.objects.filter(user=self.user, network=network).first()
         if not member:
             raise ErrorPermissions()
         # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
         # queryset = queryset | author_folders
 
-        if 'role' in params:
-            search_pattern = '"role": "%s"' % (params['role'])
+        if "role" in params:
+            search_pattern = '"role": "%s"' % (params["role"])
             queryset = queryset.filter(content_privacy__icontains=search_pattern)
 
-        if 'status' in params:
-            status = params.get('status')
+        if "status" in params:
+            status = params.get("status")
             queryset = queryset.filter(slug__icontains=status)
-        if 'product' in params:
-            product = params.get('product')
+        if "product" in params:
+            product = params.get("product")
             queryset = queryset.filter(slug__icontains=product)
 
-        query = params.get('query', '')
+        query = params.get("query", "")
         if query:
             queryset = queryset.filter(name__icontains=query)
         if collaboration:
-            collaboration = True if collaboration == 'true' else False
+            collaboration = True if collaboration == "true" else False
             queryset = queryset.filter(collaboration=collaboration)
 
-        in_progess_collection = queryset.filter(slug__icontains='in_progress').annotate_for_user(self.user)
-        open_collection = queryset.filter(slug__icontains='open').annotate_for_user(self.user)
-        fixed_collection = queryset.filter(slug__icontains='fixed').annotate_for_user(self.user)
-        closed_collection = queryset.filter(slug__icontains='closed').annotate_for_user(self.user)
-        pool_collection = queryset.filter(slug__icontains='pool').annotate_for_user(self.user)
-        released_collection = queryset.filter(slug__icontains='released').annotate_for_user(self.user)
+        in_progess_collection = queryset.filter(
+            slug__icontains="in_progress"
+        ).annotate_for_user(self.user)
+        open_collection = queryset.filter(slug__icontains="open").annotate_for_user(
+            self.user
+        )
+        fixed_collection = queryset.filter(slug__icontains="fixed").annotate_for_user(
+            self.user
+        )
+        closed_collection = queryset.filter(slug__icontains="closed").annotate_for_user(
+            self.user
+        )
+        pool_collection = queryset.filter(slug__icontains="pool").annotate_for_user(
+            self.user
+        )
+        released_collection = queryset.filter(
+            slug__icontains="released"
+        ).annotate_for_user(self.user)
 
-        queryset = list(chain(in_progess_collection, open_collection, fixed_collection,
-                        closed_collection, pool_collection, released_collection))
+        queryset = list(
+            chain(
+                in_progess_collection,
+                open_collection,
+                fixed_collection,
+                closed_collection,
+                pool_collection,
+                released_collection,
+            )
+        )
         # queryset = queryset.distinct()
 
         return self.paginate(queryset)
@@ -771,23 +867,28 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
             "name": "content_type",
             "required": False,
             "description": "Content Type",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "content_uid",
             "required": False,
             "description": "content uid",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
-
     ]
 
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     serializer_class = IssueSerializer
 
@@ -798,17 +899,20 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
 
         folder = get_object_or_404(folders, pk=folder_uid)
         if self.check_folder_credentials(folder):
-            post_uids = folder.attachments.values_list('content_uid', flat=True)
+            post_uids = folder.attachments.values_list("content_uid", flat=True)
             queryset = Issue.objects.filter(visible_users__id=self.user.id).filter(
-                Q(uid__in=post_uids) | Q(folder=folder))
+                Q(uid__in=post_uids) | Q(folder=folder)
+            )
             params = self.request.GET
-            query = params.get('query', None)
+            query = params.get("query", None)
             # channel_uid = params.get("channel", None)
             if query:
                 queryset = queryset.fulltext(query)
             if folder.network_id:
                 network = folder.network_id
-                if not Member.objects.filter(network__uid=network, user=self.user).exists():
+                if not Member.objects.filter(
+                    network__uid=network, user=self.user
+                ).exists():
                     raise ErrorCredentials()
 
                 # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
@@ -818,18 +922,26 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
             #                                Q(custom_privacy__icontains=self.user.id) |
             #                                Q(user=self.user))
             if folder.archived:
-                products = Product.archived_objects.filter(visible_users__id=self.user.id)
-                projects = Project.archived_objects.filter(visible_users__id=self.user.id)
+                products = Product.archived_objects.filter(
+                    visible_users__id=self.user.id
+                )
+                projects = Project.archived_objects.filter(
+                    visible_users__id=self.user.id
+                )
             else:
                 products = Product.active_objects.filter(visible_users__id=self.user.id)
                 projects = Project.active_objects.filter(visible_users__id=self.user.id)
 
             # products = get_privacy_filtered_results(member, product_qs, self.user, channel_uid)
             # projects = get_privacy_filtered_results(member, project_qs, self.user, channel_uid)
-            queryset = queryset.filter(Q(product__isnull=True) | Q(product__in=products))
-            queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects))
+            queryset = queryset.filter(
+                Q(product__isnull=True) | Q(product__in=products)
+            )
+            queryset = queryset.filter(
+                Q(project__isnull=True) | Q(project__in=projects)
+            )
             queryset = queryset.distinct()
-            queryset = queryset.order_by('priority', '-modified')
+            queryset = queryset.order_by("priority", "-modified")
             queryset = queryset.annotate_for_user(self.user)
             return self.paginate(queryset)
         else:
@@ -844,18 +956,23 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
                 raise ErrorCredentials()
             data = self.data.copy()
             content = None
-            content_type = data.get('content_type', '')
-            content_pk = data.get('content_uid', '')
+            content_type = data.get("content_type", "")
+            content_pk = data.get("content_uid", "")
             content_type = ContentType.objects.filter(model=content_type).first()
             if not content_type:
-                raise ErrorBadRequest(_('Invalid contentType'))
+                raise ErrorBadRequest(_("Invalid contentType"))
             else:
-                content = content_type.model_class().objects.filter(pk=content_pk).first()
+                content = (
+                    content_type.model_class().objects.filter(pk=content_pk).first()
+                )
                 if not content:
-                    raise ErrorBadRequest(_('Invalid contentType and contentUid pairs'))
-            if not FolderContents.objects.filter(folder=folder, content_type=content_type,
-                                                 content_uid=content.pk).exists():
-                attachment = FolderContents(folder=folder, content=content, user=self.user)
+                    raise ErrorBadRequest(_("Invalid contentType and contentUid pairs"))
+            if not FolderContents.objects.filter(
+                folder=folder, content_type=content_type, content_uid=content.pk
+            ).exists():
+                attachment = FolderContents(
+                    folder=folder, content=content, user=self.user
+                )
                 attachment.content_privacy = content.content_privacy
                 attachment.custom_privacy = content.custom_privacy
                 attachment.channel = content.channel
@@ -864,11 +981,13 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
                     content.folder = folder
                     content.save()
             else:
-                raise ErrorBadRequest(_('Content already exists in folder'))
+                raise ErrorBadRequest(_("Content already exists in folder"))
             folder.delete_from_cache()
             folder = folders.filter(uid=folder.uid).annotate_for_user(self.user)[0]
 
-            serializer = IssueSerializer(instance=content, network=self.network, user=self.user)
+            serializer = IssueSerializer(
+                instance=content, network=self.network, user=self.user
+            )
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorPermissions()
@@ -877,18 +996,23 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
         params = self.request.GET
         folder = get_object_or_404(Folder, uid=folder_uid)
         if self.check_folder_credentials(folder):
-            content_type = params.get('content_type', '')
-            content_pk = params.get('content_uid', '')
+            content_type = params.get("content_type", "")
+            content_pk = params.get("content_uid", "")
             content_type = ContentType.objects.filter(model=content_type).first()
             if not content_type:
-                raise ErrorBadRequest(_('Invalid contentType'))
+                raise ErrorBadRequest(_("Invalid contentType"))
             else:
-                content = content_type.model_class().objects.filter(pk=content_pk).first()
+                content = (
+                    content_type.model_class().objects.filter(pk=content_pk).first()
+                )
                 if not content:
-                    raise ErrorBadRequest(_('Invalid contentType and contentUid pairs'))
-            attachment = FolderContents.objects.filter(folder=folder, content_type=content_type,
-                                                       content_uid=content_pk).first()
-            if attachment and (attachment.user == self.user or folder.user == self.user):
+                    raise ErrorBadRequest(_("Invalid contentType and contentUid pairs"))
+            attachment = FolderContents.objects.filter(
+                folder=folder, content_type=content_type, content_uid=content_pk
+            ).first()
+            if attachment and (
+                attachment.user == self.user or folder.user == self.user
+            ):
                 attachment.delete()
                 folder.delete_from_cache()
             else:
@@ -961,16 +1085,18 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
 
 
 class FoldersListCountView(BaseView):
-
-
     def get(self, request, network_uid):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        network = get_object_or_404(Network.objects.only('uid'), uid=network_uid)
-        folders = Folder.archived_objects.filter(network=network, visible_users__id=self.user.id)
+        network = get_object_or_404(Network.objects.only("uid"), uid=network_uid)
+        folders = Folder.archived_objects.filter(
+            network=network, visible_users__id=self.user.id
+        )
         author_folders = folders.filter(user=self.user)
-        queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+        queryset = folders.filter(
+            Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True)
+        )
         queryset = queryset.filter(visible=True)
 
         # Fulltext filter
@@ -984,5 +1110,5 @@ class FoldersListCountView(BaseView):
         # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
         queryset = queryset | author_folders
 
-        data = {'archived_counts': queryset.count()}
+        data = {"archived_counts": queryset.count()}
         return Response(data, status=status.HTTP_200_OK)

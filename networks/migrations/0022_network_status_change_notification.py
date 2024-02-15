@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0021_network_app_url'),
+        ("networks", "0021_network_app_url"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='network',
-            name='status_change_notification',
+            model_name="network",
+            name="status_change_notification",
             field=models.BooleanField(default=False),
         ),
     ]

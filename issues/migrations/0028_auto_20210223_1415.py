@@ -6,13 +6,15 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0027_issue_deal_size'),
+        ("issues", "0027_issue_deal_size"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='issue',
-            name='deal_size',
-            field=models.DecimalField(blank=True, decimal_places=2, default=0, max_digits=10, null=True),
+            model_name="issue",
+            name="deal_size",
+            field=models.DecimalField(
+                blank=True, decimal_places=2, default=0, max_digits=10, null=True
+            ),
         ),
     ]

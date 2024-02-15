@@ -1,7 +1,7 @@
 """Module to contain constant strings."""
 
 # Slugs
-BONUS_REWARD_SLUG = 'bonus-rewards'
+BONUS_REWARD_SLUG = "bonus-rewards"
 
 
 def get_reminders_last_sent_default():

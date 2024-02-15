@@ -7,24 +7,42 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0027_useractivitylog_tasks_uids'),
-        ('payments', '0025_auto_20210522_1053'),
+        ("networks", "0027_useractivitylog_tasks_uids"),
+        ("payments", "0025_auto_20210522_1053"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='dailypoints',
-            name='member',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='member_daily_reward', to='networks.Member'),
+            model_name="dailypoints",
+            name="member",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="member_daily_reward",
+                to="networks.Member",
+            ),
         ),
         migrations.AlterField(
-            model_name='monthlypoints',
-            name='member',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='member_monthly_reward', to='networks.Member'),
+            model_name="monthlypoints",
+            name="member",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="member_monthly_reward",
+                to="networks.Member",
+            ),
         ),
         migrations.AlterField(
-            model_name='weeklypoints',
-            name='member',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='member_weekly_reward', to='networks.Member'),
+            model_name="weeklypoints",
+            name="member",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="member_weekly_reward",
+                to="networks.Member",
+            ),
         ),
     ]

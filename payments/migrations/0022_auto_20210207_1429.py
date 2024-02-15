@@ -6,22 +6,37 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('payments', '0021_monthlypoints'),
+        ("payments", "0021_monthlypoints"),
     ]
 
     operations = [
         migrations.AlterModelOptions(
-            name='userscurrentplan',
-            options={'verbose_name': 'Network Current Plan', 'verbose_name_plural': 'Network Current Plans'},
+            name="userscurrentplan",
+            options={
+                "verbose_name": "Network Current Plan",
+                "verbose_name_plural": "Network Current Plans",
+            },
         ),
         migrations.AlterField(
-            model_name='transaction',
-            name='action',
-            field=models.IntegerField(choices=[(0, 'ADDPAYMENTMETHOD'), (1, 'CHANGEPLAN'), (2, 'CHANGESEAT'), (3, 'CHANGEINTERVAL'), (3, 'CANCELLED'), (3, 'CREATESUBSCRIPTION'), (4, 'EXTENDTRIAL')], null=True, verbose_name='Action'),
+            model_name="transaction",
+            name="action",
+            field=models.IntegerField(
+                choices=[
+                    (0, "ADDPAYMENTMETHOD"),
+                    (1, "CHANGEPLAN"),
+                    (2, "CHANGESEAT"),
+                    (3, "CHANGEINTERVAL"),
+                    (3, "CANCELLED"),
+                    (3, "CREATESUBSCRIPTION"),
+                    (4, "EXTENDTRIAL"),
+                ],
+                null=True,
+                verbose_name="Action",
+            ),
         ),
         migrations.AlterField(
-            model_name='userscurrentplan',
-            name='trial_end',
-            field=models.DateTimeField(blank=True, null=True, verbose_name='Trial End'),
+            model_name="userscurrentplan",
+            name="trial_end",
+            field=models.DateTimeField(blank=True, null=True, verbose_name="Trial End"),
         ),
     ]

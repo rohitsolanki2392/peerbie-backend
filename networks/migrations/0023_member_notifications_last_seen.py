@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0022_network_status_change_notification'),
+        ("networks", "0022_network_status_change_notification"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='member',
-            name='notifications_last_seen',
+            model_name="member",
+            name="notifications_last_seen",
             field=models.DateTimeField(blank=True, null=True),
         ),
     ]

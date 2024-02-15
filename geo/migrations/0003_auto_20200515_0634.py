@@ -9,74 +9,109 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('geo', '0002_auto_20200515_0634'),
-        ('network_settings', '0001_initial'),
-        ('posts', '0001_initial'),
+        ("geo", "0002_auto_20200515_0634"),
+        ("network_settings", "0001_initial"),
+        ("posts", "0001_initial"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='country',
-            name='posts_category',
-            field=models.ManyToManyField(blank=True, to='posts.Category'),
+            model_name="country",
+            name="posts_category",
+            field=models.ManyToManyField(blank=True, to="posts.Category"),
         ),
         migrations.AddField(
-            model_name='country',
-            name='public_category',
-            field=models.ManyToManyField(blank=True, to='geo.PublicCategory'),
+            model_name="country",
+            name="public_category",
+            field=models.ManyToManyField(blank=True, to="geo.PublicCategory"),
         ),
         migrations.AddField(
-            model_name='country',
-            name='public_service',
-            field=models.ManyToManyField(blank=True, related_name='public_service', to='network_settings.Service'),
+            model_name="country",
+            name="public_service",
+            field=models.ManyToManyField(
+                blank=True, related_name="public_service", to="network_settings.Service"
+            ),
         ),
         migrations.AddField(
-            model_name='country',
-            name='source',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='geo.GeoDataSource'),
+            model_name="country",
+            name="source",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, to="geo.GeoDataSource"
+            ),
         ),
         migrations.AddField(
-            model_name='country',
-            name='supported_locales',
-            field=models.ManyToManyField(blank=True, related_name='countries_supported_locales', to='geo.Locale'),
+            model_name="country",
+            name="supported_locales",
+            field=models.ManyToManyField(
+                blank=True, related_name="countries_supported_locales", to="geo.Locale"
+            ),
         ),
         migrations.AddField(
-            model_name='city',
-            name='country',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='cities', to='geo.Country'),
+            model_name="city",
+            name="country",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="cities",
+                to="geo.Country",
+            ),
         ),
         migrations.AddField(
-            model_name='city',
-            name='parent_city',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='cities_parent', to='geo.City'),
+            model_name="city",
+            name="parent_city",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="cities_parent",
+                to="geo.City",
+            ),
         ),
         migrations.AddField(
-            model_name='city',
-            name='source',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='geo.GeoDataSource'),
+            model_name="city",
+            name="source",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, to="geo.GeoDataSource"
+            ),
         ),
         migrations.AddField(
-            model_name='city',
-            name='state',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='cities', to='geo.State'),
+            model_name="city",
+            name="state",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="cities",
+                to="geo.State",
+            ),
         ),
         migrations.AddField(
-            model_name='city',
-            name='timezone',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='geo.Timezone'),
+            model_name="city",
+            name="timezone",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                to="geo.Timezone",
+            ),
         ),
         migrations.AddField(
-            model_name='address',
-            name='city',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='addresses', to='geo.City'),
+            model_name="address",
+            name="city",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="addresses",
+                to="geo.City",
+            ),
         ),
         migrations.AddField(
-            model_name='address',
-            name='source',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='geo.GeoDataSource'),
+            model_name="address",
+            name="source",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, to="geo.GeoDataSource"
+            ),
         ),
         migrations.AlterUniqueTogether(
-            name='postcode',
-            unique_together={('country', 'code')},
+            name="postcode",
+            unique_together={("country", "code")},
         ),
     ]

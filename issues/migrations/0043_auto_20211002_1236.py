@@ -7,22 +7,22 @@ import issues.models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0042_auto_20210924_0636'),
+        ("issues", "0042_auto_20210924_0636"),
     ]
 
     operations = [
         migrations.RemoveField(
-            model_name='todo',
-            name='attachments',
+            model_name="todo",
+            name="attachments",
         ),
         migrations.AddField(
-            model_name='product',
-            name='arrow_indicator',
+            model_name="product",
+            name="arrow_indicator",
             field=models.JSONField(default=issues.models.default_arrow_indicator_value),
         ),
         migrations.AddField(
-            model_name='product',
-            name='bar_indicator',
+            model_name="product",
+            name="bar_indicator",
             field=models.JSONField(default=issues.models.default_bar_indicator_value),
         ),
     ]

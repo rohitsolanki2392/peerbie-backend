@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('folders', '0006_auto_20201119_1537'),
+        ("folders", "0006_auto_20201119_1537"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='folder',
-            name='archived',
+            model_name="folder",
+            name="archived",
             field=models.BooleanField(default=False),
         ),
     ]

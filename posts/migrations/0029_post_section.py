@@ -7,14 +7,19 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('generic', '0021_auto_20230104_0839'),
-        ('posts', '0028_auto_20220411_0823'),
+        ("generic", "0021_auto_20230104_0839"),
+        ("posts", "0028_auto_20220411_0823"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='post',
-            name='section',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='generic.Section'),
+            model_name="post",
+            name="section",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="generic.Section",
+            ),
         ),
     ]

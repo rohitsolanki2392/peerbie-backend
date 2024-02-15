@@ -6,28 +6,28 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('manageable_apps', '0007_apptemplate'),
+        ("manageable_apps", "0007_apptemplate"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='customapp',
-            name='colour',
+            model_name="customapp",
+            name="colour",
             field=models.CharField(blank=True, max_length=50, null=True),
         ),
         migrations.AddField(
-            model_name='customapp',
-            name='icon',
+            model_name="customapp",
+            name="icon",
             field=models.CharField(blank=True, max_length=50, null=True),
         ),
         migrations.AddField(
-            model_name='historicalcustomapp',
-            name='colour',
+            model_name="historicalcustomapp",
+            name="colour",
             field=models.CharField(blank=True, max_length=50, null=True),
         ),
         migrations.AddField(
-            model_name='historicalcustomapp',
-            name='icon',
+            model_name="historicalcustomapp",
+            name="icon",
             field=models.CharField(blank=True, max_length=50, null=True),
         ),
     ]

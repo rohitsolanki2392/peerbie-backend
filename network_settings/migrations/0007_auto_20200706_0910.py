@@ -6,13 +6,15 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('network_settings', '0006_auto_20200606_0907'),
+        ("network_settings", "0006_auto_20200606_0907"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='memberrole',
-            name='content_uid',
-            field=models.CharField(blank=True, db_index=True, editable=False, max_length=40, null=True),
+            model_name="memberrole",
+            name="content_uid",
+            field=models.CharField(
+                blank=True, db_index=True, editable=False, max_length=40, null=True
+            ),
         ),
     ]

@@ -6,13 +6,15 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('uploads', '0001_initial'),
+        ("uploads", "0001_initial"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='gallery',
-            name='content_uid',
-            field=models.UUIDField(blank=True, db_index=True, editable=False, null=True),
+            model_name="gallery",
+            name="content_uid",
+            field=models.UUIDField(
+                blank=True, db_index=True, editable=False, null=True
+            ),
         ),
     ]

@@ -3,6 +3,7 @@ from uploads.models import StockImage
 
 
 class StockImageTranslationOptions(TranslationOptions):
-    fields = ('description',)
+    fields = ("description",)
+
 
 translator.register(StockImage, StockImageTranslationOptions)

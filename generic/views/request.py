@@ -14,7 +14,8 @@ from ..models import Request, RequestType
 from ..serializers import RequestSerializer
 
 import logging
-contentrequest_logger = logging.getLogger('commands')
+
+contentrequest_logger = logging.getLogger("commands")
 
 
 class ContentError(Exception):
@@ -27,22 +28,28 @@ class RequestListView(BaseView):
             "name": "content_type",
             "required": True,
             "description": "Content Type",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "content_uid",
             "required": True,
             "description": "Content Uid",
-            "schema": coreschema.String()
-        }
+            "schema": coreschema.String(),
+        },
     ]
 
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     serializer_class = RequestSerializer
 
@@ -54,22 +61,22 @@ class RequestListView(BaseView):
         Returns:
             - on success returns a (content_type, content_uid) tuple.
         """
-        content_type = self.data.get('content_type', '')
+        content_type = self.data.get("content_type", "")
 
         if not content_type:
-            raise ContentError('contentType')
+            raise ContentError("contentType")
 
         try:
             content_class = ContentType.objects.get(model=content_type.lower())
             content_class = content_class.model_class()
         except:
-            raise ContentError('contentType')
+            raise ContentError("contentType")
 
         # Finally, get the UID for the object
-        content_pk = self.data.get('content_uid', '')
+        content_pk = self.data.get("content_uid", "")
 
         if not content_pk:
-            raise ContentError('contentUid')
+            raise ContentError("contentUid")
 
         return (content_class, content_pk)
 
@@ -83,7 +90,7 @@ class RequestListView(BaseView):
 
         content = get_object_or_404(content_class, pk=content_pk)
 
-        request_type = RequestType.objects.get_or_create(slug='network-request')[0]
+        request_type = RequestType.objects.get_or_create(slug="network-request")[0]
 
         # set user, anonynous user will set as None
         if self.user:

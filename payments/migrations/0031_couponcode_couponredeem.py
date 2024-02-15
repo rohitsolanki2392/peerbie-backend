@@ -8,36 +8,93 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0035_auto_20211129_1202'),
-        ('network_settings', '0010_auto_20210322_1530'),
-        ('payments', '0030_networkcurrentplan_had_trial'),
+        ("networks", "0035_auto_20211129_1202"),
+        ("network_settings", "0010_auto_20210322_1530"),
+        ("payments", "0030_networkcurrentplan_had_trial"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='CouponCode',
+            name="CouponCode",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('created', models.DateTimeField(default=datetime.datetime.utcnow)),
-                ('code', models.CharField(max_length=128, unique=True)),
-                ('expiry', models.DateTimeField(blank=True, null=True)),
-                ('stripe_coupon_code', models.CharField(max_length=240)),
-                ('active', models.BooleanField(default=True)),
-                ('is_global', models.BooleanField(default=False)),
-                ('network', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='coupon_codes', to='networks.Network')),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("created", models.DateTimeField(default=datetime.datetime.utcnow)),
+                ("code", models.CharField(max_length=128, unique=True)),
+                ("expiry", models.DateTimeField(blank=True, null=True)),
+                ("stripe_coupon_code", models.CharField(max_length=240)),
+                ("active", models.BooleanField(default=True)),
+                ("is_global", models.BooleanField(default=False)),
+                (
+                    "network",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="coupon_codes",
+                        to="networks.Network",
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='CouponRedeem',
+            name="CouponRedeem",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('created', models.DateTimeField(default=datetime.datetime.utcnow)),
-                ('seats', models.IntegerField(default=1)),
-                ('renewal_freequency', models.IntegerField(choices=[(0, 'NULL'), (2, 'MONTHLY'), (6, 'YEARLY')], default=0)),
-                ('stripe_subscription_id', models.CharField(blank=True, max_length=240, null=True)),
-                ('coupon', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='payments.CouponCode')),
-                ('network_plan', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='coupon_redeemed', to='payments.NetworkCurrentPlan')),
-                ('subscription_template', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='coupon_redeemed', to='network_settings.SubscriptionTemplate')),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("created", models.DateTimeField(default=datetime.datetime.utcnow)),
+                ("seats", models.IntegerField(default=1)),
+                (
+                    "renewal_freequency",
+                    models.IntegerField(
+                        choices=[(0, "NULL"), (2, "MONTHLY"), (6, "YEARLY")], default=0
+                    ),
+                ),
+                (
+                    "stripe_subscription_id",
+                    models.CharField(blank=True, max_length=240, null=True),
+                ),
+                (
+                    "coupon",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="payments.CouponCode",
+                    ),
+                ),
+                (
+                    "network_plan",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="coupon_redeemed",
+                        to="payments.NetworkCurrentPlan",
+                    ),
+                ),
+                (
+                    "subscription_template",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="coupon_redeemed",
+                        to="network_settings.SubscriptionTemplate",
+                    ),
+                ),
             ],
         ),
     ]

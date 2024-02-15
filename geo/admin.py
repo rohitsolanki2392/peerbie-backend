@@ -5,7 +5,7 @@ from geo.models import Country
 
 
 class CountryAdmin(admin.ModelAdmin):
-    search_fields = ['name', 'code']
+    search_fields = ["name", "code"]
 
 
 admin.site.register(Country, CountryAdmin)

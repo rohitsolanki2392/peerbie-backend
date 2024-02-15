@@ -1,4 +1,5 @@
 import requests
+
 # import ast
 # import json
 import coreapi
@@ -16,8 +17,11 @@ from django.core.cache import cache
 
 # from api.decorators import credentials_required
 from utils.helpers import validate_assign_reward
-from .generic import GenericForUserListView, GenericDetailView,\
-    GenericForContentListView
+from .generic import (
+    GenericForUserListView,
+    GenericDetailView,
+    GenericForContentListView,
+)
 
 from ..models import Comment, CommentAttachment
 from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
@@ -26,6 +30,7 @@ from rest_framework import status
 
 from api.views import BaseView
 from users.serializers import UserSerializer
+
 # from events.models import Event
 
 from django.contrib.auth.models import User
@@ -40,6 +45,7 @@ from uploads.models import GalleryItem, Gallery, Upload
 from networks.models import Member
 from network_settings.models import Location
 from generic.serializers import CommentSerializer
+
 # from generic.tasks import create_multiple_comments
 
 from notifications.models import InAppNotificationType
@@ -60,6 +66,7 @@ class CommentForUserListView(GenericForUserListView):
     url: alpha/users/username/comments/
 
     """
+
     __generic_class__ = Comment
     serializer_class = CommentSerializer
 
@@ -70,40 +77,46 @@ class CommentForUserListView(GenericForUserListView):
         soup = BeautifulSoup(html)
 
         if soup.head:
-            title = soup.head.find('title')
+            title = soup.head.find("title")
         else:
-            title = soup.find('title')
+            title = soup.find("title")
         if title:
             title = title.get_text().strip()
-        description = soup.find('meta', attrs={'name': 'og:description'}) or \
-            soup.find('meta', attrs={'property': 'description'}) or \
-            soup.find('meta', attrs={'name': 'description'})
+        description = (
+            soup.find("meta", attrs={"name": "og:description"})
+            or soup.find("meta", attrs={"property": "description"})
+            or soup.find("meta", attrs={"name": "description"})
+        )
         if description is not None:
-            description = description.attrs.get('content')
+            description = description.attrs.get("content")
         else:
-            description = ''
-            for line in soup.body.findAll('p'):
+            description = ""
+            for line in soup.body.findAll("p"):
                 if len(line.text) > 25 and len(description) < 500:
                     description += line.get_text()
 
-        img_list = soup.findAll('meta', {"property": 'og:image'})
+        img_list = soup.findAll("meta", {"property": "og:image"})
         for og_image in img_list:
-            if not og_image.get('content'):
+            if not og_image.get("content"):
                 continue
-            image = og_image['content']
+            image = og_image["content"]
         if image is None:
-            for i in soup.body.findAll(lambda tag: tag.name in ['img']):
-                if i.attrs.get('src', '').startswith('http') and not image:
-                    image = i.attrs.get('src')
+            for i in soup.body.findAll(lambda tag: tag.name in ["img"]):
+                if i.attrs.get("src", "").startswith("http") and not image:
+                    image = i.attrs.get("src")
         parsed_uri = urlparse(url)
-        domain = '{uri.scheme}://{uri.netloc}/'.format(uri=parsed_uri)
-        return {'title': title, 'description': description, 'image': image,
-                'source': domain}
+        domain = "{uri.scheme}://{uri.netloc}/".format(uri=parsed_uri)
+        return {
+            "title": title,
+            "description": description,
+            "image": image,
+            "source": domain,
+        }
 
     def clean_url(self, url):
         if url:
-            if not url.startswith('http'):
-                url = 'https://' + url
+            if not url.startswith("http"):
+                url = "https://" + url
             try:
                 ret = requests.get(url)
             except:
@@ -113,21 +126,22 @@ class CommentForUserListView(GenericForUserListView):
     def save_images(self, instance):
         "This method needs to be called after the instance has been saved"
         try:
-            images = self.data.getlist('images')
+            images = self.data.getlist("images")
         except:
-            images = self.data['images']
+            images = self.data["images"]
         # remove duplication without altering order
-        images = [x for i, x in enumerate(images) if x not in images[i + 1:]]
+        images = [x for i, x in enumerate(images) if x not in images[i + 1 :]]
         # If there's nothing to do, ignore
         if not images:
             return
 
-        if len(images) == 1 and ',' in images[0]:
-            images = images[0].split(',')
+        if len(images) == 1 and "," in images[0]:
+            images = images[0].split(",")
         CommentAttachment.objects.filter(comment=instance).delete()
         content_type = ContentType.objects.get_for_model(instance)
-        gallery, created = Gallery.objects.get_or_create(content_type=content_type,
-                                                         content_uid=instance.uid)
+        gallery, created = Gallery.objects.get_or_create(
+            content_type=content_type, content_uid=instance.uid
+        )
 
         for id in images:
             upload = Upload.objects.filter(uid=id)
@@ -142,15 +156,17 @@ class CommentForUserListView(GenericForUserListView):
             photo = CommentAttachment(comment=instance, upload=upload)
             photo.type = CommentAttachment.AttachmentTypes.PHOTO.value
             photo.save()
-            if not GalleryItem.objects.filter(gallery__content_uid=instance.content_uid,
-                                              image__uid=upload.uid,
-                                              image__owner=instance.user).exists():
+            if not GalleryItem.objects.filter(
+                gallery__content_uid=instance.content_uid,
+                image__uid=upload.uid,
+                image__owner=instance.user,
+            ).exists():
                 gallery_item = GalleryItem(gallery=gallery, image=upload)
                 gallery_item.save()
 
     def save_url(self, instance):
         CommentAttachment.objects.filter(comment=instance).delete()
-        url = self.clean_url(self.data.get('url'))
+        url = self.clean_url(self.data.get("url"))
         attachment = CommentAttachment(comment=instance)
         attachment.url = url
         attachment.type = CommentAttachment.AttachmentTypes.URL.value
@@ -159,7 +175,7 @@ class CommentForUserListView(GenericForUserListView):
 
     def save_location(self, instance):
 
-        location = self.data.get('location')
+        location = self.data.get("location")
         if location:
             if not Location.objects.filter(uid=location).exists():
                 raise ErrorBadRequest(_("'%s' is not a valid location") % location)
@@ -171,15 +187,18 @@ class CommentForUserListView(GenericForUserListView):
                 attachment.save()
 
                 network = instance.content.network
-                if network and (not network.static_locations) and \
-                        attachment.location not in network.locations.all():
+                if (
+                    network
+                    and (not network.static_locations)
+                    and attachment.location not in network.locations.all()
+                ):
                     network.locations.add(attachment.location)
                     network.save()
 
     def save_member(self, instance):
 
         CommentAttachment.objects.filter(comment=instance).delete()
-        member = self.data.get('member')
+        member = self.data.get("member")
         if member and not Member.objects.filter(uid=member).first():
             raise ErrorBadRequest(_("'%s' is not a valid member uid") % member)
         attachment = CommentAttachment(comment=instance)
@@ -194,8 +213,9 @@ class CommentForUserListView(GenericForUserListView):
         except:
             attachments = self.data[attachment_type]
         # remove duplication without altering order
-        attachments = [x for i, x in enumerate(
-            attachments) if x not in attachments[i + 1:]]
+        attachments = [
+            x for i, x in enumerate(attachments) if x not in attachments[i + 1 :]
+        ]
         # If there's nothing to do, ignore
         if not attachments:
             return
@@ -211,15 +231,17 @@ class CommentForUserListView(GenericForUserListView):
                 upload = upload[0]
             attachment = CommentAttachment(comment=instance, upload=upload)
             attachment.type = CommentAttachment.AttachmentTypes.from_slug(
-                attachment_type)
+                attachment_type
+            )
             attachment.save()
 
     def create_hook(self, obj):
         "Log a comment made by a user"
         from posts.models import Post
+
         # from payments.models import RewardTrigger, Reward
         # self.data = self.request.POST.copy()
-        parent = self.data.get('parent', None)
+        parent = self.data.get("parent", None)
         if parent:
             parent = Comment.objects.filter(uid=parent).first()
             if parent and str(parent.uid) != str(obj.uid):
@@ -228,33 +250,45 @@ class CommentForUserListView(GenericForUserListView):
                 parent.save()
                 parent.delete_from_cache()
 
-        if 'hashtags' in self.data:
-            for hashtag in self.data['hashtags'].split(','):
+        if "hashtags" in self.data:
+            for hashtag in self.data["hashtags"].split(","):
                 if hashtag.strip():
-                    hashtag = HashTag.objects.get_or_create(name=hashtag.strip(),
-                                                            network=obj.content.network)[0]
+                    hashtag = HashTag.objects.get_or_create(
+                        name=hashtag.strip(), network=obj.content.network
+                    )[0]
                     if hashtag not in obj.tags.all():
                         obj.tags.add(hashtag)
-        if 'mentioned_users' in self.data:
-            for mentioned_user in self.data.get('mentioned_users').split(','):
+        if "mentioned_users" in self.data:
+            for mentioned_user in self.data.get("mentioned_users").split(","):
                 mentioned_user = mentioned_user.strip()
-                if mentioned_user and User.objects.filter(profile__uid=mentioned_user).exists():
+                if (
+                    mentioned_user
+                    and User.objects.filter(profile__uid=mentioned_user).exists()
+                ):
                     user = User.objects.get(profile__uid=mentioned_user)
                     if user not in obj.mentioned_users.all():
                         obj.mentioned_users.add(user)
-        attachment_type = self.data.get('attachment_type', None)
+        attachment_type = self.data.get("attachment_type", None)
         if attachment_type:
-            if CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                    CommentAttachment.AttachmentTypes.PHOTO.value:
+            if (
+                CommentAttachment.AttachmentTypes.from_slug(attachment_type)
+                == CommentAttachment.AttachmentTypes.PHOTO.value
+            ):
                 self.save_images(obj)
-            elif CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                    CommentAttachment.AttachmentTypes.URL.value:
+            elif (
+                CommentAttachment.AttachmentTypes.from_slug(attachment_type)
+                == CommentAttachment.AttachmentTypes.URL.value
+            ):
                 self.save_url(obj)
-            elif CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                    CommentAttachment.AttachmentTypes.LOCATION.value:
+            elif (
+                CommentAttachment.AttachmentTypes.from_slug(attachment_type)
+                == CommentAttachment.AttachmentTypes.LOCATION.value
+            ):
                 self.save_location(obj)
-            elif CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                    CommentAttachment.AttachmentTypes.MEMBER.value:
+            elif (
+                CommentAttachment.AttachmentTypes.from_slug(attachment_type)
+                == CommentAttachment.AttachmentTypes.MEMBER.value
+            ):
                 self.save_member(obj)
             else:
                 self.save_attachment(obj, attachment_type)
@@ -263,7 +297,9 @@ class CommentForUserListView(GenericForUserListView):
         inappnotification_type = None
         # slug = 'comment'
         if isinstance(obj.content, Post):
-            inappnotification_type = InAppNotificationType.objects.get(slug='post-comment')
+            inappnotification_type = InAppNotificationType.objects.get(
+                slug="post-comment"
+            )
             post = obj.post
             if post:
                 post.last_comment = obj
@@ -283,30 +319,48 @@ class CommentForUserListView(GenericForUserListView):
         except:
             pass
         if isinstance(obj.content, Issue):
-            inappnotification_type = InAppNotificationType.objects.get(slug='issue-comment')
+            inappnotification_type = InAppNotificationType.objects.get(
+                slug="issue-comment"
+            )
         elif isinstance(obj.content, Customer):
-            inappnotification_type = InAppNotificationType.objects.get(slug='customer-comment')
+            inappnotification_type = InAppNotificationType.objects.get(
+                slug="customer-comment"
+            )
         elif isinstance(obj.content, ToDo) and "Task started" not in obj.text:
-            inappnotification_type = InAppNotificationType.objects.get(slug='todo-comment')
+            inappnotification_type = InAppNotificationType.objects.get(
+                slug="todo-comment"
+            )
         if inappnotification_type:
-            obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
+            obj.create_inappnotifications(
+                user=self.user, inappnotification_type=inappnotification_type
+            )
 
         if obj.mentioned_users.exists():
-            inappnotification_type = InAppNotificationType.objects.get(slug='comment-mention')
-            obj.create_inappnotifications(user=self.user,
-                                          inappnotification_type=inappnotification_type)
+            inappnotification_type = InAppNotificationType.objects.get(
+                slug="comment-mention"
+            )
+            obj.create_inappnotifications(
+                user=self.user, inappnotification_type=inappnotification_type
+            )
         if obj.get_parent() and not isinstance(obj.content, ToDo):
             parent = obj.get_parent()
             parent.delete_from_cache()
             parent.modified = datetime.now()
             parent.save()
             # if obj.mentioned_users.all().count() > 1:
-            inappnotification_type = InAppNotificationType.objects.get(slug='comment-reply')
-            obj.create_inappnotifications(user=self.user,
-                                          inappnotification_type=inappnotification_type)
+            inappnotification_type = InAppNotificationType.objects.get(
+                slug="comment-reply"
+            )
+            obj.create_inappnotifications(
+                user=self.user, inappnotification_type=inappnotification_type
+            )
         network_id = obj.content.network.uid if obj.content.network else None
-        credit = validate_assign_reward.delay(instance_id=obj.uid, instance_type='Comment',
-                                              user_id=self.user.id, network_id=network_id)
+        credit = validate_assign_reward.delay(
+            instance_id=obj.uid,
+            instance_type="Comment",
+            user_id=self.user.id,
+            network_id=network_id,
+        )
         return credit
 
 
@@ -317,6 +371,7 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
     Parameters: username and apiKey
 
     """
+
     __generic_class__ = Comment
     serializer_class = CommentSerializer
 
@@ -329,11 +384,11 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
 
         # fetch the item and delete it
         gen = get_object_or_404(self.generic_class, pk=pk)
-        text = self.data.get('text', None)
+        text = self.data.get("text", None)
         if text and len(text) < 4096:
             gen.text = text
 
-        parent = self.data.get('parent', None)
+        parent = self.data.get("parent", None)
         if parent:
             parent = Comment.objects.filter(uid=parent).first()
             if parent:
@@ -341,34 +396,46 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
                 parent.save()
 
         gen.save()
-        if 'hashtags' in self.data:
-            for hashtag in self.data['hashtags'].split(','):
+        if "hashtags" in self.data:
+            for hashtag in self.data["hashtags"].split(","):
                 if hashtag.strip():
-                    hashtag = HashTag.objects.get_or_create(name=hashtag.strip(),
-                                                            network=gen.content.network)[0]
+                    hashtag = HashTag.objects.get_or_create(
+                        name=hashtag.strip(), network=gen.content.network
+                    )[0]
                     if hashtag not in gen.tags.all():
                         gen.tags.add(hashtag)
-        if 'mentioned_users' in self.data:
-            for mentioned_user in self.data.get('mentioned_users').split(','):
+        if "mentioned_users" in self.data:
+            for mentioned_user in self.data.get("mentioned_users").split(","):
                 mentioned_user = mentioned_user.strip()
-                if mentioned_user and User.objects.filter(profile__uid=mentioned_user).exists():
+                if (
+                    mentioned_user
+                    and User.objects.filter(profile__uid=mentioned_user).exists()
+                ):
                     user = User.objects.get(profile__uid=mentioned_user)
                     if user not in gen.mentioned_users.all():
                         gen.mentioned_users.add(user)
 
-        attachment_type = self.data.get('attachment_type', None)
+        attachment_type = self.data.get("attachment_type", None)
         if attachment_type:
-            if CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                    CommentAttachment.AttachmentTypes.PHOTO.value:
+            if (
+                CommentAttachment.AttachmentTypes.from_slug(attachment_type)
+                == CommentAttachment.AttachmentTypes.PHOTO.value
+            ):
                 self.save_images(gen)
-            elif CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                    CommentAttachment.AttachmentTypes.URL.value:
+            elif (
+                CommentAttachment.AttachmentTypes.from_slug(attachment_type)
+                == CommentAttachment.AttachmentTypes.URL.value
+            ):
                 self.save_url(gen)
-            elif CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                    CommentAttachment.AttachmentTypes.LOCATION.value:
+            elif (
+                CommentAttachment.AttachmentTypes.from_slug(attachment_type)
+                == CommentAttachment.AttachmentTypes.LOCATION.value
+            ):
                 self.save_location(gen)
-            elif CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                    CommentAttachment.AttachmentTypes.MEMBER.value:
+            elif (
+                CommentAttachment.AttachmentTypes.from_slug(attachment_type)
+                == CommentAttachment.AttachmentTypes.MEMBER.value
+            ):
                 self.save_member(gen)
             else:
                 self.save_attachment(gen, attachment_type)
@@ -377,7 +444,9 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
             gen.content.delete_from_cache()
         except:
             pass
-        serializer = CommentSerializer(instance=gen, network=self.network, user=self.user)
+        serializer = CommentSerializer(
+            instance=gen, network=self.network, user=self.user
+        )
         return Response(serializer.data)
 
 
@@ -389,10 +458,11 @@ class CommentForPostListView(GenericForContentListView):
     def get(self, request, content_pk):
         # filter the queryset by content instance
         content_type = ContentType.objects.get_for_model(Post)
-        post = get_object_or_404(Post.objects.only('uid'), pk=content_pk)
+        post = get_object_or_404(Post.objects.only("uid"), pk=content_pk)
         queryset = Comment.objects.filter(
-            content_type=content_type, content_uid=post.uid, parent__isnull=True)
-        queryset = queryset.annotate_for_user(self.user).order_by('-modified')
+            content_type=content_type, content_uid=post.uid, parent__isnull=True
+        )
+        queryset = queryset.annotate_for_user(self.user).order_by("-modified")
         return self.process_queryset(request, queryset)
 
 
@@ -406,7 +476,8 @@ class CommentForIssueListView(GenericForContentListView):
         content_type = ContentType.objects.get_for_model(Issue)
         issue = get_object_or_404(Issue, pk=content_pk)
         queryset = Comment.objects.filter(
-            content_type=content_type, content_uid=issue.uid, parent__isnull=True)
+            content_type=content_type, content_uid=issue.uid, parent__isnull=True
+        )
         return self.process_queryset(request, queryset)
 
 
@@ -420,7 +491,8 @@ class CommentForCustomerListView(GenericForContentListView):
         content_type = ContentType.objects.get_for_model(Customer)
         customer = get_object_or_404(Customer, pk=content_pk)
         queryset = Comment.objects.filter(
-            content_type=content_type, content_uid=customer.uid, parent__isnull=True)
+            content_type=content_type, content_uid=customer.uid, parent__isnull=True
+        )
         return self.process_queryset(request, queryset)
 
 
@@ -434,7 +506,8 @@ class CommentForGalleryItemListView(GenericForContentListView):
         content_type = ContentType.objects.get_for_model(GalleryItem)
         gallery_item = GalleryItem.objects.get(uid=content_pk)
         queryset = Comment.objects.filter(
-            content_type=content_type, content_uid=gallery_item.uid, parent__isnull=True)
+            content_type=content_type, content_uid=gallery_item.uid, parent__isnull=True
+        )
         return self.process_queryset(request, queryset)
 
 
@@ -445,25 +518,30 @@ class GenericForUserMultipleListView(BaseView):
             "name": "comments",
             "required": True,
             "description": "Comments, eg: {'uid': 'comment_text'}",
-            "schema": coreschema.Object()
+            "schema": coreschema.Object(),
         }
     ]
 
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
-
-    allowed_methods = ['post']
+    allowed_methods = ["post"]
 
     def post(self, request, username):
         if self.user.profile.uid != username:
             raise ErrorPermissions()
 
-        data = self.request.data.get('comments')
+        data = self.request.data.get("comments")
         if data:
             try:
                 for item in data:
@@ -475,12 +553,13 @@ class GenericForUserMultipleListView(BaseView):
                             user=self.user,
                             network=post.network,
                             content=post,
-                            post=post)
+                            post=post,
+                        )
                         comment.save()
             except Exception:
-                raise ErrorBadRequest('Invalid json format')
+                raise ErrorBadRequest("Invalid json format")
         else:
-            raise ErrorBadRequest('Missing comment data')
+            raise ErrorBadRequest("Missing comment data")
 
         return Response({}, status=status.HTTP_201_CREATED)
 
@@ -495,7 +574,8 @@ class CommentForToDoListView(GenericForContentListView):
         content_type = ContentType.objects.get_for_model(ToDo)
         todo = get_object_or_404(ToDo.all_objects.all(), pk=content_pk)
         queryset = Comment.objects.filter(
-            content_type=content_type, content_uid=todo.uid, parent__isnull=True)
+            content_type=content_type, content_uid=todo.uid, parent__isnull=True
+        )
         return self.process_queryset(request, queryset)
 
 
@@ -523,7 +603,11 @@ class CommentChildrenListView(BaseView):
         comment = get_object_or_404(Comment, pk=comment_uid)
         if not comment.parent:
             child_uids = comment.get_children([])
-            queryset = Comment.objects.filter(uid__in=child_uids).order_by('-created').distinct()
+            queryset = (
+                Comment.objects.filter(uid__in=child_uids)
+                .order_by("-created")
+                .distinct()
+            )
             queryset = queryset.annotate_for_user(self.user)
             return self.paginate(queryset)
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -539,5 +623,6 @@ class CommentForTableItemListView(GenericForContentListView):
         content_type = ContentType.objects.get_for_model(TableItem)
         item = get_object_or_404(TableItem.objects.all(), pk=content_pk)
         queryset = Comment.objects.filter(
-            content_type=content_type, content_uid=item.uid, parent__isnull=True)
+            content_type=content_type, content_uid=item.uid, parent__isnull=True
+        )
         return self.process_queryset(request, queryset)

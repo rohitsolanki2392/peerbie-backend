@@ -7,13 +7,15 @@ import utils.constants
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0038_scimapplication'),
+        ("networks", "0038_scimapplication"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='member',
-            name='reminders_last_sent',
-            field=models.JSONField(default=utils.constants.get_reminders_last_sent_default),
+            model_name="member",
+            name="reminders_last_sent",
+            field=models.JSONField(
+                default=utils.constants.get_reminders_last_sent_default
+            ),
         ),
     ]

@@ -7,56 +7,93 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('geo', '0007_auto_20210207_1429'),
-        ('payments', '0022_auto_20210207_1429'),
-        ('issues', '0023_issue_already_repeated'),
+        ("geo", "0007_auto_20210207_1429"),
+        ("payments", "0022_auto_20210207_1429"),
+        ("issues", "0023_issue_already_repeated"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='Customer',
-            fields=[
-            ],
+            name="Customer",
+            fields=[],
             options={
-                'proxy': True,
-                'indexes': [],
-                'constraints': [],
+                "proxy": True,
+                "indexes": [],
+                "constraints": [],
             },
-            bases=('issues.issue',),
+            bases=("issues.issue",),
         ),
         migrations.AddField(
-            model_name='issue',
-            name='address',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='geo.Address'),
+            model_name="issue",
+            name="address",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="geo.Address",
+            ),
         ),
         migrations.AddField(
-            model_name='issue',
-            name='currency',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='payments.Currency'),
+            model_name="issue",
+            name="currency",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="payments.Currency",
+            ),
         ),
         migrations.AddField(
-            model_name='issue',
-            name='customer_type',
-            field=models.IntegerField(choices=[(0, 'NONE'), (1, 'BUSINESS'), (2, 'INDIVIDUAL'), (3, 'NON_PROFIT'), (4, 'EDUCATION'), (5, 'RETAIL'), (6, 'HEALTH'), (7, 'GOVERNMENT'), (8, 'MUNICIPALITY')], default=0),
+            model_name="issue",
+            name="customer_type",
+            field=models.IntegerField(
+                choices=[
+                    (0, "NONE"),
+                    (1, "BUSINESS"),
+                    (2, "INDIVIDUAL"),
+                    (3, "NON_PROFIT"),
+                    (4, "EDUCATION"),
+                    (5, "RETAIL"),
+                    (6, "HEALTH"),
+                    (7, "GOVERNMENT"),
+                    (8, "MUNICIPALITY"),
+                ],
+                default=0,
+            ),
         ),
         migrations.AddField(
-            model_name='issue',
-            name='deal_size',
+            model_name="issue",
+            name="deal_size",
             field=models.IntegerField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='issue',
-            name='deal_type',
-            field=models.IntegerField(choices=[(0, 'NONE'), (1, 'POST_SALES'), (2, 'SALES'), (3, 'SERVICES')], default=0),
+            model_name="issue",
+            name="deal_type",
+            field=models.IntegerField(
+                choices=[(0, "NONE"), (1, "POST_SALES"), (2, "SALES"), (3, "SERVICES")],
+                default=0,
+            ),
         ),
         migrations.AddField(
-            model_name='issue',
-            name='sales_channel',
-            field=models.IntegerField(choices=[(0, 'NONE'), (1, 'ADS'), (2, 'SEARCH'), (3, 'SOCIAL_MEDIA'), (4, 'REFERENCE'), (5, 'PARTNER')], default=0),
+            model_name="issue",
+            name="sales_channel",
+            field=models.IntegerField(
+                choices=[
+                    (0, "NONE"),
+                    (1, "ADS"),
+                    (2, "SEARCH"),
+                    (3, "SOCIAL_MEDIA"),
+                    (4, "REFERENCE"),
+                    (5, "PARTNER"),
+                ],
+                default=0,
+            ),
         ),
         migrations.AlterField(
-            model_name='issue',
-            name='type',
-            field=models.IntegerField(choices=[(0, 'ISSUE'), (1, 'TODO'), (2, 'CUSTOMER')], default=0),
+            model_name="issue",
+            name="type",
+            field=models.IntegerField(
+                choices=[(0, "ISSUE"), (1, "TODO"), (2, "CUSTOMER")], default=0
+            ),
         ),
     ]

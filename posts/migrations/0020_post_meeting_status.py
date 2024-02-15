@@ -6,13 +6,15 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('posts', '0019_auto_20200723_1705'),
+        ("posts", "0019_auto_20200723_1705"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='post',
-            name='meeting_status',
-            field=models.IntegerField(choices=[(1, 'SCHEDULED'), (2, 'STARTED'), (3, 'ENDED')], default=1),
+            model_name="post",
+            name="meeting_status",
+            field=models.IntegerField(
+                choices=[(1, "SCHEDULED"), (2, "STARTED"), (3, "ENDED")], default=1
+            ),
         ),
     ]

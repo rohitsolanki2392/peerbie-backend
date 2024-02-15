@@ -6,6 +6,7 @@ import math
 import uuid
 import traceback
 import logging
+
 # import pytz
 # # from uuid import UUID
 # import copy
@@ -14,6 +15,7 @@ from collections import OrderedDict
 import stripe
 from django.contrib.postgres.fields import ArrayField
 from datetime import datetime, timedelta
+
 # from uuidfield import UUIDField
 # from django.utils import translation
 from django.utils import translation
@@ -26,15 +28,18 @@ from django.contrib.auth.models import User
 from django.db.models import QuerySet
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
+
 # from api.interfaces import ISerializable
 from stripe.error import InvalidRequestError
 
 from utils.datastructures import CustomEnum, get_date_in_months
 from utils.cache.mixins import CacheableMixin
+
 # from contributors.models import Account
 from utils.cache.utils import cached
 
 from notifications.models import InAppNotifications
+
 # from utils.models import ListField
 # from utils.datastructures import get_date_in_months
 # from search.utils.postgresql import generate_tsquery
@@ -42,492 +47,591 @@ from notifications.models import InAppNotifications
 
 from django.contrib.postgres.search import SearchVector, SearchQuery
 from django.db.models import Q
-logger = logging.getLogger('network_settings.models')
+
+logger = logging.getLogger("network_settings.models")
 
 DS_MEMBER_ID = "000001"
 FIELD_NAME_MAP = {
-    'department_name': {
-        'model': 'Department',
-        'name': 'name',
-        'field': 'name',
-        'related_field': 'department',
-        'level': 1
+    "department_name": {
+        "model": "Department",
+        "name": "name",
+        "field": "name",
+        "related_field": "department",
+        "level": 1,
     },
-    'volunteer_network_name': {
-        'model': 'Member',
-        'name': 'volunteer_network',
-        'field': 'volunteer_network',
-        'related_field': 'volunteer_network_id',
-        'level': 1
+    "volunteer_network_name": {
+        "model": "Member",
+        "name": "volunteer_network",
+        "field": "volunteer_network",
+        "related_field": "volunteer_network_id",
+        "level": 1,
     },
-    'current_city': {
-        'model': 'UserAddress',
-        'name': 'city',
-        'field': 'address',
-        'related_field': 'current_location',
-        'level': 3
+    "current_city": {
+        "model": "UserAddress",
+        "name": "city",
+        "field": "address",
+        "related_field": "current_location",
+        "level": 3,
     },
-    'address_city': {
-        'model': 'Address',
-        'name': 'name',
-        'field': 'city',
-        'related_field': 'address',
-        'level': 2
+    "address_city": {
+        "model": "Address",
+        "name": "name",
+        "field": "city",
+        "related_field": "address",
+        "level": 2,
     },
-    'current_city_start': {
-        'model': 'UserAddress',
-        'name': 'start',
-        'field': 'start',
-        'related_field': 'current_location',
-        'level': 2
+    "current_city_start": {
+        "model": "UserAddress",
+        "name": "start",
+        "field": "start",
+        "related_field": "current_location",
+        "level": 2,
     },
-    'location_name': {
-        'model': 'City',
-        'name': 'name',
-        'field': 'name',
-        'related_field': 'location',
-        'level': 1
+    "location_name": {
+        "model": "City",
+        "name": "name",
+        "field": "name",
+        "related_field": "location",
+        "level": 1,
     },
-    'home_city': {
-        'model': 'UserAddress',
-        'name': 'city',
-        'field': 'address',
-        'related_field': 'hometown_location',
-        'level': 3
+    "home_city": {
+        "model": "UserAddress",
+        "name": "city",
+        "field": "address",
+        "related_field": "hometown_location",
+        "level": 3,
     },
-    'contact_work_email': {
-        'model': 'ContactInformation',
-        'name': 'work_email',
-        'field': 'work_email',
-        'related_field': 'contact',
-        'level': 2
+    "contact_work_email": {
+        "model": "ContactInformation",
+        "name": "work_email",
+        "field": "work_email",
+        "related_field": "contact",
+        "level": 2,
     },
-    'address_building_number': {
-        'model': 'UserAddress',
-        'name': 'building_number',
-        'field': 'address',
-        'related_field': 'current_location',
-        'level': 3
+    "address_building_number": {
+        "model": "UserAddress",
+        "name": "building_number",
+        "field": "address",
+        "related_field": "current_location",
+        "level": 3,
     },
-    'address_unit': {
-        'model': 'UserAddress',
-        'name': 'unit',
-        'field': 'address',
-        'related_field': 'current_location',
-        'level': 2
+    "address_unit": {
+        "model": "UserAddress",
+        "name": "unit",
+        "field": "address",
+        "related_field": "current_location",
+        "level": 2,
     },
-    'current_street': {
-        'model': 'UserAddress',
-        'name': 'street1',
-        'field': 'address',
-        'related_field': 'current_location',
-        'level': 3
+    "current_street": {
+        "model": "UserAddress",
+        "name": "street1",
+        "field": "address",
+        "related_field": "current_location",
+        "level": 3,
     },
-
 }
 GROUP_ROLES = {
-    'graduate': OrderedDict([
-        ('department', {
-            'model': 'Education',
-            'name': _('Department'),
-            'field': 'department_name',
-            'key': 'department',
-            'type': 'department',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('year_start', {
-            'model': 'Education',
-            'name': _('Start Date'),
-            'field': 'start',
-            'key': 'start',
-            'type': 'date',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('year_end', {
-            'model': 'Education',
-            'name': _('End Date'),
-            'field': 'end',
-            'key': 'end',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'type': 'date',
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('email', {
-            'model': 'Member',
-            'name': _('Email'),
-            'field': 'contact_work_email',
-            'key': 'email',
-            'type': 'email',
-            'filterable': False,
-            'visible': True,
-            'mandatory': False,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        })
-    ]),
-    'student': OrderedDict([
-        ('department', {
-            'model': 'Education',
-            'name': _('Department'),
-            'field': 'department_name',
-            'key': 'department',
-            'type': 'department',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('year_start', {
-            'model': 'Education',
-            'name': _('Entry Date'),
-            'field': 'start',
-            'key': 'start',
-            'type': 'year',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('year_end', {
-            'model': 'Education',
-            'name': _('Graduation Date'),
-            'field': 'end',
-            'key': 'end',
-            'type': 'year',
-            'filterable': False,
-            'visible': True,
-            'mandatory': False,
-            'value': None,
-            'simple': True,
-            'CP': False,
-            'valueLabel': None
-        }),
-        ('email', {
-            'model': 'Member',
-            'name': _('Email'),
-            'field': 'contact_work_email',
-            'key': 'email',
-            'type': 'email',
-            'filterable': False,
-            'visible': False,
-            'mandatory': False,
-            'value': None,
-            'simple': True,
-            'CP': False,
-            'valueLabel': None
-        }),
-        ('classmates', {
-            'name': _('My Classmates'),
-            'key': 'classmates',
-            'value': None,
-            'simple': False,
-            'CP': True,
-            'valueLabel': None,
-            'filterable': True,
-            'related_fields': 'start, department'
-        })
-    ]),
-    'alumni': OrderedDict([
-        ('profession', {
-            'model': 'Member',
-            'name': _('Occupation'),
-            'field': 'profession',
-            'key': 'profession',
-            'type': 'text',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': False,
-            'valueLabel': None
-        }),
-        ('location', {
-            'model': 'Member',
-            'name': _('City'),
-            'field': 'current_city',
-            'key': 'location',
-            'type': 'city',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('department', {
-            'model': 'Education',
-            'name': _('Department'),
-            'field': 'department_name',
-            'key': 'department',
-            'type': 'department',
-            'value': None,
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('year_start', {
-            'model': 'Education',
-            'name': _('Entry Date'),
-            'field': 'start',
-            'key': 'start',
-            'type': 'year',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('year_end', {
-            'model': 'Education',
-            'name': _('Graduation Date'),
-            'field': 'end',
-            'key': 'end',
-            'type': 'year',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': False,
-            'valueLabel': None
-        }),
-        ('classmates', {
-            'name': _('My Classmates'),
-            'key': 'classmates',
-            'value': None,
-            'simple': False,
-            'CP': True,
-            'valueLabel': None,
-            'filterable': True,
-            'related_fields': 'start, department'
-        })
-    ]),
-    'high_school_student': OrderedDict([
-        ('year_start', {
-            'model': 'Education',
-            'name': _('Entry Date'),
-            'field': 'start',
-            'key': 'start',
-            'type': 'year',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('year_end', {
-            'model': 'Education',
-            'name': _('Graduation Date'),
-            'field': 'end',
-            'key': 'end',
-            'type': 'year',
-            'filterable': False,
-            'visible': True,
-            'mandatory': False,
-            'value': None,
-            'simple': True,
-            'CP': False,
-            'valueLabel': None
-        }),
-        ('department', {
-            'model': 'Education',
-            'name': _('Class'),
-            'field': 'department_name',
-            'key': 'department',
-            'type': 'department',
-            'value': None,
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'simple': True,
-            'CP': False,
-            'valueLabel': None
-        }),
-        ('classmates', {
-            'name': _('My Classmates'),
-            'key': 'classmates',
-            'value': None,
-            'simple': False,
-            'CP': True,
-            'valueLabel': None,
-            'filterable': True,
-            'related_fields': 'start, department'
-        })
-    ]),
-    'high_school_alumni': OrderedDict([
-        ('profession', {
-            'model': 'Member',
-            'name': _('Occupation'),
-            'field': 'profession',
-            'key': 'profession',
-            'type': 'text',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': False,
-            'valueLabel': None
-        }),
-        ('location', {
-            'model': 'Member',
-            'name': _('City'),
-            'field': 'current_city',
-            'key': 'location',
-            'type': 'city',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('year_start', {
-            'model': 'Education',
-            'name': _('Entry Date'),
-            'field': 'start',
-            'key': 'start',
-            'type': 'year',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('year_end', {
-            'model': 'Education',
-            'name': _('Graduation Date'),
-            'field': 'end',
-            'key': 'end',
-            'type': 'year',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': False,
-            'valueLabel': None
-        }),
-        ('department', {
-            'model': 'Education',
-            'name': _('Class'),
-            'field': 'department_name',
-            'key': 'department',
-            'type': 'department',
-            'value': None,
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'simple': True,
-            'CP': False,
-            'valueLabel': None
-        }),
-        ('classmates', {
-            'name': _('My Classmates'),
-            'key': 'classmates',
-            'value': None,
-            'simple': False,
-            'CP': True,
-            'valueLabel': None,
-            'filterable': True,
-            'related_fields': 'start, department'
-        })
-    ]),
-    'faculty': OrderedDict([
-        ('department', {
-            'model': 'Work',
-            'name': _('Department'),
-            'field': 'department_name',
-            'key': 'department',
-            'type': 'department',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('year_start', {
-            'model': 'Work',
-            'name': _('Start Date'),
-            'field': 'start',
-            'key': 'start',
-            'type': 'year',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('title', {
-            'model': 'Work',
-            'name': _('Title'),
-            'field': 'title',
-            'key': 'title',
-            'type': 'text',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('email', {
-            'model': 'Member',
-            'name': _('Email'),
-            'field': 'contact_work_email',
-            'key': 'email',
-            'type': 'email',
-            'filterable': False,
-            'visible': True,
-            'mandatory': False,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        })
-    ]),
+    "graduate": OrderedDict(
+        [
+            (
+                "department",
+                {
+                    "model": "Education",
+                    "name": _("Department"),
+                    "field": "department_name",
+                    "key": "department",
+                    "type": "department",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "year_start",
+                {
+                    "model": "Education",
+                    "name": _("Start Date"),
+                    "field": "start",
+                    "key": "start",
+                    "type": "date",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "year_end",
+                {
+                    "model": "Education",
+                    "name": _("End Date"),
+                    "field": "end",
+                    "key": "end",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "type": "date",
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "email",
+                {
+                    "model": "Member",
+                    "name": _("Email"),
+                    "field": "contact_work_email",
+                    "key": "email",
+                    "type": "email",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": False,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+        ]
+    ),
+    "student": OrderedDict(
+        [
+            (
+                "department",
+                {
+                    "model": "Education",
+                    "name": _("Department"),
+                    "field": "department_name",
+                    "key": "department",
+                    "type": "department",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "year_start",
+                {
+                    "model": "Education",
+                    "name": _("Entry Date"),
+                    "field": "start",
+                    "key": "start",
+                    "type": "year",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "year_end",
+                {
+                    "model": "Education",
+                    "name": _("Graduation Date"),
+                    "field": "end",
+                    "key": "end",
+                    "type": "year",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": False,
+                    "value": None,
+                    "simple": True,
+                    "CP": False,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "email",
+                {
+                    "model": "Member",
+                    "name": _("Email"),
+                    "field": "contact_work_email",
+                    "key": "email",
+                    "type": "email",
+                    "filterable": False,
+                    "visible": False,
+                    "mandatory": False,
+                    "value": None,
+                    "simple": True,
+                    "CP": False,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "classmates",
+                {
+                    "name": _("My Classmates"),
+                    "key": "classmates",
+                    "value": None,
+                    "simple": False,
+                    "CP": True,
+                    "valueLabel": None,
+                    "filterable": True,
+                    "related_fields": "start, department",
+                },
+            ),
+        ]
+    ),
+    "alumni": OrderedDict(
+        [
+            (
+                "profession",
+                {
+                    "model": "Member",
+                    "name": _("Occupation"),
+                    "field": "profession",
+                    "key": "profession",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": False,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "location",
+                {
+                    "model": "Member",
+                    "name": _("City"),
+                    "field": "current_city",
+                    "key": "location",
+                    "type": "city",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "department",
+                {
+                    "model": "Education",
+                    "name": _("Department"),
+                    "field": "department_name",
+                    "key": "department",
+                    "type": "department",
+                    "value": None,
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "year_start",
+                {
+                    "model": "Education",
+                    "name": _("Entry Date"),
+                    "field": "start",
+                    "key": "start",
+                    "type": "year",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "year_end",
+                {
+                    "model": "Education",
+                    "name": _("Graduation Date"),
+                    "field": "end",
+                    "key": "end",
+                    "type": "year",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": False,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "classmates",
+                {
+                    "name": _("My Classmates"),
+                    "key": "classmates",
+                    "value": None,
+                    "simple": False,
+                    "CP": True,
+                    "valueLabel": None,
+                    "filterable": True,
+                    "related_fields": "start, department",
+                },
+            ),
+        ]
+    ),
+    "high_school_student": OrderedDict(
+        [
+            (
+                "year_start",
+                {
+                    "model": "Education",
+                    "name": _("Entry Date"),
+                    "field": "start",
+                    "key": "start",
+                    "type": "year",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "year_end",
+                {
+                    "model": "Education",
+                    "name": _("Graduation Date"),
+                    "field": "end",
+                    "key": "end",
+                    "type": "year",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": False,
+                    "value": None,
+                    "simple": True,
+                    "CP": False,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "department",
+                {
+                    "model": "Education",
+                    "name": _("Class"),
+                    "field": "department_name",
+                    "key": "department",
+                    "type": "department",
+                    "value": None,
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "simple": True,
+                    "CP": False,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "classmates",
+                {
+                    "name": _("My Classmates"),
+                    "key": "classmates",
+                    "value": None,
+                    "simple": False,
+                    "CP": True,
+                    "valueLabel": None,
+                    "filterable": True,
+                    "related_fields": "start, department",
+                },
+            ),
+        ]
+    ),
+    "high_school_alumni": OrderedDict(
+        [
+            (
+                "profession",
+                {
+                    "model": "Member",
+                    "name": _("Occupation"),
+                    "field": "profession",
+                    "key": "profession",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": False,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "location",
+                {
+                    "model": "Member",
+                    "name": _("City"),
+                    "field": "current_city",
+                    "key": "location",
+                    "type": "city",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "year_start",
+                {
+                    "model": "Education",
+                    "name": _("Entry Date"),
+                    "field": "start",
+                    "key": "start",
+                    "type": "year",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "year_end",
+                {
+                    "model": "Education",
+                    "name": _("Graduation Date"),
+                    "field": "end",
+                    "key": "end",
+                    "type": "year",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": False,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "department",
+                {
+                    "model": "Education",
+                    "name": _("Class"),
+                    "field": "department_name",
+                    "key": "department",
+                    "type": "department",
+                    "value": None,
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "simple": True,
+                    "CP": False,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "classmates",
+                {
+                    "name": _("My Classmates"),
+                    "key": "classmates",
+                    "value": None,
+                    "simple": False,
+                    "CP": True,
+                    "valueLabel": None,
+                    "filterable": True,
+                    "related_fields": "start, department",
+                },
+            ),
+        ]
+    ),
+    "faculty": OrderedDict(
+        [
+            (
+                "department",
+                {
+                    "model": "Work",
+                    "name": _("Department"),
+                    "field": "department_name",
+                    "key": "department",
+                    "type": "department",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "year_start",
+                {
+                    "model": "Work",
+                    "name": _("Start Date"),
+                    "field": "start",
+                    "key": "start",
+                    "type": "year",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "title",
+                {
+                    "model": "Work",
+                    "name": _("Title"),
+                    "field": "title",
+                    "key": "title",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "email",
+                {
+                    "model": "Member",
+                    "name": _("Email"),
+                    "field": "contact_work_email",
+                    "key": "email",
+                    "type": "email",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": False,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+        ]
+    ),
     # 'parent': OrderedDict([
     #     ('family_name', {
     #         'model': 'Family',
@@ -572,930 +676,1158 @@ GROUP_ROLES = {
     #         'valueLabel': None
     #     })
     # ]),
-    'club-member': OrderedDict([
-        ('location', {
-            'model': 'Member',
-            'name': _('City'),
-            'field': 'current_city',
-            'key': 'location',
-            'type': 'city',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('member_level', {
-            'model': 'Club',
-            'name': _('Level'),
-            'field': 'level',
-            'key': 'level',
-            'type': 'text',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        })
-    ]),
-    'account': OrderedDict([
-        ('location', {
-            'model': 'Account',
-            'name': _('City'),
-            'field': 'address_city',
-            'key': 'city',
-            'type': 'city',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        })
-    ]),
-    'resident': OrderedDict([(
-        'street_name', {
-            'model': 'Member',
-            'name': _('Street Name'),
-            'field': 'current_street',
-            'key': 'street',
-            'type': 'text',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': False,
-            'valueLabel': None
-        }),
-        ('building_number', {
-            'model': 'Member',
-            'name': _('Building Number'),
-            'field': 'address_building_number',
-            'key': 'building_number',
-            'type': 'text',
-            'filterable': False,
-            'visible': False,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': False,
-            'valueLabel': None
-        }),
-        ('unit', {
-            'model': 'Member',
-            'name': _('Unit'),
-            'field': 'address_unit',
-            'key': 'unit',
-            'type': 'text',
-            'filterable': False,
-            'visible': False,
-            'mandatory': False,
-            'value': None,
-            'simple': True,
-            'CP': False,
-            'valueLabel': None
-        }),
-        ('move_in', {
-            'model': 'Member',
-            'name': _('Move In Date'),
-            'field': 'current_city_start',
-            'key': 'move',
-            'type': 'year',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('profession', {
-            'model': 'Member',
-            'name': _('Occupation'),
-            'field': 'profession',
-            'key': 'profession',
-            'type': 'text',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': False,
-            'valueLabel': None
-        }),
-        ('neighbourhood', {
-            'model': 'Member',
-            'name': _('Neighbourhood'),
-            'field': 'current_city',
-            'key': 'neighbourhood',
-            'type': 'neighbourhood',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-    ]),
-    'business': OrderedDict([
-        ('location', {
-            'model': 'Account',
-            'name': _('City'),
-            'field': 'address_city',
-            'key': 'address',
-            'type': 'city',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('admin', {
-            'model': 'Account',
-            'name': _('Account'),
-            'field': 'name',
-            'key': 'account',
-            'type': 'text',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        })
-    ]),
-    'visitor': OrderedDict([
-        ('location', {
-            'model': 'Member',
-            'name': _('City'),
-            'field': 'current_city',
-            'key': 'location',
-            'type': 'city',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        })
-    ]),
-    'employee': OrderedDict([
-        ('department', {
-            'model': 'Work',
-            'name': _('Department'),
-            'field': 'department_name',
-            'key': 'department',
-            'type': 'department',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('year_start', {
-            'model': 'Work',
-            'name': _('Entry Date'),
-            'field': 'start',
-            'key': 'start',
-            'type': 'year',
-            'filterable': False,
-            'visible': True,
-            'mandatory': False,
-            'value': None,
-            'simple': True,
-            'CP': False,
-            'valueLabel': None
-        }),
-        ('title', {
-            'model': 'Work',
-            'name': _('Title'),
-            'field': 'title',
-            'key': 'title',
-            'type': 'text',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': False,
-            'valueLabel': None
-        }),
-        ('location', {
-            'model': 'Work',
-            'name': _('Location'),
-            'field': 'location_name',
-            'key': 'location',
-            'type': 'city',
-            'filterable': True,
-            'visible': True,
-            'mandatory': False,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('email', {
-            'model': 'Member',
-            'name': _('Email'),
-            'field': 'contact_work_email',
-            'key': 'email',
-            'type': 'email',
-            'filterable': False,
-            'visible': True,
-            'mandatory': False,
-            'value': None,
-            'simple': True,
-            'CP': False,
-            'valueLabel': None
-        }),
-        ('manager', {
-            'model': 'Member',
-            'name': _('Manager'),
-            'field': 'manager_id',
-            'key': 'manager',
-            'type': 'member',
-            'filterable': True,
-            'visible': True,
-            'mandatory': False,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        })
-    ]),
-    'community-member': OrderedDict([
-        ('location', {
-            'model': 'Member',
-            'name': _('City'),
-            'field': 'current_city',
-            'key': 'location',
-            'type': 'city',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('profession', {
-            'model': 'Member',
-            'name': _('Occupation'),
-            'field': 'profession',
-            'key': 'profession',
-            'type': 'text',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('grew_location', {
-            'model': 'Member',
-            'name': _('City'),
-            'key': 'grewLocation',
-            'field': 'home_city',
-            'type': 'city',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('year_start', {
-            'model': 'UserAddress',
-            'name': _('Start Date'),
-            'key': 'start',
-            'field': 'current_city_start',
-            'type': 'date',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        })
-    ]),
-    'non-profit-organization': OrderedDict([
-        ('location', {
-            'model': 'Account',
-            'name': _('City'),
-            'key': 'city',
-            'field': 'address_city',
-            'type': 'city',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('admin', {
-            'model': 'Account',
-            'name': _('Account'),
-            'field': 'name',
-            'key': 'account',
-            'type': 'text',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        })
-    ]),
-    'parenting': OrderedDict([
-        ('kid_sex', {
-            'model': 'Family',
-            'name': _('Child Gender'),
-            'field': 'gender',
-            'key': 'kidSex',
-            'type': 'gender',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('kid_age', {
-            'model': 'Family',
-            'name': _('Kid DOB'),
-            'field': 'dob',
-            'key': 'kidAge',
-            'type': 'month_year',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('location', {
-            'model': 'Member',
-            'name': _('City'),
-            'key': 'location',
-            'field': 'current_city',
-            'type': 'city',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-    ]),
-    'guest': OrderedDict([
-        ('kid_sex', {
-            'model': 'Family',
-            'name': _('Child Gender'),
-            'field': 'gender',
-            'key': 'kidSex',
-            'type': 'gender',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('kid_age', {
-            'model': 'Family',
-            'name': _('Kid DOB'),
-            'field': 'dob',
-            'key': 'kidAge',
-            'type': 'month_year',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('location', {
-            'model': 'Member',
-            'name': _('City'),
-            'key': 'location',
-            'field': 'current_city',
-            'type': 'city',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-    ]),
-    'immigrant': OrderedDict([
-        ('home_town', {
-            'model': 'Member',
-            'name': _('HomeTown'),
-            'key': 'home_town',
-            'field': 'home_city',
-            'type': 'city',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('move_in', {
-            'model': 'Member',
-            'name': _('Move In Date'),
-            'field': 'current_city_start',
-            'key': 'move',
-            'type': 'year',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('profession', {
-            'model': 'Member',
-            'name': _('Occupation'),
-            'field': 'profession',
-            'key': 'profession',
-            'type': 'text',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': False,
-            'valueLabel': None
-        }),
-        ('location', {
-            'model': 'Member',
-            'name': _('City'),
-            'key': 'location',
-            'field': 'current_city',
-            'type': 'city',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-    ]),
-    'trainee': OrderedDict([
-        ('class_name', {
-            'model': 'Work',
-            'name': _('Class'),
-            'field': 'class_name',
-            'key': 'class_name',
-            'type': 'text',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('location', {
-            'model': 'Work',
-            'name': _('Location'),
-            'field': 'location_name',
-            'key': 'location',
-            'type': 'city',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('profession', {
-            'model': 'Member',
-            'name': _('Occupation'),
-            'field': 'profession',
-            'key': 'profession',
-            'type': 'text',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('company', {
-            'model': 'Work',
-            'name': _('Company'),
-            'field': 'company',
-            'key': 'company',
-            'type': 'text',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-    ]),
-    'sme': OrderedDict([
-        ('field_of_expertise', {
-            'model': 'Work',
-            'name': _('Field of expertise'),
-            'field': 'field_of_expertise',
-            'key': 'field_of_expertise',
-            'type': 'text',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('profession', {
-            'model': 'Member',
-            'name': _('Occupation'),
-            'field': 'profession',
-            'key': 'profession',
-            'type': 'text',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('company', {
-            'model': 'Work',
-            'name': _('Company'),
-            'field': 'company',
-            'key': 'company',
-            'type': 'text',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('location', {
-            'model': 'Work',
-            'name': _('Location'),
-            'field': 'location_name',
-            'key': 'location',
-            'type': 'city',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        })
-    ]),
-    'official': OrderedDict([
-        ('company', {
-            'model': 'Work',
-            'name': _('Company'),
-            'field': 'company',
-            'key': 'company',
-            'type': 'text',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('title', {
-            'model': 'Work',
-            'name': _('Title'),
-            'field': 'title',
-            'key': 'title',
-            'type': 'text',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-    ]),
-    'volunteer': OrderedDict([
-        ('location', {
-            'model': 'Member',
-            'name': _('City'),
-            'field': 'current_city',
-            'key': 'location',
-            'type': 'city',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('profession', {
-            'model': 'Member',
-            'name': _('Occupation'),
-            'field': 'profession',
-            'key': 'profession',
-            'type': 'text',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('responsibility', {
-            'model': 'Member',
-            'name': _('Responsibility'),
-            'field': 'responsibility',
-            'key': 'responsibility',
-            'type': 'text',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-    ]),
-    'school_faculty': OrderedDict([
-        ('year_start', {
-            'model': 'Work',
-            'name': _('Entry Date'),
-            'field': 'start',
-            'key': 'start',
-            'type': 'year',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('title', {
-            'model': 'Work',
-            'name': _('Title'),
-            'field': 'title',
-            'key': 'title',
-            'type': 'text',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        })
-    ]),
-    'candidate': OrderedDict([
-        ('location', {
-            'model': 'Member',
-            'name': _('City'),
-            'field': 'current_city',
-            'key': 'location',
-            'type': 'city',
-            'filterable': True,
-            'visible': True,
-            'mandatory': False,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('school', {
-            'model': 'Education',
-            'name': _('High School Name'),
-            'field': 'high_school_name',
-            'key': 'high_school_name',
-            'type': 'text',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('year_end', {
-            'model': 'Education',
-            'name': _('End Date'),
-            'field': 'end',
-            'key': 'end',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'type': 'year',
-            'value': None,
-            'simple': True,
-            'CP': False,
-            'valueLabel': None
-        })
-    ]),
-    'business': OrderedDict([
-        ('location', {
-            'model': 'Member',
-            'name': _('City'),
-            'field': 'current_city',
-            'key': 'location',
-            'type': 'city',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('industry', {
-            'model': 'Work',
-            'name': _('Company'),
-            'field': 'industry',
-            'key': 'industry',
-            'type': 'text',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        })
-    ]),
-    'external': OrderedDict([
-        ('company', {
-            'model': 'Work',
-            'name': _('Organisation'),
-            'field': 'company',
-            'key': 'company',
-            'type': 'text',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('title', {
-            'model': 'Work',
-            'name': _('Title'),
-            'field': 'title',
-            'key': 'title',
-            'type': 'text',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-    ]),
-    'university_volunteer': OrderedDict([
-        ('university', {
-            'model': 'Member',
-            'name': _('University'),
-            'field': 'volunteer_network_id',
-            'key': 'volunteer_network',
-            'type': 'network',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('year_start', {
-            'model': 'Work',
-            'name': _('Entry Date'),
-            'field': 'start',
-            'key': 'start',
-            'type': 'year',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('department', {
-            'model': 'Work',
-            'name': _('Department'),
-            'field': 'department_name',
-            'key': 'department',
-            'type': 'department',
-            'filterable': True,
-            'visible': True,
-            'mandatory': False,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('location', {
-            'model': 'Member',
-            'name': _('City'),
-            'field': 'current_city',
-            'key': 'location',
-            'type': 'city',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-    ]),
-    'participant': OrderedDict([
-        # ('location', {
-        #     'model': 'Member',
-        #     'name': _('City'),
-        #     'field': 'current_city',
-        #     'key': 'location',
-        #     'type': 'city',
-        #     'filterable': True,
-        #     'visible': True,
-        #     'mandatory': True,
-        #     'value': None,
-        #     'simple': True,
-        #     'CP': True,
-        #     'valueLabel': None
-        # }),
-        ('company', {
-            'model': 'Work',
-            'name': _('Organisation Name'),
-            'field': 'company',
-            'key': 'company',
-            'type': 'text',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-        ('title', {
-            'model': 'Work',
-            'name': _('Title'),
-            'field': 'title',
-            'key': 'title',
-            'type': 'text',
-            'filterable': False,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
-    ]),
+    "club-member": OrderedDict(
+        [
+            (
+                "location",
+                {
+                    "model": "Member",
+                    "name": _("City"),
+                    "field": "current_city",
+                    "key": "location",
+                    "type": "city",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "member_level",
+                {
+                    "model": "Club",
+                    "name": _("Level"),
+                    "field": "level",
+                    "key": "level",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+        ]
+    ),
+    "account": OrderedDict(
+        [
+            (
+                "location",
+                {
+                    "model": "Account",
+                    "name": _("City"),
+                    "field": "address_city",
+                    "key": "city",
+                    "type": "city",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            )
+        ]
+    ),
+    "resident": OrderedDict(
+        [
+            (
+                "street_name",
+                {
+                    "model": "Member",
+                    "name": _("Street Name"),
+                    "field": "current_street",
+                    "key": "street",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": False,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "building_number",
+                {
+                    "model": "Member",
+                    "name": _("Building Number"),
+                    "field": "address_building_number",
+                    "key": "building_number",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": False,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": False,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "unit",
+                {
+                    "model": "Member",
+                    "name": _("Unit"),
+                    "field": "address_unit",
+                    "key": "unit",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": False,
+                    "mandatory": False,
+                    "value": None,
+                    "simple": True,
+                    "CP": False,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "move_in",
+                {
+                    "model": "Member",
+                    "name": _("Move In Date"),
+                    "field": "current_city_start",
+                    "key": "move",
+                    "type": "year",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "profession",
+                {
+                    "model": "Member",
+                    "name": _("Occupation"),
+                    "field": "profession",
+                    "key": "profession",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": False,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "neighbourhood",
+                {
+                    "model": "Member",
+                    "name": _("Neighbourhood"),
+                    "field": "current_city",
+                    "key": "neighbourhood",
+                    "type": "neighbourhood",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+        ]
+    ),
+    "business": OrderedDict(
+        [
+            (
+                "location",
+                {
+                    "model": "Account",
+                    "name": _("City"),
+                    "field": "address_city",
+                    "key": "address",
+                    "type": "city",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "admin",
+                {
+                    "model": "Account",
+                    "name": _("Account"),
+                    "field": "name",
+                    "key": "account",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+        ]
+    ),
+    "visitor": OrderedDict(
+        [
+            (
+                "location",
+                {
+                    "model": "Member",
+                    "name": _("City"),
+                    "field": "current_city",
+                    "key": "location",
+                    "type": "city",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            )
+        ]
+    ),
+    "employee": OrderedDict(
+        [
+            (
+                "department",
+                {
+                    "model": "Work",
+                    "name": _("Department"),
+                    "field": "department_name",
+                    "key": "department",
+                    "type": "department",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "year_start",
+                {
+                    "model": "Work",
+                    "name": _("Entry Date"),
+                    "field": "start",
+                    "key": "start",
+                    "type": "year",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": False,
+                    "value": None,
+                    "simple": True,
+                    "CP": False,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "title",
+                {
+                    "model": "Work",
+                    "name": _("Title"),
+                    "field": "title",
+                    "key": "title",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": False,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "location",
+                {
+                    "model": "Work",
+                    "name": _("Location"),
+                    "field": "location_name",
+                    "key": "location",
+                    "type": "city",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": False,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "email",
+                {
+                    "model": "Member",
+                    "name": _("Email"),
+                    "field": "contact_work_email",
+                    "key": "email",
+                    "type": "email",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": False,
+                    "value": None,
+                    "simple": True,
+                    "CP": False,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "manager",
+                {
+                    "model": "Member",
+                    "name": _("Manager"),
+                    "field": "manager_id",
+                    "key": "manager",
+                    "type": "member",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": False,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+        ]
+    ),
+    "community-member": OrderedDict(
+        [
+            (
+                "location",
+                {
+                    "model": "Member",
+                    "name": _("City"),
+                    "field": "current_city",
+                    "key": "location",
+                    "type": "city",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "profession",
+                {
+                    "model": "Member",
+                    "name": _("Occupation"),
+                    "field": "profession",
+                    "key": "profession",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "grew_location",
+                {
+                    "model": "Member",
+                    "name": _("City"),
+                    "key": "grewLocation",
+                    "field": "home_city",
+                    "type": "city",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "year_start",
+                {
+                    "model": "UserAddress",
+                    "name": _("Start Date"),
+                    "key": "start",
+                    "field": "current_city_start",
+                    "type": "date",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+        ]
+    ),
+    "non-profit-organization": OrderedDict(
+        [
+            (
+                "location",
+                {
+                    "model": "Account",
+                    "name": _("City"),
+                    "key": "city",
+                    "field": "address_city",
+                    "type": "city",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "admin",
+                {
+                    "model": "Account",
+                    "name": _("Account"),
+                    "field": "name",
+                    "key": "account",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+        ]
+    ),
+    "parenting": OrderedDict(
+        [
+            (
+                "kid_sex",
+                {
+                    "model": "Family",
+                    "name": _("Child Gender"),
+                    "field": "gender",
+                    "key": "kidSex",
+                    "type": "gender",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "kid_age",
+                {
+                    "model": "Family",
+                    "name": _("Kid DOB"),
+                    "field": "dob",
+                    "key": "kidAge",
+                    "type": "month_year",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "location",
+                {
+                    "model": "Member",
+                    "name": _("City"),
+                    "key": "location",
+                    "field": "current_city",
+                    "type": "city",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+        ]
+    ),
+    "guest": OrderedDict(
+        [
+            (
+                "kid_sex",
+                {
+                    "model": "Family",
+                    "name": _("Child Gender"),
+                    "field": "gender",
+                    "key": "kidSex",
+                    "type": "gender",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "kid_age",
+                {
+                    "model": "Family",
+                    "name": _("Kid DOB"),
+                    "field": "dob",
+                    "key": "kidAge",
+                    "type": "month_year",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "location",
+                {
+                    "model": "Member",
+                    "name": _("City"),
+                    "key": "location",
+                    "field": "current_city",
+                    "type": "city",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+        ]
+    ),
+    "immigrant": OrderedDict(
+        [
+            (
+                "home_town",
+                {
+                    "model": "Member",
+                    "name": _("HomeTown"),
+                    "key": "home_town",
+                    "field": "home_city",
+                    "type": "city",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "move_in",
+                {
+                    "model": "Member",
+                    "name": _("Move In Date"),
+                    "field": "current_city_start",
+                    "key": "move",
+                    "type": "year",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "profession",
+                {
+                    "model": "Member",
+                    "name": _("Occupation"),
+                    "field": "profession",
+                    "key": "profession",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": False,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "location",
+                {
+                    "model": "Member",
+                    "name": _("City"),
+                    "key": "location",
+                    "field": "current_city",
+                    "type": "city",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+        ]
+    ),
+    "trainee": OrderedDict(
+        [
+            (
+                "class_name",
+                {
+                    "model": "Work",
+                    "name": _("Class"),
+                    "field": "class_name",
+                    "key": "class_name",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "location",
+                {
+                    "model": "Work",
+                    "name": _("Location"),
+                    "field": "location_name",
+                    "key": "location",
+                    "type": "city",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "profession",
+                {
+                    "model": "Member",
+                    "name": _("Occupation"),
+                    "field": "profession",
+                    "key": "profession",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "company",
+                {
+                    "model": "Work",
+                    "name": _("Company"),
+                    "field": "company",
+                    "key": "company",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+        ]
+    ),
+    "sme": OrderedDict(
+        [
+            (
+                "field_of_expertise",
+                {
+                    "model": "Work",
+                    "name": _("Field of expertise"),
+                    "field": "field_of_expertise",
+                    "key": "field_of_expertise",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "profession",
+                {
+                    "model": "Member",
+                    "name": _("Occupation"),
+                    "field": "profession",
+                    "key": "profession",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "company",
+                {
+                    "model": "Work",
+                    "name": _("Company"),
+                    "field": "company",
+                    "key": "company",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "location",
+                {
+                    "model": "Work",
+                    "name": _("Location"),
+                    "field": "location_name",
+                    "key": "location",
+                    "type": "city",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+        ]
+    ),
+    "official": OrderedDict(
+        [
+            (
+                "company",
+                {
+                    "model": "Work",
+                    "name": _("Company"),
+                    "field": "company",
+                    "key": "company",
+                    "type": "text",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "title",
+                {
+                    "model": "Work",
+                    "name": _("Title"),
+                    "field": "title",
+                    "key": "title",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+        ]
+    ),
+    "volunteer": OrderedDict(
+        [
+            (
+                "location",
+                {
+                    "model": "Member",
+                    "name": _("City"),
+                    "field": "current_city",
+                    "key": "location",
+                    "type": "city",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "profession",
+                {
+                    "model": "Member",
+                    "name": _("Occupation"),
+                    "field": "profession",
+                    "key": "profession",
+                    "type": "text",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "responsibility",
+                {
+                    "model": "Member",
+                    "name": _("Responsibility"),
+                    "field": "responsibility",
+                    "key": "responsibility",
+                    "type": "text",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+        ]
+    ),
+    "school_faculty": OrderedDict(
+        [
+            (
+                "year_start",
+                {
+                    "model": "Work",
+                    "name": _("Entry Date"),
+                    "field": "start",
+                    "key": "start",
+                    "type": "year",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "title",
+                {
+                    "model": "Work",
+                    "name": _("Title"),
+                    "field": "title",
+                    "key": "title",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+        ]
+    ),
+    "candidate": OrderedDict(
+        [
+            (
+                "location",
+                {
+                    "model": "Member",
+                    "name": _("City"),
+                    "field": "current_city",
+                    "key": "location",
+                    "type": "city",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": False,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "school",
+                {
+                    "model": "Education",
+                    "name": _("High School Name"),
+                    "field": "high_school_name",
+                    "key": "high_school_name",
+                    "type": "text",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "year_end",
+                {
+                    "model": "Education",
+                    "name": _("End Date"),
+                    "field": "end",
+                    "key": "end",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "type": "year",
+                    "value": None,
+                    "simple": True,
+                    "CP": False,
+                    "valueLabel": None,
+                },
+            ),
+        ]
+    ),
+    "business": OrderedDict(
+        [
+            (
+                "location",
+                {
+                    "model": "Member",
+                    "name": _("City"),
+                    "field": "current_city",
+                    "key": "location",
+                    "type": "city",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "industry",
+                {
+                    "model": "Work",
+                    "name": _("Company"),
+                    "field": "industry",
+                    "key": "industry",
+                    "type": "text",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+        ]
+    ),
+    "external": OrderedDict(
+        [
+            (
+                "company",
+                {
+                    "model": "Work",
+                    "name": _("Organisation"),
+                    "field": "company",
+                    "key": "company",
+                    "type": "text",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "title",
+                {
+                    "model": "Work",
+                    "name": _("Title"),
+                    "field": "title",
+                    "key": "title",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+        ]
+    ),
+    "university_volunteer": OrderedDict(
+        [
+            (
+                "university",
+                {
+                    "model": "Member",
+                    "name": _("University"),
+                    "field": "volunteer_network_id",
+                    "key": "volunteer_network",
+                    "type": "network",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "year_start",
+                {
+                    "model": "Work",
+                    "name": _("Entry Date"),
+                    "field": "start",
+                    "key": "start",
+                    "type": "year",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "department",
+                {
+                    "model": "Work",
+                    "name": _("Department"),
+                    "field": "department_name",
+                    "key": "department",
+                    "type": "department",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": False,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "location",
+                {
+                    "model": "Member",
+                    "name": _("City"),
+                    "field": "current_city",
+                    "key": "location",
+                    "type": "city",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+        ]
+    ),
+    "participant": OrderedDict(
+        [
+            # ('location', {
+            #     'model': 'Member',
+            #     'name': _('City'),
+            #     'field': 'current_city',
+            #     'key': 'location',
+            #     'type': 'city',
+            #     'filterable': True,
+            #     'visible': True,
+            #     'mandatory': True,
+            #     'value': None,
+            #     'simple': True,
+            #     'CP': True,
+            #     'valueLabel': None
+            # }),
+            (
+                "company",
+                {
+                    "model": "Work",
+                    "name": _("Organisation Name"),
+                    "field": "company",
+                    "key": "company",
+                    "type": "text",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+            (
+                "title",
+                {
+                    "model": "Work",
+                    "name": _("Title"),
+                    "field": "title",
+                    "key": "title",
+                    "type": "text",
+                    "filterable": False,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
+        ]
+    ),
 }
 
 
@@ -1503,9 +1835,9 @@ def filterable_roles():
     keys = []
     for i in GROUP_ROLES:
         for k in GROUP_ROLES[i]:
-            if GROUP_ROLES[i][k]['filterable'] is True:
-                if GROUP_ROLES[i][k]['key'] not in keys:
-                    keys.append(GROUP_ROLES[i][k]['key'])
+            if GROUP_ROLES[i][k]["filterable"] is True:
+                if GROUP_ROLES[i][k]["key"] not in keys:
+                    keys.append(GROUP_ROLES[i][k]["key"])
     return keys
 
 
@@ -1551,19 +1883,22 @@ class ContributorQueryset(QuerySet):
 
         # bits = generate_tsquery(string)
         return self.extra(
-            tables=['networks_network'],
+            tables=["networks_network"],
             where=[
-                'networks_network.uid = networks_contributor.network_id',
+                "networks_network.uid = networks_contributor.network_id",
                 "((UPPER(networks_contributor.member_id) = %s OR \
                 UPPER(networks_contributor.member_level) = %s OR\
                 UPPER(networks_network.name) LIKE %s OR\
                 UPPER(networks_network.about) LIKE %s OR\
-                UPPER(networks_network.mission_statement) LIKE %s ))"
+                UPPER(networks_network.mission_statement) LIKE %s ))",
             ],
-            params=[string.upper(), "%" + string.upper() + "%",
-                    "%" + string.upper() + "%",
-                    "%" + string.upper() + "%",
-                    "%" + string.upper() + "%"]
+            params=[
+                string.upper(),
+                "%" + string.upper() + "%",
+                "%" + string.upper() + "%",
+                "%" + string.upper() + "%",
+                "%" + string.upper() + "%",
+            ],
         )
 
 
@@ -1576,18 +1911,29 @@ class Contributor(models.Model):
         Active = 1
         Denied = 2
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
-    network = models.ForeignKey('networks.Network', related_name='contributor_network',
-                                null=True, blank=True, on_delete=models.CASCADE)
-    contributor = models.ForeignKey('Account', related_name='contributor', null=True,
-                                    blank=True, on_delete=models.CASCADE)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    network = models.ForeignKey(
+        "networks.Network",
+        related_name="contributor_network",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+    )
+    contributor = models.ForeignKey(
+        "Account",
+        related_name="contributor",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+    )
     state = models.IntegerField(default=0, choices=States.as_user_friendly())
     joined = models.DateTimeField(default=datetime.utcnow)
     expires = models.DateTimeField(null=True, blank=True)
-    referred_by_content_type = models.ForeignKey(ContentType, blank=True, null=True, on_delete=models.CASCADE)
+    referred_by_content_type = models.ForeignKey(
+        ContentType, blank=True, null=True, on_delete=models.CASCADE
+    )
     referred_by_id = models.CharField(max_length=32, null=True, blank=True)
-    referred_object = GenericForeignKey('referred_by_content_type', 'referred_by_id')
+    referred_object = GenericForeignKey("referred_by_content_type", "referred_by_id")
     referred_by_member = models.CharField(max_length=32, null=True, blank=True)
     member_level = models.CharField(max_length=32, null=True, blank=True)
     member_id = models.CharField(max_length=32, null=True, blank=True)
@@ -1671,9 +2017,15 @@ class Contributor(models.Model):
     # def get_cache_associated_values(self):
     #     return [self.state, self.joined]
 
-    def create_inappnotifications(self, inappnotification_type, account=None, send_notification_flag=False):
-        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
-                                 account=account, network=self.network)
+    def create_inappnotifications(
+        self, inappnotification_type, account=None, send_notification_flag=False
+    ):
+        msg = InAppNotifications(
+            inappnotification_type=inappnotification_type,
+            content=self,
+            account=account,
+            network=self.network,
+        )
         msg.save()
 
     # def save(self, *args, **kwargs):
@@ -1695,8 +2047,7 @@ class Contributor(models.Model):
 
 class Department(models.Model):
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=100)
     abbreviation = models.CharField(max_length=10)
     network_type = ArrayField(models.CharField(max_length=20), null=True, blank=True)
@@ -1707,6 +2058,7 @@ class Department(models.Model):
     @property
     def serialized_data(self):
         from network_settings.serializers import DepartmentSerializer
+
         return DepartmentSerializer(instance=self).data
 
     # @property
@@ -1731,20 +2083,20 @@ class Department(models.Model):
 #     class Meta:
 #         db_table = 'networks_network_department'
 
-    # def __str__(self):
-    #     return "%s for %s" % (self.department.name, self.network.formatted_name)
+# def __str__(self):
+#     return "%s for %s" % (self.department.name, self.network.formatted_name)
 
-    # @property
-    # # @cached
-    # def simplified(self):
-    #     simple = {
-    #         'network': self.network.formatted_name,
-    #         'department': self.department.simplified}
-    #     return simple
+# @property
+# # @cached
+# def simplified(self):
+#     simple = {
+#         'network': self.network.formatted_name,
+#         'department': self.department.simplified}
+#     return simple
 
-    # @property
-    # def summarized(self):
-    #     return self.simplified
+# @property
+# def summarized(self):
+#     return self.simplified
 
 
 # class PostCategory(models.Model, CacheableMixin):
@@ -1773,7 +2125,6 @@ class Department(models.Model):
 
 
 class Role(models.Model, CacheableMixin):
-
     class RoleTypes(CustomEnum):
         MEMBER = 0
         CONTRIBUTOR = 1
@@ -1794,10 +2145,19 @@ class Role(models.Model, CacheableMixin):
     name = models.CharField(max_length=50)
     slug = models.SlugField(max_length=50)
     type = models.IntegerField(default=0, choices=RoleTypes.as_user_friendly())
-    validation_method = models.IntegerField(default=0, choices=ValidationMethods.as_user_friendly())
-    role_restriction = models.IntegerField(default=0, choices=RestrictionTypes.as_user_friendly())
-    network_type = models.IntegerField(default=0, choices=[(settings.CONFIGURATIONS[i]['value'], i.title())
-                                                           for i in settings.CONFIGURATIONS.keys()])
+    validation_method = models.IntegerField(
+        default=0, choices=ValidationMethods.as_user_friendly()
+    )
+    role_restriction = models.IntegerField(
+        default=0, choices=RestrictionTypes.as_user_friendly()
+    )
+    network_type = models.IntegerField(
+        default=0,
+        choices=[
+            (settings.CONFIGURATIONS[i]["value"], i.title())
+            for i in settings.CONFIGURATIONS.keys()
+        ],
+    )
     network_id = models.CharField(max_length=32, blank=True, null=True)
     primary_role = models.CharField(max_length=100, blank=True, null=True)
     default_content_privacy = models.CharField(max_length=100, blank=True, null=True)
@@ -1808,7 +2168,7 @@ class Role(models.Model, CacheableMixin):
         return "%s - %s" % (self.slug, self.RoleTypes.to_slug(self.type))
 
     class Meta:
-        ordering = ('name', 'type')
+        ordering = ("name", "type")
 
     # @property
     # def simplified(self):
@@ -1838,149 +2198,183 @@ class Role(models.Model, CacheableMixin):
         if self.primary_role in result.keys():
             primary_role = None
         for item in result:
-            if not result[item]['simple']:
+            if not result[item]["simple"]:
                 val = result[item].copy()
-                val.pop('simple')
-                if 'name' in val:
-                    val['name'] = translation.gettext(val['name'])
+                val.pop("simple")
+                if "name" in val:
+                    val["name"] = translation.gettext(val["name"])
                 response.append(val)
-                composite_fields = result[item]['related_fields'].split(', ')
-                composite_field_key = result[item]['key']
+                composite_fields = result[item]["related_fields"].split(", ")
+                composite_field_key = result[item]["key"]
                 continue
         for item in result:
-            if not result[item]['simple']:
+            if not result[item]["simple"]:
                 continue
             if user and member:
-                if result[item]['model'] == 'Member':
+                if result[item]["model"] == "Member":
                     content = [member]
                 else:
-                    content_type = ContentType.objects.get(model=result[item]['model'].lower())
-                    if result[item]['model'] in ['Work', 'Education']:
-                        content = content_type.get_all_objects_for_this_type(user=user, current=True,
-                                                                             network=member.network)
-                    elif result[item]['model'] == 'Account':
-                        content = content_type.get_all_objects_for_this_type(admin=user, network=member.network)
+                    content_type = ContentType.objects.get(
+                        model=result[item]["model"].lower()
+                    )
+                    if result[item]["model"] in ["Work", "Education"]:
+                        content = content_type.get_all_objects_for_this_type(
+                            user=user, current=True, network=member.network
+                        )
+                    elif result[item]["model"] == "Account":
+                        content = content_type.get_all_objects_for_this_type(
+                            admin=user, network=member.network
+                        )
                     else:
-                        content = content_type.get_all_objects_for_this_type(user=user, network=member.network)
+                        content = content_type.get_all_objects_for_this_type(
+                            user=user, network=member.network
+                        )
                 if content:
                     content = content[0]
-                    if '_id' in result[item]['field']:
-                        f_name = result[item]['field'].replace('_id', '_name')
+                    if "_id" in result[item]["field"]:
+                        f_name = result[item]["field"].replace("_id", "_name")
                         val = getattr(content, f_name)
                     else:
-                        val = getattr(content, result[item]['field'])
+                        val = getattr(content, result[item]["field"])
 
                     if callable(val):
                         val = val()
-                    if result[item]['field'] in ['start', 'end', 'move'] and result[item]['type'] == 'year':
+                    if (
+                        result[item]["field"] in ["start", "end", "move"]
+                        and result[item]["type"] == "year"
+                    ):
                         if isinstance(val, datetime):
                             formated_date = get_date_in_months(val)
                             val = val.year
                             modified_date[str(val)] = formated_date
 
-                    elif result[item]['type'] == 'date':
+                    elif result[item]["type"] == "date":
                         if isinstance(val, datetime):
                             formated_date = get_date_in_months(val)
                             val = val.date()
                             modified_date[str(val)] = formated_date
-                    elif result[item]['type'] == 'month_year':
+                    elif result[item]["type"] == "month_year":
                         if isinstance(val, datetime):
                             formated_date = get_date_in_months(val)
                             val_month = val.month
                             if val_month == 1:
-                                val_month = _('January')
+                                val_month = _("January")
                             elif val_month == 2:
-                                val_month = _('February')
+                                val_month = _("February")
                             elif val_month == 3:
-                                val_month = _('March')
+                                val_month = _("March")
                             elif val_month == 4:
-                                val_month = _('April')
+                                val_month = _("April")
                             elif val_month == 5:
-                                val_month = _('May')
+                                val_month = _("May")
                             elif val_month == 6:
-                                val_month = _('June')
+                                val_month = _("June")
                             elif val_month == 7:
-                                val_month = _('July')
+                                val_month = _("July")
                             elif val_month == 8:
-                                val_month = _('August')
+                                val_month = _("August")
                             elif val_month == 9:
-                                val_month = _('September')
+                                val_month = _("September")
                             elif val_month == 10:
-                                val_month = _('October')
+                                val_month = _("October")
                             elif val_month == 11:
-                                val_month = _('November')
+                                val_month = _("November")
                             elif val_month == 12:
-                                val_month = _('December')
-                            val = '%s-%s' % (val_month, val.year)
+                                val_month = _("December")
+                            val = "%s-%s" % (val_month, val.year)
                             modified_date[str(val)] = formated_date
 
-                    result[item]['valueLabel'] = val
-                    if result[item]['field'] in FIELD_NAME_MAP:
-                        field_name = FIELD_NAME_MAP[result[item]['field']]['related_field'] + '_id'
+                    result[item]["valueLabel"] = val
+                    if result[item]["field"] in FIELD_NAME_MAP:
+                        field_name = (
+                            FIELD_NAME_MAP[result[item]["field"]]["related_field"]
+                            + "_id"
+                        )
                     else:
-                        field_name = result[item]['field']
-                    if result[item]['field'] in ['start', 'end'] and result[item]['type'] == 'year':
+                        field_name = result[item]["field"]
+                    if (
+                        result[item]["field"] in ["start", "end"]
+                        and result[item]["type"] == "year"
+                    ):
                         attr = getattr(content, field_name)
-                        result[item]['value'] = attr.year if isinstance(attr, datetime) else attr
-                    elif result[item]['type'] == 'date':
+                        result[item]["value"] = (
+                            attr.year if isinstance(attr, datetime) else attr
+                        )
+                    elif result[item]["type"] == "date":
                         attr = getattr(content, field_name)
-                        result[item]['value'] = attr.date() if isinstance(attr, datetime) else attr
-                    elif result[item]['field'] == 'contact_work_email':
-                        result[item]['value'] = val
-                    elif result[item]['field'] == 'gender':
-                        result[item]['valueLabel'] = result[item]['value'] = _('Male') \
-                            if val.upper() == 'M' else _('Female')
+                        result[item]["value"] = (
+                            attr.date() if isinstance(attr, datetime) else attr
+                        )
+                    elif result[item]["field"] == "contact_work_email":
+                        result[item]["value"] = val
+                    elif result[item]["field"] == "gender":
+                        result[item]["valueLabel"] = result[item]["value"] = (
+                            _("Male") if val.upper() == "M" else _("Female")
+                        )
                     else:
-                        result[item]['value'] = getattr(content, field_name)
+                        result[item]["value"] = getattr(content, field_name)
 
                     if item == self.primary_role:
-                        primary_role = result[item]['valueLabel']
+                        primary_role = result[item]["valueLabel"]
 
-                    if result[item]['key'] in composite_fields:
-                        composite_value_labels.insert(composite_fields.index(
-                            result[item]['key']), result[item]['valueLabel'])
-                        composite_values.insert(composite_fields.index(result[item]['key']), result[item]['value'])
+                    if result[item]["key"] in composite_fields:
+                        composite_value_labels.insert(
+                            composite_fields.index(result[item]["key"]),
+                            result[item]["valueLabel"],
+                        )
+                        composite_values.insert(
+                            composite_fields.index(result[item]["key"]),
+                            result[item]["value"],
+                        )
 
             val = result[item].copy()
-            if result[item]['valueLabel'] and result[item]['visible']:
+            if result[item]["valueLabel"] and result[item]["visible"]:
                 try:
-                    formatted_val = str(result[item]['valueLabel'])
+                    formatted_val = str(result[item]["valueLabel"])
                 except:
-                    formatted_val = result[item]['valueLabel']
-                if self.slug in ['parenting', 'resident', 'employee'] and formatted_val in modified_date:
+                    formatted_val = result[item]["valueLabel"]
+                if (
+                    self.slug in ["parenting", "resident", "employee"]
+                    and formatted_val in modified_date
+                ):
                     formatted_val = modified_date[formatted_val]
-                formated_role += '-' + str(formatted_val)
-            val.pop('field')
-            val.pop('model')
-            val.pop('simple')
-            if 'name' in val:
-                val['name'] = translation.gettext(val['name'])
+                formated_role += "-" + str(formatted_val)
+            val.pop("field")
+            val.pop("model")
+            val.pop("simple")
+            if "name" in val:
+                val["name"] = translation.gettext(val["name"])
             response.append(val)
             if primary_role == self.slug:
                 primary_role = self.name
         if composite_field_key:
-            item = next(item for item in response
-                        if item["key"] == composite_field_key)
-            item['valueLabel'] = ", ".join(map(str, composite_value_labels))
-            item['value'] = "-".join(map(str, composite_values))
-        return {'fields': response, 'formattedRole': formated_role,
-                'primaryRole': primary_role, 'defaultContentPrivacy': self.default_content_privacy,
-                'role': {
-                    'name': self.name,
-                    'slug': self.slug,
-                    'primaryRole': self.primary_role,
-                }
-                }
+            item = next(item for item in response if item["key"] == composite_field_key)
+            item["valueLabel"] = ", ".join(map(str, composite_value_labels))
+            item["value"] = "-".join(map(str, composite_values))
+        return {
+            "fields": response,
+            "formattedRole": formated_role,
+            "primaryRole": primary_role,
+            "defaultContentPrivacy": self.default_content_privacy,
+            "role": {
+                "name": self.name,
+                "slug": self.slug,
+                "primaryRole": self.primary_role,
+            },
+        }
 
 
 class MemberRole(models.Model):
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
-    role = models.ForeignKey(Role, related_name='member_role', on_delete=models.CASCADE)
-    content_type = models.ForeignKey(ContentType, blank=True, null=True, on_delete=models.CASCADE)
-    content_uid = models.CharField(db_index=True, editable=False, null=True, blank=True, max_length=40)
-    content = GenericForeignKey('content_type', 'content_uid')
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    role = models.ForeignKey(Role, related_name="member_role", on_delete=models.CASCADE)
+    content_type = models.ForeignKey(
+        ContentType, blank=True, null=True, on_delete=models.CASCADE
+    )
+    content_uid = models.CharField(
+        db_index=True, editable=False, null=True, blank=True, max_length=40
+    )
+    content = GenericForeignKey("content_type", "content_uid")
 
     def __str__(self):
         return self.role.name
@@ -2005,6 +2399,7 @@ class MemberRole(models.Model):
     @property
     def member(self):
         from networks.models import Member
+
         return Member.objects.filter(member_role=self).first()
 
     # @property
@@ -2013,7 +2408,6 @@ class MemberRole(models.Model):
 
 
 class Service(models.Model):
-
     class Types(CustomEnum):
         Normal = 0
         Admin = 1
@@ -2034,15 +2428,19 @@ class Service(models.Model):
     exclusive_id = models.CharField(max_length=32, null=True, blank=True)
     exclusive_type = models.CharField(max_length=50, null=True, blank=True)
     developer_uid = models.CharField(max_length=32, null=True, blank=True)
-    paid_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0, null=True, blank=True)
-    paid_commission = models.DecimalField(max_digits=10, decimal_places=2, default=0, null=True, blank=True)
+    paid_fee = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, null=True, blank=True
+    )
+    paid_commission = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, null=True, blank=True
+    )
     type = models.IntegerField(default=0, choices=Types.as_user_friendly())
 
     def __str__(self):
         return self.slug
 
     class Meta:
-        ordering = ('slug',)
+        ordering = ("slug",)
 
     # @property
     # def simplified(self):
@@ -2058,27 +2456,27 @@ class Service(models.Model):
 
 class NetworkRole(models.Model):
 
-    network = models.ForeignKey('networks.Network', on_delete=models.CASCADE)
+    network = models.ForeignKey("networks.Network", on_delete=models.CASCADE)
     role = models.ForeignKey(Role, on_delete=models.CASCADE)
-    service = models.ManyToManyField('Service', blank=True)
+    service = models.ManyToManyField("Service", blank=True)
 
 
 class TargetModelBase(models.Model):
-
     class States(CustomEnum):
         Draft = 0
         Active = 1
         Denied = 2
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=100, null=True, blank=True)
     user = models.ForeignKey(User, null=True, blank=True, on_delete=models.CASCADE)
     state = models.IntegerField(default=0, choices=States.as_user_friendly())
     verified = models.BooleanField(default=False)
     website = models.URLField(max_length=255, blank=True, null=True)
-    country = models.ForeignKey('geo.Country', on_delete=models.CASCADE)
-    image = models.ForeignKey('uploads.Upload', null=True, blank=True, on_delete=models.CASCADE)
+    country = models.ForeignKey("geo.Country", on_delete=models.CASCADE)
+    image = models.ForeignKey(
+        "uploads.Upload", null=True, blank=True, on_delete=models.CASCADE
+    )
 
     def __str__(self):
         return "%s - %s" % (self.name, self.website)
@@ -2098,15 +2496,13 @@ class Domain(TargetModelBase):
 
 
 class Company(TargetModelBase):
-
     class Meta:
-        verbose_name_plural = 'Companies'
+        verbose_name_plural = "Companies"
 
 
 class University(TargetModelBase):
-
     class Meta:
-        verbose_name_plural = 'Universities'
+        verbose_name_plural = "Universities"
 
 
 class Club(TargetModelBase):
@@ -2123,13 +2519,16 @@ class GeoObject(gismodels.Model):
 
 
 class LocationQueryset(QuerySet):
-
     def fulltext(self, string):
         if not string:
             return self
 
-        return self.annotate(search=SearchVector('name', 'description')).filter(
-            Q(search=SearchQuery(string)) | Q(name__icontains=string) | Q(description__icontains=string))
+        return self.annotate(search=SearchVector("name", "description")).filter(
+            Q(search=SearchQuery(string))
+            | Q(name__icontains=string)
+            | Q(description__icontains=string)
+        )
+
 
 #         """Add SQL to do a full-text lookup on the tsvector fields"""
 #         # If the string is empty, then do nothing
@@ -2160,16 +2559,21 @@ class Location(GeoObject, CacheableMixin):
         FOURSQUARE = 0
         MANUAL = 1
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     created = models.DateTimeField(auto_now_add=True)
     venue_id = models.CharField(max_length=100, null=True, blank=True)
     source = models.IntegerField(default=0, choices=Sources.as_user_friendly())
     # old_category = models.CharField(max_length=50, null=True)
-    category = models.ForeignKey('LocationCategory', null=True, blank=True, on_delete=models.CASCADE)
+    category = models.ForeignKey(
+        "LocationCategory", null=True, blank=True, on_delete=models.CASCADE
+    )
     name = models.CharField(max_length=200)
-    address = models.ForeignKey('geo.Address', null=True, blank=True, on_delete=models.CASCADE)
-    image = models.ForeignKey('uploads.Upload', null=True, blank=True, on_delete=models.CASCADE)
+    address = models.ForeignKey(
+        "geo.Address", null=True, blank=True, on_delete=models.CASCADE
+    )
+    image = models.ForeignKey(
+        "uploads.Upload", null=True, blank=True, on_delete=models.CASCADE
+    )
     rating = models.DecimalField(max_digits=10, decimal_places=1, null=True)
     website = models.URLField(max_length=255, blank=True, null=True)
     phone = models.CharField(max_length=20, blank=True, null=True)
@@ -2181,39 +2585,45 @@ class Location(GeoObject, CacheableMixin):
     @cached
     def serialized_data(self):
         return {
-            'point': {'latitude': self.point.y if self.point else None,
-                      'longitude': self.point.x if self.point else None},
-            'reviews': [],
-            'distance': None,
-            'category': self.category.name if self.category else None,
-            'image': self.image.serialized_data if self.image else None,
-            'checkin_count': Checkin.summary_count_for_user(
-                location=self, network=None, user=None),
-            'uid': str(self.uid),
-            'created': str(self.created),
-            'venue_id': self.venue_id,
-            'source': self.source,
-            'name': self.name,
-            'rating': str(self.rating),
-            'website': self.website,
-            'phone': self.phone,
-            'average_rating': str(self.average_rating),
-            'user_ratings_count': str(self.user_ratings_count),
-            'address': {
-                'uid': str(self.address_id),
-                'building_number': self.address.building_number,
-                'city_uid': str(self.address.city_id),
-                'state': self.address.city.state.name if self.address.city else None,
-                'city': self.address.city.name,
-                'point': None,
-                'source_uid': self.address.source_uid,
-                'unit': self.address.unit,
-                'street1': self.address.street1,
-                'street2': self.address.street2,
-                'postcode': self.address.postcode,
-                'contact_number': self.address.contact_number,
-                'email': self.address.email,
-                'source': self.address.source_id} if self.address else None
+            "point": {
+                "latitude": self.point.y if self.point else None,
+                "longitude": self.point.x if self.point else None,
+            },
+            "reviews": [],
+            "distance": None,
+            "category": self.category.name if self.category else None,
+            "image": self.image.serialized_data if self.image else None,
+            "checkin_count": Checkin.summary_count_for_user(
+                location=self, network=None, user=None
+            ),
+            "uid": str(self.uid),
+            "created": str(self.created),
+            "venue_id": self.venue_id,
+            "source": self.source,
+            "name": self.name,
+            "rating": str(self.rating),
+            "website": self.website,
+            "phone": self.phone,
+            "average_rating": str(self.average_rating),
+            "user_ratings_count": str(self.user_ratings_count),
+            "address": {
+                "uid": str(self.address_id),
+                "building_number": self.address.building_number,
+                "city_uid": str(self.address.city_id),
+                "state": self.address.city.state.name if self.address.city else None,
+                "city": self.address.city.name,
+                "point": None,
+                "source_uid": self.address.source_uid,
+                "unit": self.address.unit,
+                "street1": self.address.street1,
+                "street2": self.address.street2,
+                "postcode": self.address.postcode,
+                "contact_number": self.address.contact_number,
+                "email": self.address.email,
+                "source": self.address.source_id,
+            }
+            if self.address
+            else None,
         }
 
     # @models.permalink
@@ -2222,7 +2632,9 @@ class Location(GeoObject, CacheableMixin):
 
     @property
     def average_rating(self):
-        avg_rating = list(Checkin.objects.filter(location=self).aggregate(Avg('rating')).values())[0]
+        avg_rating = list(
+            Checkin.objects.filter(location=self).aggregate(Avg("rating")).values()
+        )[0]
         return round(avg_rating, 2) if avg_rating else 0
 
     # def last_review(self, user=None):
@@ -2238,7 +2650,10 @@ class Location(GeoObject, CacheableMixin):
     @property
     def user_ratings_count(self):
         from posts.models import PostAttachment
-        count = PostAttachment.objects.filter(type=PostAttachment.AttachmentTypes.LOCATION.value, location=self).count()
+
+        count = PostAttachment.objects.filter(
+            type=PostAttachment.AttachmentTypes.LOCATION.value, location=self
+        ).count()
         count += Checkin.objects.filter(location=self).count()
         return count
 
@@ -2301,7 +2716,9 @@ class Location(GeoObject, CacheableMixin):
     #     return annotated
 
     def create_inappnotifications(self, inappnotification_type, user=None):
-        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
+        msg = InAppNotifications(
+            inappnotification_type=inappnotification_type, content=self, user=user
+        )
         msg.save()
 
         return msg
@@ -2313,14 +2730,12 @@ class Location(GeoObject, CacheableMixin):
 
 
 class Checkin(models.Model):
-
     class States(CustomEnum):
         Draft = 0
         Active = 1
         Denied = 2
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     created = models.DateTimeField(auto_now_add=True)
     user = models.ForeignKey(User, null=True, blank=True, on_delete=models.CASCADE)
     location = models.ForeignKey(Location, on_delete=models.CASCADE)
@@ -2328,7 +2743,9 @@ class Checkin(models.Model):
     body = models.CharField(max_length=250, null=True, blank=True)
     checkin_date = models.DateTimeField(null=True, blank=True)
     checkout_date = models.DateTimeField(null=True, blank=True)
-    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+    network = models.ForeignKey(
+        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
+    )
 
     def __str__(self):
         return "%s - %s" % (self.location.name, self.checkin_date)
@@ -2370,9 +2787,15 @@ class Checkin(models.Model):
     #         Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
     #                               context=reward_trigger.context, condition_table=self)
 
-    def create_inappnotifications(self, inappnotification_type, user=None, send_notification_flag=False):
-        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
-                                 user=user, network=self.network)
+    def create_inappnotifications(
+        self, inappnotification_type, user=None, send_notification_flag=False
+    ):
+        msg = InAppNotifications(
+            inappnotification_type=inappnotification_type,
+            content=self,
+            user=user,
+            network=self.network,
+        )
         msg.save()
 
     # def save(self, *args, **kwargs):
@@ -2386,7 +2809,7 @@ class Checkin(models.Model):
 
     @classmethod
     def summary_count_for_user(cls, location, user=None, network=None):
-        checkins = cls.objects.filter(location=location).order_by('-created')
+        checkins = cls.objects.filter(location=location).order_by("-created")
         if network:
             if isinstance(network, QuerySet) or isinstance(network, list):
                 checkins = checkins.filter(network_id__in=network)
@@ -2403,33 +2826,60 @@ class Checkin(models.Model):
                     return _("You have checked in here")
                 elif checkins.count() == 2:
                     if checkins.exclude(user=user):
-                        return _("You and %(user)s checked in here") %\
-                            {'user': checkins.exclude(user=user).first().user.profile.get_full_name}
+                        return _("You and %(user)s checked in here") % {
+                            "user": checkins.exclude(user=user)
+                            .first()
+                            .user.profile.get_full_name
+                        }
                     else:
                         return _("You have checked in here")
                 elif checkins.count() > 2:
                     if checkins.exclude(user=user):
-                        return _("You, %(user)s and %(count)s others checked in here") %\
-                            {'user': checkins.first().user.profile.get_full_name, 'count': checkins.count() - 2}
+                        return _(
+                            "You, %(user)s and %(count)s others checked in here"
+                        ) % {
+                            "user": checkins.first().user.profile.get_full_name,
+                            "count": checkins.count() - 2,
+                        }
                     else:
                         return _("You have checked in here")
             else:
                 if checkins.count() == 1:
-                    username = checkins.first().user.profile.get_full_name if user and user.profile else 'Unknown'
-                    return _("%(user)s checked in here") % {'user': username}
+                    username = (
+                        checkins.first().user.profile.get_full_name
+                        if user and user.profile
+                        else "Unknown"
+                    )
+                    return _("%(user)s checked in here") % {"user": username}
                 else:
-                    username = checkins.first().user.profile.get_full_name if user and user.profile else 'Unknown'
-                    return _("%(user)s and %(count)s others checked in here") %\
-                        {'user': username, 'count': checkins.count() - 1}
+                    username = (
+                        checkins.first().user.profile.get_full_name
+                        if user and user.profile
+                        else "Unknown"
+                    )
+                    return _("%(user)s and %(count)s others checked in here") % {
+                        "user": username,
+                        "count": checkins.count() - 1,
+                    }
         else:
             user = checkins.first().user
             if checkins.count() == 1:
-                username = checkins.first().user.profile.get_full_name if user and user.profile else 'Unknown'
-                return _("%(user)s checked in here") % {'user': username}
+                username = (
+                    checkins.first().user.profile.get_full_name
+                    if user and user.profile
+                    else "Unknown"
+                )
+                return _("%(user)s checked in here") % {"user": username}
             else:
-                username = checkins.first().user.profile.get_full_name if user and user.profile else 'Unknown'
-                return _("%(user)s and %(count)s others checked in here") %\
-                    {'user': username, 'count': checkins.count() - 1}
+                username = (
+                    checkins.first().user.profile.get_full_name
+                    if user and user.profile
+                    else "Unknown"
+                )
+                return _("%(user)s and %(count)s others checked in here") % {
+                    "user": username,
+                    "count": checkins.count() - 1,
+                }
         return resp
 
 
@@ -2437,19 +2887,23 @@ class SavedLocation(models.Model):
     """
     Saved Locations
     """
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
-    user = models.ForeignKey(User, related_name='saved_location', on_delete=models.CASCADE)
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        User, related_name="saved_location", on_delete=models.CASCADE
+    )
     location = models.ForeignKey(Location, on_delete=models.CASCADE)
-    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+    network = models.ForeignKey(
+        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
+    )
     created = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return self.location.name
 
     class Meta:
-        verbose_name_plural = 'SavedLocations'
-        ordering = ('created',)
+        verbose_name_plural = "SavedLocations"
+        ordering = ("created",)
 
     # def serialize_user(self, user):
     #     """Utility method to serialized broken users"""
@@ -2484,8 +2938,12 @@ class SavedLocation(models.Model):
     #     return annotated
 
     def create_inappnotifications(self, user=None, inappnotification_type=None):
-        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user,
-                                 network=self.network)
+        msg = InAppNotifications(
+            inappnotification_type=inappnotification_type,
+            content=self,
+            user=user,
+            network=self.network,
+        )
         msg.save()
 
     # def delete(self, *args, **kwargs):
@@ -2496,8 +2954,7 @@ class SavedLocation(models.Model):
 
 class LocationCategory(models.Model):
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     created = models.DateTimeField(auto_now_add=True)
     category_id = models.CharField(max_length=32, null=True)
     name = models.CharField(max_length=100)
@@ -2517,12 +2974,11 @@ class LocationCategory(models.Model):
     #     return self.summarized
 
     class Meta:
-        verbose_name_plural = 'Location Categories'
-        ordering = ('created',)
+        verbose_name_plural = "Location Categories"
+        ordering = ("created",)
 
 
 class SubscriptionTemplate(models.Model):
-
     class RenewalFreequencies(CustomEnum):
         NULL = 0
         MONTHLY = 2
@@ -2538,26 +2994,41 @@ class SubscriptionTemplate(models.Model):
         EXTERNAL = 1
         BUSINESS = 2
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=200)
     fee = models.CharField(max_length=100, null=True, blank=True)
     cp_enabled = models.BooleanField(default=False)
     filter_enabled = models.BooleanField(default=False)
-    renewal_freequency = models.IntegerField(default=0, choices=RenewalFreequencies.as_user_friendly())
-    role = models.ForeignKey('Role', on_delete=models.CASCADE)
+    renewal_freequency = models.IntegerField(
+        default=0, choices=RenewalFreequencies.as_user_friendly()
+    )
+    role = models.ForeignKey("Role", on_delete=models.CASCADE)
     trial_period = models.IntegerField(default=0)
     hierarchy = models.IntegerField(default=0)
     fee_type = models.IntegerField(default=0, choices=FeeTypes.as_user_friendly())
     support = models.BooleanField(default=False)
     support_fee = models.FloatField(default=20)
-    network_type = models.IntegerField(default=0, choices=[(settings.CONFIGURATIONS[i]['value'], i.title())
-                                                           for i in settings.CONFIGURATIONS.keys()],
-                                       verbose_name='Network Types')
-    network_sub_type = models.DecimalField(max_digits=10, decimal_places=1, null=True, verbose_name="Network Sub Types")
-    subscription_type = models.IntegerField(default=0, choices=SubscriptionTypes.as_user_friendly())
-    network = models.ForeignKey('networks.Network', null=True,
-                                blank=True, verbose_name="Network", on_delete=models.CASCADE)
+    network_type = models.IntegerField(
+        default=0,
+        choices=[
+            (settings.CONFIGURATIONS[i]["value"], i.title())
+            for i in settings.CONFIGURATIONS.keys()
+        ],
+        verbose_name="Network Types",
+    )
+    network_sub_type = models.DecimalField(
+        max_digits=10, decimal_places=1, null=True, verbose_name="Network Sub Types"
+    )
+    subscription_type = models.IntegerField(
+        default=0, choices=SubscriptionTypes.as_user_friendly()
+    )
+    network = models.ForeignKey(
+        "networks.Network",
+        null=True,
+        blank=True,
+        verbose_name="Network",
+        on_delete=models.CASCADE,
+    )
     external_purchase_link = models.URLField(max_length=255, blank=True, null=True)
     stripe_price_id = models.CharField(max_length=240, null=True, blank=True)
 
@@ -2565,8 +3036,11 @@ class SubscriptionTemplate(models.Model):
     reports = models.BooleanField(default=False)
     customer_management = models.BooleanField(default=False)
     admin_panel = models.BooleanField(default=False)
-    enabled_services = models.ManyToManyField('network_settings.Service', blank=True,
-                                              related_name="subscription_template_service")
+    enabled_services = models.ManyToManyField(
+        "network_settings.Service",
+        blank=True,
+        related_name="subscription_template_service",
+    )
     number_of_todos = models.IntegerField(default=0)
     data_history_days = models.IntegerField(default=0)
     file_size = models.CharField(max_length=100, null=True, blank=True)
@@ -2589,47 +3063,63 @@ class SubscriptionTemplate(models.Model):
             "number_of_projects": self.number_of_projects,
             "file_size": self.file_size if self.file_size else 0,
             "data_history_days": self.data_history_days,
-            "number_of_todos": self.number_of_todos
+            "number_of_todos": self.number_of_todos,
         }
 
     @property
     def get_network_sub_type(self):
         network_sub_type = None
         if self.network_sub_type:
-            network_type = settings.CONFIGURATIONS[[i for i in settings.CONFIGURATIONS if
-                                                    settings.CONFIGURATIONS[i]['value'] == self.network_type][0]]
-            if network_type.get('sub_type'):
-                network_sub_type = [i for i in network_type['sub_type'] if 'sub_type' in network_type and
-                                    network_type['sub_type'][i]['value'] == str(self.network_sub_type)][0]
+            network_type = settings.CONFIGURATIONS[
+                [
+                    i
+                    for i in settings.CONFIGURATIONS
+                    if settings.CONFIGURATIONS[i]["value"] == self.network_type
+                ][0]
+            ]
+            if network_type.get("sub_type"):
+                network_sub_type = [
+                    i
+                    for i in network_type["sub_type"]
+                    if "sub_type" in network_type
+                    and network_type["sub_type"][i]["value"]
+                    == str(self.network_sub_type)
+                ][0]
         return network_sub_type
 
     @property
     def get_network_type(self):
-        return [i for i in settings.CONFIGURATIONS if settings.CONFIGURATIONS[i]['value'] == self.network_type][0]
+        return [
+            i
+            for i in settings.CONFIGURATIONS
+            if settings.CONFIGURATIONS[i]["value"] == self.network_type
+        ][0]
 
     @property
     def summarized(self):
         return {
-            'uid': str(self.uid),
-            'name': self.name,
-            'fee': self.fee,
-            'renewal_frequency': self.RenewalFreequencies.to_slug(self.renewal_freequency),
-            'fee_type': self.FeeTypes.to_slug(self.fee_type),
-            'cpEnabled': self.cp_enabled,
-            'filterEnabled': self.filter_enabled,
-            'stripePriceId': self.stripe_price_id,
-            'trial_period': self.trial_period,
-            'subscription_type': self.get_subscription_type_display(),
-            'network': str(self.network_id),
-            'network_sub_type': self.get_network_sub_type,
-            'network_type': self.get_network_type,
+            "uid": str(self.uid),
+            "name": self.name,
+            "fee": self.fee,
+            "renewal_frequency": self.RenewalFreequencies.to_slug(
+                self.renewal_freequency
+            ),
+            "fee_type": self.FeeTypes.to_slug(self.fee_type),
+            "cpEnabled": self.cp_enabled,
+            "filterEnabled": self.filter_enabled,
+            "stripePriceId": self.stripe_price_id,
+            "trial_period": self.trial_period,
+            "subscription_type": self.get_subscription_type_display(),
+            "network": str(self.network_id),
+            "network_sub_type": self.get_network_sub_type,
+            "network_type": self.get_network_type,
         }
 
     # def summarized_for_user(self, user):
     #     return self.summarized
 
     class Meta:
-        ordering = ('name',)
+        ordering = ("name",)
 
     @property
     def annual_fee(self):
@@ -2649,11 +3139,11 @@ class SubscriptionTemplate(models.Model):
     def monthly_fee(self):
         if self.renewal_freequency == self.RenewalFreequencies.MONTHLY.value:
             return self.fee
-        return 'NA'
+        return "NA"
 
     @property
     def is_monthly(self):
-        """Check if subscription template is monthly """
+        """Check if subscription template is monthly"""
         return self.renewal_freequency == self.RenewalFreequencies.MONTHLY.value
 
     @property
@@ -2672,115 +3162,148 @@ class SubscriptionTemplate(models.Model):
     @staticmethod
     def get_free_plan(role_id=6):
         """Get or create a free subscription"""
-        subscription = SubscriptionTemplate.objects.filter(stripe_price_id__isnull=True, fee=0).first()
+        subscription = SubscriptionTemplate.objects.filter(
+            stripe_price_id__isnull=True, fee=0
+        ).first()
         if not subscription:
             subscription = SubscriptionTemplate.objects.create(
-                name="Free", fee=0, role_id=role_id,
-                renewal_freequency=SubscriptionTemplate.RenewalFreequencies.LIFETIME.value)
+                name="Free",
+                fee=0,
+                role_id=role_id,
+                renewal_freequency=SubscriptionTemplate.RenewalFreequencies.LIFETIME.value,
+            )
         return subscription
 
     @staticmethod
     def get_plan_if_multiple(subscription):
         plan = {
-
-            'billing_cycle_anchor': subscription.get('billing_cycle_anchor', 0),
-            'current_period_start': subscription.get('current_period_start', 0),
-            'current_period_end': subscription.get('current_period_end', 0),
-            'created': subscription.get('created', 0),
-            'ended_at': subscription.get('ended_at', 0),
-            'start_date': subscription.get('start_date', 0),
-            'latest_invoice': subscription.get('latest_invoice'),
-            'quantity': subscription.get('quantity'),
-            'trial_end': subscription.get('trial_end', 0),
-            'trial_start': subscription.get('trial_start', 0),
-            'status': subscription.get('status'),
+            "billing_cycle_anchor": subscription.get("billing_cycle_anchor", 0),
+            "current_period_start": subscription.get("current_period_start", 0),
+            "current_period_end": subscription.get("current_period_end", 0),
+            "created": subscription.get("created", 0),
+            "ended_at": subscription.get("ended_at", 0),
+            "start_date": subscription.get("start_date", 0),
+            "latest_invoice": subscription.get("latest_invoice"),
+            "quantity": subscription.get("quantity"),
+            "trial_end": subscription.get("trial_end", 0),
+            "trial_start": subscription.get("trial_start", 0),
+            "status": subscription.get("status"),
         }
 
-        if subscription.get('canceled_at'):
-            plan.update({
-                'canceled_at': subscription.get('canceled_at', 0),
-                'cancel_at': subscription.get('cancel_at', 0),
-                'cancel_at_period_end': subscription.get('cancel_at_period_end', False)
-
-            })
-        if subscription.get('items'):
-            for item in subscription.get('items'):
-                plan_amount = plan.get('price', {}).get('unit_amount', 0)
-                if plan_amount < item.get('price', {}).get('unit_amount', 0):
-                    plan.update({
-                        'price': item.get('price', {}),
-                        'active': item.get('plan', {}).get('active'),
-                        'currency': item.get('plan', {}).get('currency'),
-                        'interval': item.get('plan', {}).get('interval'),
-                        'quantity': item.get('quantity')
-                    })
-        elif subscription.get('plan'):
-            plan.update({
-                'latest_invoice': subscription.get('latest_invoice'),
-                'active': subscription.get('plan', {}).get('active'),
-                'interval': subscription.get('plan', {}).get('interval'),
-                'amount': subscription.get('plan', {}).get('amount')
-            })
+        if subscription.get("canceled_at"):
+            plan.update(
+                {
+                    "canceled_at": subscription.get("canceled_at", 0),
+                    "cancel_at": subscription.get("cancel_at", 0),
+                    "cancel_at_period_end": subscription.get(
+                        "cancel_at_period_end", False
+                    ),
+                }
+            )
+        if subscription.get("items"):
+            for item in subscription.get("items"):
+                plan_amount = plan.get("price", {}).get("unit_amount", 0)
+                if plan_amount < item.get("price", {}).get("unit_amount", 0):
+                    plan.update(
+                        {
+                            "price": item.get("price", {}),
+                            "active": item.get("plan", {}).get("active"),
+                            "currency": item.get("plan", {}).get("currency"),
+                            "interval": item.get("plan", {}).get("interval"),
+                            "quantity": item.get("quantity"),
+                        }
+                    )
+        elif subscription.get("plan"):
+            plan.update(
+                {
+                    "latest_invoice": subscription.get("latest_invoice"),
+                    "active": subscription.get("plan", {}).get("active"),
+                    "interval": subscription.get("plan", {}).get("interval"),
+                    "amount": subscription.get("plan", {}).get("amount"),
+                }
+            )
         return plan
 
     def purchase_free_plan(self, member, seats_count=1):
         if self.stripe_price_id:
             return False
         from payments.models import Transaction, NetworkCurrentPlan, Currency
+
         currency = Currency.objects.all().first()
         state = Transaction.States.OK.value
         status = Transaction.MembershipStatus.Active.value
-        transaction = Transaction.objects.create(stripe_charge_id=None,
-                                                 stripe_subscription_id=None,
-                                                 member=member, status=status,
-                                                 amount=0,
-                                                 currency=currency,
-                                                 processed=datetime.now(),
-                                                 number_of_seats=seats_count,
-                                                 user=member.user,
-                                                 state=state,
-                                                 subscription_template=self,
-                                                 network=member.network,
-                                                 start_date=datetime.now(),
-                                                 renewable_date=None,
-                                                 stripe_response_details=None,
-                                                 )
+        transaction = Transaction.objects.create(
+            stripe_charge_id=None,
+            stripe_subscription_id=None,
+            member=member,
+            status=status,
+            amount=0,
+            currency=currency,
+            processed=datetime.now(),
+            number_of_seats=seats_count,
+            user=member.user,
+            state=state,
+            subscription_template=self,
+            network=member.network,
+            start_date=datetime.now(),
+            renewable_date=None,
+            stripe_response_details=None,
+        )
 
         # update to user's current plan table
 
-        user_current_plan = NetworkCurrentPlan.objects.filter(network=transaction.network).first()
+        user_current_plan = NetworkCurrentPlan.objects.filter(
+            network=transaction.network
+        ).first()
         created = False
         if not user_current_plan:
-            user_current_plan, created = NetworkCurrentPlan.objects.get_or_create(network=transaction.network,
-                                                                                  user=transaction.user)
+            user_current_plan, created = NetworkCurrentPlan.objects.get_or_create(
+                network=transaction.network, user=transaction.user
+            )
         if transaction not in user_current_plan.transactions.all():
-            user_current_plan.number_of_seats = user_current_plan.number_of_seats + transaction.number_of_seats
+            user_current_plan.number_of_seats = (
+                user_current_plan.number_of_seats + transaction.number_of_seats
+            )
             user_current_plan.subscription_template = self
             user_current_plan.transactions.add(transaction)
             if created:
                 user_current_plan.start_date = transaction.start_date
-                user_current_plan.termination_request_date = transaction.termination_request_date
+                user_current_plan.termination_request_date = (
+                    transaction.termination_request_date
+                )
             user_current_plan.save()
 
         return {
-            'subscription': None,
-            'start_date': datetime.now(),
-            'amount': 0,
-            'seats': seats_count,
-            'trial_end': self.trial_period or 0,
-            'trial_start': datetime.now()
+            "subscription": None,
+            "start_date": datetime.now(),
+            "amount": 0,
+            "seats": seats_count,
+            "trial_end": self.trial_period or 0,
+            "trial_start": datetime.now(),
         }
 
-    def purchase_subscription(self, member, customer_id, payment_method_id, currency, interval, seats_count=1,
-                              is_trial=False, coupon_code=None):
+    def purchase_subscription(
+        self,
+        member,
+        customer_id,
+        payment_method_id,
+        currency,
+        interval,
+        seats_count=1,
+        is_trial=False,
+        coupon_code=None,
+    ):
         """Pay to subscription."""
 
         from payments.models import Transaction, NetworkCurrentPlan
-        stripe.api_key = settings.STRIPE_SECRET_KEY 
+
+        stripe.api_key = settings.STRIPE_SECRET_KEY
         if isinstance(seats_count, str):
             seats_count = int(seats_count)
 
-        logger.info(f"Creating a subscription {member, customer_id, payment_method_id, currency, interval, seats_count, is_trial, coupon_code}")
+        logger.info(
+            f"Creating a subscription {member, customer_id, payment_method_id, currency, interval, seats_count, is_trial, coupon_code}"
+        )
         end = datetime.now() + timedelta(minutes=1)
         if self.trial_period != 0:
             end = datetime.now() + timedelta(days=int(self.trial_period or 0))
@@ -2798,24 +3321,23 @@ class SubscriptionTemplate(models.Model):
                 stripe.Customer.modify(
                     customer_id,
                     invoice_settings={
-                        'default_payment_method': payment_method_id,
+                        "default_payment_method": payment_method_id,
                     },
                 )
 
         except Exception as e:
             traceback.print_exc()
-            return {'error': {'message': str(e), 'info': 'attaching payment method failed'}}
+            return {
+                "error": {"message": str(e), "info": "attaching payment method failed"}
+            }
         try:
             items = []
             if self.support:
                 prices = self.get_all_prices()
-                for price in prices.get('year', []):
-                    items.append({
-                        'price': price,
-                        'quantity': 1
-                    })
+                for price in prices.get("year", []):
+                    items.append({"price": price, "quantity": 1})
             else:
-                items = [{'price': self.get_price_id(interval), 'quantity': quantity}]
+                items = [{"price": self.get_price_id(interval), "quantity": quantity}]
             # Create the subscription
             logger.info("Fetched items for subscription")
             if not coupon_code:
@@ -2824,10 +3346,10 @@ class SubscriptionTemplate(models.Model):
                 subscription = stripe.Subscription.create(
                     customer=customer_id,
                     items=items,
-                    expand=['latest_invoice.payment_intent'],
+                    expand=["latest_invoice.payment_intent"],
                     trial_end=end,
                     coupon=coupon_code,
-                    cancel_at_period_end=is_trial
+                    cancel_at_period_end=is_trial,
                 )
 
                 logger.info("Trial subscription")
@@ -2835,12 +3357,12 @@ class SubscriptionTemplate(models.Model):
                 subscription = stripe.Subscription.create(
                     customer=customer_id,
                     items=items,
-                    expand=['latest_invoice.payment_intent'],
+                    expand=["latest_invoice.payment_intent"],
                     # trial_end=end,
                     coupon=coupon_code,
                     # cancel_at_period_end=is_trial
                 )
-                stripe_subscription_id = subscription.get('id')
+                stripe_subscription_id = subscription.get("id")
 
                 logger.info(f"Created Subscription {stripe_subscription_id}")
                 # trial_days = end - datetime.now()
@@ -2849,69 +3371,102 @@ class SubscriptionTemplate(models.Model):
                 #     stripe.Subscription.modify(stripe_subscription_id, billing_cycle_anchor=updated_billing_anchor)
 
             # Create a transaction ends
-            stripe_subscription_id = subscription.get('id')
+            stripe_subscription_id = subscription.get("id")
             status = Transaction.MembershipStatus.Pending.value
             state = Transaction.States.PROCESSING.value
             amount = 0
             subscription_currency = None
             parsed_subscription = self.get_plan_if_multiple(subscription)
             if parsed_subscription:
-                if parsed_subscription.get('active'):
+                if parsed_subscription.get("active"):
                     status = Transaction.MembershipStatus.Active.value
                     state = Transaction.States.OK.value
-                amount = parsed_subscription.get('amount', 0)
-                subscription_currency = parsed_subscription.get('currency')
+                amount = parsed_subscription.get("amount", 0)
+                subscription_currency = parsed_subscription.get("currency")
             currency = subscription_currency if subscription_currency else currency
-            start_date = parsed_subscription.get('current_period_start')
-            renewable_date = parsed_subscription.get('current_period_end')
+            start_date = parsed_subscription.get("current_period_start")
+            renewable_date = parsed_subscription.get("current_period_end")
 
             from payments.models import Currency
-            quantity = parsed_subscription.get('quantity')
+
+            quantity = parsed_subscription.get("quantity")
             amount = amount * quantity
-            logger.info(f"Created Subscription currency: {currency} start_date: {start_date} renewable_date: {renewable_date} amount: {amount} quantity {quantity}")
-            action_string = "plan: {0} seats:{1} interval: {2}".format(self.name, seats_count, interval)
-            transaction = Transaction.objects.create(stripe_charge_id=stripe_subscription_id,
-                                                     stripe_subscription_id=stripe_subscription_id,
-                                                     member=member, status=status,
-                                                     amount=amount,
-                                                     currency=Currency.objects.filter(symbol__iexact=currency).first(),
-                                                     processed=datetime.now(), number_of_seats=quantity,
-                                                     user=member.user,
-                                                     state=state,
-                                                     subscription_template=self,
-                                                     network=member.network,
-                                                     start_date=datetime.fromtimestamp(start_date),
-                                                     renewable_date=datetime.fromtimestamp(renewable_date),
-                                                     stripe_response_details=json.dumps(subscription),
-                                                     stripe_payment_method_id=payment_method_id,
-                                                     action=Transaction.Action.CREATESUBSCRIPTION.value,
-                                                     action_string=action_string
-                                                     )
+            logger.info(
+                f"Created Subscription currency: {currency} start_date: {start_date} renewable_date: {renewable_date} amount: {amount} quantity {quantity}"
+            )
+            action_string = "plan: {0} seats:{1} interval: {2}".format(
+                self.name, seats_count, interval
+            )
+            transaction = Transaction.objects.create(
+                stripe_charge_id=stripe_subscription_id,
+                stripe_subscription_id=stripe_subscription_id,
+                member=member,
+                status=status,
+                amount=amount,
+                currency=Currency.objects.filter(symbol__iexact=currency).first(),
+                processed=datetime.now(),
+                number_of_seats=quantity,
+                user=member.user,
+                state=state,
+                subscription_template=self,
+                network=member.network,
+                start_date=datetime.fromtimestamp(start_date),
+                renewable_date=datetime.fromtimestamp(renewable_date),
+                stripe_response_details=json.dumps(subscription),
+                stripe_payment_method_id=payment_method_id,
+                action=Transaction.Action.CREATESUBSCRIPTION.value,
+                action_string=action_string,
+            )
 
             logger.info(f"Created Transaction Entry {transaction.pk}")
             number_of_seats = 0
             if state == Transaction.States.OK.value:
 
                 # update to user's current plan table
-                user_current_plan = NetworkCurrentPlan.objects.filter(network=transaction.network).first()
+                user_current_plan = NetworkCurrentPlan.objects.filter(
+                    network=transaction.network
+                ).first()
                 created = False
                 if not user_current_plan:
-                    user_current_plan, created = NetworkCurrentPlan.objects.get_or_create(
-                        network=transaction.network, user=transaction.user)
+                    (
+                        user_current_plan,
+                        created,
+                    ) = NetworkCurrentPlan.objects.get_or_create(
+                        network=transaction.network, user=transaction.user
+                    )
                 user_current_plan.number_of_seats = seats_count
                 if transaction not in user_current_plan.transactions.all():
-                    transaction_seats = int(transaction.number_of_seats) if isinstance(transaction.number_of_seats, str) else transaction.number_of_seats
-                    curr_plan_seats = int(user_current_plan.number_of_seats) if isinstance(user_current_plan.number_of_seats, str) else user_current_plan.number_of_seats
-                    user_current_plan.number_of_seats = transaction_seats + transaction.number_of_seats
-                    if user_current_plan.renewable_date and \
-                            user_current_plan.renewable_date < transaction.renewable_date:
+                    transaction_seats = (
+                        int(transaction.number_of_seats)
+                        if isinstance(transaction.number_of_seats, str)
+                        else transaction.number_of_seats
+                    )
+                    curr_plan_seats = (
+                        int(user_current_plan.number_of_seats)
+                        if isinstance(user_current_plan.number_of_seats, str)
+                        else user_current_plan.number_of_seats
+                    )
+                    user_current_plan.number_of_seats = (
+                        transaction_seats + transaction.number_of_seats
+                    )
+                    if (
+                        user_current_plan.renewable_date
+                        and user_current_plan.renewable_date
+                        < transaction.renewable_date
+                    ):
                         user_current_plan.renewable_date = transaction.renewable_date
-                    user_current_plan.subscription_template = transaction.subscription_template
+                    user_current_plan.subscription_template = (
+                        transaction.subscription_template
+                    )
                     if created:
                         user_current_plan.start_date = transaction.start_date
-                        user_current_plan.termination_request_date = transaction.termination_request_date
-                if parsed_subscription.get('trial_end', 0):
-                    user_current_plan.trial_end = datetime.fromtimestamp(parsed_subscription.get('trial_end', 0))
+                        user_current_plan.termination_request_date = (
+                            transaction.termination_request_date
+                        )
+                if parsed_subscription.get("trial_end", 0):
+                    user_current_plan.trial_end = datetime.fromtimestamp(
+                        parsed_subscription.get("trial_end", 0)
+                    )
                 if not user_current_plan.subscription_template:
                     user_current_plan.subscription_template = self
                 user_current_plan.stripe_subscription_id = stripe_subscription_id
@@ -2921,25 +3476,40 @@ class SubscriptionTemplate(models.Model):
                     user_current_plan.handle_trial(subscription)
                 # Apply trial if possible
                 user_current_plan.save()
-                transaction.stripe_response_details = json.dumps(user_current_plan.get_subscription_summarized(
-                    payment_method_id=payment_method_id))
+                transaction.stripe_response_details = json.dumps(
+                    user_current_plan.get_subscription_summarized(
+                        payment_method_id=payment_method_id
+                    )
+                )
                 transaction.save()
                 user_current_plan.transactions.add(transaction)
                 number_of_seats = user_current_plan.number_of_seats
 
             return {
-                'subscription': subscription,
-                'start_date': datetime.fromtimestamp(start_date),
-                'amount': amount,
-                'seats': number_of_seats,
-                'transaction_id': transaction.uid,
-                'trial_end': (datetime.fromtimestamp(parsed_subscription.get(
-                    'trial_end') or datetime.today().toordinal()) - datetime.now()).days,
-                'trial_start': datetime.fromtimestamp(parsed_subscription.get('trial_start') or 0)
+                "subscription": subscription,
+                "start_date": datetime.fromtimestamp(start_date),
+                "amount": amount,
+                "seats": number_of_seats,
+                "transaction_id": transaction.uid,
+                "trial_end": (
+                    datetime.fromtimestamp(
+                        parsed_subscription.get("trial_end")
+                        or datetime.today().toordinal()
+                    )
+                    - datetime.now()
+                ).days,
+                "trial_start": datetime.fromtimestamp(
+                    parsed_subscription.get("trial_start") or 0
+                ),
             }
         except Exception as e:
             traceback.print_exc()
-            return {'error': {'message': str(e), 'info': 'error while creating subscription'}}
+            return {
+                "error": {
+                    "message": str(e),
+                    "info": "error while creating subscription",
+                }
+            }
 
     # def purchase_individual_subscription(self, member, customer_id, payment_method_id, currency, interval,
     #                                      is_trial=False):
@@ -3073,10 +3643,10 @@ class SubscriptionTemplate(models.Model):
         data = {}
         try:
             prices = stripe.Plan.list(product=product_id)
-            for item in prices.get('data', []):
-                data[item.get('interval')] = {
-                    'id': item.get('id'),
-                    'amount': item.get('amount')
+            for item in prices.get("data", []):
+                data[item.get("interval")] = {
+                    "id": item.get("id"),
+                    "amount": item.get("amount"),
                 }
         except InvalidRequestError:
             pass
@@ -3084,41 +3654,45 @@ class SubscriptionTemplate(models.Model):
 
     def get_yearly_price_id(self):
         data = self.get_prices()
-        if data.get('year'):
-            return data.get('year').get('id')
+        if data.get("year"):
+            return data.get("year").get("id")
 
     def get_yearly_price_amount(self):
         data = self.get_prices()
-        if data.get('year'):
-            return data.get('year').get('amount')
+        if data.get("year"):
+            return data.get("year").get("amount")
 
     def get_monthly_price_id(self):
         data = self.get_prices()
-        if data.get('month'):
-            return data.get('month').get('id')
+        if data.get("month"):
+            return data.get("month").get("id")
 
     def get_monthly_price_amount(self):
         data = self.get_prices()
-        if data.get('month'):
-            return data.get('month').get('amount')
+        if data.get("month"):
+            return data.get("month").get("amount")
 
     def get_all_prices(self):
         product_id = self.stripe_price_id
         stripe.api_key = settings.STRIPE_SECRET_KEY
         prices = stripe.Plan.list(product=product_id)
         data = {}
-        for item in prices.get('data', []):
-            price_list = data.get(item.get('interval'), [])
-            price_list.append(item.get('id'))
-            data[item.get('interval')] = price_list
+        for item in prices.get("data", []):
+            price_list = data.get(item.get("interval"), [])
+            price_list.append(item.get("id"))
+            data[item.get("interval")] = price_list
         return data
 
     def get_price_id(self, subscription_period):
-        if self.RenewalFreequencies.from_slug(subscription_period) == \
-                self.RenewalFreequencies.YEARLY.value:
+        if (
+            self.RenewalFreequencies.from_slug(subscription_period)
+            == self.RenewalFreequencies.YEARLY.value
+        ):
             return self.get_yearly_price_id()
-        elif self.RenewalFreequencies.from_slug(subscription_period) == \
-                self.RenewalFreequencies.MONTHLY.value:
+        elif (
+            self.RenewalFreequencies.from_slug(subscription_period)
+            == self.RenewalFreequencies.MONTHLY.value
+        ):
             return self.get_monthly_price_id()
 
     def get_coupon(self, subscription_period):
@@ -3134,7 +3708,7 @@ class SubscriptionTemplate(models.Model):
         #             percent_off=20,
         #         )
         #     return coupon_id
-        return ''
+        return ""
 
     @staticmethod
     def get_interval_slug(renewal_frequency):
@@ -3143,25 +3717,28 @@ class SubscriptionTemplate(models.Model):
                 return item[1]
 
     def get_amount(self, subscription_period):
-        if self.RenewalFreequencies.from_slug(subscription_period) == \
-                self.RenewalFreequencies.YEARLY.value:
-            return int(self.fee or '0') * 12
-        elif self.RenewalFreequencies.from_slug(subscription_period) == \
-                self.RenewalFreequencies.MONTHLY.value:
-            return int(self.fee or '0')
+        if (
+            self.RenewalFreequencies.from_slug(subscription_period)
+            == self.RenewalFreequencies.YEARLY.value
+        ):
+            return int(self.fee or "0") * 12
+        elif (
+            self.RenewalFreequencies.from_slug(subscription_period)
+            == self.RenewalFreequencies.MONTHLY.value
+        ):
+            return int(self.fee or "0")
 
 
 class AvailabilityChoice(models.Model):
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=200)
 
     def __str__(self):
         return self.name
 
     class Meta:
-        ordering = ('name',)
+        ordering = ("name",)
 
 
 class Account(models.Model):
@@ -3178,13 +3755,17 @@ class Account(models.Model):
     MONTHS = [(x, str(x)) for x in range(1, 12 + 1)]
 
     # system
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
-    admin = models.ForeignKey(User, related_name='accounts', on_delete=models.CASCADE)
-    network = models.ForeignKey('networks.Network', null=True, blank=True,
-                                on_delete=models.CASCADE, related_name="network_account")
+    admin = models.ForeignKey(User, related_name="accounts", on_delete=models.CASCADE)
+    network = models.ForeignKey(
+        "networks.Network",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="network_account",
+    )
     # staff = models.ForeignKey(User, related_name='managed_accounts', null=True, blank=True)
     # parent = models.ForeignKey('contributors.Account', related_name='children', null=True, blank=True)
     # type = models.PositiveSmallIntegerField(default=Types.DEFAULT, choices=Types.as_user_friendly())
@@ -3194,7 +3775,9 @@ class Account(models.Model):
     name = models.CharField(max_length=120)
     phone_number = models.CharField(max_length=15, blank=True, null=True)
     # mission_statement = models.TextField(blank=True)
-    images = models.ManyToManyField('uploads.Upload', related_name='account', blank=True, through='AccountImage')
+    images = models.ManyToManyField(
+        "uploads.Upload", related_name="account", blank=True, through="AccountImage"
+    )
     website = models.URLField(max_length=200, blank=True, null=True)
     yelp = models.URLField(max_length=200, blank=True, null=True)
 
@@ -3220,7 +3803,13 @@ class Account(models.Model):
     # Additional fields for billing purposes
     first_name = models.CharField(max_length=120, null=True, blank=True)
     last_name = models.CharField(max_length=120, null=True, blank=True)
-    address = models.ForeignKey('geo.Address', related_name='accounts', null=True, blank=True, on_delete=models.CASCADE)
+    address = models.ForeignKey(
+        "geo.Address",
+        related_name="accounts",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+    )
     setup_purchased = models.BooleanField(default=False)
     request_sent = models.BooleanField(default=False)
 
@@ -3231,6 +3820,7 @@ class Account(models.Model):
         """
         Thrown when a account tries to perform an action but his plan is expired.
         """
+
         message = _("No active plan")
 
     class AccountNotPresent(ValueError):
@@ -3238,24 +3828,36 @@ class Account(models.Model):
         Thrown when Account operation (activation) is performed on
         an object lacking an associated account.
         """
+
         message = _("No account associated ")
 
     class PlanDoesNotExist(Exception):
         """
         The plan specified in the Account doesn't exist.
         """
+
         message = _("The specified plan does not exist")
 
     class PlanOutOfActivations(Exception):
         """
         The user doesn't have any activations left.
         """
+
         def __init__(self, account):
             if account:
-                self.message = [_("Insufficient activation credits for %(account)s account. Contact %(name)s") % {
-                    'account': account.name, 'name': account.admin.get_full_name() or "account holder"}]
+                self.message = [
+                    _(
+                        "Insufficient activation credits for %(account)s account. Contact %(name)s"
+                    )
+                    % {
+                        "account": account.name,
+                        "name": account.admin.get_full_name() or "account holder",
+                    }
+                ]
             else:
-                self.message = [_("Insufficient activation credits. Upgrade your plan.")]
+                self.message = [
+                    _("Insufficient activation credits. Upgrade your plan.")
+                ]
 
     #
     # Properties
@@ -3496,7 +4098,7 @@ class AccountImage(models.Model):
     """
 
     account = models.ForeignKey(Account, on_delete=models.CASCADE)
-    upload = models.ForeignKey('uploads.Upload', on_delete=models.CASCADE)
+    upload = models.ForeignKey("uploads.Upload", on_delete=models.CASCADE)
     info = models.CharField(max_length=128, null=True)
 
     # class Meta:

@@ -6,14 +6,16 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0012_auto_20200812_1516'),
-        ('networks', '0012_auto_20200723_1705'),
+        ("issues", "0012_auto_20200812_1516"),
+        ("networks", "0012_auto_20200723_1705"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='network',
-            name='issue_products',
-            field=models.ManyToManyField(blank=True, related_name='products', to='issues.Product'),
+            model_name="network",
+            name="issue_products",
+            field=models.ManyToManyField(
+                blank=True, related_name="products", to="issues.Product"
+            ),
         ),
     ]

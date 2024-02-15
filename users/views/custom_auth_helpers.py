@@ -17,12 +17,15 @@ class CustomAuthorizationView(AuthorizationView):
         if request.user and request.user.is_authenticated:
             member_id = request.GET.get("member_id")
             if member_id:
-                kwargs['member'] = Member.objects.filter(uid=member_id).values('uid', 'network__name').first()
+                kwargs["member"] = (
+                    Member.objects.filter(uid=member_id)
+                    .values("uid", "network__name")
+                    .first()
+                )
         return super().get(request, *args, **kwargs)
 
 
 class CustomTokenView(TokenView):
-
     @method_decorator(sensitive_post_parameters("password"))
     def post(self, request, *args, **kwargs):
         url, headers, body, status = self.create_token_response(request)
@@ -48,4 +51,3 @@ class CustomTokenView(TokenView):
         for k, v in headers.items():
             response[k] = v
         return response
-    

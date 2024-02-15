@@ -6,7 +6,6 @@ from collections import Counter, defaultdict
 from celery.messaging import establish_connection
 
 
-
 import logging
 
 logger = logging.getLogger("metrics")
@@ -26,6 +25,7 @@ class Message(dict):
 
 def metric(fn):
     """Boilerplate for generating a bunch of metrics"""
+
     def wrapper(self, *args, **kwargs):
         # Call the wrapped method
         data = fn(self, *args, **kwargs)
@@ -35,7 +35,7 @@ def metric(fn):
         return self.record(metric)
 
     # Mark as metric
-    setattr(wrapper, 'is_metric', True)
+    setattr(wrapper, "is_metric", True)
     return wrapper
 
 
@@ -56,10 +56,12 @@ class MetricLogger(object):
 
     @classmethod
     def get_metric_model(cls):
-        klass = getattr(cls, '__metric_model__', None)
+        klass = getattr(cls, "__metric_model__", None)
         if not klass:
-            raise MetricsConfigurationError("Subclasses of MetricLogger must \
-                    define a __metric_model__ member.")
+            raise MetricsConfigurationError(
+                "Subclasses of MetricLogger must \
+                    define a __metric_model__ member."
+            )
         return klass
 
     def create_metric(self, name, **kwargs):
@@ -82,7 +84,7 @@ class MetricLogger(object):
 
         # Filter the metric methods
         def is_metric(member):
-            return getattr(member, 'is_metric', False)
+            return getattr(member, "is_metric", False)
 
         names = [name for name, method in inspect.getmembers(cls, is_metric)]
 
@@ -103,6 +105,7 @@ class MetricLogger(object):
     @classmethod
     def define_queue(cls, exchange, name):
         from kombu import Queue
+
         metric_name = "%s:%s" % (cls.default_exchange(), name)
         return Queue(metric_name, exchange=exchange, routing_key=name)
 
@@ -129,7 +132,9 @@ class MetricLogger(object):
         unbound_queue(channel).declare()
 
         # Push the data
-        with connection.Producer(exchange=exchange, routing_key=data.activity) as producer:
+        with connection.Producer(
+            exchange=exchange, routing_key=data.activity
+        ) as producer:
             producer.publish(data)
 
         connection.close()
@@ -161,26 +166,24 @@ class MetricLogger(object):
         raise NotImplementedError()
 
 
-
 class VisitLogger(MetricLogger):
     """Easy logging for user visits"""
 
     @metric
     def visited(self, msg):
         return msg
-    
+
     @metric
     def last_seen(self, msg):
         return msg
 
     @classmethod
     def process_messages(cls):
-        """Processes the visited logs and create db entries
-        """
+        """Processes the visited logs and create db entries"""
         from generic.models import Comment
         from posts.models import Post, refresh_post_cache
 
-        logger.info('Starting logger: VisitLogger')
+        logger.info("Starting logger: VisitLogger")
 
         metrics = cls.get_metric_names()
         post_visits = {}
@@ -193,38 +196,55 @@ class VisitLogger(MetricLogger):
                 if message.payload["content_type"] == "Post":
                     if message.payload["content_uid"] not in post_visits:
                         post_visits[message.payload["content_uid"]] = []
-                    if message.payload["username"] not in post_visits[message.payload["content_uid"]]:
-                            post_visits[message.payload["content_uid"]].append(message.payload["username"])
+                    if (
+                        message.payload["username"]
+                        not in post_visits[message.payload["content_uid"]]
+                    ):
+                        post_visits[message.payload["content_uid"]].append(
+                            message.payload["username"]
+                        )
                 elif message.payload["content_type"] == "Comment":
                     if message.payload["content_uid"] not in comment_visits:
                         comment_visits[message.payload["content_uid"]] = []
-                    if message.payload["username"] not in comment_visits[message.payload["content_uid"]]:
-                            comment_visits[message.payload["content_uid"]].append(message.payload["username"])
+                    if (
+                        message.payload["username"]
+                        not in comment_visits[message.payload["content_uid"]]
+                    ):
+                        comment_visits[message.payload["content_uid"]].append(
+                            message.payload["username"]
+                        )
                 message.ack()
 
-
-        for post_id,user_ids in post_visits.items():
-            visited_user_ids = Post.visited_users.through.objects.filter(post_id=post_id).values_list('user_id', flat=True)
+        for post_id, user_ids in post_visits.items():
+            visited_user_ids = Post.visited_users.through.objects.filter(
+                post_id=post_id
+            ).values_list("user_id", flat=True)
             data_list = []
             for user_id in user_ids:
                 if user_id not in visited_user_ids:
-                    data_list.append(Post.visited_users.through(user_id=user_id, post_id=post_id))
+                    data_list.append(
+                        Post.visited_users.through(user_id=user_id, post_id=post_id)
+                    )
 
             if len(data_list):
-                post_visit_list = Post.visited_users.through.objects.bulk_create(data_list)
+                post_visit_list = Post.visited_users.through.objects.bulk_create(
+                    data_list
+                )
                 for post_visit in post_visit_list.select_related("post"):
                     refresh_post_cache(post_visit.post)
 
-
         for comment_id, user_ids in comment_visits.items():
-            visited_user_ids = Comment.visited_users.through.objects.filter(comment_id=comment_id).values_list('user_id', flat=True)
+            visited_user_ids = Comment.visited_users.through.objects.filter(
+                comment_id=comment_id
+            ).values_list("user_id", flat=True)
             data_list = []
             for user_id in user_ids:
                 if user_id not in visited_user_ids:
-                    data_list.append(Comment.visited_users.through(user_id=user_id, comment_id=comment_id))
+                    data_list.append(
+                        Comment.visited_users.through(
+                            user_id=user_id, comment_id=comment_id
+                        )
+                    )
 
             if len(data_list):
                 Comment.visited_users.through.objects.bulk_create(data_list)
-
-
-      

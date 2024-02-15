@@ -7,13 +7,25 @@ import posts.models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('posts', '0020_post_meeting_status'),
+        ("posts", "0020_post_meeting_status"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='postattachment',
-            name='type',
-            field=models.IntegerField(choices=[(0, 'PHOTO'), (1, 'URL'), (2, 'DOC'), (3, 'LOCATION'), (4, 'MEMBER'), (5, 'VIDEO'), (6, 'AUDIO'), (7, 'PDF')], default=posts.models.PostAttachment.AttachmentTypes['PHOTO']),
+            model_name="postattachment",
+            name="type",
+            field=models.IntegerField(
+                choices=[
+                    (0, "PHOTO"),
+                    (1, "URL"),
+                    (2, "DOC"),
+                    (3, "LOCATION"),
+                    (4, "MEMBER"),
+                    (5, "VIDEO"),
+                    (6, "AUDIO"),
+                    (7, "PDF"),
+                ],
+                default=posts.models.PostAttachment.AttachmentTypes["PHOTO"],
+            ),
         ),
     ]

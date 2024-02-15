@@ -6,18 +6,18 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('network_settings', '0015_subscriptiontemplate_number_of_products'),
+        ("network_settings", "0015_subscriptiontemplate_number_of_products"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='subscriptiontemplate',
-            name='number_of_customers',
+            model_name="subscriptiontemplate",
+            name="number_of_customers",
             field=models.IntegerField(default=0),
         ),
         migrations.AlterField(
-            model_name='subscriptiontemplate',
-            name='number_of_custom_flows',
+            model_name="subscriptiontemplate",
+            name="number_of_custom_flows",
             field=models.IntegerField(default=0),
         ),
     ]

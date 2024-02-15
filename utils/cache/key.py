@@ -5,20 +5,21 @@ from django.core.cache import cache
 from django.conf import settings
 
 
-logger = logging.getLogger('caching')
+logger = logging.getLogger("caching")
 
 #
 # Constants
 #
 
-SUFFIX_KEY = '#' # This is used to store all known suffixes for an object
+SUFFIX_KEY = "#"  # This is used to store all known suffixes for an object
 
 VERSIONS = settings.SERIALIZER_VERSIONS
 
 
 class Key(object):
     """A simple class that wraps key generation"""
-    def __init__(self, obj, args, suffix='', version=1):
+
+    def __init__(self, obj, args, suffix="", version=1):
         """
         Given a Django model generates a suitable cache key for it in the form
         "app_label:model_name:pk".
@@ -35,7 +36,12 @@ class Key(object):
         if not isinstance(obj, Model):
             raise TypeError("`obj` must be an instance of a Django model")
 
-        self._base = "%s:%s:%s:%s" % (version, obj._meta.app_label, obj._meta.object_name, obj.pk)
+        self._base = "%s:%s:%s:%s" % (
+            version,
+            obj._meta.app_label,
+            obj._meta.object_name,
+            obj.pk,
+        )
 
         self._suffix = suffix
         self._suffix_key = "%s:%s" % (self._base, SUFFIX_KEY)
@@ -138,7 +144,6 @@ class Key(object):
         # Log action
         # logger.debug("Deleted values from keys: [%s]", ",".join(to_delete))
 
-
     def exists(self):
         """
         Returns True if a key is already in the cache, False otherwise.
@@ -154,4 +159,3 @@ class Key(object):
 
     def __str__(self):
         return self.key
-

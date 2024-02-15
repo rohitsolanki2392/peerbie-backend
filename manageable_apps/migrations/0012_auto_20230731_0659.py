@@ -7,54 +7,63 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0043_network_plan_quotas'),
-        ('manageable_apps', '0011_auto_20230718_0512'),
+        ("networks", "0043_network_plan_quotas"),
+        ("manageable_apps", "0011_auto_20230718_0512"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='apptemplate',
-            name='department',
+            model_name="apptemplate",
+            name="department",
             field=models.CharField(blank=True, max_length=100, null=True),
         ),
         migrations.AddField(
-            model_name='apptemplate',
-            name='description',
+            model_name="apptemplate",
+            name="description",
             field=models.TextField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='apptemplate',
-            name='industry',
+            model_name="apptemplate",
+            name="industry",
             field=models.CharField(blank=True, max_length=100, null=True),
         ),
         migrations.AddField(
-            model_name='apptemplate',
-            name='network',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='networks.network'),
+            model_name="apptemplate",
+            name="network",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="networks.network",
+            ),
         ),
         migrations.AddField(
-            model_name='apptemplate',
-            name='public',
+            model_name="apptemplate",
+            name="public",
             field=models.BooleanField(default=False),
         ),
         migrations.AddField(
-            model_name='customapp',
-            name='form_title',
+            model_name="customapp",
+            name="form_title",
             field=models.CharField(blank=True, max_length=150, null=True),
         ),
         migrations.AddField(
-            model_name='customapp',
-            name='status',
-            field=models.IntegerField(choices=[(0, 'DRAFT'), (1, 'PUBLISHED')], default=1),
+            model_name="customapp",
+            name="status",
+            field=models.IntegerField(
+                choices=[(0, "DRAFT"), (1, "PUBLISHED")], default=1
+            ),
         ),
         migrations.AddField(
-            model_name='historicalcustomapp',
-            name='form_title',
+            model_name="historicalcustomapp",
+            name="form_title",
             field=models.CharField(blank=True, max_length=150, null=True),
         ),
         migrations.AddField(
-            model_name='historicalcustomapp',
-            name='status',
-            field=models.IntegerField(choices=[(0, 'DRAFT'), (1, 'PUBLISHED')], default=1),
+            model_name="historicalcustomapp",
+            name="status",
+            field=models.IntegerField(
+                choices=[(0, "DRAFT"), (1, "PUBLISHED")], default=1
+            ),
         ),
     ]

@@ -26,49 +26,55 @@ from generic.models import SectionAttachments
 
 from users.models import Profile
 
-class AppRedirectView(GenericView):
 
+class AppRedirectView(GenericView):
     def get(self, request, *args, **kwargs):
-        key = self.request.GET.get('key')
-        value = self.request.GET.get('value')
+        key = self.request.GET.get("key")
+        value = self.request.GET.get("value")
         media_url = settings.MEDIA_URL
-        app_link = "bulaapp://" + key + '/' + value
-        if key == 'networks':
+        app_link = "bulaapp://" + key + "/" + value
+        if key == "networks":
             network = get_object_or_404(Network, pk=value)
             name = network.name
             if len(name) > 9:
-                name = network.name[:7] + '..'
+                name = network.name[:7] + ".."
             title = network.title
             try:
-                logo = network.safe_logo['thumbnails']['112']
+                logo = network.safe_logo["thumbnails"]["112"]
             except:
                 if network.network_type == 0:
-                    logo = media_url + 'media/school.jpg'
+                    logo = media_url + "media/school.jpg"
                 elif network.network_type == 1:
-                    logo = media_url + 'media/university.jpg'
+                    logo = media_url + "media/university.jpg"
                 elif network.network_type == 2:
-                    logo = media_url + 'media/community.jpg'
+                    logo = media_url + "media/community.jpg"
                 elif network.network_type == 3:
-                    logo = media_url + 'media/neighborhood.jpg'
+                    logo = media_url + "media/neighborhood.jpg"
                 elif network.network_type == 4:
-                    logo = media_url + 'media/memberships.jpg'
+                    logo = media_url + "media/memberships.jpg"
                 elif network.network_type == 5:
-                    logo = media_url + 'media/work.jpg'
+                    logo = media_url + "media/work.jpg"
 
         else:
             name = ""
             title = ""
             logo = ""
 
-        return render(request, 'app_link.html', {
-            'app_link': app_link,
-            'name': name, 'title': title,
-            'logo': logo, 'MEDIA_URL': media_url
-        })
+        return render(
+            request,
+            "app_link.html",
+            {
+                "app_link": app_link,
+                "name": name,
+                "title": title,
+                "logo": logo,
+                "MEDIA_URL": media_url,
+            },
+        )
 
 
 def socket_io(request):
-    return render(request, 'index.html', locals())
+    return render(request, "index.html", locals())
 
 
 class GetPostView(BaseView):
@@ -78,22 +84,26 @@ class GetPostView(BaseView):
     url: get_posts/<post_uid>/<member_uid>/
 
     """
+
     permission_classes = (AllowAny,)
 
-    allowed_methods = ['get']
+    allowed_methods = ["get"]
 
     def get(self, request, post_uid, membership_uid):
         post = get_object_or_404(Post, pk=post_uid)
         member = get_object_or_404(Member, pk=membership_uid)
         posts = Post.objects.filter(
-            uid=post_uid, collection_post=False, visible_users__id=member.user_id)
+            uid=post_uid, collection_post=False, visible_users__id=member.user_id
+        )
         # posts = get_privacy_filtered_results(member, posts, member.user)
         if post in posts:
             post = posts[0]
             if not post.summarized:
                 post.summarized = post.get_serialized_data
                 # post.save()
-            serializer = PostSerializer(instance=post, network=member.network, user=member.user)
+            serializer = PostSerializer(
+                instance=post, network=member.network, user=member.user
+            )
             return Response(serializer.data, status=status.HTTP_200_OK)
 
         return Response({}, status=status.HTTP_200_OK)
@@ -106,49 +116,64 @@ class GetNotificationView(BaseView):
     url: get_posts/
 
     """
+
     permission_classes = (AllowAny,)
 
-    allowed_methods = ['get']
+    allowed_methods = ["get"]
 
     def get(self, request, notification_uid):
-        username = self.request.GET.get('username', None)
+        username = self.request.GET.get("username", None)
         profile = get_object_or_404(Profile, uid=username)
         user = profile.user
         notification = get_object_or_404(InAppNotifications, pk=notification_uid)
         queryset = user.messages.filter(uid=notification_uid, user__isnull=False)
-        network = self.request.GET.get('network', None) or notification.network_id
+        network = self.request.GET.get("network", None) or notification.network_id
         try:
             Network.objects.filter(uid=network).exists()
         except:
-            return Response({'network': 'Invalid network provived'}, status=status.HTTP_200_OK)
+            return Response(
+                {"network": "Invalid network provived"}, status=status.HTTP_200_OK
+            )
 
         try:
             if network:
                 member = Member.objects.get(user=user, network__uid=network)
                 network = member.network
                 member_qs = InAppNotifications.objects.filter(
-                    network=member.network, channel__isnull=True, uid=notification_uid)
+                    network=member.network, channel__isnull=True, uid=notification_uid
+                )
                 if member and member.content_privacy_conditions:
                     member_qs = member_qs.filter(
-                        Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                        member.content_privacy_conditions |
-                        Q(custom_privacy__icontains=user.id))
+                        Q(content_privacy__isnull=True, custom_privacy__isnull=True)
+                        | member.content_privacy_conditions
+                        | Q(custom_privacy__icontains=user.id)
+                    )
                 queryset = queryset | member_qs
                 queryset = get_privacy_filtered_results(member, queryset, member.user)
                 if queryset.exists():
-                    serializer = InAppNotificationSerializer(instance=queryset[0], network=network, user=user)
+                    serializer = InAppNotificationSerializer(
+                        instance=queryset[0], network=network, user=user
+                    )
                     return Response(serializer.data, status=status.HTTP_200_OK)
 
             queryset = queryset.exclude(
-                inappnotification_type__type=InAppNotificationType.Types.ACCOUNT.value)
+                inappnotification_type__type=InAppNotificationType.Types.ACCOUNT.value
+            )
 
-            queryset = queryset | user.profile.get_content_account_inappnotifications().filter(uid=notification_uid)
+            queryset = (
+                queryset
+                | user.profile.get_content_account_inappnotifications().filter(
+                    uid=notification_uid
+                )
+            )
             queryset = queryset.exclude(user__isnull=True)
             queryset = queryset.distinct()
             queryset = queryset.exclude(user=user)
 
             if queryset.exists():
-                serializer = InAppNotificationSerializer(instance=queryset[0], network=network, user=user)
+                serializer = InAppNotificationSerializer(
+                    instance=queryset[0], network=network, user=user
+                )
                 return Response(serializer.data, status=status.HTTP_200_OK)
         except Member.DoesNotExist:
             pass
@@ -162,19 +187,25 @@ class GetChannelView(BaseView):
     url: get_channels/<channel_uid>/<member_uid>/
 
     """
+
     permission_classes = (AllowAny,)
-    allowed_methods = ['get']
+    allowed_methods = ["get"]
 
     def get(self, request, channel_uid, membership_uid):
         channel = get_object_or_404(Channel, pk=channel_uid)
         member = get_object_or_404(Member, pk=membership_uid)
         channel_member = ChannelMember.objects.filter(
-            channel=channel, member=member).first()
+            channel=channel, member=member
+        ).first()
         if channel_member and channel_member.state == ChannelMember.States.Active.value:
-            serializer = ChannelSerializer(instance=channel, network=member.network, user=member.user)
+            serializer = ChannelSerializer(
+                instance=channel, network=member.network, user=member.user
+            )
             return Response(serializer.data, status=status.HTTP_200_OK)
         elif channel.access == Channel.AccessTypes.Open:
-            serializer = ChannelSerializer(instance=channel, network=member.network, user=member.user)
+            serializer = ChannelSerializer(
+                instance=channel, network=member.network, user=member.user
+            )
             return Response(serializer.data, status=status.HTTP_200_OK)
         return Response({}, status=status.HTTP_200_OK)
 
@@ -187,7 +218,7 @@ class GetFolderView(BaseView):
 
     """
 
-    allowed_methods = ['get']
+    allowed_methods = ["get"]
     permission_classes = (AllowAny,)
 
     def get(self, request, folder_uid, membership_uid):
@@ -195,24 +226,31 @@ class GetFolderView(BaseView):
         member = get_object_or_404(Member, pk=membership_uid)
         network = member.network
         if folder.user == member.user:
-            serializer = FolderSerializer(instance=folder, network=network, user=member.user)
+            serializer = FolderSerializer(
+                instance=folder, network=network, user=member.user
+            )
             return Response(serializer.data, status=status.HTTP_200_OK)
-        queryset = Folder.objects.filter(uid=folder_uid, visible_users__id=self.user.id).annotate_for_user(member.user)
+        queryset = Folder.objects.filter(
+            uid=folder_uid, visible_users__id=self.user.id
+        ).annotate_for_user(member.user)
         # queryset = get_privacy_filtered_results(member, queryset, self.user)
         folder = queryset.first()
         if folder:
-            serializer = FolderSerializer(instance=folder, network=network, user=member.user)
+            serializer = FolderSerializer(
+                instance=folder, network=network, user=member.user
+            )
             return Response(serializer.data, status=status.HTTP_200_OK)
         return Response({}, status=status.HTTP_200_OK)
 
 
 class GoogleDirectoryEventView(BaseView):
-    allowed_methods = ['post']
+    allowed_methods = ["post"]
     permission_classes = (AllowAny,)
 
     def post(self, request):
         from users.models import Profile
         from networks.tasks import create_membership
+
         data = request.data
         headers = request.headers
 
@@ -220,7 +258,9 @@ class GoogleDirectoryEventView(BaseView):
         network = Network.objects.get(uid=headers["X-Goog-Channel-ID"])
         ip = network.identityprovider_set.first()
 
-        member_count = Member.objects.filter(network=network, state=Member.States.Active.value).count()
+        member_count = Member.objects.filter(
+            network=network, state=Member.States.Active.value
+        ).count()
         if headers["X-Goog-Resource-State"] == "delete":
             if User.objects.filter(email=data["primaryEmail"]).exists():
                 user = User.objects.filter(username=data["primaryEmail"]).first()
@@ -234,9 +274,11 @@ class GoogleDirectoryEventView(BaseView):
                 print("Removing User: User not found - ", data["primaryEmail"])
         elif headers["X-Goog-Resource-State"] == "added":
             print("Add User: ", data["primaryEmail"])
-            create_membership.delay(data, network, member_count, invite=ip.config["invite"])
+            create_membership.delay(
+                data, network, member_count, invite=ip.config["invite"]
+            )
 
-        return Response({'message': "Success"}, status=status.HTTP_200_OK)
+        return Response({"message": "Success"}, status=status.HTTP_200_OK)
 
 
 class GetToDoView(BaseView):
@@ -246,22 +288,25 @@ class GetToDoView(BaseView):
     url: get_todos/<todo_uid>/<member_uid>/
 
     """
+
     permission_classes = (AllowAny,)
 
-    allowed_methods = ['get']
+    allowed_methods = ["get"]
 
     def get(self, request, todo_uid, membership_uid):
 
         todo = get_object_or_404(ToDo.all_objects.all(), pk=todo_uid)
         member = get_object_or_404(Member, pk=membership_uid)
-        todos = ToDo.all_objects.filter(
-            uid=todo_uid, visible_users__id=member.user_id)
+        todos = ToDo.all_objects.filter(uid=todo_uid, visible_users__id=member.user_id)
         if todo in todos:
             todo = todos[0]
 
-            response = ToDoSerializer(instance=todo, network=member.network, user=member.user).data
+            response = ToDoSerializer(
+                instance=todo, network=member.network, user=member.user
+            ).data
             attachment = SectionAttachments.objects.filter(
-                todo=todo, network=todo.network).first()
+                todo=todo, network=todo.network
+            ).first()
             response["sectionTodo"] = True if attachment else False
             response["section_id"] = str(attachment.section.uid) if attachment else None
             return Response(response, status=status.HTTP_200_OK)

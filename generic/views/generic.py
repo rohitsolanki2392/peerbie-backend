@@ -44,71 +44,76 @@ class GenericListViewBase(BaseView):
             "name": "content_type",
             "required": True,
             "description": "Content Type",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "content_uid",
             "required": True,
             "description": "Content Uid",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "parent",
             "required": False,
             "description": "Parent",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "hashtags",
             "required": False,
             "description": "Hashtags",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "mentioned_users",
             "required": False,
             "description": "Mentioned Users",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "member",
             "required": False,
             "description": "Member",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "location",
             "required": False,
             "description": "Location",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "url",
             "required": False,
             "description": "Url",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "images",
             "required": False,
             "description": "images",
-            "schema": coreschema.Array()
+            "schema": coreschema.Array(),
         },
         {
             "name": "attachment_type",
             "required": False,
             "description": "Attachment Type",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
-
     ]
 
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     def filter_hook(self, queryset):
         """Override to apply an arbitrary filter on the objects returned"""
@@ -129,23 +134,25 @@ class GenericListViewBase(BaseView):
 
     @property
     def generic_class(self):
-        klass = getattr(self.__class__, '__generic_class__', None)
+        klass = getattr(self.__class__, "__generic_class__", None)
         if not klass:
-            raise GenericViewConfigurationError("Subclasses of \
+            raise GenericViewConfigurationError(
+                "Subclasses of \
                     GenericForContentListView must specify what kind of \
                     content they support by specifying the __generic_class__ \
-                    attribute")
+                    attribute"
+            )
         return klass
 
     def apply_sort_order(self, queryset):
         """Returns a queryset ordered by using the 'sort' parameter in the
         request.
         """
-        sort = self.request.GET.get('sort', None)
+        sort = self.request.GET.get("sort", None)
         options = self.generic_class.get_sort_options()
         order = options.get(sort, None)
         if sort and not order:
-            raise ErrorBadRequest('Invalid sort parameter')
+            raise ErrorBadRequest("Invalid sort parameter")
         elif order:
             return queryset.order_by(order)
 
@@ -161,7 +168,7 @@ class GenericListViewBase(BaseView):
 
 class GenericForUserListView(GenericListViewBase):
     # Returns all generics of a particular class linked to a user
-    allowed_methods = ['get', 'post', 'delete']
+    allowed_methods = ["get", "post", "delete"]
 
     def guess_content(self):
         """Tries to guess the content type and UID the client is sending by
@@ -175,30 +182,30 @@ class GenericForUserListView(GenericListViewBase):
 
         # Try to find a paramater in the form %(supportedType)sUid
         for content_type in supported_types.keys():
-            content_pk = self.data.get('%sUid' % content_type, '')
+            content_pk = self.data.get("%sUid" % content_type, "")
             if content_pk:
                 return (supported_types[content_type], content_pk)
 
         # Check for contentType parameter
-        content_type = self.data.get('content_type', '')
+        content_type = self.data.get("content_type", "")
         # Simple change to support "galleryItem"
         if content_type == "galleryItem":
             content_type = "galleryitem"
         content_class = supported_types.get(content_type, None)
 
         if not content_class:
-            raise ContentError('content_type')
+            raise ContentError("content_type")
 
         # Finally, get the UID for the object
-        content_pk = self.data.get('content_uid', '')
+        content_pk = self.data.get("content_uid", "")
 
         if not content_pk:
-            raise ContentError('content_uid')
+            raise ContentError("content_uid")
         return (content_class, content_pk)
 
     def get(self, request, username):
         # first make sure the user exists
-        profile = get_object_or_404(Profile.objects.only('id'), uid=username)
+        profile = get_object_or_404(Profile.objects.only("id"), uid=username)
         user = profile.user
 
         # If the user is not the same user that is logged in, just crap out
@@ -210,22 +217,22 @@ class GenericForUserListView(GenericListViewBase):
 
         # Fulltext filter
         params = self.request.GET
-        query = params.get('query', '')
+        query = params.get("query", "")
         if query:
             queryset = queryset.fulltext(query)
 
         # Active filter
-        filter_string = params.get('filter', '')
-        if filter_string == 'active' and hasattr(queryset, 'active'):
+        filter_string = params.get("filter", "")
+        if filter_string == "active" and hasattr(queryset, "active"):
             queryset = queryset.active(query)
-        if filter_string == 'inactive' and hasattr(queryset, 'inactive'):
+        if filter_string == "inactive" and hasattr(queryset, "inactive"):
             queryset = queryset.inactive(query)
 
         return self.process_queryset(request, queryset)
 
     def delete(self, request, username):
         """Deletes all generics matching the parameters"""
-        profile = get_object_or_404(Profile.objects.only('id'), uid=username)
+        profile = get_object_or_404(Profile.objects.only("id"), uid=username)
         user = profile.user
 
         # If the user is not the same user that is logged in, just crap out
@@ -269,10 +276,10 @@ class GenericForUserListView(GenericListViewBase):
         try:
             content_class, content_pk = self.guess_content()
         except ContentError as e:
-            print (e)
+            print(e)
             raise ErrorParameterNeeded(e)
 
-        if content_class._meta.model_name == 'todo':
+        if content_class._meta.model_name == "todo":
             content = get_object_or_404(ToDo.all_objects.all(), pk=content_pk)
         else:
             content = get_object_or_404(content_class, pk=content_pk)
@@ -283,23 +290,31 @@ class GenericForUserListView(GenericListViewBase):
             self.create_hook(gen)
             try:
                 if self.network and self.network.points_earning and gen:
-                    validate_assign_reward.delay(instance_id=gen.uid,
-                                                 instance_type=self.generic_class.__name__,
-                                                 user_id=self.user.id, network_id=self.network.uid)
+                    validate_assign_reward.delay(
+                        instance_id=gen.uid,
+                        instance_type=self.generic_class.__name__,
+                        user_id=self.user.id,
+                        network_id=self.network.uid,
+                    )
             except:
                 pass
         except ValidationError as e:
             raise ErrorBadRequest(e)
         except db.IntegrityError:
-            raise ErrorBadRequest(_("This resource can only be created once per user and content"))
+            raise ErrorBadRequest(
+                _("This resource can only be created once per user and content")
+            )
         return Response(
-            self.serializer_class(instance=gen, user=self.user, network=self.network).data,
-            status=status.HTTP_201_CREATED)
+            self.serializer_class(
+                instance=gen, user=self.user, network=self.network
+            ).data,
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class GenericForContentListView(GenericListViewBase):
 
-    allowed_methods = ['get', 'post', 'delete']
+    allowed_methods = ["get", "post", "delete"]
     __restrict_user__ = False
     __content_class__ = None
 
@@ -315,12 +330,14 @@ class GenericForContentListView(GenericListViewBase):
 
     @property
     def content_class(self):
-        klass = getattr(self.__class__, '__content_class__', None)
+        klass = getattr(self.__class__, "__content_class__", None)
         if not klass:
-            raise GenericViewConfigurationError("Subclasses of \
+            raise GenericViewConfigurationError(
+                "Subclasses of \
                     GenericForContentListView must specify what kind of \
                     content they support by specifying the __content_class__ \
-                    attribute")
+                    attribute"
+            )
         return klass
 
     def get(self, request, content_pk):
@@ -328,7 +345,8 @@ class GenericForContentListView(GenericListViewBase):
         content_type = ContentType.objects.get_for_model(self.content_class)
 
         queryset = self.generic_class.objects.filter(
-            content_type=content_type, content_uid=content_pk)
+            content_type=content_type, content_uid=content_pk
+        )
         return self.process_queryset(request, queryset)
 
     def post(self, request, content_pk):
@@ -342,7 +360,7 @@ class GenericForContentListView(GenericListViewBase):
         as-is, and data that isn't required by the object at all will be
         ignored.
         """
-        if not self.user.profile.uid == self.data.get('username', None):
+        if not self.user.profile.uid == self.data.get("username", None):
             raise ErrorPermissions()
 
         # check the content we are attaching this to exists
@@ -356,19 +374,28 @@ class GenericForContentListView(GenericListViewBase):
         except ValidationError as e:
             raise ErrorBadRequest(e.error_list)
         except db.IntegrityError:
-            raise ErrorBadRequest(_("This resource can only be created once per user and content"))
+            raise ErrorBadRequest(
+                _("This resource can only be created once per user and content")
+            )
         except Exception as e:
             raise ErrorBadRequest(e)
 
         try:
             if self.network and self.network.points_earning and gen:
-                credit = validate_assign_reward.delay(instance_id=gen.uid, instance_type=self.generic_class.__name__,
-                                                      user_id=self.user.id, network_id=self.network.uid)
+                credit = validate_assign_reward.delay(
+                    instance_id=gen.uid,
+                    instance_type=self.generic_class.__name__,
+                    user_id=self.user.id,
+                    network_id=self.network.uid,
+                )
         except:
             pass
         return Response(
-            self.serializer_class(instance=gen, user=self.user, network=self.network).data,
-            status=status.HTTP_201_CREATED)
+            self.serializer_class(
+                instance=gen, user=self.user, network=self.network
+            ).data,
+            status=status.HTTP_201_CREATED,
+        )
 
     def delete(self, request, content_pk):
 
@@ -378,13 +405,14 @@ class GenericForContentListView(GenericListViewBase):
 
         # retrieves the object for the user for deletion
         queryset = self.generic_class.objects.filter(
-            content_type=content_type, content_uid=content_pk, user=self.user)
+            content_type=content_type, content_uid=content_pk, user=self.user
+        )
 
         if queryset:
             for gen in queryset:
                 gen.delete()
         else:
-            raise ErrorBadRequest(_('No such content exist for user'))
+            raise ErrorBadRequest(_("No such content exist for user"))
 
         # Calling the hook
         self.delete_hook(gen)
@@ -393,8 +421,8 @@ class GenericForContentListView(GenericListViewBase):
 
 
 class GenericDetailView(BaseView):
-    allowed_methods = ['get', 'delete']
-#
+    allowed_methods = ["get", "delete"]
+    #
     __generic_class__ = None  # a subclass of GenericBase
 
     #
@@ -406,12 +434,14 @@ class GenericDetailView(BaseView):
 
     @property
     def generic_class(self):
-        klass = getattr(self.__class__, '__generic_class__', None)
+        klass = getattr(self.__class__, "__generic_class__", None)
         if not klass:
-            raise GenericViewConfigurationError("Subclasses of \
+            raise GenericViewConfigurationError(
+                "Subclasses of \
                     GenericForContentListView must specify what kind of \
                     content they support by specifying the __generic_class__ \
-                    attribute")
+                    attribute"
+            )
         return klass
 
     def get(self, request, username, pk):
@@ -424,8 +454,11 @@ class GenericDetailView(BaseView):
         # if self.user and self.user.is_authenticated and gen.content.__class__.__name__ == 'Event':
         #     return gen.simplified_for_user(self.user)
         return Response(
-            self.serializer_class(instance=gen, user=self.user, network=self.network).data,
-            status=status.HTTP_200_OK)
+            self.serializer_class(
+                instance=gen, user=self.user, network=self.network
+            ).data,
+            status=status.HTTP_200_OK,
+        )
 
     def delete(self, request, username, pk):
         """Deletes the generic object."""
@@ -439,8 +472,8 @@ class GenericDetailView(BaseView):
 
         if isinstance(gen.content, Post):
             gen.content.delete_from_cache()
-            refresh_post_cache(gen.content) # refresh user post feed
-        if hasattr(gen, 'post') and gen.post:
+            refresh_post_cache(gen.content)  # refresh user post feed
+        if hasattr(gen, "post") and gen.post:
             gen.post.delete_from_cache()
 
         # Delete and send the signal to any listeners out there

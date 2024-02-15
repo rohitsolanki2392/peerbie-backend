@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0012_auto_20201128_1323'),
+        ("users", "0012_auto_20201128_1323"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='profile',
-            name='unsubscribe_mails',
+            model_name="profile",
+            name="unsubscribe_mails",
             field=models.BooleanField(default=False),
         ),
     ]

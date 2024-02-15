@@ -9,25 +9,29 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('uploads', '0001_initial'),
-        ('issues', '0002_auto_20200515_0634'),
+        ("uploads", "0001_initial"),
+        ("issues", "0002_auto_20200515_0634"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='attachment',
-            name='upload',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='uploads.Upload'),
+            model_name="attachment",
+            name="upload",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="uploads.Upload",
+            ),
         ),
         migrations.CreateModel(
-            name='ToDo',
-            fields=[
-            ],
+            name="ToDo",
+            fields=[],
             options={
-                'proxy': True,
-                'indexes': [],
-                'constraints': [],
+                "proxy": True,
+                "indexes": [],
+                "constraints": [],
             },
-            bases=('issues.issue',),
+            bases=("issues.issue",),
         ),
     ]

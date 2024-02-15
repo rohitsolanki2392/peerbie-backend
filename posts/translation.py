@@ -3,6 +3,7 @@ from posts.models import Category
 
 
 class CategoryTranslationOptions(TranslationOptions):
-    fields = ('name',)
+    fields = ("name",)
+
 
 translator.register(Category, CategoryTranslationOptions)

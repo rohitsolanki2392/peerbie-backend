@@ -7,13 +7,25 @@ import generic.models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('generic', '0009_auto_20200625_1649'),
+        ("generic", "0009_auto_20200625_1649"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='commentattachment',
-            name='type',
-            field=models.IntegerField(choices=[(0, 'PHOTO'), (1, 'URL'), (2, 'PDF'), (3, 'LOCATION'), (4, 'MEMBER'), (5, 'DOC'), (6, 'VIDEO'), (7, 'AUDIO')], default=generic.models.CommentAttachment.AttachmentTypes['PHOTO']),
+            model_name="commentattachment",
+            name="type",
+            field=models.IntegerField(
+                choices=[
+                    (0, "PHOTO"),
+                    (1, "URL"),
+                    (2, "PDF"),
+                    (3, "LOCATION"),
+                    (4, "MEMBER"),
+                    (5, "DOC"),
+                    (6, "VIDEO"),
+                    (7, "AUDIO"),
+                ],
+                default=generic.models.CommentAttachment.AttachmentTypes["PHOTO"],
+            ),
         ),
     ]

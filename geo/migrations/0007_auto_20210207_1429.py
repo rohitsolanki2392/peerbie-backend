@@ -6,18 +6,18 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('geo', '0006_auto_20200604_1608'),
+        ("geo", "0006_auto_20200604_1608"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='address',
-            name='contact_number',
+            model_name="address",
+            name="contact_number",
             field=models.CharField(blank=True, max_length=20, null=True),
         ),
         migrations.AddField(
-            model_name='address',
-            name='email',
+            model_name="address",
+            name="email",
             field=models.EmailField(blank=True, max_length=254, null=True),
         ),
     ]

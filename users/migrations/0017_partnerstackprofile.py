@@ -7,17 +7,25 @@ import uuid
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0016_auto_20210630_1630'),
+        ("users", "0016_auto_20210630_1630"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='PartnerStackProfile',
+            name="PartnerStackProfile",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('email', models.EmailField(max_length=254)),
-                ('first_name', models.CharField(blank=True, max_length=256, null=True)),
-                ('last_name', models.CharField(blank=True, max_length=256, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("email", models.EmailField(max_length=254)),
+                ("first_name", models.CharField(blank=True, max_length=256, null=True)),
+                ("last_name", models.CharField(blank=True, max_length=256, null=True)),
             ],
         ),
     ]

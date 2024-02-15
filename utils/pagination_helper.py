@@ -30,11 +30,11 @@ def remove_query_param(url, key):
 class PageUtil:
     def __init__(self, request, count) -> None:
         self.request = request
-        self.offset = int(request.GET.get('offset', 0))
+        self.offset = int(request.GET.get("offset", 0))
         self.limit = int(request.GET.get("limit", 10))
         self.count = count
-        self.limit_query_param = 'limit'
-        self.offset_query_param = 'offset'
+        self.limit_query_param = "limit"
+        self.offset_query_param = "offset"
 
     def get_next_link(self):
         if self.offset + self.limit >= self.count:

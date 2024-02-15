@@ -6,18 +6,18 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('uploads', '0005_auto_20200622_1521'),
+        ("uploads", "0005_auto_20200622_1521"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='upload',
-            name='content_type',
+            model_name="upload",
+            name="content_type",
             field=models.CharField(blank=True, max_length=250, null=True),
         ),
         migrations.AlterField(
-            model_name='upload',
-            name='file_size',
+            model_name="upload",
+            name="file_size",
             field=models.CharField(blank=True, max_length=250, null=True),
         ),
     ]

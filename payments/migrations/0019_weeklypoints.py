@@ -9,25 +9,68 @@ import uuid
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0026_auto_20210125_0413'),
+        ("networks", "0026_auto_20210125_0413"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('payments', '0018_auto_20210124_1656'),
+        ("payments", "0018_auto_20210124_1656"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='WeeklyPoints',
+            name="WeeklyPoints",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('date', models.DateTimeField(blank=True, null=True)),
-                ('updated', models.DateTimeField(auto_now=True)),
-                ('state', models.IntegerField(choices=[(0, 'ACTIVE'), (1, 'DELETED'), (2, 'ARCHIVED')], default=0)),
-                ('starting_points', models.IntegerField(blank=True, default=0, null=True)),
-                ('weekly_points', models.IntegerField(blank=True, default=0, null=True)),
-                ('member', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='member_weekly_reward', to='networks.Member')),
-                ('network', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='networks.Network')),
-                ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                ("date", models.DateTimeField(blank=True, null=True)),
+                ("updated", models.DateTimeField(auto_now=True)),
+                (
+                    "state",
+                    models.IntegerField(
+                        choices=[(0, "ACTIVE"), (1, "DELETED"), (2, "ARCHIVED")],
+                        default=0,
+                    ),
+                ),
+                (
+                    "starting_points",
+                    models.IntegerField(blank=True, default=0, null=True),
+                ),
+                (
+                    "weekly_points",
+                    models.IntegerField(blank=True, default=0, null=True),
+                ),
+                (
+                    "member",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="member_weekly_reward",
+                        to="networks.Member",
+                    ),
+                ),
+                (
+                    "network",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="networks.Network",
+                    ),
+                ),
+                (
+                    "user",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
         ),
     ]

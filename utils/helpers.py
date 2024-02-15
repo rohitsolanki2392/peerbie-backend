@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, date
 
 from celery.task import task
 from dateutil import parser
+
 # import dateutil.parser as dparser
 from collections import OrderedDict
 from uuid import UUID
@@ -20,6 +21,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.contrib.contenttypes.models import ContentType
 from django.db.models.expressions import F
+
 # from django_extensions import logging
 # from generic.models import Like, Comment
 from networks.models import ChannelMember, Channel, Member
@@ -28,13 +30,14 @@ from folders.models import FolderContentsQuerySet
 from geo.models import Address, GeoDataSource, City
 from folders.models import Folder
 from posts.models import Post
+
 # from issues.models import Issue, Customer, Project, Product
 
 from api.exceptions import ErrorPermissions, ErrorBadRequest
 
 from network_settings.models import MemberRole, GROUP_ROLES, FIELD_NAME_MAP
 
-logger = logging.getLogger('helpers')
+logger = logging.getLogger("helpers")
 
 
 def admin_url_for_object(object, wrap_in_tag=False):
@@ -42,19 +45,23 @@ def admin_url_for_object(object, wrap_in_tag=False):
     Returns the Admin URL for editing any Django object
     """
 
-    url = reverse('admin:%s_%s_change' % (object._meta.app_label,
-                                          object._meta.model_name), args=[object.pk])
+    url = reverse(
+        "admin:%s_%s_change" % (object._meta.app_label, object._meta.model_name),
+        args=[object.pk],
+    )
 
     # If the user wants the object wrapped in a link tag
     if wrap_in_tag:
-        result = u'<a href="%s">%s</a>' % (url, object.__unicode__())
+        result = '<a href="%s">%s</a>' % (url, object.__unicode__())
     else:
         result = url
 
     return result
 
 
-def get_privacy_filtered_results(member, queryset, user, channel_uid=None, archived=False):
+def get_privacy_filtered_results(
+    member, queryset, user, channel_uid=None, archived=False
+):
     if member:
         network = member.network_id
         if isinstance(queryset, FolderContentsQuerySet):
@@ -64,41 +71,63 @@ def get_privacy_filtered_results(member, queryset, user, channel_uid=None, archi
 
         if channel_uid:
             if archived:
-                channel = get_object_or_404(Channel.archived_objects.only('uid'), uid=channel_uid)
+                channel = get_object_or_404(
+                    Channel.archived_objects.only("uid"), uid=channel_uid
+                )
             else:
-                channel = get_object_or_404(Channel.objects.only('uid'), uid=channel_uid)
+                channel = get_object_or_404(
+                    Channel.objects.only("uid"), uid=channel_uid
+                )
             if not channel.access == Channel.AccessTypes.Open.value:
-                if not ChannelMember.objects.filter(channel=channel, member__user=member.user,
-                                                    state=ChannelMember.States.Active.value).exists():
+                if not ChannelMember.objects.filter(
+                    channel=channel,
+                    member__user=member.user,
+                    state=ChannelMember.States.Active.value,
+                ).exists():
                     raise ErrorPermissions()
             queryset = queryset.filter(channel=channel)
         else:
-            if ChannelMember.objects.filter(channel__network_id=network, member__user=member.user,
-                                            state=ChannelMember.States.Active.value).exists():
+            if ChannelMember.objects.filter(
+                channel__network_id=network,
+                member__user=member.user,
+                state=ChannelMember.States.Active.value,
+            ).exists():
                 channel_uids = ChannelMember.objects.filter(
-                    channel__network_id=network, member__user=member.user,
-                    state=ChannelMember.States.Active.value).values_list(
-                    'channel_id', flat=True)
-                queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
+                    channel__network_id=network,
+                    member__user=member.user,
+                    state=ChannelMember.States.Active.value,
+                ).values_list("channel_id", flat=True)
+                queryset = queryset.filter(
+                    Q(channel__isnull=True) | Q(channel_id__in=channel_uids)
+                )
             else:
-                if member.role and member.role.slug != 'external':
+                if member.role and member.role.slug != "external":
                     queryset = queryset.filter(channel__isnull=True)
 
         if member.content_privacy_conditions:
-            if member.role and member.role.slug == 'external':
+            if member.role and member.role.slug == "external":
                 queryset = queryset.filter(
-                    Q(content_privacy__isnull=True, custom_privacy__isnull=True, channel__isnull=False) |
-                    member.content_privacy_conditions |
-                    Q(custom_privacy__icontains=member.user.id))
+                    Q(
+                        content_privacy__isnull=True,
+                        custom_privacy__isnull=True,
+                        channel__isnull=False,
+                    )
+                    | member.content_privacy_conditions
+                    | Q(custom_privacy__icontains=member.user.id)
+                )
                 return queryset
             else:
                 queryset = queryset.filter(
-                    Q(content_privacy__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
-                    Q(custom_privacy__icontains=member.user.id))
+                    Q(content_privacy__isnull=True, custom_privacy__isnull=True)
+                    | member.content_privacy_conditions
+                    | Q(custom_privacy__icontains=member.user.id)
+                )
     else:
-        queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                   Q(custom_privacy__icontains=user.id) |
-                                   Q(user=user))
+        queryset = queryset.filter(
+            Q(content_privacy__isnull=True, custom_privacy__isnull=True)
+            | Q(custom_privacy__icontains=user.id)
+            | Q(user=user)
+        )
     return queryset
 
 
@@ -106,9 +135,13 @@ def get_tokens_for_user(user):
     refresh = RefreshToken.for_user(user)
 
     return {
-        'refresh': str(refresh),
-        'access': str(refresh.access_token),
-        'expires': str((datetime.now() + refresh.access_token.lifetime).strftime('%Y-%m-%d %H:%M:00+0000'))
+        "refresh": str(refresh),
+        "access": str(refresh.access_token),
+        "expires": str(
+            (datetime.now() + refresh.access_token.lifetime).strftime(
+                "%Y-%m-%d %H:%M:00+0000"
+            )
+        ),
     }
 
 
@@ -134,180 +167,290 @@ def update_role_details(member, role, data):
 
     result = copy.deepcopy(GROUP_ROLES.get(role.slug, {}))
     for item in result:
-        if not result[item]['simple']:
+        if not result[item]["simple"]:
             continue
-        if data.get(result[item]['key']):
+        if data.get(result[item]["key"]):
             try:
-                converted_val = parser.parse(data.get(result[item]['key'])).date()
+                converted_val = parser.parse(data.get(result[item]["key"])).date()
             except:
-                converted_val = data.get(result[item]['key'])
-            if result[item]['model'] == 'Member':
+                converted_val = data.get(result[item]["key"])
+            if result[item]["model"] == "Member":
                 contents = [member]
             else:
-                content_type = ContentType.objects.get(model=result[item]['model'].lower())
-                if result[item]['model'] in ['Work', 'Education']:
+                content_type = ContentType.objects.get(
+                    model=result[item]["model"].lower()
+                )
+                if result[item]["model"] in ["Work", "Education"]:
                     contents = content_type.get_all_objects_for_this_type(
-                        user=user, current=True, network=network)
-                elif result[item]['model'] == 'Account':
+                        user=user, current=True, network=network
+                    )
+                elif result[item]["model"] == "Account":
                     contents = content_type.get_all_objects_for_this_type(
-                        admin=user, network=network)
+                        admin=user, network=network
+                    )
                 else:
                     contents = content_type.get_all_objects_for_this_type(
-                        user=user, network=network)
+                        user=user, network=network
+                    )
             if contents:
                 content = contents[0]
             else:
                 content = content_type.model_class()()
                 content.user = user
                 content.network = network
-                if result[item]['model'] == 'Account':
+                if result[item]["model"] == "Account":
                     content.admin = user
 
-            if result[item]['field'] in FIELD_NAME_MAP:
-                field_dict = FIELD_NAME_MAP[result[item]['field']]
-                if field_dict['level'] == 1:
-                    if content._meta.get_field(
-                            field_dict['related_field']).related_model.objects.filter(
-                            pk=data.get(result[item]['key'])).exists():
+            if result[item]["field"] in FIELD_NAME_MAP:
+                field_dict = FIELD_NAME_MAP[result[item]["field"]]
+                if field_dict["level"] == 1:
+                    if (
+                        content._meta.get_field(field_dict["related_field"])
+                        .related_model.objects.filter(pk=data.get(result[item]["key"]))
+                        .exists()
+                    ):
                         first_related_obj = content._meta.get_field(
-                            field_dict['related_field']).related_model.objects.filter(
-                            pk=converted_val)[0]
+                            field_dict["related_field"]
+                        ).related_model.objects.filter(pk=converted_val)[0]
                     else:
-                        if not getattr(content, field_dict['related_field'], None):
-                            if content._meta.get_field(
-                                    field_dict['related_field']).related_model.__name__ == 'City':
-                                if content._meta.get_field(
-                                        field_dict['related_field']).related_model.objects.filter(
-                                        uid=data.get(result[item]['key'])).exists():
+                        if not getattr(content, field_dict["related_field"], None):
+                            if (
+                                content._meta.get_field(
+                                    field_dict["related_field"]
+                                ).related_model.__name__
+                                == "City"
+                            ):
+                                if (
+                                    content._meta.get_field(field_dict["related_field"])
+                                    .related_model.objects.filter(
+                                        uid=data.get(result[item]["key"])
+                                    )
+                                    .exists()
+                                ):
                                     first_related_obj = content._meta.get_field(
-                                        field_dict['related_field']).related_model.objects.get(
-                                        uid=data.get(result[item]['key']))
+                                        field_dict["related_field"]
+                                    ).related_model.objects.get(
+                                        uid=data.get(result[item]["key"])
+                                    )
                                 else:
                                     first_related_obj = None
                             else:
                                 if not validate_uuid4(converted_val):
                                     first_related_obj = content._meta.get_field(
-                                        field_dict['related_field']).related_model()
-                                    setattr(first_related_obj, field_dict['field'], converted_val)
+                                        field_dict["related_field"]
+                                    ).related_model()
+                                    setattr(
+                                        first_related_obj,
+                                        field_dict["field"],
+                                        converted_val,
+                                    )
                                     first_related_obj.save()
                                 else:
-                                    first_related_obj = content._meta.get_field(
-                                        field_dict['related_field']).related_model.objects.get(
-                                        uid=data.get(result[item]['key'])).first()
+                                    first_related_obj = (
+                                        content._meta.get_field(
+                                            field_dict["related_field"]
+                                        )
+                                        .related_model.objects.get(
+                                            uid=data.get(result[item]["key"])
+                                        )
+                                        .first()
+                                    )
                         else:
-                            first_related_obj = getattr(content, field_dict['related_field'], None)
+                            first_related_obj = getattr(
+                                content, field_dict["related_field"], None
+                            )
 
                     if first_related_obj:
-                        if not getattr(first_related_obj, field_dict['field'], None):
-                            setattr(first_related_obj, field_dict['field'], converted_val)
+                        if not getattr(first_related_obj, field_dict["field"], None):
+                            setattr(
+                                first_related_obj, field_dict["field"], converted_val
+                            )
                             first_related_obj.save()
-                        setattr(content, field_dict['related_field'], first_related_obj)
-                elif field_dict['level'] == 2:
+                        setattr(content, field_dict["related_field"], first_related_obj)
+                elif field_dict["level"] == 2:
                     # import ipdb; ipdb.set_trace()
-                    if not getattr(content, field_dict['related_field'], None):
+                    if not getattr(content, field_dict["related_field"], None):
                         first_related_obj = content._meta.get_field(
-                            field_dict['related_field']).related_model()
+                            field_dict["related_field"]
+                        ).related_model()
                     else:
-                        first_related_obj = getattr(content, field_dict['related_field'], None)
+                        first_related_obj = getattr(
+                            content, field_dict["related_field"], None
+                        )
 
-                    if first_related_obj._meta.get_field(field_dict['field']).related_model:
-                        if getattr(first_related_obj, field_dict['field'], None):
-                            second_related_obj = getattr(first_related_obj, field_dict['field'], None)
+                    if first_related_obj._meta.get_field(
+                        field_dict["field"]
+                    ).related_model:
+                        if getattr(first_related_obj, field_dict["field"], None):
+                            second_related_obj = getattr(
+                                first_related_obj, field_dict["field"], None
+                            )
                         else:
                             try:
-                                second_related_obj = first_related_obj._meta.get_field(
-                                    field_dict['field']).related_model.objects.filter(
-                                        name__icontains=converted_val).first()
+                                second_related_obj = (
+                                    first_related_obj._meta.get_field(
+                                        field_dict["field"]
+                                    )
+                                    .related_model.objects.filter(
+                                        name__icontains=converted_val
+                                    )
+                                    .first()
+                                )
                             except:
                                 if not validate_uuid4(converted_val):
-                                    second_related_obj = first_related_obj._meta.get_field(
-                                        field_dict['field']).related_model()
-                                    setattr(second_related_obj, field_dict['name'], converted_val)
+                                    second_related_obj = (
+                                        first_related_obj._meta.get_field(
+                                            field_dict["field"]
+                                        ).related_model()
+                                    )
+                                    setattr(
+                                        second_related_obj,
+                                        field_dict["name"],
+                                        converted_val,
+                                    )
                                     if isinstance(second_related_obj, Address):
                                         if not second_related_obj.source_id:
-                                            second_related_obj.source = GeoDataSource.objects.get(
-                                                code='system')
+                                            second_related_obj.source = (
+                                                GeoDataSource.objects.get(code="system")
+                                            )
                                         if not second_related_obj.city_id:
-                                            if member.network.network_type == 3 \
-                                                    and not member.network.city:
+                                            if (
+                                                member.network.network_type == 3
+                                                and not member.network.city
+                                            ):
                                                 Member.objects.filter(
-                                                    network=member.network, user=member.user).delete()
+                                                    network=member.network,
+                                                    user=member.user,
+                                                ).delete()
                                                 raise ErrorBadRequest(
-                                                    _("Invalid Request, \
-                                                        network doesn't have city with it."))
+                                                    _(
+                                                        "Invalid Request, \
+                                                        network doesn't have city with it."
+                                                    )
+                                                )
                                             if member.network.city:
-                                                second_related_obj.city = member.network.city
+                                                second_related_obj.city = (
+                                                    member.network.city
+                                                )
                                     second_related_obj.save()
                                 else:
-                                    setattr(second_related_obj, field_dict['name'], data.get(result[item]['key']))
-                        if second_related_obj and not getattr(second_related_obj, field_dict['name'], None):
-                            setattr(second_related_obj, field_dict['name'], converted_val)
+                                    setattr(
+                                        second_related_obj,
+                                        field_dict["name"],
+                                        data.get(result[item]["key"]),
+                                    )
+                        if second_related_obj and not getattr(
+                            second_related_obj, field_dict["name"], None
+                        ):
+                            setattr(
+                                second_related_obj, field_dict["name"], converted_val
+                            )
                             second_related_obj.save()
-                        if field_dict['field'] == 'city' and isinstance(second_related_obj, City):
+                        if field_dict["field"] == "city" and isinstance(
+                            second_related_obj, City
+                        ):
                             first_related_obj.city = second_related_obj
                         else:
-                            setattr(first_related_obj, field_dict['field'], second_related_obj)
+                            setattr(
+                                first_related_obj,
+                                field_dict["field"],
+                                second_related_obj,
+                            )
                     else:
                         if not validate_uuid4(converted_val):
-                            setattr(first_related_obj, field_dict['field'], converted_val)
+                            setattr(
+                                first_related_obj, field_dict["field"], converted_val
+                            )
                     if isinstance(first_related_obj, Address):
                         if not first_related_obj.source_id:
-                            first_related_obj.source = GeoDataSource.objects.get(code='system')
+                            first_related_obj.source = GeoDataSource.objects.get(
+                                code="system"
+                            )
                     first_related_obj.save()
-                    setattr(content, field_dict['related_field'], first_related_obj)
+                    setattr(content, field_dict["related_field"], first_related_obj)
 
-                elif field_dict['level'] == 3:
+                elif field_dict["level"] == 3:
                     # import ipdb; ipdb.set_trace()
-                    if not getattr(content, field_dict['related_field'], None):
+                    if not getattr(content, field_dict["related_field"], None):
                         first_related_obj = content._meta.get_field(
-                            field_dict['related_field']).related_model()
+                            field_dict["related_field"]
+                        ).related_model()
                     else:
-                        first_related_obj = getattr(content, field_dict['related_field'])
-                    if first_related_obj._meta.get_field(field_dict['field']).related_model:
-                        if not getattr(first_related_obj, field_dict['field'], None):
+                        first_related_obj = getattr(
+                            content, field_dict["related_field"]
+                        )
+                    if first_related_obj._meta.get_field(
+                        field_dict["field"]
+                    ).related_model:
+                        if not getattr(first_related_obj, field_dict["field"], None):
                             second_related_obj = first_related_obj._meta.get_field(
-                                field_dict['field']).related_model()
+                                field_dict["field"]
+                            ).related_model()
                         else:
-                            second_related_obj = getattr(first_related_obj, field_dict['field'])
-                        if second_related_obj._meta.get_field(field_dict['name']).related_model:
-                            if second_related_obj._meta.get_field(
-                                field_dict['name']).related_model.objects.filter(
-                                    uid=converted_val).exists():
+                            second_related_obj = getattr(
+                                first_related_obj, field_dict["field"]
+                            )
+                        if second_related_obj._meta.get_field(
+                            field_dict["name"]
+                        ).related_model:
+                            if (
+                                second_related_obj._meta.get_field(field_dict["name"])
+                                .related_model.objects.filter(uid=converted_val)
+                                .exists()
+                            ):
                                 obj = second_related_obj._meta.get_field(
-                                    field_dict['name']).related_model.objects.get(
-                                    uid=converted_val)
-                                setattr(second_related_obj, field_dict['name'], obj)
+                                    field_dict["name"]
+                                ).related_model.objects.get(uid=converted_val)
+                                setattr(second_related_obj, field_dict["name"], obj)
                             else:
                                 pass
                         else:
-                            setattr(second_related_obj, field_dict['name'], data.get(result[item]['key']))
+                            setattr(
+                                second_related_obj,
+                                field_dict["name"],
+                                data.get(result[item]["key"]),
+                            )
 
                         if isinstance(second_related_obj, Address):
                             if not second_related_obj.source_id:
-                                second_related_obj.source = GeoDataSource.objects.get(code='system')
+                                second_related_obj.source = GeoDataSource.objects.get(
+                                    code="system"
+                                )
                         second_related_obj.save()
-                        setattr(first_related_obj, field_dict['field'], second_related_obj)
+                        setattr(
+                            first_related_obj, field_dict["field"], second_related_obj
+                        )
                     else:
                         if not validate_uuid4(converted_val):
-                            setattr(first_related_obj, field_dict['related_field'], converted_val)
+                            setattr(
+                                first_related_obj,
+                                field_dict["related_field"],
+                                converted_val,
+                            )
                     first_related_obj.save()
-                    setattr(content, field_dict['related_field'], first_related_obj)
+                    setattr(content, field_dict["related_field"], first_related_obj)
 
             else:
-                if result[item]['field'] in ['start', 'end'] and result[item]['type'] == 'year':
-                    date_formated = str(data.get(result[item]['key']))
-                    value = parser.parse(date_formated, fuzzy=True, tzinfos=['UTC'])
-                elif result[item]['field'] in ['kid_age'] and result[item]['type'] == 'month_year':
-                    date_formated = str(data.get(result[item]['key']))
-                    value = parser.parse(date_formated, fuzzy=True, tzinfos=['UTC'])
+                if (
+                    result[item]["field"] in ["start", "end"]
+                    and result[item]["type"] == "year"
+                ):
+                    date_formated = str(data.get(result[item]["key"]))
+                    value = parser.parse(date_formated, fuzzy=True, tzinfos=["UTC"])
+                elif (
+                    result[item]["field"] in ["kid_age"]
+                    and result[item]["type"] == "month_year"
+                ):
+                    date_formated = str(data.get(result[item]["key"]))
+                    value = parser.parse(date_formated, fuzzy=True, tzinfos=["UTC"])
                 else:
-                    value = data.get(result[item]['key'])
-                    if result[item]['field'] == 'gender':
-                        if value.lower() in ['male', 'm']:
-                            value = 'm'
+                    value = data.get(result[item]["key"])
+                    if result[item]["field"] == "gender":
+                        if value.lower() in ["male", "m"]:
+                            value = "m"
                         else:
-                            value = 'f'
-                setattr(content, result[item]['field'], value)
+                            value = "f"
+                setattr(content, result[item]["field"], value)
             content.save()
 
             # if not member_role.content:
@@ -316,16 +459,18 @@ def update_role_details(member, role, data):
             member_role.save()
             member.member_role = member_role
             role_details = OrderedDict()
-            role_details['role'] = role.slug
-            for item in member.member_role.role.summarized_for_user(member.user, member)['fields']:
-                value = item['value']
+            role_details["role"] = role.slug
+            for item in member.member_role.role.summarized_for_user(
+                member.user, member
+            )["fields"]:
+                value = item["value"]
                 if isinstance(value, datetime):
                     value = value.year if value else None
                 try:
                     value = str(value)
                 except:
                     pass
-                role_details[item['key']] = value
+                role_details[item["key"]] = value
             member.role_details = role_details
             member.save()
             member.network.delete_from_cache()
@@ -333,26 +478,29 @@ def update_role_details(member, role, data):
 
 
 @task()
-def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug=None, member_id=None):
+def validate_assign_reward(
+    instance_id, instance_type, network_id, user_id, slug=None, member_id=None
+):
     from payments.models import RewardTrigger, Reward
     from generic.models import Comment, Invite, Like
     from issues.models import Issue, ToDo
     from networks.models import Network
+
     try:
         instance = None
-        if instance_type == 'Comment':
+        if instance_type == "Comment":
             instance = Comment.objects.filter(uid=instance_id).first()
-        elif instance_type == 'Like':
+        elif instance_type == "Like":
             instance = Member.objects.filter(uid=instance_id).first()
-        elif instance_type == 'Invite':
+        elif instance_type == "Invite":
             instance = Member.objects.filter(uid=instance_id).first()
-        elif instance_type == 'Post':
+        elif instance_type == "Post":
             instance = Member.objects.filter(uid=instance_id).first()
-        elif instance_type == 'Issue':
+        elif instance_type == "Issue":
             instance = Issue.objects.filter(uid=instance_id).first()
-        elif instance_type == 'Member':
+        elif instance_type == "Member":
             instance = Member.objects.filter(uid=instance_id).first()
-        elif instance_type == 'ToDo':
+        elif instance_type == "ToDo":
             instance = ToDo.objects.filter(uid=instance_id).first()
             if not instance:
                 instance = ToDo.sub_tasks.filter(uid=instance_id).first()
@@ -362,19 +510,19 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
         try:
             visible_members = get_privacy_filtered_member(instance)
             if not visible_members:
-                print('no person to view')
+                print("no person to view")
                 return
             if not visible_members or visible_members.count() == 1:
-                print('single person cp')
+                print("single person cp")
                 return
         except:
-            cp = getattr(instance, 'custom_privacy', []) if instance else None
+            cp = getattr(instance, "custom_privacy", []) if instance else None
             if isinstance(cp, list) and len(cp) == 1:
                 if cp[0] == int(user_id):
-                    print('custom privacy with myself')
+                    print("custom privacy with myself")
                     return
                 elif len(cp) == 1:
-                    print('single person cp')
+                    print("single person cp")
                     return
 
         if network and network.points_earning:
@@ -382,40 +530,66 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
                 member = Member.objects.filter(network=network, user=user).first()
             credit = None
             extra_rewards = 0
-            if slug == 'zoom-event':
+            if slug == "zoom-event":
                 reward_trigger = network.reward_trigger.filter(slug=slug).first()
                 if not reward_trigger:
                     return
-                credit = Reward.assign_to_user(user=user, context=RewardTrigger.Contexts.NETWORK.value,
-                                               reward_trigger=reward_trigger, network=network,
-                                               member=member, extra_points=extra_rewards)
+                credit = Reward.assign_to_user(
+                    user=user,
+                    context=RewardTrigger.Contexts.NETWORK.value,
+                    reward_trigger=reward_trigger,
+                    network=network,
+                    member=member,
+                    extra_points=extra_rewards,
+                )
 
-            elif slug in ['start-end-day', 'add-todo', 'add-issue']:
+            elif slug in ["start-end-day", "add-todo", "add-issue"]:
                 reward_trigger = network.reward_trigger.filter(slug=slug).first()
                 if not reward_trigger:
                     return
-                credit = Reward.assign_to_user(user=user, context=RewardTrigger.Contexts.NETWORK.value,
-                                               reward_trigger=reward_trigger, network=network, instance=instance,
-                                               condition_table=instance, member=member, extra_points=extra_rewards)
-            elif slug == 'congrats-end-day':
+                credit = Reward.assign_to_user(
+                    user=user,
+                    context=RewardTrigger.Contexts.NETWORK.value,
+                    reward_trigger=reward_trigger,
+                    network=network,
+                    instance=instance,
+                    condition_table=instance,
+                    member=member,
+                    extra_points=extra_rewards,
+                )
+            elif slug == "congrats-end-day":
                 reward_trigger = network.reward_trigger.filter(slug=slug).first()
                 if not reward_trigger:
                     return
-                credit = Reward.assign_to_user(user=user, context=RewardTrigger.Contexts.NETWORK.value,
-                                               reward_trigger=reward_trigger, network=network, instance=instance,
-                                               condition_table=instance, member=member, extra_points=extra_rewards)
-            elif slug == 'closed-issue':
+                credit = Reward.assign_to_user(
+                    user=user,
+                    context=RewardTrigger.Contexts.NETWORK.value,
+                    reward_trigger=reward_trigger,
+                    network=network,
+                    instance=instance,
+                    condition_table=instance,
+                    member=member,
+                    extra_points=extra_rewards,
+                )
+            elif slug == "closed-issue":
                 reward_trigger = network.reward_trigger.filter(slug=slug).first()
                 if not reward_trigger:
                     return
                 if reward_trigger.quick_action:
                     if instance.elapsed_time < instance.estimate:
                         extra_rewards = reward_trigger.quick_action_points
-                credit = Reward.assign_to_user(user=user, context=RewardTrigger.Contexts.NETWORK.value,
-                                               reward_trigger=reward_trigger, network=network, instance=instance,
-                                               condition_table=instance, member=member, extra_points=extra_rewards)
+                credit = Reward.assign_to_user(
+                    user=user,
+                    context=RewardTrigger.Contexts.NETWORK.value,
+                    reward_trigger=reward_trigger,
+                    network=network,
+                    instance=instance,
+                    condition_table=instance,
+                    member=member,
+                    extra_points=extra_rewards,
+                )
 
-            elif slug == 'closed-todo':
+            elif slug == "closed-todo":
                 reward_trigger = network.reward_trigger.filter(slug=slug).first()
                 if not reward_trigger:
                     return
@@ -424,66 +598,103 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
                         if instance.closed_date.date() <= instance.created.date():
                             extra_rewards = reward_trigger.quick_action_points
                     if instance.repeat_cycle == Issue.RepeatCycles.MONTHLY.value:
-                        if instance.closed_date.date() <= (instance.created.date() + timedelta(days=30)):
+                        if instance.closed_date.date() <= (
+                            instance.created.date() + timedelta(days=30)
+                        ):
                             extra_rewards = reward_trigger.quick_action_points
                     if instance.repeat_cycle == Issue.RepeatCycles.WEEKLY.value:
-                        if instance.closed_date.date() <= (instance.created.date() + timedelta(days=5)):
+                        if instance.closed_date.date() <= (
+                            instance.created.date() + timedelta(days=5)
+                        ):
                             extra_rewards = reward_trigger.quick_action_points
-                credit = Reward.assign_to_user(user=user, context=RewardTrigger.Contexts.NETWORK.value,
-                                               reward_trigger=reward_trigger, network=network, instance=instance,
-                                               condition_table=instance, member=member, extra_points=extra_rewards)
+                credit = Reward.assign_to_user(
+                    user=user,
+                    context=RewardTrigger.Contexts.NETWORK.value,
+                    reward_trigger=reward_trigger,
+                    network=network,
+                    instance=instance,
+                    condition_table=instance,
+                    member=member,
+                    extra_points=extra_rewards,
+                )
             elif isinstance(instance, Comment):
-                slug = 'comment' if not slug else slug
-                if getattr(instance, 'auto_generated', False):
+                slug = "comment" if not slug else slug
+                if getattr(instance, "auto_generated", False):
                     return
                 reward_trigger = network.reward_trigger.filter(slug=slug).first()
                 if reward_trigger:
                     if reward_trigger.quick_action:
                         if instance.parent:  # comment is reply
                             if instance.created - instance.parent.created < timedelta(
-                                    minutes=reward_trigger.quick_action_time_minutes):
+                                minutes=reward_trigger.quick_action_time_minutes
+                            ):
                                 extra_rewards = reward_trigger.quick_action_points
                         else:
                             if instance.created - instance.content.created < timedelta(
-                                    minutes=reward_trigger.quick_action_time_minutes):
+                                minutes=reward_trigger.quick_action_time_minutes
+                            ):
                                 extra_rewards = reward_trigger.quick_action_points
 
-                    credit = Reward.assign_to_user(user=user, context=RewardTrigger.Contexts.NETWORK.value,
-                                                   reward_trigger=reward_trigger, network=network, instance=instance,
-                                                   condition_table=instance, member=member, extra_points=extra_rewards)
+                    credit = Reward.assign_to_user(
+                        user=user,
+                        context=RewardTrigger.Contexts.NETWORK.value,
+                        reward_trigger=reward_trigger,
+                        network=network,
+                        instance=instance,
+                        condition_table=instance,
+                        member=member,
+                        extra_points=extra_rewards,
+                    )
             elif isinstance(instance, Invite):
-                slug = 'invite' if not slug else slug
+                slug = "invite" if not slug else slug
                 reward_trigger = network.reward_trigger.filter(trigger=slug).first()
                 if reward_trigger:
                     credit = Reward.assign_to_user(
-                        user=user, reward_trigger=reward_trigger, network=network, member=member,
-                        context=RewardTrigger.Contexts.NETWORK.value, condition_table=instance)
+                        user=user,
+                        reward_trigger=reward_trigger,
+                        network=network,
+                        member=member,
+                        context=RewardTrigger.Contexts.NETWORK.value,
+                        condition_table=instance,
+                    )
             elif isinstance(instance, Like):
-                slug = 'like' if not slug else slug
+                slug = "like" if not slug else slug
                 reward_trigger = network.reward_trigger.filter(trigger=slug).first()
                 if reward_trigger:
                     extra_rewards = 0
                     if reward_trigger.quick_action:
                         if instance.created - instance.content.created < timedelta(
-                                minutes=reward_trigger.quick_action_time_minutes):
+                            minutes=reward_trigger.quick_action_time_minutes
+                        ):
                             extra_rewards = reward_trigger.quick_action_points
                     credit = Reward.assign_to_user(
-                        user=user, reward_trigger=reward_trigger, network=network, member=member,
-                        context=RewardTrigger.Contexts.NETWORK.value, condition_table=instance,
-                        extra_points=extra_rewards)
+                        user=user,
+                        reward_trigger=reward_trigger,
+                        network=network,
+                        member=member,
+                        context=RewardTrigger.Contexts.NETWORK.value,
+                        condition_table=instance,
+                        extra_points=extra_rewards,
+                    )
             elif isinstance(instance, Post):
-                slug = 'post-create' if not slug else slug
+                slug = "post-create" if not slug else slug
                 reward_trigger = network.reward_trigger.filter(trigger=slug).first()
                 if reward_trigger:
                     extra_rewards = 0
                     if reward_trigger.quick_action:
                         if instance.created - instance.content.created < timedelta(
-                                minutes=reward_trigger.quick_action_time_minutes):
+                            minutes=reward_trigger.quick_action_time_minutes
+                        ):
                             extra_rewards = reward_trigger.quick_action_points
                     credit = Reward.assign_to_user(
-                        user=user, reward_trigger=reward_trigger, network=network, member=member,
-                        context=RewardTrigger.Contexts.NETWORK.value, condition_table=instance,
-                        extra_points=extra_rewards)
+                        user=user,
+                        reward_trigger=reward_trigger,
+                        network=network,
+                        member=member,
+                        context=RewardTrigger.Contexts.NETWORK.value,
+                        condition_table=instance,
+                        extra_points=extra_rewards,
+                    )
             return credit
     except Exception as e:
         # logger = logging.getLogger('commands')
@@ -499,54 +710,78 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
 
 
 def populate_from_rewards():
-    from payments.models import DailyPoints, WeeklyPoints, MonthlyPoints, PointTotal, Reward
+    from payments.models import (
+        DailyPoints,
+        WeeklyPoints,
+        MonthlyPoints,
+        PointTotal,
+        Reward,
+    )
+
     DailyPoints.objects.all().delete()
     WeeklyPoints.objects.all().delete()
     MonthlyPoints.objects.all().delete()
     PointTotal.objects.all().delete()
-    rewards = Reward.objects.filter(network__isnull=False).order_by('created')
+    rewards = Reward.objects.filter(network__isnull=False).order_by("created")
     for reward in rewards:
         try:
             int(reward.reward_value)
         except:
             continue
-        daily_date = date(day=reward.created.day, month=reward.created.month, year=reward.created.year)
+        daily_date = date(
+            day=reward.created.day, month=reward.created.month, year=reward.created.year
+        )
         week_date = WeeklyPoints.get_week_starting_day(reward.created.date())
         month_date = MonthlyPoints.get_month_starting_day(reward.created)
         user = reward.user
         member = reward.member
         network = reward.network
-        daily_points, created = DailyPoints.objects.get_or_create(user=user, member=member,
-                                                                  network=network,
-                                                                  date=daily_date)
-        weekly_points, created_weekly = WeeklyPoints.objects.get_or_create(user=user, member=member,
-                                                                           network=network,
-                                                                           date=week_date)
-        monthly_points, created_monthly = MonthlyPoints.objects.get_or_create(user=user, member=member,
-                                                                              network=network,
-                                                                              date=month_date)
-        point_total, created_total = PointTotal.objects.get_or_create(user=user, network=network)
+        daily_points, created = DailyPoints.objects.get_or_create(
+            user=user, member=member, network=network, date=daily_date
+        )
+        weekly_points, created_weekly = WeeklyPoints.objects.get_or_create(
+            user=user, member=member, network=network, date=week_date
+        )
+        monthly_points, created_monthly = MonthlyPoints.objects.get_or_create(
+            user=user, member=member, network=network, date=month_date
+        )
+        point_total, created_total = PointTotal.objects.get_or_create(
+            user=user, network=network
+        )
         if created_monthly:
-            previous_monthly_points = MonthlyPoints.objects.filter(
-                user=user, member=member, network=network).exclude(
-                date=month_date).order_by('-date').first()
+            previous_monthly_points = (
+                MonthlyPoints.objects.filter(user=user, member=member, network=network)
+                .exclude(date=month_date)
+                .order_by("-date")
+                .first()
+            )
 
-            monthly_points.starting_points = previous_monthly_points.total_point \
-                if previous_monthly_points else 0
+            monthly_points.starting_points = (
+                previous_monthly_points.total_point if previous_monthly_points else 0
+            )
         if created_weekly:
             # previous_weekday = WeeklyPoints.get_week_starting_day(week_date-timedelta(days=1))
-            previous_weekly_points = WeeklyPoints.objects.filter(
-                user=user, member=member, network=network).exclude(
-                date=week_date).order_by('-date').first()
+            previous_weekly_points = (
+                WeeklyPoints.objects.filter(user=user, member=member, network=network)
+                .exclude(date=week_date)
+                .order_by("-date")
+                .first()
+            )
 
-            weekly_points.starting_points = previous_weekly_points.total_point \
-                if previous_weekly_points else 0
+            weekly_points.starting_points = (
+                previous_weekly_points.total_point if previous_weekly_points else 0
+            )
         if created:
-            previous_points = DailyPoints.objects.filter(
-                user=user, member=member, network=network).exclude(
-                date=daily_date).order_by('-created').first()
+            previous_points = (
+                DailyPoints.objects.filter(user=user, member=member, network=network)
+                .exclude(date=daily_date)
+                .order_by("-created")
+                .first()
+            )
 
-            daily_points.starting_points = previous_points.total_point if previous_points else 0
+            daily_points.starting_points = (
+                previous_points.total_point if previous_points else 0
+            )
 
         daily_points.daily_points += int(reward.reward_value)
         weekly_points.weekly_points += int(reward.reward_value)
@@ -560,18 +795,21 @@ def populate_from_rewards():
 
 @task()
 def remove_reward(instance_id, instance_type):
-    if instance_type == 'issue':
+    if instance_type == "issue":
         from issues.models import Issue
         from payments.models import Reward
+
         issue = Issue.objects.filter(uid=instance_id).first()
         Reward.remove_reward(issue.uid, Issue)
 
 
-def get_privacy_settings_filtered_results(member, queryset, key='calendar'):
+def get_privacy_settings_filtered_results(member, queryset, key="calendar"):
     non_privacy_members = queryset.filter(privacy_settings__isnull=True)
-    managers = queryset.filter(privacy_settings__icontains='manager', manager=member)
+    managers = queryset.filter(privacy_settings__icontains="manager", manager=member)
     if member.privacy_settings:
-        privacy_filtered_members = queryset.filter(member.privacy_settings_conditions(key=key))
+        privacy_filtered_members = queryset.filter(
+            member.privacy_settings_conditions(key=key)
+        )
 
         return non_privacy_members | managers | privacy_filtered_members
     return non_privacy_members | managers
@@ -581,14 +819,18 @@ def get_privacy_filtered_member(content, archived=False):
 
     if content:
         network = content.network
-        if getattr(content, 'folder', None) and not content.folder.visible:
+        if getattr(content, "folder", None) and not content.folder.visible:
             return Member.objects.filter(uid=None)
         # # print(network)
         # queryset = Member.objects.filter(network=network, state=Member.States.Active.value)
         queryset = Member.objects.filter(network=network)
-        if content.channel_id and Channel.objects.filter(uid=content.channel_id).exists():
+        if (
+            content.channel_id
+            and Channel.objects.filter(uid=content.channel_id).exists()
+        ):
             channel_member_uids = ChannelMember.objects.filter(
-                channel=content.channel).values_list('member_id', flat=True)
+                channel=content.channel
+            ).values_list("member_id", flat=True)
             queryset = queryset.filter(uid__in=channel_member_uids)
 
         if isinstance(content, Folder):
@@ -599,15 +841,20 @@ def get_privacy_filtered_member(content, archived=False):
         if content.content_privacy:
             values = []
             for i in range(len(content.content_privacy)):
-                for j in map(dict, itertools.combinations(content.content_privacy.items(), i + 1)):
+                for j in map(
+                    dict, itertools.combinations(content.content_privacy.items(), i + 1)
+                ):
                     values.append(j)
-            query = reduce(lambda q, value: q | Q(role_details__contains=value), values, Q())
+            query = reduce(
+                lambda q, value: q | Q(role_details__contains=value), values, Q()
+            )
             return queryset.filter(query)
         if content.channel:
             channel_member_uids = ChannelMember.objects.filter(
-                channel=content.channel).values_list('member_id', flat=True)
+                channel=content.channel
+            ).values_list("member_id", flat=True)
             return queryset.filter(uid__in=channel_member_uids)
-        return queryset.exclude(member_role__role__slug='external')
+        return queryset.exclude(member_role__role__slug="external")
     return Member.objects.filter(uid=None)
 
 
@@ -618,9 +865,11 @@ def get_last_monday():
 
 
 def update_visible_users(content):
-    if hasattr(content, 'visible_users'):
+    if hasattr(content, "visible_users"):
         content.visible_users.set([])
-        user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
+        user_ids = get_privacy_filtered_member(content).values_list(
+            "user_id", flat=True
+        )
         content.visible_users.set(User.objects.filter(id__in=user_ids))
         content.visible_users.add(content.user)
 
@@ -633,46 +882,62 @@ def update_visible_users_with_member_creation(member_uid, channel_uid):
     posts = get_privacy_filtered_results(member, posts, member.user, channel_uid)
 
     for content in posts:
-        user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
+        user_ids = get_privacy_filtered_member(content).values_list(
+            "user_id", flat=True
+        )
         content.visible_users.set(User.objects.filter(id__in=user_ids))
-        posts.update(modified=F('created'))
+        posts.update(modified=F("created"))
 
     folders = Folder.objects.filter(network=network).exclude(visible_users=member.user)
     folders = get_privacy_filtered_results(member, folders, member.user, channel_uid)
     for content in folders:
-        user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
+        user_ids = get_privacy_filtered_member(content).values_list(
+            "user_id", flat=True
+        )
         content.visible_users.set(User.objects.filter(id__in=user_ids))
 
     issues = network.network_issue.exclude(visible_users=member.user)
     issues = get_privacy_filtered_results(member, issues, member.user, channel_uid)
     for content in issues:
-        user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
+        user_ids = get_privacy_filtered_member(content).values_list(
+            "user_id", flat=True
+        )
         content.visible_users.set(User.objects.filter(id__in=user_ids))
 
     products = network.network_products.exclude(visible_users=member.user)
     products = get_privacy_filtered_results(member, products, member.user, channel_uid)
     for content in products:
-        user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
+        user_ids = get_privacy_filtered_member(content).values_list(
+            "user_id", flat=True
+        )
         content.visible_users.set(User.objects.filter(id__in=user_ids))
 
     projects = network.network_project.exclude(visible_users=member.user)
     projects = get_privacy_filtered_results(member, projects, member.user, channel_uid)
     for content in projects:
-        user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
+        user_ids = get_privacy_filtered_member(content).values_list(
+            "user_id", flat=True
+        )
         content.visible_users.set(User.objects.filter(id__in=user_ids))
 
     todos = network.network_todo.exclude(visible_users=member.user)
     todos = get_privacy_filtered_results(member, todos, member.user, channel_uid)
     for content in todos:
-        user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
+        user_ids = get_privacy_filtered_member(content).values_list(
+            "user_id", flat=True
+        )
         content.visible_users.set(User.objects.filter(id__in=user_ids))
 
     customers = network.network_customer.exclude(visible_users=member.user)
-    customers = get_privacy_filtered_results(member, customers, member.user, channel_uid)
+    customers = get_privacy_filtered_results(
+        member, customers, member.user, channel_uid
+    )
     for content in customers:
-        user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
+        user_ids = get_privacy_filtered_member(content).values_list(
+            "user_id", flat=True
+        )
         content.visible_users.set(User.objects.filter(id__in=user_ids))
 
 
 def get_datetime_from_ts(ts):
-    return datetime.utcfromtimestamp(ts).strftime('%Y-%m-%d %H:%M:%S+0000')
+    return datetime.utcfromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S+0000")

@@ -8,4 +8,4 @@ peerbie/settings/99-overrides.py
 *.zip
 .idea
 utils/node_socket/
-
+.vscode

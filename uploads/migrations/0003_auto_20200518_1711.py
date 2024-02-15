@@ -6,16 +6,16 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('uploads', '0002_auto_20200516_0659'),
+        ("uploads", "0002_auto_20200516_0659"),
     ]
 
     operations = [
         migrations.RemoveField(
-            model_name='stockimage',
-            name='description_en',
+            model_name="stockimage",
+            name="description_en",
         ),
         migrations.RemoveField(
-            model_name='stockimage',
-            name='description_tr',
+            model_name="stockimage",
+            name="description_tr",
         ),
     ]

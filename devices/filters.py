@@ -1,4 +1,5 @@
 from django.contrib.admin import SimpleListFilter
+
 # from contributors.models import Account
 
 
@@ -25,11 +26,11 @@ from django.contrib.admin import SimpleListFilter
 
 class EmailFilter(SimpleListFilter):
 
-    title = 'Email'
-    parameter_name = 'email'
+    title = "Email"
+    parameter_name = "email"
 
     def lookups(self, request, model_admin):
-        lst = [('yes', 'YES'), ('no', 'NO')]
+        lst = [("yes", "YES"), ("no", "NO")]
 
         return lst
 
@@ -38,19 +39,19 @@ class EmailFilter(SimpleListFilter):
         if not self.value():
             return queryset
 
-        if self.value() == 'yes':
-            return queryset.filter(email__isnull=False).exclude(email='')
-        if self.value() == 'no':
-            return queryset.filter(email='')
+        if self.value() == "yes":
+            return queryset.filter(email__isnull=False).exclude(email="")
+        if self.value() == "no":
+            return queryset.filter(email="")
 
 
 class LocationFilter(SimpleListFilter):
 
-    title = 'Location'
-    parameter_name = 'location'
+    title = "Location"
+    parameter_name = "location"
 
     def lookups(self, request, model_admin):
-        lst = [('ex', 'Exists'), ('m', 'Missing')]
+        lst = [("ex", "Exists"), ("m", "Missing")]
 
         return lst
 
@@ -59,7 +60,7 @@ class LocationFilter(SimpleListFilter):
         if not self.value():
             return queryset
 
-        if self.value() == 'ex':
+        if self.value() == "ex":
             return queryset.filter(city__isnull=False)
-        if self.value() == 'm':
+        if self.value() == "m":
             return queryset.filter(city__isnull=True)

@@ -3,6 +3,7 @@ import logging
 import requests
 from random import randint
 from datetime import datetime, timedelta
+
 # from django.template.defaultfilters import date
 
 from googleapiclient.discovery import build
@@ -38,10 +39,13 @@ from issues.serializers import ToDoSerializer, ProjectSerializer
 try:
     from django_replicated.decorators import use_slave
 except:
+
     def use_slave(fn):
         """dummy fn"""
+
         def inner(*args):
             fn(*args)
+
         return inner
 
 
@@ -52,35 +56,39 @@ TWILIO_AUTH_TOKEN = settings.TWILIO_AUTH_TOKEN
 
 GOOGLE_OAUTH_CLIENT_ID = settings.GOOGLE_OAUTH_CLIENT_ID
 GOOGLE_OAUTH_CLIENT_SECRET = settings.GOOGLE_OAUTH_CLIENT_SECRET
-GOOGLE_OAUTH_SCOPE = '+'.join(settings.GOOGLE_OAUTH_SCOPE)
+GOOGLE_OAUTH_SCOPE = "+".join(settings.GOOGLE_OAUTH_SCOPE)
 GOOGLE_WEBHOOK_URL = settings.GOOGLE_WEBHOOK_URL
 
 BASE_URL = settings.BASE_URL
 
 
-logger = logging.getLogger('networks.tasks')
+logger = logging.getLogger("networks.tasks")
 
 
 @task
 def membership_verification_email(context, email, network_uid):
     # subject = "Membership, email verification"
-    from_email = 'no-reply@peerbie.com'
+    from_email = "no-reply@peerbie.com"
 
-    message = get_template('email/email_verification.html').render(context)
-    if str(network_uid) == '9405571b-8df0-4ea6-80cf-5a4ff294874b':
-        message = get_template('email/bucep_email_verification.html').render(context)
-    msg = EmailMessage(context.get('subject'), message, to=[email], from_email=from_email)
-    msg.content_subtype = 'html'
+    message = get_template("email/email_verification.html").render(context)
+    if str(network_uid) == "9405571b-8df0-4ea6-80cf-5a4ff294874b":
+        message = get_template("email/bucep_email_verification.html").render(context)
+    msg = EmailMessage(
+        context.get("subject"), message, to=[email], from_email=from_email
+    )
+    msg.content_subtype = "html"
     msg.send()
 
 
 @task
 def membership_invite_email(context, email):
-    from_email = 'no-reply@peerbie.com'
+    from_email = "no-reply@peerbie.com"
 
-    message = get_template('email/membership_invite_email.html').render(context)
-    msg = EmailMessage(context.get('subject'), message, to=[email], from_email=from_email)
-    msg.content_subtype = 'html'
+    message = get_template("email/membership_invite_email.html").render(context)
+    msg = EmailMessage(
+        context.get("subject"), message, to=[email], from_email=from_email
+    )
+    msg.content_subtype = "html"
     msg.send()
 
 
@@ -90,8 +98,9 @@ def membership_verification_sms(message, phone_number):
         client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
         message = client.api.account.messages.create(
             body=message,
-            to=phone_number,    # Replace with your phone number
-            from_=TWILIO_NO)    # Replace with your Twilio number
+            to=phone_number,  # Replace with your phone number
+            from_=TWILIO_NO,
+        )  # Replace with your Twilio number
         return {"status": "success", "message": "Text message sent successfully"}
     except TwilioException as e:
         return {"status": "failed", "message": e.msg}
@@ -102,20 +111,26 @@ def update_membership(member_uid):
     for i in settings.LANGUAGES:
         translation.activate(i[0])
         if Member.objects.filter(uid=member_uid).exists():
-            member = Member.objects.select_related('user', 'member_role', 'member_role__role').get(uid=member_uid)
-            if hasattr(member.user, 'profile') and member.member_role and member.member_role.role:
-                formatted_role = 'formatted_role_' + i[0]
+            member = Member.objects.select_related(
+                "user", "member_role", "member_role__role"
+            ).get(uid=member_uid)
+            if (
+                hasattr(member.user, "profile")
+                and member.member_role
+                and member.member_role.role
+            ):
+                formatted_role = "formatted_role_" + i[0]
                 resp = member.member_role.role.summarized_for_user(member.user, member)
-                setattr(member, formatted_role, resp['formattedRole'])
-                primary_role = 'primary_role_' + i[0]
-                setattr(member, primary_role, resp['primaryRole'])
+                setattr(member, formatted_role, resp["formattedRole"])
+                primary_role = "primary_role_" + i[0]
+                setattr(member, primary_role, resp["primaryRole"])
                 member.save()
                 member.network.delete_from_cache()
-                print ("Saving %s : %s" % (member.user, member.network_id))
+                print("Saving %s : %s" % (member.user, member.network_id))
             else:
-                print ('Member has no profile and role.. skipping save.. ')
+                print("Member has no profile and role.. skipping save.. ")
         else:
-            print ('Member is found in db.. skipping save.. ')
+            print("Member is found in db.. skipping save.. ")
 
 
 @task
@@ -131,14 +146,12 @@ def verify_member(member_uid):
 
     data = UserSerializer(instance=member.user, network=member.network).data
     membership = {}
-    membership['formatted_role'] = member.formatted_role
-    membership['primary_role'] = member.primary_role
-    membership['member_id'] = str(UUID(str(member.uid)))
-    data['membership'] = membership
+    membership["formatted_role"] = member.formatted_role
+    membership["primary_role"] = member.primary_role
+    membership["member_id"] = str(UUID(str(member.uid)))
+    data["membership"] = membership
 
-    body = json.dumps({
-        'type': 'verification',
-        'user': data}, cls=UUIDEncoder)
+    body = json.dumps({"type": "verification", "user": data}, cls=UUIDEncoder)
 
     push_to_queue(body)
 
@@ -146,22 +159,37 @@ def verify_member(member_uid):
     if member.network.welcome and member.state == Member.States.Active.value:
         post = Post.create_welcome_post(member)
 
-    inappnotification_type = InAppNotificationType.objects.get(slug='new-network-member')
+    inappnotification_type = InAppNotificationType.objects.get(
+        slug="new-network-member"
+    )
     if not InAppNotifications.objects.filter(
-            content_type=ContentType.objects.get_for_model(Member),
-            content_uid=member.uid, inappnotification_type=inappnotification_type).exists():
-        member.create_inappnotifications(inappnotification_type, user=member.user, post=post)
+        content_type=ContentType.objects.get_for_model(Member),
+        content_uid=member.uid,
+        inappnotification_type=inappnotification_type,
+    ).exists():
+        member.create_inappnotifications(
+            inappnotification_type, user=member.user, post=post
+        )
     member.delete_from_cache()
     member.user.profile.delete_from_cache()
     if member.network.points_earning:
-        if RewardTrigger.objects.filter(context_uid=str(member.network.uid), trigger='network-join',
-                                        context=RewardTrigger.Contexts.NETWORK.value).exists():
+        if RewardTrigger.objects.filter(
+            context_uid=str(member.network.uid),
+            trigger="network-join",
+            context=RewardTrigger.Contexts.NETWORK.value,
+        ).exists():
             reward_trigger = RewardTrigger.objects.filter(
-                context_uid=str(member.network.uid), trigger='network-join',
-                context=RewardTrigger.Contexts.NETWORK.value).first()
-            Reward.assign_to_user(user=member.user, reward_trigger=reward_trigger,
-                                  context=RewardTrigger.Contexts.NETWORK.value, member=member,
-                                  condition_table=member)
+                context_uid=str(member.network.uid),
+                trigger="network-join",
+                context=RewardTrigger.Contexts.NETWORK.value,
+            ).first()
+            Reward.assign_to_user(
+                user=member.user,
+                reward_trigger=reward_trigger,
+                context=RewardTrigger.Contexts.NETWORK.value,
+                member=member,
+                condition_table=member,
+            )
 
 
 @task
@@ -177,27 +205,27 @@ def update_notification_last_read(member_uid=None, user_id=None):
 
 
 @task
-def send_welcome_mail(email, language='tr'):
+def send_welcome_mail(email, language="tr"):
 
-    from_email = 'no-reply@peerbie.com'
+    from_email = "no-reply@peerbie.com"
 
-    template_name = 'email/email_template.html'
+    template_name = "email/email_template.html"
     subject = "PeerBie MyWork’eHoşgeldin!"
-    image1 = 'https://media.peerbie.com/static/img/welcome_mail_1.png'
-    image2 = 'https://media.peerbie.com/static/img/welcome_mail_2.png'
-    btn_text = 'ŞimdiBaşla'
-    en = language == 'en'
+    image1 = "https://media.peerbie.com/static/img/welcome_mail_1.png"
+    image2 = "https://media.peerbie.com/static/img/welcome_mail_2.png"
+    btn_text = "ŞimdiBaşla"
+    en = language == "en"
     if en:
         subject = "Welcome to PeerBie MyWork!"
-        image2 = 'https://media.peerbie.com/static/img/welcome_mail_2_en.png'
-        btn_text = 'Start now'
+        image2 = "https://media.peerbie.com/static/img/welcome_mail_2_en.png"
+        btn_text = "Start now"
 
     data = {
         "en": en,
         "email": email,
         "title_message": subject,
-        "message_body1": '',
-        "message_body2": '',
+        "message_body1": "",
+        "message_body2": "",
         "btn_text": btn_text,
         "btn_url": settings.WEB_URL,
         "image1": image1,
@@ -205,17 +233,17 @@ def send_welcome_mail(email, language='tr'):
     }
     message = get_template(template_name).render(data)
     msg = EmailMessage(subject, message, to=[email], from_email=from_email)
-    msg.content_subtype = 'html'
+    msg.content_subtype = "html"
     msg.send()
 
 
 @task
 def send_new_network_mail(network_name, admin_name, admin_phone, admin_email):
 
-    from_email = 'no-reply@peerbie.com'
-    to_email = ['sales@peerbie.com']
+    from_email = "no-reply@peerbie.com"
+    to_email = ["sales@peerbie.com"]
 
-    template_name = 'email/email_template.html'
+    template_name = "email/email_template.html"
     subject = "New customer account"
 
     data = {
@@ -227,32 +255,29 @@ def send_new_network_mail(network_name, admin_name, admin_phone, admin_email):
     message = ""
     for key, value in data.items():
         message += "{0} {1} <br>".format(key, value)
-    data = {
-        "en": True,
-        "title_message": subject,
-        'message_body1': message
-    }
+    data = {"en": True, "title_message": subject, "message_body1": message}
 
     message = get_template(template_name).render(data)
     msg = EmailMessage(subject, message, to=to_email, from_email=from_email)
-    msg.content_subtype = 'html'
+    msg.content_subtype = "html"
     msg.send()
 
 
 def send_active_users_mail(member_queryset, to_email, subject, bcc=[]):
-    from_email = 'no-reply@peerbie.com'
-    template_name = 'email/active_users.html'
+    from_email = "no-reply@peerbie.com"
+    template_name = "email/active_users.html"
     members = member_queryset.values(
-        'network_id', 'network__name', 'user__username', 'user__first_name', 'user__last_name').order_by(
-        'network__name')
-    subject = 'Active users {}'.format(subject)
-    data = {
-        'members': members,
-        "title_message": subject
-    }
+        "network_id",
+        "network__name",
+        "user__username",
+        "user__first_name",
+        "user__last_name",
+    ).order_by("network__name")
+    subject = "Active users {}".format(subject)
+    data = {"members": members, "title_message": subject}
     message = get_template(template_name).render(data)
     msg = EmailMessage(subject, message, to=to_email, from_email=from_email, bcc=bcc)
-    msg.content_subtype = 'html'
+    msg.content_subtype = "html"
     msg.send()
 
 
@@ -263,10 +288,14 @@ def get_creds(network_id, provider):
     """Get the token from db"""
     creds = None
     spt = None
-    if provider == 'azure':
+    if provider == "azure":
         provider = IdentityProvider.Providers.AZURE_AD.value
-        if IdentityProvider.objects.filter(network_id=network_id, provider=provider).exists():
-            spt = IdentityProvider.objects.filter(network_id=network_id, provider=provider).first()
+        if IdentityProvider.objects.filter(
+            network_id=network_id, provider=provider
+        ).exists():
+            spt = IdentityProvider.objects.filter(
+                network_id=network_id, provider=provider
+            ).first()
             token_info = spt.token_info
             # If there are no (valid) credentials available, let the user log in.
             expires_in = datetime.strptime(token_info["expiry"], "%Y-%m-%dT%H:%M:%S")
@@ -275,10 +304,13 @@ def get_creds(network_id, provider):
                     token = token_info["refresh_token"]
                     token_info = msoauth.refresh_token(token)
 
-                    spt = IdentityProvider.objects.filter(network_id=network_id, provider=provider).first()
+                    spt = IdentityProvider.objects.filter(
+                        network_id=network_id, provider=provider
+                    ).first()
                     creds = spt.token_info
-                    creds["expiry"] = (datetime.now() + timedelta(seconds=token_info["expires_in"])).strftime(
-                        "%Y-%m-%dT%H:%M:%S")
+                    creds["expiry"] = (
+                        datetime.now() + timedelta(seconds=token_info["expires_in"])
+                    ).strftime("%Y-%m-%dT%H:%M:%S")
                     creds["token"] = token_info["access_token"]
                     creds["access_token"] = token_info["access_token"]
                     spt.token_info = creds
@@ -289,29 +321,51 @@ def get_creds(network_id, provider):
                 creds = token_info
     else:
         provider = IdentityProvider.Providers.GOOGLE.value
-        if IdentityProvider.objects.filter(network_id=network_id, provider=provider).exists():
-            spt = IdentityProvider.objects.filter(network_id=network_id, provider=provider).first()
+        if IdentityProvider.objects.filter(
+            network_id=network_id, provider=provider
+        ).exists():
+            spt = IdentityProvider.objects.filter(
+                network_id=network_id, provider=provider
+            ).first()
             token_info = spt.token_info
-            token_info.update({"client_id": GOOGLE_OAUTH_CLIENT_ID, "client_secret": GOOGLE_OAUTH_CLIENT_SECRET})
-            creds = Credentials.from_authorized_user_info(token_info, GOOGLE_OAUTH_SCOPE)
+            token_info.update(
+                {
+                    "client_id": GOOGLE_OAUTH_CLIENT_ID,
+                    "client_secret": GOOGLE_OAUTH_CLIENT_SECRET,
+                }
+            )
+            creds = Credentials.from_authorized_user_info(
+                token_info, GOOGLE_OAUTH_SCOPE
+            )
             # If there are no (valid) credentials available, let the user log in.
             if not creds or not creds.valid:
                 if creds and creds.expired and creds.refresh_token:
                     token = creds.refresh_token
-                    token_info = googleoauth.refresh_token(GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, token)
+                    token_info = googleoauth.refresh_token(
+                        GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, token
+                    )
 
-                    spt = IdentityProvider.objects.filter(network_id=network_id, provider=provider).first()
+                    spt = IdentityProvider.objects.filter(
+                        network_id=network_id, provider=provider
+                    ).first()
                     new_token = spt.token_info
-                    new_token["expiry"] = (datetime.now() + timedelta(seconds=token_info["expires_in"])).strftime(
-                        "%Y-%m-%dT%H:%M:%S")
+                    new_token["expiry"] = (
+                        datetime.now() + timedelta(seconds=token_info["expires_in"])
+                    ).strftime("%Y-%m-%dT%H:%M:%S")
                     new_token["token"] = token_info["access_token"]
                     new_token["access_token"] = token_info["access_token"]
                     spt.token_info = new_token
                     spt.save()
 
                     new_token.update(
-                        {"client_id": GOOGLE_OAUTH_CLIENT_ID, "client_secret": GOOGLE_OAUTH_CLIENT_SECRET})
-                    creds = Credentials.from_authorized_user_info(new_token, GOOGLE_OAUTH_SCOPE)
+                        {
+                            "client_id": GOOGLE_OAUTH_CLIENT_ID,
+                            "client_secret": GOOGLE_OAUTH_CLIENT_SECRET,
+                        }
+                    )
+                    creds = Credentials.from_authorized_user_info(
+                        new_token, GOOGLE_OAUTH_SCOPE
+                    )
                 else:
                     raise ValueError("Not authenticated!")
 
@@ -319,23 +373,23 @@ def get_creds(network_id, provider):
 
 
 @task
-def provision_user(network_id, invite=False, provider='google', sync=False):
-    """Import user from google workplace and AD.
-    """
+def provision_user(network_id, invite=False, provider="google", sync=False):
+    """Import user from google workplace and AD."""
 
-    network = Network.objects.only('admin', 'name').get(uid=network_id)
+    network = Network.objects.only("admin", "name").get(uid=network_id)
 
-    member_count = Member.objects.filter(network=network, state=Member.States.Active.value).count()
+    member_count = Member.objects.filter(
+        network=network, state=Member.States.Active.value
+    ).count()
 
-    if provider == 'google':
+    if provider == "google":
         provision_gsuite_users(network, invite, provider, member_count, sync)
     else:
         provision_ad_users(network, invite, provider, member_count, sync)
 
 
 def provision_ad_users(network, invite, provider, member_count, sync):
-    """Import users from Active directory.
-    """
+    """Import users from Active directory."""
     creds, spt = get_creds(network.uid, provider)
 
     if sync:
@@ -343,38 +397,48 @@ def provision_ad_users(network, invite, provider, member_count, sync):
     else:
         users_url = "https://graph.microsoft.com/v1.0/users/delta"
 
-    headers = {
-        "Authorization": "Bearer {}".format(creds["token"])
-    }
+    headers = {"Authorization": "Bearer {}".format(creds["token"])}
 
     res = requests.get(users_url, headers=headers).text
     user_response_data = json.loads(res)
 
     if not user_response_data["value"]:
-        print('No users in the domain.')
-        body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network.uid),
-                           "success": False})
+        print("No users in the domain.")
+        body = json.dumps(
+            {
+                "type": "user-provision",
+                "userId": str(network.admin_id),
+                "networkId": str(network.uid),
+                "success": False,
+            }
+        )
     else:
         # disconnecting from sending verification email
-        post_save.disconnect(notify_verification, sender=Member, dispatch_uid='member_post_save')
+        post_save.disconnect(
+            notify_verification, sender=Member, dispatch_uid="member_post_save"
+        )
 
         for user in user_response_data["value"]:
-            print(u'{0}'.format(user['userPrincipalName']))
+            print("{0}".format(user["userPrincipalName"]))
             if "@removed" in user:
                 if Profile.objects.filter(azure_ad_user_id=user["id"]).exists():
                     u = Profile.objects.filter(azure_ad_user_id=user["id"]).first().user
                     print("Removing user : ", u.username, user["id"])
                     u.delete()
-                elif User.objects.filter(username=user['userPrincipalName']).exists():
-                    u = User.objects.filter(username=user['userPrincipalName']).first().user
+                elif User.objects.filter(username=user["userPrincipalName"]).exists():
+                    u = (
+                        User.objects.filter(username=user["userPrincipalName"])
+                        .first()
+                        .user
+                    )
                     print("Removing user : ", u.username, user["id"])
                     u.delete()
                 continue
 
-            if not User.objects.filter(username=user['userPrincipalName']).exists():
-                print("Creating user : {0}".format(user['userPrincipalName']))
+            if not User.objects.filter(username=user["userPrincipalName"]).exists():
+                print("Creating user : {0}".format(user["userPrincipalName"]))
                 print(user)
-                user["primaryEmail"] = user['userPrincipalName']
+                user["primaryEmail"] = user["userPrincipalName"]
                 create_user_account(user, network, member_count, invite)
 
         if "@odata.deltaLink" in user_response_data:
@@ -384,13 +448,15 @@ def provision_ad_users(network, invite, provider, member_count, sync):
         while "@odata.nextLink" in user_response_data:
             if "@odata.nextLink" in user_response_data:
                 users_url = user_response_data["@odata.nextLink"]
-            user_response_data = json.loads(requests.get(users_url, headers=headers).text)
+            user_response_data = json.loads(
+                requests.get(users_url, headers=headers).text
+            )
 
             for user in user_response_data["value"]:
-                print(u'{0}'.format(user['userPrincipalName']))
-                if not User.objects.filter(username=user['userPrincipalName']).exists():
-                    print("Creating user : {0}".format(user['userPrincipalName']))
-                    user["primaryEmail"] = user['userPrincipalName']
+                print("{0}".format(user["userPrincipalName"]))
+                if not User.objects.filter(username=user["userPrincipalName"]).exists():
+                    print("Creating user : {0}".format(user["userPrincipalName"]))
+                    user["primaryEmail"] = user["userPrincipalName"]
                     create_user_account(user, network, member_count, invite)
             if "@odata.deltaLink" in user_response_data:
                 spt.delta_link = user_response_data["@odata.deltaLink"]
@@ -402,10 +468,18 @@ def provision_ad_users(network, invite, provider, member_count, sync):
         print("User import completed")
 
         # connecting back
-        post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_save')
+        post_save.connect(
+            notify_verification, sender=Member, dispatch_uid="member_post_save"
+        )
 
-        body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network.uid),
-                           "success": True})
+        body = json.dumps(
+            {
+                "type": "user-provision",
+                "userId": str(network.admin_id),
+                "networkId": str(network.uid),
+                "success": True,
+            }
+        )
 
     push_to_queue(body)
 
@@ -416,29 +490,49 @@ def provision_gsuite_users(network, invite, provider, member_count, sync):
     """
     creds, spt = get_creds(network.uid, provider)
     if not creds:
-        print('No credentials found!')
-        body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network.uid),
-                           "success": False})
+        print("No credentials found!")
+        body = json.dumps(
+            {
+                "type": "user-provision",
+                "userId": str(network.admin_id),
+                "networkId": str(network.uid),
+                "success": False,
+            }
+        )
     else:
-        service = build('admin', 'directory_v1', credentials=creds)
+        service = build("admin", "directory_v1", credentials=creds)
 
         # Call the Admin SDK Directory API
-        print('Network {0} [{1}] : Getting all users in the domain'.format(network.name, network.uid))
-        results = service.users().list(customer='my_customer', orderBy='email').execute()
-        users = results.get('users', [])
+        print(
+            "Network {0} [{1}] : Getting all users in the domain".format(
+                network.name, network.uid
+            )
+        )
+        results = (
+            service.users().list(customer="my_customer", orderBy="email").execute()
+        )
+        users = results.get("users", [])
 
         if not users:
-            print('No users in the domain.')
-            body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network.uid),
-                               "success": False})
+            print("No users in the domain.")
+            body = json.dumps(
+                {
+                    "type": "user-provision",
+                    "userId": str(network.admin_id),
+                    "networkId": str(network.uid),
+                    "success": False,
+                }
+            )
         else:
             # disconnecting from sending verification email
-            post_save.disconnect(notify_verification, sender=Member, dispatch_uid='member_post_save')
+            post_save.disconnect(
+                notify_verification, sender=Member, dispatch_uid="member_post_save"
+            )
 
             for user in users:
-                print(u'{0}'.format(user['primaryEmail']))
-                if not User.objects.filter(username=user['primaryEmail']).exists():
-                    print("Creating user : {0}".format(user['primaryEmail']))
+                print("{0}".format(user["primaryEmail"]))
+                if not User.objects.filter(username=user["primaryEmail"]).exists():
+                    print("Creating user : {0}".format(user["primaryEmail"]))
                     create_user_account(user, network, member_count, invite)
             print("User import completed")
 
@@ -448,13 +542,13 @@ def provision_gsuite_users(network, invite, provider, member_count, sync):
                     "id": str(network.uid),
                     "type": "web_hook",
                     "address": GOOGLE_WEBHOOK_URL,
-                    "kind": "api#channel"
+                    "kind": "api#channel",
                 }
                 domain = network.domain_set.filter(verified=True).first()
                 if domain:
                     domain_name = domain.name
                 else:
-                    domain_name = users[0]['primaryEmail'].split('@')[1]
+                    domain_name = users[0]["primaryEmail"].split("@")[1]
                 res = service.users().watch(body=payload, domain=domain_name).execute()
                 logger.info("Setting google webhook--------------")
                 logger.info(str(res))
@@ -469,10 +563,18 @@ def provision_gsuite_users(network, invite, provider, member_count, sync):
                 spt.save()
 
             # connecting back
-            post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_save')
+            post_save.connect(
+                notify_verification, sender=Member, dispatch_uid="member_post_save"
+            )
 
-            body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network.uid),
-                               "success": True})
+            body = json.dumps(
+                {
+                    "type": "user-provision",
+                    "userId": str(network.admin_id),
+                    "networkId": str(network.uid),
+                    "success": True,
+                }
+            )
 
             spt.last_sync = datetime.now()
             spt.save()
@@ -481,6 +583,7 @@ def provision_gsuite_users(network, invite, provider, member_count, sync):
 
 def create_membership(user, network, member_count, invite):
     from network_settings.models import MemberRole, NetworkRole
+
     # create network membership
     member = Member(user=user, network=network)
 
@@ -490,45 +593,62 @@ def create_membership(user, network, member_count, invite):
         return
 
     verification_code = str(randint(100000, 999999))
-    verify_link = \
-        "%s/alpha/membership_verification/?code=%s&member_uid=%s&email=%s" % \
-        (BASE_URL, verification_code, str(member.uid), user.email)
+    verify_link = "%s/alpha/membership_verification/?code=%s&member_uid=%s&email=%s" % (
+        BASE_URL,
+        verification_code,
+        str(member.uid),
+        user.email,
+    )
     expiry_in_hours = 48
 
-    language = 'en'
+    language = "en"
 
     translation.activate(language)
 
-    if language == 'tr':
-        site_url = 'https://tr.peerbie.com/'
+    if language == "tr":
+        site_url = "https://tr.peerbie.com/"
     else:
         site_url = '"https://peerbie.com/'
 
     context = {
-        'subject': _('%(network_name)s created an account for you') %
-        {'network_name': network.formatted_name},
-        'full_name': _("Hi %(fullname)s ") % {'fullname': user.profile.get_full_name},
-        'welcome_to': _("You are invited to Peerbie MyWork") %
-        {'network_name': network.formatted_name},
-        'body': _("%(network_name)s has set up your Peerbie MyWork profile. Log in to get started.") %
-        {'network_name': network.formatted_name},
+        "subject": _("%(network_name)s created an account for you")
+        % {"network_name": network.formatted_name},
+        "full_name": _("Hi %(fullname)s ") % {"fullname": user.profile.get_full_name},
+        "welcome_to": _("You are invited to Peerbie MyWork")
+        % {"network_name": network.formatted_name},
+        "body": _(
+            "%(network_name)s has set up your Peerbie MyWork profile. Log in to get started."
+        )
+        % {"network_name": network.formatted_name},
         "memberships": _("%(members)s members") % {"members": member_count},
-        'button_text_1': _("Join Your Team"),
-        'button_text_2': _("Join Today"),
-        'thanks': _("- Thanks"),
-        'more_info': _(
-            "Please check the below details, in case you're having trouble recogonizing this organization."),
-        'peerbie_url': site_url,
-        'verification_link': verify_link,
-        'expiry_in_hours': expiry_in_hours,
-        'network_name': network.formatted_name,
-        'footer': _("Sent by Peerbie MyWork %(email)s ") % {'email': 'hello@peerbie.com'},
+        "button_text_1": _("Join Your Team"),
+        "button_text_2": _("Join Today"),
+        "thanks": _("- Thanks"),
+        "more_info": _(
+            "Please check the below details, in case you're having trouble recogonizing this organization."
+        ),
+        "peerbie_url": site_url,
+        "verification_link": verify_link,
+        "expiry_in_hours": expiry_in_hours,
+        "network_name": network.formatted_name,
+        "footer": _("Sent by Peerbie MyWork %(email)s ")
+        % {"email": "hello@peerbie.com"},
     }
 
     if NetworkRole.objects.filter(
-            network=network, role__network_type=network.network_type, role__default_role=True).exists():
-        role = NetworkRole.objects.filter(
-            network=network, role__network_type=network.network_type, role__default_role=True).first().role
+        network=network,
+        role__network_type=network.network_type,
+        role__default_role=True,
+    ).exists():
+        role = (
+            NetworkRole.objects.filter(
+                network=network,
+                role__network_type=network.network_type,
+                role__default_role=True,
+            )
+            .first()
+            .role
+        )
         member_role = MemberRole(role=role, content=member)
         member_role.save()
         member.member_role = member_role
@@ -553,14 +673,14 @@ def create_user_account(user, network, member_count, invite):
     try:
         with transaction.atomic():
             # create user account
-            new_user = User.objects.create(username=user['primaryEmail'])
-            if 'name' in user:
-                first_name, *last_name = user['name']['fullName'].split()
-                last_name = ' '.join(last_name)
+            new_user = User.objects.create(username=user["primaryEmail"])
+            if "name" in user:
+                first_name, *last_name = user["name"]["fullName"].split()
+                last_name = " ".join(last_name)
             else:
                 first_name, last_name = user["displayName"], None
 
-            new_user.email = user['primaryEmail']
+            new_user.email = user["primaryEmail"]
             new_user.first_name = first_name
             if last_name:
                 new_user.last_name = last_name
@@ -568,62 +688,72 @@ def create_user_account(user, network, member_count, invite):
             new_user.set_unusable_password()
             new_user.save()
 
-            if 'id' in user:
+            if "id" in user:
                 profile = new_user.profile
                 profile.azure_ad_user_id = user["id"]
                 profile.save()
-    
+
             create_membership(new_user, network, member_count, invite)
 
     except IntegrityError as e:
-        print("IntegrityError in import user :", user['primaryEmail'], e)
-        logger.error("IntegrityError in import user :", user['primaryEmail'], e)
+        print("IntegrityError in import user :", user["primaryEmail"], e)
+        logger.error("IntegrityError in import user :", user["primaryEmail"], e)
 
 
 def send_reminder_invite_email(member):
 
     if not member:
         return
-    if member and (member.invite_status != Member.InviteStatus.Invited.value or member.verification_expires < datetime.utcnow()):
+    if member and (
+        member.invite_status != Member.InviteStatus.Invited.value
+        or member.verification_expires < datetime.utcnow()
+    ):
         return
     verification_code = member.verification_code
     email = member.verification_email
     network = member.network
     profile = member.user.profile
     member_count = 1
-    verify_link = \
-        "%s/alpha/membership_verification/?code=%s&member_uid=%s&email=%s" % \
-        (BASE_URL, verification_code, str(member.uid), email)
+    verify_link = "%s/alpha/membership_verification/?code=%s&member_uid=%s&email=%s" % (
+        BASE_URL,
+        verification_code,
+        str(member.uid),
+        email,
+    )
     expiry_in_hours = 48
 
-    language = profile.language.code or 'en'
+    language = profile.language.code or "en"
 
     translation.activate(language)
 
-    if language == 'tr':
-        site_url = 'https://tr.peerbie.com/'
+    if language == "tr":
+        site_url = "https://tr.peerbie.com/"
     else:
         site_url = '"https://peerbie.com/'
 
     context = {
-        'subject': _('%(network_name)s created an account for you') %
-        {'network_name': network.formatted_name},
-        'full_name': _("Hi %(fullname)s ") % {'fullname': profile.get_full_name},
-        'welcome_to': _("You are invited to Peerbie MyWork") %
-        {'network_name': network.formatted_name},
-        'body': _("%(network_name)s has set up your Peerbie MyWork profile. Log in to get started.") %
-        {'network_name': network.formatted_name},
+        "subject": _("%(network_name)s created an account for you")
+        % {"network_name": network.formatted_name},
+        "full_name": _("Hi %(fullname)s ") % {"fullname": profile.get_full_name},
+        "welcome_to": _("You are invited to Peerbie MyWork")
+        % {"network_name": network.formatted_name},
+        "body": _(
+            "%(network_name)s has set up your Peerbie MyWork profile. Log in to get started."
+        )
+        % {"network_name": network.formatted_name},
         "memberships": _("%(members)s members") % {"members": member_count},
-        'button_text_1': _("Join Your Team"),
-        'button_text_2': _("Join Today"),
-        'thanks': _("- Thanks"),
-        'more_info': _(
-            "Please check the below details, in case you're having trouble recogonizing this organization."),
-        'peerbie_url': site_url,
-        'verification_link': verify_link,
-        'expiry_in_hours': expiry_in_hours,
-        'network_name': network.formatted_name,
-        'footer': _("Sent by Peerbie MyWork %(email)s ") % {'email': 'hello@peerbie.com'},
+        "button_text_1": _("Join Your Team"),
+        "button_text_2": _("Join Today"),
+        "thanks": _("- Thanks"),
+        "more_info": _(
+            "Please check the below details, in case you're having trouble recogonizing this organization."
+        ),
+        "peerbie_url": site_url,
+        "verification_link": verify_link,
+        "expiry_in_hours": expiry_in_hours,
+        "network_name": network.formatted_name,
+        "footer": _("Sent by Peerbie MyWork %(email)s ")
+        % {"email": "hello@peerbie.com"},
     }
     membership_invite_email.delay(context, email)
 
@@ -635,6 +765,7 @@ def mark_member_invited(member_uid):
     # Set invite status to accepted
     member.invite_status = Member.InviteStatus.Invited.value
     member.save()
+
 
 @task
 def send_task_reminder_mail(member_id, to_email=None):
@@ -650,62 +781,92 @@ def send_task_reminder_mail(member_id, to_email=None):
     if profile:
         if profile.language:
             lang = profile.language.code
-            if not lang and profile.country.code == 'tr':
-                lang = 'tr'
+            if not lang and profile.country.code == "tr":
+                lang = "tr"
             if lang:
                 translation.activate(lang)
-    from_email = 'no-reply@peerbie.com'
-    template_name = 'email/task_reminder.html'
-    subject = _("Hi %(username)s, did you forget to start your day?") % {"username": member.user.get_full_name()}
+    from_email = "no-reply@peerbie.com"
+    template_name = "email/task_reminder.html"
+    subject = _("Hi %(username)s, did you forget to start your day?") % {
+        "username": member.user.get_full_name()
+    }
     # subject = '{0}, did you forget to start your day?'.format(member.user.get_full_name())
-    title = _("Here are pending tasks for %(network)s now.") % {"network": member.network.name}
+    title = _("Here are pending tasks for %(network)s now.") % {
+        "network": member.network.name
+    }
     text_tasks = _("Tasks")
     data = {
-        'tasks': tasks,
+        "tasks": tasks,
         "subject": subject,
         "title": title,
         "network": member.network.name,
-        'user': member.user,
-        'text_tasks': text_tasks,
-        "date": member.user.profile.localized_time()
-
+        "user": member.user,
+        "text_tasks": text_tasks,
+        "date": member.user.profile.localized_time(),
     }
     message = get_template(template_name).render(data)
     msg = EmailMessage(subject, message, to=to_email, from_email=from_email)
-    msg.content_subtype = 'html'
+    msg.content_subtype = "html"
     msg.send()
     translation.deactivate()
 
 
-
 def refresh_post_feed_cache(network_id, member_id):
-    member = Member.objects.using(settings.SLAVE_DB_NAME).select_related(
-                'network', 'user', 'member_role', 'member_role__role').only(
-                'user__id',  'user__first_name', 'network__uid', 'role_details', 'membership_level',
-                'posts_last_seen', 'state', 'member_role', 'member_role__role').get(uid=member_id)
+    member = (
+        Member.objects.using(settings.SLAVE_DB_NAME)
+        .select_related("network", "user", "member_role", "member_role__role")
+        .only(
+            "user__id",
+            "user__first_name",
+            "network__uid",
+            "role_details",
+            "membership_level",
+            "posts_last_seen",
+            "state",
+            "member_role",
+            "member_role__role",
+        )
+        .get(uid=member_id)
+    )
     network = Network.objects.using(settings.SLAVE_DB_NAME).get(uid=network_id)
-    base_queryset = Post.current_posts.using(settings.SLAVE_DB_NAME).filter(network_id=network_id, collection_post=False)
-    base_queryset = base_queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
+    base_queryset = Post.current_posts.using(settings.SLAVE_DB_NAME).filter(
+        network_id=network_id, collection_post=False
+    )
+    base_queryset = base_queryset.filter(
+        Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value)
+    )
 
     queryset = base_queryset.filter(visible_users__id=member.user.id)
-    if member.member_role_id and member.member_role.role.slug == 'external':
+    if member.member_role_id and member.member_role.role.slug == "external":
         queryset = queryset.exclude(welcome_post=True)
 
     post_count = queryset.distinct().count()
     if post_count:
-        print(f"Cache posts for member {member.user.first_name}. Post count : {post_count}")
-        queryset = queryset.select_related('network', 'channel', 'folder')
-        queryset = queryset.with_pinned_post(network.uid).filter(
-            visible_users__id=member.user.id).annotate_for_user(member.user).order_by('-pinned', '-modified').distinct()
+        print(
+            f"Cache posts for member {member.user.first_name}. Post count : {post_count}"
+        )
+        queryset = queryset.select_related("network", "channel", "folder")
+        queryset = (
+            queryset.with_pinned_post(network.uid)
+            .filter(visible_users__id=member.user.id)
+            .annotate_for_user(member.user)
+            .order_by("-pinned", "-modified")
+            .distinct()
+        )
         queryset = queryset[:20]
 
-        serialized_posts = PostSerializer(queryset, many=True, user=member.user, member=member,
-            network=network, log=False).data
+        serialized_posts = PostSerializer(
+            queryset,
+            many=True,
+            user=member.user,
+            member=member,
+            network=network,
+            log=False,
+        ).data
         serialized_posts = camelize(serialized_posts)
         post_data = {"count": post_count, "data": serialized_posts}
         key = f"N:{network.uid}-M:{member.uid}-POSTS"
-        cache.set(key, post_data, timeout=82800) # cache for 23 hrs
-
+        cache.set(key, post_data, timeout=82800)  # cache for 23 hrs
 
 
 @use_slave
@@ -994,6 +1155,7 @@ def update_project_cache(project_id):
 @task
 def update_visible_contents_of_channel(channel_id):
     import time
+
     time.sleep(3)
     from networks.models import Channel
     from folders.models import Folder, ToDoList
@@ -1024,6 +1186,8 @@ def update_visible_contents_of_channel(channel_id):
     for obj in Customer.objects.filter(network=channel.network, channel=channel):
         obj.save_visible_users()
 
-    for obj in Post.objects.filter(network=channel.network, channel=channel, created__gte=last_ninty_days):
+    for obj in Post.objects.filter(
+        network=channel.network, channel=channel, created__gte=last_ninty_days
+    ):
         obj.save_visible_users()
 

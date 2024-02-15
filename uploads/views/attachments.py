@@ -1,5 +1,6 @@
 from django.shortcuts import get_object_or_404, Http404
 from django.utils.translation import ugettext as _
+
 # from djangorestframework.parsers import MultiPartParser
 
 # from api.authentication import ApiKeyAuthentication, JWTAuthentication
@@ -29,43 +30,48 @@ class CommonConfigurationMixin(object):
     """Abstracts the common configuration items shared by AttachmentListView and
     AttachmentsDetailView.
     """
+
     #
     # Properties
     #
     @property
     def content_class(self):
-        klass = getattr(self.__class__, '__content_class__', None)
+        klass = getattr(self.__class__, "__content_class__", None)
         if not klass:
-            raise AttachmentConfigurationError("Subclasses of \
+            raise AttachmentConfigurationError(
+                "Subclasses of \
                     AttachmentListView must specify what kind of \
                     content they support by specifying the __content_class__ \
-                    attribute")
+                    attribute"
+            )
         return klass
 
     @property
     def content_key(self):
-        key = getattr(self.__class__, '__content_key__', 'pk')
+        key = getattr(self.__class__, "__content_key__", "pk")
         return key
 
     @property
     def relationship(self):
-        name = getattr(self.__class__, '__relationship__', 'attachments')
+        name = getattr(self.__class__, "__relationship__", "attachments")
         return name
 
     @property
     def maximum(self):
         """Returns the maximum number of attachments allowed in this resource"""
-        return getattr(self.__class__, '__max_attachments__', 3)
+        return getattr(self.__class__, "__max_attachments__", 3)
 
     @property
     def owner_field(self):
         """Returns the field that represents the owner of the object"""
-        owner = getattr(self.__class__, '__owner__', None)
+        owner = getattr(self.__class__, "__owner__", None)
         if not owner:
-            raise AttachmentConfigurationError("Subclasses of \
+            raise AttachmentConfigurationError(
+                "Subclasses of \
                     AttachmentListView must specify what field in the content\
                     object is the owner by overriding the __owner___ \
-                    attribute")
+                    attribute"
+            )
         return owner
 
     #
@@ -94,7 +100,7 @@ class CommonConfigurationMixin(object):
         attachments = self.get_attachments(content)
 
         # Ignore the attachment if it's not already there
-        if content.__class__.__name__ == 'Profile':
+        if content.__class__.__name__ == "Profile":
             # content.images = []
             content.images.add(upload)
             content.save()
@@ -104,7 +110,7 @@ class CommonConfigurationMixin(object):
 
 class AttachmentListView(CommonConfigurationMixin, BaseView):
     # authentication = (ApiKeyAuthentication,)
-    allowed_methods = ['get', 'post']
+    allowed_methods = ["get", "post"]
 
     serializer_class = UploadSerializer
     # parsers = (MultiPartParser,)
@@ -134,7 +140,10 @@ class AttachmentListView(CommonConfigurationMixin, BaseView):
             if self.maximum == attachments.count() == 1:
                 attachments.remove(self.get_attachments(content).all()[0])
             else:
-                return Response(data=_("Maximum number of attachments exceeded"), status=status.HTTP_400_BAD_REQUEST)
+                return Response(
+                    data=_("Maximum number of attachments exceeded"),
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
         # Process form
         form = UploadForm(request.POST, request.FILES)
@@ -147,12 +156,14 @@ class AttachmentListView(CommonConfigurationMixin, BaseView):
         if self.user.profile:
             self.user.profile.delete_from_cache()
 
-        return Response(data=UploadSerializer(instance=upload).data, status=status.HTTP_201_CREATED)
+        return Response(
+            data=UploadSerializer(instance=upload).data, status=status.HTTP_201_CREATED
+        )
 
 
 class AttachmentsDetailView(CommonConfigurationMixin, BaseView):
     # authentication = (ApiKeyAuthentication, JWTAuthentication)
-    allowed_methods = ['get', 'delete', 'put']
+    allowed_methods = ["get", "delete", "put"]
 
     def get_attachment_or_404(self, content, pk):
         """Finds the attachment or raises a 404 error"""
@@ -193,7 +204,7 @@ class AttachmentsDetailView(CommonConfigurationMixin, BaseView):
         """Replace the image at the current pk with a different image"""
 
         # Make sure the user has permissions to do this
-        if not self.user.has_perm('uploads.add_upload'):
+        if not self.user.has_perm("uploads.add_upload"):
             return Response(status=status.HTTP_403_FORBIDDEN)
 
         # Check ownership
@@ -206,11 +217,17 @@ class AttachmentsDetailView(CommonConfigurationMixin, BaseView):
             index = int(pk)
         except ValueError:
             # raise ErrorBadRequest(_("Index must be integer value"))
-            return Response(data=_("Index must be integer value"), status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                data=_("Index must be integer value"),
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         if index > self.maximum:
             # raise ErrorBadRequest(_("Maximum number of attachments exceeded"))
-            return Response(data=_("Maximum number of attachments exceeded"), status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                data=_("Maximum number of attachments exceeded"),
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         # If there's no previous attachment, fail
         try:
@@ -219,14 +236,17 @@ class AttachmentsDetailView(CommonConfigurationMixin, BaseView):
             old_upload = None
 
         # Process a new upload
-        if 'uid' not in self.DATA:
+        if "uid" not in self.DATA:
             form = UploadForm(self.DATA, self.FILES)
             if not form.is_valid():
                 # raise ErrorBadRequest(_("Can't create upload from submitted data"))
-                return Response(data=_("Can't create upload from submitted data"), status=status.HTTP_400_BAD_REQUEST)
+                return Response(
+                    data=_("Can't create upload from submitted data"),
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             upload = form.save(self.user)
         else:
-            upload = get_object_or_404(Upload, uid=self.DATA.get('uid', ''))
+            upload = get_object_or_404(Upload, uid=self.DATA.get("uid", ""))
 
         # Attach the upload to relationship
         self.add_attachment(content, upload)
@@ -237,4 +257,6 @@ class AttachmentsDetailView(CommonConfigurationMixin, BaseView):
             attachments.remove(old_upload)
 
         # return Created(upload.simplified)
-        return Response(data=UploadSerializer(instance=upload).data, status=status.HTTP_201_CREATED)
+        return Response(
+            data=UploadSerializer(instance=upload).data, status=status.HTTP_201_CREATED
+        )

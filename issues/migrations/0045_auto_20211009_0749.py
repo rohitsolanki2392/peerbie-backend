@@ -8,33 +8,35 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('issues', '0044_auto_20211008_1448'),
+        ("issues", "0044_auto_20211008_1448"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='customer',
-            name='visible_users',
-            field=models.ManyToManyField(blank=True, related_name='visible_users', to=settings.AUTH_USER_MODEL),
+            model_name="customer",
+            name="visible_users",
+            field=models.ManyToManyField(
+                blank=True, related_name="visible_users", to=settings.AUTH_USER_MODEL
+            ),
         ),
         migrations.AddField(
-            model_name='issue',
-            name='visible_users',
+            model_name="issue",
+            name="visible_users",
             field=models.ManyToManyField(blank=True, to=settings.AUTH_USER_MODEL),
         ),
         migrations.AddField(
-            model_name='product',
-            name='visible_users',
+            model_name="product",
+            name="visible_users",
             field=models.ManyToManyField(blank=True, to=settings.AUTH_USER_MODEL),
         ),
         migrations.AddField(
-            model_name='project',
-            name='visible_users',
+            model_name="project",
+            name="visible_users",
             field=models.ManyToManyField(blank=True, to=settings.AUTH_USER_MODEL),
         ),
         migrations.AddField(
-            model_name='todo',
-            name='visible_users',
+            model_name="todo",
+            name="visible_users",
             field=models.ManyToManyField(blank=True, to=settings.AUTH_USER_MODEL),
         ),
     ]

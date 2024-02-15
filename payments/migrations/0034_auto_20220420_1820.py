@@ -7,39 +7,62 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('network_settings', '0011_auto_20220412_0310'),
-        ('payments', '0033_auto_20220412_0310'),
+        ("network_settings", "0011_auto_20220412_0310"),
+        ("payments", "0033_auto_20220412_0310"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='couponcode',
-            name='coupon_category',
-            field=models.CharField(choices=[('discount', 'discount'), ('package', 'package')], default='discount', max_length=20),
+            model_name="couponcode",
+            name="coupon_category",
+            field=models.CharField(
+                choices=[("discount", "discount"), ("package", "package")],
+                default="discount",
+                max_length=20,
+            ),
         ),
         migrations.AddField(
-            model_name='couponcode',
-            name='payment_required',
+            model_name="couponcode",
+            name="payment_required",
             field=models.BooleanField(default=False),
         ),
         migrations.AddField(
-            model_name='couponcode',
-            name='renewal_freequency',
-            field=models.IntegerField(blank=True, choices=[(0, 'NULL'), (2, 'MONTHLY'), (6, 'YEARLY'), (12, 'LIFETIME')], null=True),
+            model_name="couponcode",
+            name="renewal_freequency",
+            field=models.IntegerField(
+                blank=True,
+                choices=[(0, "NULL"), (2, "MONTHLY"), (6, "YEARLY"), (12, "LIFETIME")],
+                null=True,
+            ),
         ),
         migrations.AddField(
-            model_name='couponcode',
-            name='seats',
+            model_name="couponcode",
+            name="seats",
             field=models.IntegerField(default=0),
         ),
         migrations.AddField(
-            model_name='couponcode',
-            name='subscription_template',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='coupon_package', to='network_settings.SubscriptionTemplate'),
+            model_name="couponcode",
+            name="subscription_template",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="coupon_package",
+                to="network_settings.SubscriptionTemplate",
+            ),
         ),
         migrations.AlterField(
-            model_name='couponcode',
-            name='coupon_type',
-            field=models.CharField(choices=[('stripe', 'stripe'), ('appsumo', 'appsumo'), ('f6s', 'f6s'), ('other', 'other')], default='stripe', max_length=20),
+            model_name="couponcode",
+            name="coupon_type",
+            field=models.CharField(
+                choices=[
+                    ("stripe", "stripe"),
+                    ("appsumo", "appsumo"),
+                    ("f6s", "f6s"),
+                    ("other", "other"),
+                ],
+                default="stripe",
+                max_length=20,
+            ),
         ),
     ]

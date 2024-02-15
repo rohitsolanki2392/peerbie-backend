@@ -7,14 +7,19 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('geo', '0006_auto_20200604_1608'),
-        ('users', '0010_profile_stripe_customer_id'),
+        ("geo", "0006_auto_20200604_1608"),
+        ("users", "0010_profile_stripe_customer_id"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='profile',
-            name='timezone',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='geo.Timezone'),
+            model_name="profile",
+            name="timezone",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                to="geo.Timezone",
+            ),
         ),
     ]

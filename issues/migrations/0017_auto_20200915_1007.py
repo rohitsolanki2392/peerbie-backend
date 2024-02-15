@@ -6,16 +6,16 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0016_auto_20200905_1216'),
+        ("issues", "0016_auto_20200905_1216"),
     ]
 
     operations = [
         migrations.AlterModelOptions(
-            name='product',
-            options={'ordering': ['-created']},
+            name="product",
+            options={"ordering": ["-created"]},
         ),
         migrations.AlterModelOptions(
-            name='project',
-            options={'ordering': ['-created']},
+            name="project",
+            options={"ordering": ["-created"]},
         ),
     ]

@@ -7,18 +7,22 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('manageable_apps', '0008_auto_20230318_0623'),
+        ("manageable_apps", "0008_auto_20230318_0623"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='customapp',
-            name='states',
-            field=django.contrib.postgres.fields.ArrayField(base_field=models.JSONField(), blank=True, null=True, size=None),
+            model_name="customapp",
+            name="states",
+            field=django.contrib.postgres.fields.ArrayField(
+                base_field=models.JSONField(), blank=True, null=True, size=None
+            ),
         ),
         migrations.AddField(
-            model_name='historicalcustomapp',
-            name='states',
-            field=django.contrib.postgres.fields.ArrayField(base_field=models.JSONField(), blank=True, null=True, size=None),
+            model_name="historicalcustomapp",
+            name="states",
+            field=django.contrib.postgres.fields.ArrayField(
+                base_field=models.JSONField(), blank=True, null=True, size=None
+            ),
         ),
     ]

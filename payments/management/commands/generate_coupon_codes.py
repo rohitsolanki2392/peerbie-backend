@@ -22,16 +22,16 @@ class Command(BaseCommand):
             code = CouponCode.generate_coupon_code()
             if not CouponCode.objects.filter(code=code).exists():
                 coupon_code = CouponCode(code=code, active=True, network_type=5)
-                coupon_code.coupon_type = 'appsumo'
+                coupon_code.coupon_type = "appsumo"
                 coupon_code.save()
                 writer.writerow([code])
                 counter -= 1
 
         email = EmailMessage(
-            'AppSumo coupon codes',
-            'AppSumo csv codes has been attached in email.',
-            'no-reply@peerbie.com',
-            ['kishorekdty@gmail.com'],
+            "AppSumo coupon codes",
+            "AppSumo csv codes has been attached in email.",
+            "no-reply@peerbie.com",
+            ["kishorekdty@gmail.com"],
         )
-        email.attach('file.csv', csvfile.getvalue(), 'text/csv')
+        email.attach("file.csv", csvfile.getvalue(), "text/csv")
         email.send()

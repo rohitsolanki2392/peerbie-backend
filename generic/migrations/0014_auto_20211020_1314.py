@@ -7,27 +7,37 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0045_auto_20211009_0749'),
-        ('generic', '0013_auto_20211020_1309'),
+        ("issues", "0045_auto_20211009_0749"),
+        ("generic", "0013_auto_20211020_1309"),
     ]
 
     operations = [
         migrations.RemoveField(
-            model_name='section',
-            name='projects',
+            model_name="section",
+            name="projects",
         ),
         migrations.RemoveField(
-            model_name='section',
-            name='todos',
+            model_name="section",
+            name="todos",
         ),
         migrations.AddField(
-            model_name='section',
-            name='project',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='issues.Project'),
+            model_name="section",
+            name="project",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="issues.Project",
+            ),
         ),
         migrations.AddField(
-            model_name='section',
-            name='todo',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='issues.ToDo'),
+            model_name="section",
+            name="todo",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="issues.ToDo",
+            ),
         ),
     ]

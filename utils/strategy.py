@@ -8,19 +8,44 @@ from networks.models import NetworkSSOConfig
 
 
 class JWTDjangoStrategy(DjangoStrategy):
-
     def get_setting(self, name):
-        if not name == 'SOCIAL_AUTH_SAML_ENABLED_IDPS':
+        app_name = self.request.headers.get("Appname")
+
+        if name in [
+            "SOCIAL_AUTH_APPLE_ID_CLIENT",
+            "SOCIAL_AUTH_APPLE_ID_KEY",
+            "SOCIAL_AUTH_APPLE_ID_SECRET",
+        ]:
+
+            if (app_name and "bcapp" in app_name) or (
+                self.request.headers.get("User-Agent")
+                and "Buyukcekmece" in self.request.headers.get("User-Agent")
+            ):
+
+                return {
+                    "SOCIAL_AUTH_APPLE_ID_CLIENT": settings.BC_SOCIAL_AUTH_APPLE_ID_CLIENT,
+                    "SOCIAL_AUTH_APPLE_ID_KEY": settings.BC_SOCIAL_AUTH_APPLE_ID_KEY,
+                    "SOCIAL_AUTH_APPLE_ID_SECRET": settings.BC_SOCIAL_AUTH_APPLE_ID_SECRET,
+                }.get(name)
             value = getattr(settings, name)
             # Force text on URL named settings that are instance of Promise
-            if name.endswith('_URL'):
+            if name.endswith("_URL"):
                 if isinstance(value, Promise):
                     value = force_str(value)
                 value = resolve_url(value)
-        else:
-            network = self.request.GET.get('idp') or self.request.POST.get('RelayState')
+        elif name == "SOCIAL_AUTH_SAML_ENABLED_IDPS":
+            network = self.request.GET.get("idp") or self.request.POST.get("RelayState")
             value = NetworkSSOConfig.get_value_for_network(network)
+        else:
+            value = getattr(settings, name)
+            # Force text on URL named settings that are instance of Promise
+            if name.endswith("_URL"):
+                if isinstance(value, Promise):
+                    value = force_str(value)
+                value = resolve_url(value)
+
         return value
+
 
     def redirect(self, url):
         if self.request.user.is_authenticated:

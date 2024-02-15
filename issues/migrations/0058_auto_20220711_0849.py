@@ -6,38 +6,38 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0057_auto_20220615_0525'),
+        ("issues", "0057_auto_20220615_0525"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='project',
-            name='open_count',
+            model_name="project",
+            name="open_count",
             field=models.IntegerField(default=0),
         ),
         migrations.AddField(
-            model_name='project',
-            name='outcome_counts',
+            model_name="project",
+            name="outcome_counts",
             field=models.IntegerField(default=0),
         ),
         migrations.AddField(
-            model_name='project',
-            name='section_count',
+            model_name="project",
+            name="section_count",
             field=models.IntegerField(default=0),
         ),
         migrations.AddField(
-            model_name='project',
-            name='total_count',
+            model_name="project",
+            name="total_count",
             field=models.IntegerField(default=0),
         ),
         migrations.AddField(
-            model_name='project',
-            name='total_elapsed_time',
-            field=models.CharField(default='0', max_length=10),
+            model_name="project",
+            name="total_elapsed_time",
+            field=models.CharField(default="0", max_length=10),
         ),
         migrations.AddField(
-            model_name='project',
-            name='total_estimate_time',
-            field=models.CharField(default='0', max_length=10),
+            model_name="project",
+            name="total_estimate_time",
+            field=models.CharField(default="0", max_length=10),
         ),
     ]

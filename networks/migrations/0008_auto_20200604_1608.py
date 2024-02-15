@@ -6,13 +6,13 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0007_member_todolist'),
+        ("networks", "0007_member_todolist"),
     ]
 
     operations = [
         migrations.RenameField(
-            model_name='network',
-            old_name='geo_point',
-            new_name='point',
+            model_name="network",
+            old_name="geo_point",
+            new_name="point",
         ),
     ]

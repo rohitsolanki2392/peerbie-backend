@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0019_remove_network_role'),
+        ("networks", "0019_remove_network_role"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='member',
-            name='paid',
+            model_name="member",
+            name="paid",
             field=models.BooleanField(default=False),
         ),
     ]

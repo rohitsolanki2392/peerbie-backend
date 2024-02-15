@@ -7,18 +7,22 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('folders', '0003_auto_20200608_0946'),
+        ("folders", "0003_auto_20200608_0946"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='folder',
-            name='custom_privacy',
-            field=django.contrib.postgres.fields.ArrayField(base_field=models.IntegerField(), blank=True, null=True, size=None),
+            model_name="folder",
+            name="custom_privacy",
+            field=django.contrib.postgres.fields.ArrayField(
+                base_field=models.IntegerField(), blank=True, null=True, size=None
+            ),
         ),
         migrations.AlterField(
-            model_name='foldercontents',
-            name='custom_privacy',
-            field=django.contrib.postgres.fields.ArrayField(base_field=models.IntegerField(), blank=True, null=True, size=None),
+            model_name="foldercontents",
+            name="custom_privacy",
+            field=django.contrib.postgres.fields.ArrayField(
+                base_field=models.IntegerField(), blank=True, null=True, size=None
+            ),
         ),
     ]

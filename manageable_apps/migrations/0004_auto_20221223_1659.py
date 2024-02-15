@@ -10,61 +10,85 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('networks', '0041_member_zapier_id'),
-        ('manageable_apps', '0003_historicalcustomapp_historicalmanagement_historicaltableitem'),
+        ("networks", "0041_member_zapier_id"),
+        (
+            "manageable_apps",
+            "0003_historicalcustomapp_historicalmanagement_historicaltableitem",
+        ),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='customapp',
-            name='channel',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='networks.Channel'),
+            model_name="customapp",
+            name="channel",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="networks.Channel",
+            ),
         ),
         migrations.AddField(
-            model_name='customapp',
-            name='content_privacy',
+            model_name="customapp",
+            name="content_privacy",
             field=models.JSONField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='customapp',
-            name='custom_privacy',
-            field=django.contrib.postgres.fields.ArrayField(base_field=models.IntegerField(), blank=True, null=True, size=None),
+            model_name="customapp",
+            name="custom_privacy",
+            field=django.contrib.postgres.fields.ArrayField(
+                base_field=models.IntegerField(), blank=True, null=True, size=None
+            ),
         ),
         migrations.AddField(
-            model_name='customapp',
-            name='visible_users',
+            model_name="customapp",
+            name="visible_users",
             field=models.ManyToManyField(blank=True, to=settings.AUTH_USER_MODEL),
         ),
         migrations.AddField(
-            model_name='historicalcustomapp',
-            name='channel',
-            field=models.ForeignKey(blank=True, db_constraint=False, null=True, on_delete=django.db.models.deletion.DO_NOTHING, related_name='+', to='networks.Channel'),
+            model_name="historicalcustomapp",
+            name="channel",
+            field=models.ForeignKey(
+                blank=True,
+                db_constraint=False,
+                null=True,
+                on_delete=django.db.models.deletion.DO_NOTHING,
+                related_name="+",
+                to="networks.Channel",
+            ),
         ),
         migrations.AddField(
-            model_name='historicalcustomapp',
-            name='content_privacy',
+            model_name="historicalcustomapp",
+            name="content_privacy",
             field=models.JSONField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='historicalcustomapp',
-            name='custom_privacy',
-            field=django.contrib.postgres.fields.ArrayField(base_field=models.IntegerField(), blank=True, null=True, size=None),
+            model_name="historicalcustomapp",
+            name="custom_privacy",
+            field=django.contrib.postgres.fields.ArrayField(
+                base_field=models.IntegerField(), blank=True, null=True, size=None
+            ),
         ),
         migrations.AddField(
-            model_name='historicaltableitem',
-            name='action',
+            model_name="historicaltableitem",
+            name="action",
             field=models.JSONField(default=[]),
             preserve_default=False,
         ),
         migrations.AddField(
-            model_name='tableitem',
-            name='action',
+            model_name="tableitem",
+            name="action",
             field=models.JSONField(default=[]),
             preserve_default=False,
         ),
         migrations.AlterField(
-            model_name='tableitem',
-            name='user',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL),
+            model_name="tableitem",
+            name="user",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
     ]

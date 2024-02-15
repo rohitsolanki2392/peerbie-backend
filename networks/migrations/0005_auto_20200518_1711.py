@@ -6,37 +6,51 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0004_auto_20200518_1629'),
+        ("networks", "0004_auto_20200518_1629"),
     ]
 
     operations = [
         migrations.RemoveField(
-            model_name='member',
-            name='formatted_role_en',
+            model_name="member",
+            name="formatted_role_en",
         ),
         migrations.RemoveField(
-            model_name='member',
-            name='formatted_role_tr',
+            model_name="member",
+            name="formatted_role_tr",
         ),
         migrations.RemoveField(
-            model_name='member',
-            name='primary_role_en',
+            model_name="member",
+            name="primary_role_en",
         ),
         migrations.RemoveField(
-            model_name='member',
-            name='primary_role_tr',
+            model_name="member",
+            name="primary_role_tr",
         ),
         migrations.RemoveField(
-            model_name='network',
-            name='name_en',
+            model_name="network",
+            name="name_en",
         ),
         migrations.RemoveField(
-            model_name='network',
-            name='name_tr',
+            model_name="network",
+            name="name_tr",
         ),
         migrations.AlterField(
-            model_name='network',
-            name='network_type',
-            field=models.IntegerField(choices=[(6, 'Public'), (1, 'University'), (5, 'Enterprise'), (3, 'Neighborhood'), (4, 'Clubs'), (0, 'School'), (2, 'Community'), (7, 'Friends_Family'), (8, 'Elections')], default=0, verbose_name='Network Types'),
+            model_name="network",
+            name="network_type",
+            field=models.IntegerField(
+                choices=[
+                    (6, "Public"),
+                    (1, "University"),
+                    (5, "Enterprise"),
+                    (3, "Neighborhood"),
+                    (4, "Clubs"),
+                    (0, "School"),
+                    (2, "Community"),
+                    (7, "Friends_Family"),
+                    (8, "Elections"),
+                ],
+                default=0,
+                verbose_name="Network Types",
+            ),
         ),
     ]

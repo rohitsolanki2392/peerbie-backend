@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('generic', '0003_auto_20200515_0634'),
+        ("generic", "0003_auto_20200515_0634"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='flag',
-            name='text',
+            model_name="flag",
+            name="text",
             field=models.CharField(blank=True, max_length=200, null=True),
         ),
     ]

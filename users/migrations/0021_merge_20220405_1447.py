@@ -6,9 +6,8 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0020_auto_20220215_1453'),
-        ('users', '0019_profile_source'),
+        ("users", "0020_auto_20220215_1453"),
+        ("users", "0019_profile_source"),
     ]
 
-    operations = [
-    ]
+    operations = []

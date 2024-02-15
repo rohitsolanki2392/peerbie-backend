@@ -6,21 +6,20 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('generic', '0008_remove_comment_attachments'),
-        ('users', '0007_auto_20200604_1608'),
+        ("generic", "0008_remove_comment_attachments"),
+        ("users", "0007_auto_20200604_1608"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='FlaggedContent',
-            fields=[
-            ],
+            name="FlaggedContent",
+            fields=[],
             options={
-                'verbose_name_plural': 'flagged content',
-                'proxy': True,
-                'indexes': [],
-                'constraints': [],
+                "verbose_name_plural": "flagged content",
+                "proxy": True,
+                "indexes": [],
+                "constraints": [],
             },
-            bases=('generic.flag',),
+            bases=("generic.flag",),
         ),
     ]

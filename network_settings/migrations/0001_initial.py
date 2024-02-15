@@ -13,290 +13,629 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('geo', '0001_initial'),
+        ("geo", "0001_initial"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='Account',
+            name="Account",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('modified', models.DateTimeField(auto_now=True)),
-                ('name', models.CharField(max_length=120)),
-                ('phone_number', models.CharField(blank=True, max_length=15, null=True)),
-                ('website', models.URLField(blank=True, null=True)),
-                ('yelp', models.URLField(blank=True, null=True)),
-                ('plan_level', models.IntegerField(default=0)),
-                ('plan_period', models.IntegerField(default=1)),
-                ('plan_stores', models.IntegerField(default=1)),
-                ('plan_bought', models.DateTimeField(blank=True, null=True)),
-                ('plan_expires', models.DateTimeField(blank=True, null=True)),
-                ('plan_last_change', models.DateTimeField(blank=True, null=True)),
-                ('plan_price', models.DecimalField(decimal_places=2, default=0, max_digits=15)),
-                ('plan_trial', models.BooleanField(default=False)),
-                ('plan_had_trial', models.BooleanField(default=True)),
-                ('referral_code', models.CharField(blank=True, max_length=32, null=True)),
-                ('months_redeemed', models.IntegerField(default=0)),
-                ('send_weekly_report', models.BooleanField(default=True)),
-                ('send_monthly_newsletter', models.BooleanField(default=True)),
-                ('first_name', models.CharField(blank=True, max_length=120, null=True)),
-                ('last_name', models.CharField(blank=True, max_length=120, null=True)),
-                ('setup_purchased', models.BooleanField(default=False)),
-                ('request_sent', models.BooleanField(default=False)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                ("modified", models.DateTimeField(auto_now=True)),
+                ("name", models.CharField(max_length=120)),
+                (
+                    "phone_number",
+                    models.CharField(blank=True, max_length=15, null=True),
+                ),
+                ("website", models.URLField(blank=True, null=True)),
+                ("yelp", models.URLField(blank=True, null=True)),
+                ("plan_level", models.IntegerField(default=0)),
+                ("plan_period", models.IntegerField(default=1)),
+                ("plan_stores", models.IntegerField(default=1)),
+                ("plan_bought", models.DateTimeField(blank=True, null=True)),
+                ("plan_expires", models.DateTimeField(blank=True, null=True)),
+                ("plan_last_change", models.DateTimeField(blank=True, null=True)),
+                (
+                    "plan_price",
+                    models.DecimalField(decimal_places=2, default=0, max_digits=15),
+                ),
+                ("plan_trial", models.BooleanField(default=False)),
+                ("plan_had_trial", models.BooleanField(default=True)),
+                (
+                    "referral_code",
+                    models.CharField(blank=True, max_length=32, null=True),
+                ),
+                ("months_redeemed", models.IntegerField(default=0)),
+                ("send_weekly_report", models.BooleanField(default=True)),
+                ("send_monthly_newsletter", models.BooleanField(default=True)),
+                ("first_name", models.CharField(blank=True, max_length=120, null=True)),
+                ("last_name", models.CharField(blank=True, max_length=120, null=True)),
+                ("setup_purchased", models.BooleanField(default=False)),
+                ("request_sent", models.BooleanField(default=False)),
             ],
         ),
         migrations.CreateModel(
-            name='AccountImage',
+            name="AccountImage",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('info', models.CharField(max_length=128, null=True)),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("info", models.CharField(max_length=128, null=True)),
             ],
         ),
         migrations.CreateModel(
-            name='AvailabilityChoice',
+            name="AvailabilityChoice",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('name', models.CharField(max_length=200)),
-                ('name_en', models.CharField(max_length=200, null=True)),
-                ('name_tr', models.CharField(max_length=200, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("name", models.CharField(max_length=200)),
+                ("name_en", models.CharField(max_length=200, null=True)),
+                ("name_tr", models.CharField(max_length=200, null=True)),
             ],
             options={
-                'ordering': ('name',),
+                "ordering": ("name",),
             },
         ),
         migrations.CreateModel(
-            name='Checkin',
+            name="Checkin",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('rating', models.IntegerField(blank=True, default=0, null=True)),
-                ('body', models.CharField(blank=True, max_length=250, null=True)),
-                ('checkin_date', models.DateTimeField(blank=True, null=True)),
-                ('checkout_date', models.DateTimeField(blank=True, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                ("rating", models.IntegerField(blank=True, default=0, null=True)),
+                ("body", models.CharField(blank=True, max_length=250, null=True)),
+                ("checkin_date", models.DateTimeField(blank=True, null=True)),
+                ("checkout_date", models.DateTimeField(blank=True, null=True)),
             ],
         ),
         migrations.CreateModel(
-            name='CircleRole',
+            name="CircleRole",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='Club',
+            name="Club",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('name', models.CharField(blank=True, max_length=100, null=True)),
-                ('state', models.IntegerField(choices=[(0, 'Draft'), (1, 'Active'), (2, 'Denied')], default=0)),
-                ('verified', models.BooleanField(default=False)),
-                ('website', models.URLField(blank=True, max_length=255, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("name", models.CharField(blank=True, max_length=100, null=True)),
+                (
+                    "state",
+                    models.IntegerField(
+                        choices=[(0, "Draft"), (1, "Active"), (2, "Denied")], default=0
+                    ),
+                ),
+                ("verified", models.BooleanField(default=False)),
+                ("website", models.URLField(blank=True, max_length=255, null=True)),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Company',
+            name="Company",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('name', models.CharField(blank=True, max_length=100, null=True)),
-                ('state', models.IntegerField(choices=[(0, 'Draft'), (1, 'Active'), (2, 'Denied')], default=0)),
-                ('verified', models.BooleanField(default=False)),
-                ('website', models.URLField(blank=True, max_length=255, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("name", models.CharField(blank=True, max_length=100, null=True)),
+                (
+                    "state",
+                    models.IntegerField(
+                        choices=[(0, "Draft"), (1, "Active"), (2, "Denied")], default=0
+                    ),
+                ),
+                ("verified", models.BooleanField(default=False)),
+                ("website", models.URLField(blank=True, max_length=255, null=True)),
             ],
             options={
-                'verbose_name_plural': 'Companies',
+                "verbose_name_plural": "Companies",
             },
         ),
         migrations.CreateModel(
-            name='Contributor',
+            name="Contributor",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('state', models.IntegerField(choices=[(0, 'Pending'), (1, 'Active'), (2, 'Denied')], default=0)),
-                ('joined', models.DateTimeField(default=datetime.datetime.utcnow)),
-                ('expires', models.DateTimeField(blank=True, null=True)),
-                ('referred_by_id', models.CharField(blank=True, max_length=32, null=True)),
-                ('referred_by_member', models.CharField(blank=True, max_length=32, null=True)),
-                ('member_level', models.CharField(blank=True, max_length=32, null=True)),
-                ('member_id', models.CharField(blank=True, max_length=32, null=True)),
-                ('membership_details', models.TextField(blank=True, null=True)),
-                ('member_info', models.TextField(blank=True, null=True)),
-                ('denied_reason', models.TextField(blank=True, null=True)),
-                ('weekly_email', models.BooleanField(default=True)),
-                ('industry', models.CharField(blank=True, max_length=250, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                (
+                    "state",
+                    models.IntegerField(
+                        choices=[(0, "Pending"), (1, "Active"), (2, "Denied")],
+                        default=0,
+                    ),
+                ),
+                ("joined", models.DateTimeField(default=datetime.datetime.utcnow)),
+                ("expires", models.DateTimeField(blank=True, null=True)),
+                (
+                    "referred_by_id",
+                    models.CharField(blank=True, max_length=32, null=True),
+                ),
+                (
+                    "referred_by_member",
+                    models.CharField(blank=True, max_length=32, null=True),
+                ),
+                (
+                    "member_level",
+                    models.CharField(blank=True, max_length=32, null=True),
+                ),
+                ("member_id", models.CharField(blank=True, max_length=32, null=True)),
+                ("membership_details", models.TextField(blank=True, null=True)),
+                ("member_info", models.TextField(blank=True, null=True)),
+                ("denied_reason", models.TextField(blank=True, null=True)),
+                ("weekly_email", models.BooleanField(default=True)),
+                ("industry", models.CharField(blank=True, max_length=250, null=True)),
             ],
         ),
         migrations.CreateModel(
-            name='Department',
+            name="Department",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('name', models.CharField(max_length=100)),
-                ('name_en', models.CharField(max_length=100, null=True)),
-                ('name_tr', models.CharField(max_length=100, null=True)),
-                ('abbreviation', models.CharField(max_length=10)),
-                ('network_type', django.contrib.postgres.fields.ArrayField(base_field=models.CharField(max_length=20), blank=True, null=True, size=None)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("name", models.CharField(max_length=100)),
+                ("name_en", models.CharField(max_length=100, null=True)),
+                ("name_tr", models.CharField(max_length=100, null=True)),
+                ("abbreviation", models.CharField(max_length=10)),
+                (
+                    "network_type",
+                    django.contrib.postgres.fields.ArrayField(
+                        base_field=models.CharField(max_length=20),
+                        blank=True,
+                        null=True,
+                        size=None,
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='Domain',
+            name="Domain",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('name', models.CharField(blank=True, max_length=100, null=True)),
-                ('state', models.IntegerField(choices=[(0, 'Draft'), (1, 'Active'), (2, 'Denied')], default=0)),
-                ('verified', models.BooleanField(default=False)),
-                ('website', models.URLField(blank=True, max_length=255, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("name", models.CharField(blank=True, max_length=100, null=True)),
+                (
+                    "state",
+                    models.IntegerField(
+                        choices=[(0, "Draft"), (1, "Active"), (2, "Denied")], default=0
+                    ),
+                ),
+                ("verified", models.BooleanField(default=False)),
+                ("website", models.URLField(blank=True, max_length=255, null=True)),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Location',
+            name="Location",
             fields=[
-                ('geo_point', django.contrib.gis.db.models.fields.PointField(blank=True, null=True, srid=4326)),
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('venue_id', models.CharField(blank=True, max_length=100, null=True)),
-                ('source', models.IntegerField(choices=[(0, 'FOURSQUARE'), (1, 'MANUAL')], default=0)),
-                ('name', models.CharField(max_length=200)),
-                ('rating', models.DecimalField(decimal_places=1, max_digits=10, null=True)),
-                ('website', models.URLField(blank=True, max_length=255, null=True)),
-                ('phone', models.CharField(blank=True, max_length=20, null=True)),
+                (
+                    "geo_point",
+                    django.contrib.gis.db.models.fields.PointField(
+                        blank=True, null=True, srid=4326
+                    ),
+                ),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                ("venue_id", models.CharField(blank=True, max_length=100, null=True)),
+                (
+                    "source",
+                    models.IntegerField(
+                        choices=[(0, "FOURSQUARE"), (1, "MANUAL")], default=0
+                    ),
+                ),
+                ("name", models.CharField(max_length=200)),
+                (
+                    "rating",
+                    models.DecimalField(decimal_places=1, max_digits=10, null=True),
+                ),
+                ("website", models.URLField(blank=True, max_length=255, null=True)),
+                ("phone", models.CharField(blank=True, max_length=20, null=True)),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='LocationCategory',
+            name="LocationCategory",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('category_id', models.CharField(max_length=32, null=True)),
-                ('name', models.CharField(max_length=100)),
-                ('name_en', models.CharField(max_length=100, null=True)),
-                ('name_tr', models.CharField(max_length=100, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                ("category_id", models.CharField(max_length=32, null=True)),
+                ("name", models.CharField(max_length=100)),
+                ("name_en", models.CharField(max_length=100, null=True)),
+                ("name_tr", models.CharField(max_length=100, null=True)),
             ],
             options={
-                'verbose_name_plural': 'Location Categories',
-                'ordering': ('created',),
+                "verbose_name_plural": "Location Categories",
+                "ordering": ("created",),
             },
         ),
         migrations.CreateModel(
-            name='MemberRole',
+            name="MemberRole",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('content_uid', models.CharField(blank=True, db_index=True, editable=False, max_length=32, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                (
+                    "content_uid",
+                    models.CharField(
+                        blank=True,
+                        db_index=True,
+                        editable=False,
+                        max_length=32,
+                        null=True,
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='Role',
+            name="Role",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=50)),
-                ('name_en', models.CharField(max_length=50, null=True)),
-                ('name_tr', models.CharField(max_length=50, null=True)),
-                ('slug', models.SlugField()),
-                ('type', models.IntegerField(choices=[(0, 'MEMBER'), (1, 'CONTRIBUTOR'), (2, 'ADMIN')], default=0)),
-                ('validation_method', models.IntegerField(choices=[(0, 'NONE'), (1, 'EMAIL'), (2, 'EMAIL_DOMAIN'), (3, 'PHONE'), (4, 'CONFIRM')], default=0)),
-                ('role_restriction', models.IntegerField(choices=[(0, 'NONE'), (1, 'ROLE'), (2, 'FULL')], default=0)),
-                ('network_type', models.IntegerField(choices=[], default=0)),
-                ('network_id', models.CharField(blank=True, max_length=32, null=True)),
-                ('primary_role', models.CharField(blank=True, max_length=100, null=True)),
-                ('default_content_privacy', models.CharField(blank=True, max_length=100, null=True)),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=50)),
+                ("name_en", models.CharField(max_length=50, null=True)),
+                ("name_tr", models.CharField(max_length=50, null=True)),
+                ("slug", models.SlugField()),
+                (
+                    "type",
+                    models.IntegerField(
+                        choices=[(0, "MEMBER"), (1, "CONTRIBUTOR"), (2, "ADMIN")],
+                        default=0,
+                    ),
+                ),
+                (
+                    "validation_method",
+                    models.IntegerField(
+                        choices=[
+                            (0, "NONE"),
+                            (1, "EMAIL"),
+                            (2, "EMAIL_DOMAIN"),
+                            (3, "PHONE"),
+                            (4, "CONFIRM"),
+                        ],
+                        default=0,
+                    ),
+                ),
+                (
+                    "role_restriction",
+                    models.IntegerField(
+                        choices=[(0, "NONE"), (1, "ROLE"), (2, "FULL")], default=0
+                    ),
+                ),
+                ("network_type", models.IntegerField(choices=[], default=0)),
+                ("network_id", models.CharField(blank=True, max_length=32, null=True)),
+                (
+                    "primary_role",
+                    models.CharField(blank=True, max_length=100, null=True),
+                ),
+                (
+                    "default_content_privacy",
+                    models.CharField(blank=True, max_length=100, null=True),
+                ),
             ],
             options={
-                'ordering': ('name', 'type'),
+                "ordering": ("name", "type"),
             },
         ),
         migrations.CreateModel(
-            name='SavedLocation',
+            name="SavedLocation",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
             ],
             options={
-                'verbose_name_plural': 'SavedLocations',
-                'ordering': ('created',),
+                "verbose_name_plural": "SavedLocations",
+                "ordering": ("created",),
             },
         ),
         migrations.CreateModel(
-            name='School',
+            name="School",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('name', models.CharField(blank=True, max_length=100, null=True)),
-                ('state', models.IntegerField(choices=[(0, 'Draft'), (1, 'Active'), (2, 'Denied')], default=0)),
-                ('verified', models.BooleanField(default=False)),
-                ('website', models.URLField(blank=True, max_length=255, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("name", models.CharField(blank=True, max_length=100, null=True)),
+                (
+                    "state",
+                    models.IntegerField(
+                        choices=[(0, "Draft"), (1, "Active"), (2, "Denied")], default=0
+                    ),
+                ),
+                ("verified", models.BooleanField(default=False)),
+                ("website", models.URLField(blank=True, max_length=255, null=True)),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Service',
+            name="Service",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=50)),
-                ('name_en', models.CharField(max_length=50, null=True)),
-                ('name_tr', models.CharField(max_length=50, null=True)),
-                ('slug', models.SlugField()),
-                ('posts', models.BooleanField(default=True)),
-                ('anyone', models.BooleanField(default=False)),
-                ('my_self', models.BooleanField(default=False)),
-                ('public', models.BooleanField(default=False)),
-                ('network', models.BooleanField(default=False)),
-                ('contributor', models.BooleanField(default=False)),
-                ('exclusive', models.BooleanField(default=False)),
-                ('paid', models.BooleanField(default=False)),
-                ('contributor_type', django.contrib.postgres.fields.ArrayField(base_field=models.IntegerField(), size=None)),
-                ('network_type', django.contrib.postgres.fields.ArrayField(base_field=models.IntegerField(), size=None)),
-                ('exclusive_id', models.CharField(blank=True, max_length=32, null=True)),
-                ('exclusive_type', models.CharField(blank=True, max_length=50, null=True)),
-                ('developer_uid', models.CharField(blank=True, max_length=32, null=True)),
-                ('paid_fee', models.DecimalField(blank=True, decimal_places=2, default=0, max_digits=10, null=True)),
-                ('paid_commission', models.DecimalField(blank=True, decimal_places=2, default=0, max_digits=10, null=True)),
-                ('type', models.IntegerField(choices=[(0, 'Normal'), (1, 'Admin')], default=0)),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=50)),
+                ("name_en", models.CharField(max_length=50, null=True)),
+                ("name_tr", models.CharField(max_length=50, null=True)),
+                ("slug", models.SlugField()),
+                ("posts", models.BooleanField(default=True)),
+                ("anyone", models.BooleanField(default=False)),
+                ("my_self", models.BooleanField(default=False)),
+                ("public", models.BooleanField(default=False)),
+                ("network", models.BooleanField(default=False)),
+                ("contributor", models.BooleanField(default=False)),
+                ("exclusive", models.BooleanField(default=False)),
+                ("paid", models.BooleanField(default=False)),
+                (
+                    "contributor_type",
+                    django.contrib.postgres.fields.ArrayField(
+                        base_field=models.IntegerField(), size=None
+                    ),
+                ),
+                (
+                    "network_type",
+                    django.contrib.postgres.fields.ArrayField(
+                        base_field=models.IntegerField(), size=None
+                    ),
+                ),
+                (
+                    "exclusive_id",
+                    models.CharField(blank=True, max_length=32, null=True),
+                ),
+                (
+                    "exclusive_type",
+                    models.CharField(blank=True, max_length=50, null=True),
+                ),
+                (
+                    "developer_uid",
+                    models.CharField(blank=True, max_length=32, null=True),
+                ),
+                (
+                    "paid_fee",
+                    models.DecimalField(
+                        blank=True,
+                        decimal_places=2,
+                        default=0,
+                        max_digits=10,
+                        null=True,
+                    ),
+                ),
+                (
+                    "paid_commission",
+                    models.DecimalField(
+                        blank=True,
+                        decimal_places=2,
+                        default=0,
+                        max_digits=10,
+                        null=True,
+                    ),
+                ),
+                (
+                    "type",
+                    models.IntegerField(
+                        choices=[(0, "Normal"), (1, "Admin")], default=0
+                    ),
+                ),
             ],
             options={
-                'ordering': ('slug',),
+                "ordering": ("slug",),
             },
         ),
         migrations.CreateModel(
-            name='SubscriptionTemplate',
+            name="SubscriptionTemplate",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('name', models.CharField(max_length=200)),
-                ('fee', models.CharField(blank=True, max_length=100, null=True)),
-                ('cp_enabled', models.BooleanField(default=False)),
-                ('filter_enabled', models.BooleanField(default=False)),
-                ('renewal_freequency', models.IntegerField(choices=[(0, 'NULL'), (2, 'MONTHLY'), (6, 'YEARLY')], default=0)),
-                ('trial_period', models.IntegerField(default=0)),
-                ('hierarchy', models.IntegerField(default=0)),
-                ('fee_type', models.IntegerField(choices=[(0, 'PER_SEAT'), (1, 'FIXED')], default=0)),
-                ('support', models.BooleanField(default=False)),
-                ('support_fee', models.FloatField(default=20)),
-                ('network_type', models.IntegerField(choices=[], default=0, verbose_name='Network Types')),
-                ('network_sub_type', models.DecimalField(decimal_places=1, max_digits=10, null=True, verbose_name='Network Sub Types')),
-                ('subscription_type', models.IntegerField(choices=[(0, 'INDIVIDUAL'), (1, 'EXTERNAL'), (2, 'BUSINESS')], default=0)),
-                ('external_purchase_link', models.URLField(blank=True, max_length=255, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("name", models.CharField(max_length=200)),
+                ("fee", models.CharField(blank=True, max_length=100, null=True)),
+                ("cp_enabled", models.BooleanField(default=False)),
+                ("filter_enabled", models.BooleanField(default=False)),
+                (
+                    "renewal_freequency",
+                    models.IntegerField(
+                        choices=[(0, "NULL"), (2, "MONTHLY"), (6, "YEARLY")], default=0
+                    ),
+                ),
+                ("trial_period", models.IntegerField(default=0)),
+                ("hierarchy", models.IntegerField(default=0)),
+                (
+                    "fee_type",
+                    models.IntegerField(
+                        choices=[(0, "PER_SEAT"), (1, "FIXED")], default=0
+                    ),
+                ),
+                ("support", models.BooleanField(default=False)),
+                ("support_fee", models.FloatField(default=20)),
+                (
+                    "network_type",
+                    models.IntegerField(
+                        choices=[], default=0, verbose_name="Network Types"
+                    ),
+                ),
+                (
+                    "network_sub_type",
+                    models.DecimalField(
+                        decimal_places=1,
+                        max_digits=10,
+                        null=True,
+                        verbose_name="Network Sub Types",
+                    ),
+                ),
+                (
+                    "subscription_type",
+                    models.IntegerField(
+                        choices=[(0, "INDIVIDUAL"), (1, "EXTERNAL"), (2, "BUSINESS")],
+                        default=0,
+                    ),
+                ),
+                (
+                    "external_purchase_link",
+                    models.URLField(blank=True, max_length=255, null=True),
+                ),
             ],
             options={
-                'ordering': ('name',),
+                "ordering": ("name",),
             },
         ),
         migrations.CreateModel(
-            name='University',
+            name="University",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('name', models.CharField(blank=True, max_length=100, null=True)),
-                ('state', models.IntegerField(choices=[(0, 'Draft'), (1, 'Active'), (2, 'Denied')], default=0)),
-                ('verified', models.BooleanField(default=False)),
-                ('website', models.URLField(blank=True, max_length=255, null=True)),
-                ('country', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='geo.Country')),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("name", models.CharField(blank=True, max_length=100, null=True)),
+                (
+                    "state",
+                    models.IntegerField(
+                        choices=[(0, "Draft"), (1, "Active"), (2, "Denied")], default=0
+                    ),
+                ),
+                ("verified", models.BooleanField(default=False)),
+                ("website", models.URLField(blank=True, max_length=255, null=True)),
+                (
+                    "country",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, to="geo.Country"
+                    ),
+                ),
             ],
             options={
-                'verbose_name_plural': 'Universities',
+                "verbose_name_plural": "Universities",
             },
         ),
     ]

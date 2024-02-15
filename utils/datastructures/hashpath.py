@@ -42,4 +42,4 @@ class HashPathStorage(FileSystemStorage):
         name = self._save(name, content)
 
         # Store filenames with forward slashes, even on Windows
-        return force_str(name.replace('\\', '/'))
+        return force_str(name.replace("\\", "/"))

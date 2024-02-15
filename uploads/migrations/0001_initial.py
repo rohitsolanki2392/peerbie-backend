@@ -12,65 +12,158 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('geo', '0003_auto_20200515_0634'),
-        ('contenttypes', '0002_remove_content_type_name'),
+        ("geo", "0003_auto_20200515_0634"),
+        ("contenttypes", "0002_remove_content_type_name"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='Gallery',
+            name="Gallery",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('title', models.CharField(blank=True, max_length=100, null=True)),
-                ('content_uid', models.UUIDField(db_index=True, editable=False)),
-                ('content_type', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='contenttypes.ContentType')),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("title", models.CharField(blank=True, max_length=100, null=True)),
+                ("content_uid", models.UUIDField(db_index=True, editable=False)),
+                (
+                    "content_type",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="contenttypes.ContentType",
+                    ),
+                ),
             ],
             options={
-                'verbose_name_plural': 'Galleries',
+                "verbose_name_plural": "Galleries",
             },
         ),
         migrations.CreateModel(
-            name='Upload',
+            name="Upload",
             fields=[
-                ('id', models.AutoField(primary_key=True, serialize=False)),
-                ('uid', models.CharField(max_length=50)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('storage', models.SmallIntegerField(choices=[(0, 'Local'), (1, 'S3')], default=0)),
-                ('path', models.CharField(default='', max_length=100)),
-                ('sizes', models.CharField(blank=True, max_length=100, null=True)),
-                ('name', models.CharField(blank=True, max_length=500, null=True)),
-                ('content_type', models.CharField(blank=True, max_length=50, null=True)),
-                ('file_size', models.CharField(blank=True, max_length=50, null=True)),
-                ('owner', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='uploads', to=settings.AUTH_USER_MODEL)),
+                ("id", models.AutoField(primary_key=True, serialize=False)),
+                ("uid", models.CharField(max_length=50)),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "storage",
+                    models.SmallIntegerField(
+                        choices=[(0, "Local"), (1, "S3")], default=0
+                    ),
+                ),
+                ("path", models.CharField(default="", max_length=100)),
+                ("sizes", models.CharField(blank=True, max_length=100, null=True)),
+                ("name", models.CharField(blank=True, max_length=500, null=True)),
+                (
+                    "content_type",
+                    models.CharField(blank=True, max_length=50, null=True),
+                ),
+                ("file_size", models.CharField(blank=True, max_length=50, null=True)),
+                (
+                    "owner",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="uploads",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'ordering': ('-created',),
-                'unique_together': {('owner', 'uid')},
+                "ordering": ("-created",),
+                "unique_together": {("owner", "uid")},
             },
         ),
         migrations.CreateModel(
-            name='StockImage',
+            name="StockImage",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('type', models.PositiveSmallIntegerField(choices=[(0, 'EVENT'), (1, 'GROUP')], default=uploads.models.StockImage.Types['EVENT'])),
-                ('state', models.PositiveSmallIntegerField(choices=[(0, 'INACTIVE'), (1, 'ACTIVE')], default=uploads.models.StockImage.States['INACTIVE'])),
-                ('description', models.CharField(blank=True, max_length=100, null=True)),
-                ('description_en', models.CharField(blank=True, max_length=100, null=True)),
-                ('description_tr', models.CharField(blank=True, max_length=100, null=True)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('upload', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='uploads.Upload')),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                (
+                    "type",
+                    models.PositiveSmallIntegerField(
+                        choices=[(0, "EVENT"), (1, "GROUP")],
+                        default=uploads.models.StockImage.Types["EVENT"],
+                    ),
+                ),
+                (
+                    "state",
+                    models.PositiveSmallIntegerField(
+                        choices=[(0, "INACTIVE"), (1, "ACTIVE")],
+                        default=uploads.models.StockImage.States["INACTIVE"],
+                    ),
+                ),
+                (
+                    "description",
+                    models.CharField(blank=True, max_length=100, null=True),
+                ),
+                (
+                    "description_en",
+                    models.CharField(blank=True, max_length=100, null=True),
+                ),
+                (
+                    "description_tr",
+                    models.CharField(blank=True, max_length=100, null=True),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "upload",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="uploads.Upload",
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='GalleryItem',
+            name="GalleryItem",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('caption', models.CharField(blank=True, max_length=120, null=True)),
-                ('source_uid', models.CharField(blank=True, max_length=32, null=True)),
-                ('gallery', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='uploads.Gallery')),
-                ('image', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, to='uploads.Upload')),
-                ('source', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='geo.GeoDataSource')),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("caption", models.CharField(blank=True, max_length=120, null=True)),
+                ("source_uid", models.CharField(blank=True, max_length=32, null=True)),
+                (
+                    "gallery",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="uploads.Gallery",
+                    ),
+                ),
+                (
+                    "image",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE, to="uploads.Upload"
+                    ),
+                ),
+                (
+                    "source",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="geo.GeoDataSource",
+                    ),
+                ),
             ],
         ),
     ]

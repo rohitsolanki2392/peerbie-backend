@@ -7,18 +7,25 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0041_auto_20210921_1647'),
+        ("issues", "0041_auto_20210921_1647"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='attachment',
-            name='todo',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='issues.ToDo'),
+            model_name="attachment",
+            name="todo",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="issues.ToDo",
+            ),
         ),
         migrations.AlterField(
-            model_name='todo',
-            name='type',
-            field=models.IntegerField(choices=[(1, 'TODO'), (2, 'SUB_TASK')], default=1),
+            model_name="todo",
+            name="type",
+            field=models.IntegerField(
+                choices=[(1, "TODO"), (2, "SUB_TASK")], default=1
+            ),
         ),
     ]

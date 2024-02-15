@@ -8,6 +8,7 @@ from folders.models import ToDoList
 
 class Command(BaseCommand):
     """Command baseclass."""
+
     # 0 5 1 * * At 05:00 on day-of-month 1..
     # 0 5 * * 0 At 00:00 on At 05:00 on Sunday.
     # 0 5 * * * At 05:00.
@@ -22,13 +23,15 @@ class Command(BaseCommand):
 
     def handle(self, *args, **kwargs):
         """Handle that runs management command."""
-        inappnotification_type = InAppNotificationType.objects.get(slug='new-todolist')
+        inappnotification_type = InAppNotificationType.objects.get(slug="new-todolist")
         for todolist in ToDoList.objects.filter(
-            one_off__range=(datetime.now(),
-                            datetime.now() + timedelta(minutes=5))).select_related("user"):
+            one_off__range=(datetime.now(), datetime.now() + timedelta(minutes=5))
+        ).select_related("user"):
             try:
                 Post.create_todolist_post(todolist)
                 if todolist.visible:
-                    todolist.create_inappnotifications(todolist.user, inappnotification_type)
+                    todolist.create_inappnotifications(
+                        todolist.user, inappnotification_type
+                    )
             except Exception as e:
-                print (e)
+                print(e)

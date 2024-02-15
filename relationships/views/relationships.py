@@ -8,7 +8,7 @@ from rest_framework import status
 from api.views import BaseView
 from api.exceptions import ErrorBadRequest, ErrorPermissions
 from networks.models import Network
-from notifications.models import InAppNotificationType
+from notifications.models import InAppNotificationType, InAppNotifications
 
 from ..models import RelationshipStatus, Relationship
 from ..serializers import RelationshipSerializer
@@ -37,7 +37,9 @@ class RelationShipListView(BaseView):
         """Get the user's details"""
         profile = get_object_or_404(Profile, uid=username)
         user = profile.user
-        network = self.request.GET.get('network', None)
+        network = self.request.GET.get("network", None)
+        if not network and self.network:
+            network = str(self.network.uid)
 
         relationship_status = self.get_relationship_status_or_404(status_slug)
         if relationship_status.login_required and not self.user.is_authenticated:
@@ -45,12 +47,16 @@ class RelationShipListView(BaseView):
         if relationship_status.private and not self.user == user:
             raise ErrorPermissions()
 
-        if status_slug == 'followers':
-            queryset = Relationship.objects.filter(to_user=user, status=relationship_status)
+        if status_slug == "followers":
+            queryset = Relationship.objects.filter(
+                to_user=user, status=relationship_status
+            )
         else:
-            queryset = Relationship.objects.filter(from_user=user, status=relationship_status)
-        if network and network != 'contact':
-            network = get_object_or_404(Network.objects.only('uid'), pk=network)
+            queryset = Relationship.objects.filter(
+                from_user=user, status=relationship_status
+            )
+        if network and network != "contact":
+            network = get_object_or_404(Network.objects.only("uid"), pk=network)
             self.network = network
             queryset = queryset.filter(network=network)
 
@@ -65,12 +71,12 @@ class RelationShipListView(BaseView):
         if not self.user == user:
             raise ErrorPermissions()
 
-        add_user = self.data.get('user', None)
-        follow = self.data.get('follow', False)
-        state = self.data.get('state', 0)
-        label = self.data.get('label', None)
-        network = self.data.get('network', None)
-        if not follow and 'follow' in status_slug:
+        add_user = self.data.get("user", None)
+        follow = self.data.get("follow", False)
+        state = self.data.get("state", 0)
+        label = self.data.get("label", None)
+        network = self.data.get("network", None)
+        if not follow and "follow" in status_slug:
             follow = True
         if network:
             network = get_object_or_404(Network, pk=network)
@@ -83,17 +89,26 @@ class RelationShipListView(BaseView):
                 relationship_status = RelationshipStatus.objects.following()
 
             if not Relationship.objects.filter(
-                    from_user=self.user, to_user=add_user, status=relationship_status,
-                    network=network).exists():
-                relationship = Relationship(from_user=self.user, to_user=add_user, follow=follow, state=state)
+                from_user=self.user,
+                to_user=add_user,
+                status=relationship_status,
+                network=network,
+            ).exists():
+                relationship = Relationship(
+                    from_user=self.user, to_user=add_user, follow=follow, state=state
+                )
                 relationship.status = relationship_status
                 if label is not None:
                     relationship.label = label
                 if network is not None:
                     relationship.network = network
                 relationship.save()
-                inappnotification_type = InAppNotificationType.objects.get(slug='new-follower')
-                relationship.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
+                inappnotification_type = InAppNotificationType.objects.get(
+                    slug="new-follower"
+                )
+                relationship.create_inappnotifications(
+                    user=self.user, inappnotification_type=inappnotification_type
+                )
 
             else:
                 raise ErrorBadRequest(_("Relationship already exists"))
@@ -101,8 +116,11 @@ class RelationShipListView(BaseView):
             raise ErrorBadRequest(_("User is required"))
 
         serializer = RelationshipSerializer(
-            instance=relationship, network=self.network, user=self.user,
-            request=self.request)
+            instance=relationship,
+            network=self.network,
+            user=self.user,
+            request=self.request,
+        )
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def delete(self, request, username, status_slug):
@@ -113,8 +131,8 @@ class RelationShipListView(BaseView):
         if not self.user == user:
             raise ErrorPermissions()
 
-        remove_user = request.GET.get('user', None)
-        network = request.GET.get('network', None)
+        remove_user = request.GET.get("user", None)
+        network = request.GET.get("network", None)
         if network and not Network.objects.filter(uid=network).exists():
             raise ErrorBadRequest(_("Invalid network"))
         network = Network.objects.get(uid=network) if network else None
@@ -129,13 +147,11 @@ class RelationShipListView(BaseView):
                     from_user=self.user,
                     to_user=remove_user,
                     status=relationship_status,
-                    network=network
+                    network=network,
                 ).delete()
             else:
                 Relationship.objects.filter(
-                    from_user=self.user,
-                    to_user=remove_user,
-                    status=relationship_status
+                    from_user=self.user, to_user=remove_user, status=relationship_status
                 ).delete()
         else:
             raise ErrorBadRequest(_("User is required"))
@@ -147,11 +163,21 @@ class RelationShipListView(BaseView):
         page = self.paginate_queryset(queryset)
         if page is not None:
             serializer = self.serializer_class(
-                page, many=True, network=self.network, user=self.user, request=self.request)
+                page,
+                many=True,
+                network=self.network,
+                user=self.user,
+                request=self.request,
+            )
             return self.get_paginated_response(serializer.data)
         else:
             serializer = self.serializer_class(
-                queryset, many=True, network=self.network, user=self.user, request=self.request)
+                queryset,
+                many=True,
+                network=self.network,
+                user=self.user,
+                request=self.request,
+            )
         return Response(serializer.data)
 
 
@@ -176,10 +202,16 @@ class RelationshipUpdateView(BaseView):
         if relationship.from_user != user and relationship.to_user != user:
             raise ErrorPermissions()
 
-        state = self.data.get('state', 0)
-        relationship.state = state
+        state = self.data.get("state", 0)
+        relationship.state = int(state)
         relationship.save()
+        relationship.refresh_from_db()
+        for ina in InAppNotifications.objects.filter(network=relationship.network, content_uid=relationship.uid):
+            ina.delete_from_cache()
         serializer = RelationshipSerializer(
-            instance=relationship, network=self.network, user=self.user,
-            request=self.request)
+            instance=relationship,
+            network=self.network,
+            user=self.user,
+            request=self.request,
+        )
         return Response(serializer.data, status=status.HTTP_201_CREATED)

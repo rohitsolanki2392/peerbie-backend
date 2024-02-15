@@ -7,14 +7,19 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('folders', '0004_auto_20200608_0947'),
-        ('issues', '0014_auto_20200814_1538'),
+        ("folders", "0004_auto_20200608_0947"),
+        ("issues", "0014_auto_20200814_1538"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='issue',
-            name='folder',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='folders.Folder'),
+            model_name="issue",
+            name="folder",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="folders.Folder",
+            ),
         ),
     ]

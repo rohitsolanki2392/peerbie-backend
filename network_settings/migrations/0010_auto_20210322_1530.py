@@ -6,28 +6,28 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('network_settings', '0009_subscriptiontemplate_stripe_price_id'),
+        ("network_settings", "0009_subscriptiontemplate_stripe_price_id"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='subscriptiontemplate',
-            name='admin_panel',
+            model_name="subscriptiontemplate",
+            name="admin_panel",
             field=models.BooleanField(default=False),
         ),
         migrations.AddField(
-            model_name='subscriptiontemplate',
-            name='customer_management',
+            model_name="subscriptiontemplate",
+            name="customer_management",
             field=models.BooleanField(default=False),
         ),
         migrations.AddField(
-            model_name='subscriptiontemplate',
-            name='points_ladder',
+            model_name="subscriptiontemplate",
+            name="points_ladder",
             field=models.BooleanField(default=False),
         ),
         migrations.AddField(
-            model_name='subscriptiontemplate',
-            name='reports',
+            model_name="subscriptiontemplate",
+            name="reports",
             field=models.BooleanField(default=False),
         ),
     ]

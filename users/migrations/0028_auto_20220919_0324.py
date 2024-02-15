@@ -7,19 +7,24 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0059_auto_20220711_1202'),
-        ('users', '0027_auto_20220821_0525'),
+        ("issues", "0059_auto_20220711_1202"),
+        ("users", "0027_auto_20220821_0525"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='zapiersubscription',
-            name='product',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='issues.Product'),
+            model_name="zapiersubscription",
+            name="product",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="issues.Product",
+            ),
         ),
         migrations.AddField(
-            model_name='zapiersubscription',
-            name='type',
+            model_name="zapiersubscription",
+            name="type",
             field=models.CharField(blank=True, max_length=10, null=True),
         ),
     ]

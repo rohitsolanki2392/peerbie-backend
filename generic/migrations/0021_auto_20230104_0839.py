@@ -6,18 +6,18 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('generic', '0020_comment_modified'),
+        ("generic", "0020_comment_modified"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='section',
-            name='name',
+            model_name="section",
+            name="name",
             field=models.CharField(max_length=200),
         ),
         migrations.AlterField(
-            model_name='section',
-            name='slug',
+            model_name="section",
+            name="slug",
             field=models.SlugField(blank=True, max_length=200, null=True),
         ),
     ]

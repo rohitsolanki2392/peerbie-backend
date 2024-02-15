@@ -23,18 +23,18 @@ class SCIMAuthCheckMiddleware(object):
 
     def __call__(self, request):
         response = None
-        if hasattr(self, 'process_request'):
+        if hasattr(self, "process_request"):
             response = self.process_request(request)
         if not response:
             response = self.get_response(request)
-        if hasattr(self, 'process_response'):
+        if hasattr(self, "process_response"):
             response = self.process_response(request, response)
         return response
 
     @property
     def reverse_url(self):
-        if not hasattr(self, '_reverse_url'):
-            self._reverse_url = reverse('scim:root')
+        if not hasattr(self, "_reverse_url"):
+            self._reverse_url = reverse("scim:root")
         return self._reverse_url
 
     def should_log_request(self, request):
@@ -64,37 +64,37 @@ class SCIMAuthCheckMiddleware(object):
         try:
             body = get_loggable_body(content.decode(constants.ENCODING))
         except Exception as e:
-            body = 'Could not parse request body\n' + str(e)
+            body = "Could not parse request body\n" + str(e)
 
         return body
 
     def get_loggable_request_message(self, request):
         body = self.get_loggable_content(request.body)
         parts = [
-            'PATH',
+            "PATH",
             request.path,
-            'METHOD',
+            "METHOD",
             request.method,
-            'BODY',
+            "BODY",
             body,
         ]
 
-        return '\n'.join(parts)
+        return "\n".join(parts)
 
     def get_loggable_response_message(self, request, response):
         body = self.get_loggable_content(response.content)
         parts = [
-            'PATH',
+            "PATH",
             request.path,
-            'METHOD',
+            "METHOD",
             request.method,
-            'BODY',
+            "BODY",
             body,
-            'STATUS_CODE',
+            "STATUS_CODE",
             str(response.status_code),
         ]
 
-        return '\n'.join(parts)
+        return "\n".join(parts)
 
     def log_request(self, request):
         message = self.get_loggable_request_message(request)

@@ -15,7 +15,13 @@ import coreapi
 import coreschema
 from rest_framework.schemas import ManualSchema
 
-from api.exceptions import ErrorAppIsInUse, ErrorCredentials, ErrorNotFound, ErrorPermissions, ErrorBadRequest
+from api.exceptions import (
+    ErrorAppIsInUse,
+    ErrorCredentials,
+    ErrorNotFound,
+    ErrorPermissions,
+    ErrorBadRequest,
+)
 from api.views import BaseView
 from generic.serializers import CommentSerializer
 from issues.serializers import ToDoSerializer, IssueSerializer, CustomerSerializer
@@ -24,7 +30,11 @@ from issues.serializers import ToDoSerializer, IssueSerializer, CustomerSerializ
 
 from manageable_apps.models import Management, CustomApp, AppTemplate
 from manageable_apps.forms import AppForm
-from manageable_apps.serializers import ManagementSerializer, AppSerializer, AppSharedFormSerializer
+from manageable_apps.serializers import (
+    ManagementSerializer,
+    AppSerializer,
+    AppSharedFormSerializer,
+)
 from manageable_apps.tasks import update_table_items
 from manageable_apps.utils import WorkFlow
 from networks.models import Network, Member
@@ -45,57 +55,62 @@ class AppsListView(BaseView):
             "name": "custom_privacy",
             "required": False,
             "description": "Custom Privacy",
-            "schema": coreschema.Array()
+            "schema": coreschema.Array(),
         },
         {
             "name": "content_privacy",
             "required": False,
             "description": "Content Privacy",
-            "schema": coreschema.Object()
+            "schema": coreschema.Object(),
         },
         {
             "name": "title",
             "required": True,
             "description": "Title",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "description",
             "required": True,
             "description": "Description",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "channel",
             "required": False,
             "description": "Channel",
-            "schema": coreschema.String()
+            "schema": coreschema.String(),
         },
         {
             "name": "columns",
             "required": True,
             "description": "Table Definitions",
-            "schema": coreschema.Object()
+            "schema": coreschema.Object(),
         },
         {
             "name": "actions",
             "required": True,
             "description": "App Actions",
-            "schema": coreschema.Object()
+            "schema": coreschema.Object(),
         },
-
     ]
 
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     serializer_class = AppSerializer
 
-    http_method_names = ['get', 'post']
+    http_method_names = ["get", "post"]
 
     def get(self, request, network_uid):
 
@@ -103,10 +118,17 @@ class AppsListView(BaseView):
         member = Member.objects.filter(network=network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
-        queryset = CustomApp.objects.filter(network=network).filter(
-            Q(visible_users__id=self.user.id, status=CustomApp.Status.PUBLISHED.value) |
-            Q(user=self.user, status=CustomApp.Status.DRAFT.value)
-        ).distinct()
+        queryset = (
+            CustomApp.objects.filter(network=network)
+            .filter(
+                Q(
+                    visible_users__id=self.user.id,
+                    status__in=[CustomApp.Status.PUBLISHED.value, CustomApp.Status.DRAFT.value],
+                )
+                | Q(user=self.user, status=CustomApp.Status.CREATED.value)
+            )
+            .distinct()
+        )
         return self.paginate(queryset)
 
     def post(self, request, network_uid):
@@ -117,30 +139,44 @@ class AppsListView(BaseView):
         member = Member.objects.filter(network=network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
-        
+
         template = None
-        if 'template_id' in self.data:
-            template_id = self.data.pop('template_id')
-            template = get_object_or_404(AppTemplate, pk=template_id    )
-        
+        if "template_id" in self.data:
+            template_id = self.data.pop("template_id")
+            template = get_object_or_404(AppTemplate, pk=template_id)
+
         form = AppForm(self.data, initial={"network_id": network_uid})
         if form.is_valid():
             app = form.save(commit=False)
             app.user = self.user
-            app.states = [{"uid": str(uuid.uuid4()), "colour": '#ffffff', "textColour": "#333333", "state": "New"}]
+            app.states = [
+                {
+                    "uid": str(uuid.uuid4()),
+                    "colour": "#ffffff",
+                    "textColour": "#333333",
+                    "state": "New",
+                }
+            ]
             app.network = network
 
             if template:
-                actions, states, workflow, columns = template.get_template_details
+                (
+                    actions, states, workflow, columns, icon, colour, form_title
+                ) = template.get_template_details
                 app.actions = actions
                 app.states = states
                 app.workflow = workflow
                 app.columns = columns
+                app.icon = icon
+                app.colour = colour
+                app.form_title = form_title
 
             app.save()
             if not network.plan_quotas:
                 network.plan_quotas = {}
-            network.plan_quotas['number_of_custom_flows'] = CustomApp.objects.filter(network=network).count()
+            network.plan_quotas["number_of_custom_flows"] = CustomApp.objects.filter(
+                network=network
+            ).count()
             network.save()
             serializer = AppSerializer(app)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -148,7 +184,7 @@ class AppsListView(BaseView):
 
 
 class AppDetailView(AppsListView):
-    http_method_names = ['get', 'put', 'delete', 'patch']
+    http_method_names = ["get", "put", "delete", "patch"]
 
     def app_allowed_for_update(self, app):
         """If APP is published then block edit"""
@@ -161,9 +197,10 @@ class AppDetailView(AppsListView):
         member = Member.objects.filter(network=network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
-        
+
         app = CustomApp.objects.filter(
-            uid=app_uid, network=network,
+            uid=app_uid,
+            network=network,
             visible_users__id=self.user.id,
         ).first()
 
@@ -176,46 +213,46 @@ class AppDetailView(AppsListView):
     def put(self, request, network_uid, app_uid):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
-        
+
         network = get_object_or_404(Network, pk=network_uid)
         member = Member.objects.filter(network=network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
-        
+
         app = CustomApp.objects.filter(
-            uid=app_uid, network=network,
+            uid=app_uid,
+            network=network,
             visible_users__id=self.user.id,
         ).first()
 
-        if not app: 
+        if not app:
             raise ErrorNotFound()
-        
+
         self.app_allowed_for_update(app)
 
         if app.user != self.user:
             raise ErrorPermissions()
-        self.data = json.loads(request.body.decode('utf-8'))
+        self.data = json.loads(request.body.decode("utf-8"))
 
-        if 'title' not in self.data:
+        if "title" not in self.data:
             self.data["title"] = app.title
 
-        if 'description' not in self.data:
-            self.data["description"] = app.title
+        if "description" not in self.data:
+            self.data["description"] = app.description
 
-        if 'description' not in self.data:
-            self.data["description"] = app.title
-
-        if 'icon' not in self.data and app.icon_id:
+        if "icon" not in self.data and app.icon_id:
             self.data["icon"] = app.icon.uid
 
-        if 'colour' not in self.data and app.colour:
+        if "colour" not in self.data and app.colour:
             self.data["colour"] = app.colour
 
         old_states = app.states.copy()
         if "states" in self.data:
             new_states = self.data["states"]
             if not any([state for state in new_states if state["state"] == "New"]):
-                new_states.insert(0, [state for state in old_states if state["state"] == 'New'][0])
+                new_states.insert(
+                    0, [state for state in old_states if state["state"] == "New"][0]
+                )
                 self.data["states"] = new_states
         else:
             self.data["states"] = app.states
@@ -237,53 +274,54 @@ class AppDetailView(AppsListView):
     def patch(self, request, network_uid, app_uid):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
-            
+
         network = get_object_or_404(Network, pk=network_uid)
         member = Member.objects.filter(network=network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
-        
+
         try:
-            app = CustomApp.objects.get(uid=app_uid, network=network, visible_users__id=self.user.id,)
+            app = CustomApp.objects.get(
+                uid=app_uid,
+                network=network,
+                visible_users__id=self.user.id,
+            )
         except CustomApp.DoesNotExist:
             return Response(status=status.HTTP_404_NOT_FOUND)
 
-
-        if 'status' in self.data:
+        if "status" in self.data:
             app.status = CustomApp.Status.from_slug(self.data["status"])
             app.save()
             app.delete_from_cache()
-        
+
         # else:
         #     self.app_allowed_for_update(app)
 
         return Response(status=status.HTTP_200_OK)
-    
+
     def delete(self, request, network_uid, app_uid):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
-        
+
         network = get_object_or_404(Network, pk=network_uid)
         member = Member.objects.filter(network=network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
 
-        app = CustomApp.objects.filter(
-            uid=app_uid, network=network
-        ).first()
+        app = CustomApp.objects.filter(uid=app_uid, network=network).first()
         if not app:
             raise ErrorNotFound()
-        
+
         if app.user != self.user:
             raise ErrorPermissions()
-        
+
         app.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class AppStatusView(BaseView):
 
-    http_method_names = ['put']
+    http_method_names = ["put"]
 
     def put(self, request, network_uid, app_uid):
         if not self.user.is_authenticated:
@@ -293,14 +331,15 @@ class AppStatusView(BaseView):
         if not member:
             raise ErrorPermissions()
         app = CustomApp.objects.filter(
-            uid=app_uid, network=network,
+            uid=app_uid,
+            network=network,
             visible_users__id=self.user.id,
         ).first()
         if not app:
             raise ErrorPermissions()
         if app.user != self.user:
             raise ErrorPermissions()
-        app_status = self.data.get('status')
+        app_status = self.data.get("status")
         if app_status not in CustomApp.Status.as_slugs():
             raise ErrorBadRequest("invalid status")
         app.status = CustomApp.Status.from_slug(app_status)
@@ -312,7 +351,7 @@ class AppStatusView(BaseView):
 
 class AppStatesView(BaseView):
 
-    http_method_names = ['get']
+    http_method_names = ["get"]
 
     def get(self, request, network_uid, app_uid):
 
@@ -321,7 +360,8 @@ class AppStatesView(BaseView):
         if not member:
             raise ErrorPermissions()
         app = CustomApp.objects.filter(
-            uid=app_uid, network=network,
+            uid=app_uid,
+            network=network,
             visible_users__id=self.user.id,
         ).first()
         if not app:
@@ -332,7 +372,7 @@ class AppStatesView(BaseView):
 
 class AppActionsView(BaseView):
 
-    http_method_names = ['get']
+    http_method_names = ["get"]
 
     def get(self, request, network_uid, app_uid):
 
@@ -341,30 +381,31 @@ class AppActionsView(BaseView):
         if not member:
             raise ErrorPermissions()
         app = CustomApp.objects.filter(
-            uid=app_uid, network=network,
+            uid=app_uid,
+            network=network,
             visible_users__id=self.user.id,
         ).first()
         if not app:
             raise ErrorPermissions()
 
         return Response(app.actions, status=status.HTTP_200_OK)
-    
+
 
 class AppDetailViewForSharedForm(AppsListView):
-    http_method_names = ['get']
+    http_method_names = ["get"]
     permission_classes = (AllowAny,)
     throttle_classes = [AnonRateThrottle]
 
     def get_rate(self):
-            return '3/sec'
+        return "3/sec"
 
     def get(self, request, app_uid):
 
-        origin_url = request.META.get('HTTP_REFERER', '')
+        origin_url = request.META.get("HTTP_REFERER", "")
 
         # if not any(url for url in ['dev.peerbie.com', 'my.peerbie.com'] if url in origin_url):
         #     raise ErrorPermissions()
-        
+
         app = CustomApp.objects.filter(
             uid=app_uid,
         ).first()

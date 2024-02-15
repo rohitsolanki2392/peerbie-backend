@@ -7,20 +7,20 @@ import django.db.models.manager
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0035_issue_customer'),
+        ("issues", "0035_issue_customer"),
     ]
 
     operations = [
         migrations.AlterModelManagers(
-            name='product',
+            name="product",
             managers=[
-                ('active_objects', django.db.models.manager.Manager()),
+                ("active_objects", django.db.models.manager.Manager()),
             ],
         ),
         migrations.AlterModelManagers(
-            name='project',
+            name="project",
             managers=[
-                ('active_objects', django.db.models.manager.Manager()),
+                ("active_objects", django.db.models.manager.Manager()),
             ],
         ),
     ]

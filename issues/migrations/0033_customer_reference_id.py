@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0032_auto_20210722_1155'),
+        ("issues", "0032_auto_20210722_1155"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='customer',
-            name='reference_id',
+            model_name="customer",
+            name="reference_id",
             field=models.UUIDField(blank=True, null=True),
         ),
     ]

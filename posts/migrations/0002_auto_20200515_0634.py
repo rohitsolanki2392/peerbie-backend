@@ -10,42 +10,71 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('geo', '0003_auto_20200515_0634'),
-        ('networks', '0002_auto_20200515_0634'),
-        ('uploads', '0001_initial'),
-        ('posts', '0001_initial'),
+        ("geo", "0003_auto_20200515_0634"),
+        ("networks", "0002_auto_20200515_0634"),
+        ("uploads", "0001_initial"),
+        ("posts", "0001_initial"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='postattachment',
-            name='upload',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='uploads.Upload'),
+            model_name="postattachment",
+            name="upload",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="uploads.Upload",
+            ),
         ),
         migrations.AddField(
-            model_name='post',
-            name='attachments',
-            field=models.ManyToManyField(related_name='attachments', to='posts.PostAttachment'),
+            model_name="post",
+            name="attachments",
+            field=models.ManyToManyField(
+                related_name="attachments", to="posts.PostAttachment"
+            ),
         ),
         migrations.AddField(
-            model_name='post',
-            name='author',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='posts', to=settings.AUTH_USER_MODEL),
+            model_name="post",
+            name="author",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="posts",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
-            model_name='post',
-            name='category',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='category', to='posts.Category'),
+            model_name="post",
+            name="category",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="category",
+                to="posts.Category",
+            ),
         ),
         migrations.AddField(
-            model_name='post',
-            name='channel',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='posts_channel', to='networks.Channel'),
+            model_name="post",
+            name="channel",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="posts_channel",
+                to="networks.Channel",
+            ),
         ),
         migrations.AddField(
-            model_name='post',
-            name='city',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='post_city', to='geo.City'),
+            model_name="post",
+            name="city",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="post_city",
+                to="geo.City",
+            ),
         ),
     ]

@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('generic', '0006_auto_20200602_1715'),
+        ("generic", "0006_auto_20200602_1715"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='commentattachment',
-            name='preview',
+            model_name="commentattachment",
+            name="preview",
             field=models.JSONField(blank=True, null=True),
         ),
     ]

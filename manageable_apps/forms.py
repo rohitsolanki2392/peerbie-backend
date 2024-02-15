@@ -1,5 +1,12 @@
 from django import forms
-from manageable_apps.models import AppTemplate, Management, CustomApp, TableItem, AppTemplateDepartment, AppTemplateIndustry
+from manageable_apps.models import (
+    AppTemplate,
+    Management,
+    CustomApp,
+    TableItem,
+    AppTemplateDepartment,
+    AppTemplateIndustry,
+)
 from django.contrib.postgres.forms import SimpleArrayField, JSONField
 from django.core.exceptions import ValidationError
 from django.contrib.auth.models import User
@@ -120,22 +127,7 @@ class AppForm(forms.ModelForm):
     class Meta:
         model = CustomApp
         exclude = ["uid"]
-    #
-    # def _load_initial(self):
-    #     """Extract data from the instance into a dictionary"""
-    #     for field_name, initial_name in self.FIELD_NAME_MAP.items():
-    #         self.initial[initial_name] = getattr(self.instance, field_name)
 
-    # def __init__(self, *args, **kwargs):
-    #     """Initiate the form as if it was a ModelForm"""
-    #     self.instance = kwargs.pop("instance", None)
-    #
-    #     # Do the normal initialization
-    #     super(AppForm, self).__init__(*args, **kwargs)
-    #
-    #     # Prepopulate if the user passes an instance
-    #     if self.instance is not None:
-    #         self._load_initial()
 
     def remove_empty_fields(self, cleaned_data):
         """
@@ -155,11 +147,11 @@ class AppForm(forms.ModelForm):
         return cleaned_data
 
     def clean_icon(self):
-        data = self.cleaned_data['icon']
+        data = self.cleaned_data["icon"]
         if data:
             data = Upload.objects.filter(uid=data).first()
         return data
-        
+
     def clean(self):
         """
         Override.
@@ -170,49 +162,15 @@ class AppForm(forms.ModelForm):
         user = cleaned_data.get("user")
         if assignee:
             if not User.objects.filter(profile__uid=assignee).exists():
-                raise ValidationError(
-                    "Invalid assignee sent."
-                )
+                raise ValidationError("Invalid assignee sent.")
             cleaned_data["assignee"] = User.objects.get(profile__uid=assignee)
         if user:
             if not User.objects.filter(profile__uid=user).exists():
-                raise ValidationError(
-                    "Invalid username sent."
-                )
+                raise ValidationError("Invalid username sent.")
             cleaned_data["user"] = User.objects.get(profile__uid=user)
         # Make it squeaky clean and return
         cleaned_data = self.remove_empty_fields(cleaned_data)
         return cleaned_data
-
-    #     """
-    #     Iterate over all the fields and decide what to copy from where
-    #     """
-    #
-    #     for field_name, cleaned_name in self.FIELD_NAME_MAP.items():
-    #         # Copy over values from cleaned_data if present
-    #         if cleaned_name in self.cleaned_data:
-    #             value = self.cleaned_data[cleaned_name]
-    #             setattr(member, field_name, value)
-    #         # If initial is defined, reuse that value
-    #         elif cleaned_name in self.initial:
-    #             value = self.initial[cleaned_name]
-    #             setattr(member, field_name, value)
-    #         # Worst case situation, just use the default
-    #         elif cleaned_name in self.fields:
-    #             value = self.fields[cleaned_name].initial
-    #             setattr(member, field_name, value)
-
-    # def save(self):
-    #     # If there's a previous instance, reuse that
-    #     if self.instance is not None:
-    #         app = self.instance
-    #     else:
-    #         # Set sensible defaults if this is a newly created network
-    #         app = CustomApp()
-    #
-    #     # Save values to the management
-    #     self.copy_values(app)
-    #     return app
 
 
 class TableItemForm(forms.ModelForm):
@@ -223,32 +181,10 @@ class TableItemForm(forms.ModelForm):
     state = JSONField(required=False)
     actions = JSONField(required=False)
 
-
     class Meta:
         model = TableItem
         exclude = ["uid", "action"]
 
-    # FIELD_NAME_MAP = {
-    #     "app_id": "app",
-    #     "user_id": "user",
-    #     "data": "data",
-    # }
-
-    # def _load_initial(self):
-    #     """Extract data from the instance into a dictionary"""
-    #     for field_name, initial_name in self.FIELD_NAME_MAP.items():
-    #         self.initial[initial_name] = getattr(self.instance, field_name)
-    #
-    # def __init__(self, *args, **kwargs):
-    #     """Initiate the form as if it was a ModelForm"""
-    #     self.instance = kwargs.pop("instance", None)
-    #
-    #     # Do the normal initialization
-    #     super(TableItemForm, self).__init__(*args, **kwargs)
-    #
-    #     # Prepopulate if the user passes an instance
-    #     if self.instance is not None:
-    #         self._load_initial()
 
     def remove_empty_fields(self, cleaned_data):
         """
@@ -278,37 +214,6 @@ class TableItemForm(forms.ModelForm):
         cleaned_data = self.remove_empty_fields(cleaned_data)
         return cleaned_data
 
-    # def copy_values(self, member):
-    #     """
-    #     Iterate over all the fields and decide what to copy from where
-    #     """
-    #
-    #     for field_name, cleaned_name in self.FIELD_NAME_MAP.items():
-    #         # Copy over values from cleaned_data if present
-    #         if cleaned_name in self.cleaned_data:
-    #             value = self.cleaned_data[cleaned_name]
-    #             setattr(member, field_name, value)
-    #         # If initial is defined, reuse that value
-    #         elif cleaned_name in self.initial:
-    #             value = self.initial[cleaned_name]
-    #             setattr(member, field_name, value)
-    #         # Worst case situation, just use the default
-    #         elif cleaned_name in self.fields:
-    #             value = self.fields[cleaned_name].initial
-    #             setattr(member, field_name, value)
-
-    # def save(self):
-    #     # If there's a previous instance, reuse that
-    #     if self.instance is not None:
-    #         table_item = self.instance
-    #     else:
-    #         # Set sensible defaults if this is a newly created network
-    #         table_item = TableItem()
-    #
-    #     # Save values to the management
-    #     self.copy_values(table_item)
-    #     return table_item
-
 
 class TemplateForm(forms.ModelForm):
     title = forms.CharField(required=True)
@@ -320,24 +225,24 @@ class TemplateForm(forms.ModelForm):
     list_view_img = MultipleUploadField(max_uids=1, required=False)
     board_view_img = MultipleUploadField(max_uids=1, required=False)
 
-    class Meta: 
+    class Meta:
         model = AppTemplate
         exclude = ["uid", "user"]
-    
+
     def clean_workflow_view_img(self):
-        data = self.cleaned_data['workflow_view_img']
+        data = self.cleaned_data["workflow_view_img"]
         return data[0]
-    
+
     def clean_list_view_img(self):
-        data = self.cleaned_data['list_view_img']
+        data = self.cleaned_data["list_view_img"]
         return data[0]
-    
+
     def clean_board_view_img(self):
-        data = self.cleaned_data['board_view_img']
+        data = self.cleaned_data["board_view_img"]
         return data[0]
-    
+
     def clean_industry(self):
-        data = self.cleaned_data['industry']
+        data = self.cleaned_data["industry"]
         current_language = translation.get_language()
         if data:
             with translation.override(current_language):
@@ -345,10 +250,9 @@ class TemplateForm(forms.ModelForm):
         return data
 
     def clean_department(self):
-        data = self.cleaned_data['department']
+        data = self.cleaned_data["department"]
         current_language = translation.get_language()
         if data:
             with translation.override(current_language):
                 data = AppTemplateDepartment.objects.get_or_create(name=data)[0]
         return data
-    

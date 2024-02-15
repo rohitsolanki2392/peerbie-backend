@@ -1,25 +1,32 @@
 from modeltranslation.translator import translator, TranslationOptions
-from network_settings.models import Role, Service, Department, AvailabilityChoice, LocationCategory
+from network_settings.models import (
+    Role,
+    Service,
+    Department,
+    AvailabilityChoice,
+    LocationCategory,
+)
 
 
 class RoleTranslationOptions(TranslationOptions):
-    fields = ('name',)
+    fields = ("name",)
 
 
 class ServiceTranslationOptions(TranslationOptions):
-    fields = ('name',)
+    fields = ("name",)
 
 
 class DepartmentTranslationOptions(TranslationOptions):
-    fields = ('name',)
+    fields = ("name",)
 
 
 class AvailabilityChoiceTranslationOptions(TranslationOptions):
-    fields = ('name',)
+    fields = ("name",)
 
 
 class LocationCategoryTranslationOptions(TranslationOptions):
-    fields = ('name',)
+    fields = ("name",)
+
 
 translator.register(Role, RoleTranslationOptions)
 translator.register(Service, ServiceTranslationOptions)

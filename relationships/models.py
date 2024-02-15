@@ -1,10 +1,13 @@
 # import pytz
 import uuid
+
 # from uuidfield.fields import UUIDField
 from django.db import models
 from django.db.models.fields.related import ManyToManyRel
 from django.contrib.contenttypes.models import ContentType
-from django.db.models.fields.related_descriptors import create_forward_many_to_many_manager
+from django.db.models.fields.related_descriptors import (
+    create_forward_many_to_many_manager,
+)
 
 from django.contrib.auth.models import User
 from notifications.models import InAppNotifications
@@ -14,140 +17,185 @@ from utils.datastructures import CustomEnum
 class RelationshipStatusManager(models.Manager):
     # convenience methods to handle some default statuses
     def following(self):
-        return self.get(from_slug='following')
+        return self.get(from_slug="following")
 
     def blocking(self):
-        return self.get(from_slug='blocking')
+        return self.get(from_slug="blocking")
 
     def family(self):
-        return self.get(from_slug='family')
+        return self.get(from_slug="family")
 
     def friends(self):
-        return self.get(from_slug='friends')
+        return self.get(from_slug="friends")
 
     def by_slug(self, status_slug):
         return self.get(
-            models.Q(from_slug=status_slug) |
-            models.Q(to_slug=status_slug) |
-            models.Q(symmetrical_slug=status_slug)
+            models.Q(from_slug=status_slug)
+            | models.Q(to_slug=status_slug)
+            | models.Q(symmetrical_slug=status_slug)
         )
 
 
 class RelationshipStatus(models.Model):
-    name = models.CharField('name', max_length=100)
-    verb = models.CharField('verb', max_length=100)
+    name = models.CharField("name", max_length=100)
+    verb = models.CharField("verb", max_length=100)
     from_slug = models.CharField(
-        'from slug',
-        max_length=100, help_text="Denote the relationship from the user, i.e. 'following'")
+        "from slug",
+        max_length=100,
+        help_text="Denote the relationship from the user, i.e. 'following'",
+    )
     to_slug = models.CharField(
-        'to slug',
-        max_length=100, help_text="Denote the relationship to the user, i.e. 'followers'")
+        "to slug",
+        max_length=100,
+        help_text="Denote the relationship to the user, i.e. 'followers'",
+    )
     symmetrical_slug = models.CharField(
-        'symmetrical slug', max_length=100,
-        help_text="When a mutual relationship exists, i.e. 'friends'")
+        "symmetrical slug",
+        max_length=100,
+        help_text="When a mutual relationship exists, i.e. 'friends'",
+    )
     login_required = models.BooleanField(
-        'login required', default=False,
-        help_text="Users must be logged in to see these relationships")
+        "login required",
+        default=False,
+        help_text="Users must be logged in to see these relationships",
+    )
     private = models.BooleanField(
-        'private', default=False, help_text="Only the user who owns these relationships can see them")
+        "private",
+        default=False,
+        help_text="Only the user who owns these relationships can see them",
+    )
 
     objects = RelationshipStatusManager()
 
     class Meta:
-        ordering = ('name',)
-        verbose_name = 'Relationship status'
-        verbose_name_plural = 'Relationship statuses'
+        ordering = ("name",)
+        verbose_name = "Relationship status"
+        verbose_name_plural = "Relationship statuses"
 
     def __str__(self):
         return self.name
 
 
 class Relationship(models.Model):
-
     class States(CustomEnum):
         Pending = 0
         Accepted = 1
         Denied = 2
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
-    from_user = models.ForeignKey(User, related_name='from_users', verbose_name='from user', on_delete=models.CASCADE)
-    to_user = models.ForeignKey(User, related_name='to_users', verbose_name='to user', on_delete=models.CASCADE)
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    from_user = models.ForeignKey(
+        User,
+        related_name="from_users",
+        verbose_name="from user",
+        on_delete=models.CASCADE,
+    )
+    to_user = models.ForeignKey(
+        User, related_name="to_users", verbose_name="to user", on_delete=models.CASCADE
+    )
     status = models.ForeignKey(
-        RelationshipStatus, verbose_name='status', null=True,
-        blank=True, on_delete=models.CASCADE)
-    created = models.DateTimeField('created', auto_now_add=True)
+        RelationshipStatus,
+        verbose_name="status",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+    )
+    created = models.DateTimeField("created", auto_now_add=True)
     follow = models.BooleanField(default=False)
-    label = models.CharField('label', max_length=100, null=True, blank=True)
+    label = models.CharField("label", max_length=100, null=True, blank=True)
     network = models.ForeignKey(
-        'networks.Network', verbose_name='network', null=True,
-        blank=True, on_delete=models.CASCADE)
+        "networks.Network",
+        verbose_name="network",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+    )
     state = models.IntegerField(default=0, choices=States.as_user_friendly())
 
     class Meta:
-        unique_together = (('from_user', 'to_user', 'status'),)
-        ordering = ('created',)
-        verbose_name = 'Relationship'
-        verbose_name_plural = 'Relationships'
+        unique_together = (("from_user", "to_user", "status"),)
+        ordering = ("created",)
+        verbose_name = "Relationship"
+        verbose_name_plural = "Relationships"
 
     def __str__(self):
-        return ('Relationship from %(from_user)s to %(to_user)s'
-                % {'from_user': self.from_user.username,
-                   'to_user': self.to_user.username})
+        return "Relationship from %(from_user)s to %(to_user)s" % {
+            "from_user": self.from_user.username,
+            "to_user": self.to_user.username,
+        }
+
+    @property
+    def state_slug(self):
+        return Relationship.States.to_slug(self.state)
 
     @property
     def simplified(self):
         return {
-            'following': self.follow,
-            'label': self.label,
-            'state': self.state,
-            'statusSlug': self.status.to_slug
+            "following": self.follow,
+            "label": self.label,
+            "state": self.state,
+            "statusSlug": self.status.to_slug,
         }
 
     def create_inappnotifications(self, inappnotification_type, user=None):
         msg = InAppNotifications(
             inappnotification_type=inappnotification_type,
-            content=self, user=user, network=self.network)
+            content=self,
+            user=user,
+            network=self.network,
+        )
         msg.save()
 
         return msg
 
     def delete(self, *args, **kwargs):
         InAppNotifications.objects.filter(
-            content_type=ContentType.objects.get_for_model(self), content_uid=self.pk).delete()
+            content_type=ContentType.objects.get_for_model(self), content_uid=self.pk
+        ).delete()
         super(Relationship, self).delete(*args, **kwargs)
 
     @property
     def simplified_details(self):
         annotated = self.simplified
-        annotated['id'] = self.id
-        annotated['fromUser'] = self.from_user.username
-        annotated['toUser'] = self.to_user.username
+        annotated["id"] = self.id
+        annotated["fromUser"] = self.from_user.username
+        annotated["toUser"] = self.to_user.username
         return annotated
 
     def simplified_user_details(self, contact=False, reverse_user=False, network=None):
         from networks.models import Member
         from users.serializers import UserSerializer
         from networks.serializers import MemberListSerializer
+
         if reverse_user:
             user = self.from_user
         else:
             user = self.to_user
         annotated = UserSerializer(network=network, user=user, instance=user).data
 
-        if 'myRelations' not in annotated:
-            annotated['myRelations'] = {}
+        if "myRelations" not in annotated:
+            annotated["myRelations"] = {}
 
-        annotated['myRelations']['following'] = True if self.follow else False
-        annotated['myRelations']['followed'] = True if Relationship.objects.filter(
-            status=RelationshipStatus.objects.following(),
-            from_user=self.to_user, to_user=self.from_user, follow=True).exists() else False
+        annotated["myRelations"]["following"] = (
+            {"uid": self.follow.uid, "state": self.follow.state_slug}
+            if self.follow
+            else {}
+        )
+        annotated["myRelations"]["followed"] = (
+            True
+            if Relationship.objects.filter(
+                status=RelationshipStatus.objects.following(),
+                from_user=self.to_user,
+                to_user=self.from_user,
+                follow=True,
+            ).exists()
+            else False
+        )
 
         if contact:
-            annotated['myRelations']['contacts'] = {
-                'slug': self.status.to_slug,
-                'label': self.label,
-                'state': self.state
+            annotated["myRelations"]["contacts"] = {
+                "slug": self.status.to_slug,
+                "label": self.label,
+                "state": self.state,
             }
         summarized = annotated
         if network:
@@ -159,21 +207,35 @@ class Relationship(models.Model):
     @classmethod
     def create_relations(cls, status, from_user, to_user, symmetrical):
         for user in to_user:
-            if not cls.objects.filter(from_user=from_user, to_user=user, status=status).exists():
+            if not cls.objects.filter(
+                from_user=from_user, to_user=user, status=status
+            ).exists():
                 relationship = cls(
-                    from_user=from_user, to_user=user, status=status,
-                    follow=True, state=cls.States.Accepted.value)
+                    from_user=from_user,
+                    to_user=user,
+                    status=status,
+                    follow=True,
+                    state=cls.States.Accepted.value,
+                )
                 relationship.save()
             if symmetrical:
-                if not cls.objects.filter(from_user=user, to_user=from_user, status=status).exists():
+                if not cls.objects.filter(
+                    from_user=user, to_user=from_user, status=status
+                ).exists():
                     reverse_relationship = cls(
-                        from_user=user, to_user=from_user,
-                        status=status, follow=True, state=cls.States.Accepted.value)
+                        from_user=user,
+                        to_user=from_user,
+                        status=status,
+                        follow=True,
+                        state=cls.States.Accepted.value,
+                    )
                     reverse_relationship.save()
         return
 
-field = models.ManyToManyField(User, through=Relationship,
-                               symmetrical=False, related_name='related_to')
+
+field = models.ManyToManyField(
+    User, through=Relationship, symmetrical=False, related_name="related_to"
+)
 
 
 class RelationshipManager(User._default_manager.__class__):
@@ -199,9 +261,7 @@ class RelationshipManager(User._default_manager.__class__):
             status = RelationshipStatus.objects.following()
 
         relationship, created = Relationship.objects.get_or_create(
-            from_user=self.instance,
-            to_user=user,
-            status=status
+            from_user=self.instance, to_user=user, status=status
         )
 
         if symmetrical:
@@ -218,9 +278,7 @@ class RelationshipManager(User._default_manager.__class__):
             status = RelationshipStatus.objects.following()
 
         res = Relationship.objects.filter(
-            from_user=self.instance,
-            to_user=user,
-            status=status
+            from_user=self.instance, to_user=user, status=status
         ).delete()
 
         if symmetrical:
@@ -229,16 +287,10 @@ class RelationshipManager(User._default_manager.__class__):
             return res
 
     def _get_from_query(self, status):
-        return dict(
-            to_users__from_user=self.instance,
-            to_users__status=status
-        )
+        return dict(to_users__from_user=self.instance, to_users__status=status)
 
     def _get_to_query(self, status):
-        return dict(
-            from_users__to_user=self.instance,
-            from_users__status=status
-        )
+        return dict(from_users__to_user=self.instance, from_users__status=status)
 
     def get_relationships(self, status, symmetrical=False):
         """
@@ -266,7 +318,7 @@ class RelationshipManager(User._default_manager.__class__):
         """
         from_relationships = self.get_relationships(status)
         to_relationships = self.get_related_to(status)
-        return to_relationships.exclude(pk__in=from_relationships.values_list('pk'))
+        return to_relationships.exclude(pk__in=from_relationships.values_list("pk"))
 
     def only_from(self, status):
         """
@@ -275,26 +327,20 @@ class RelationshipManager(User._default_manager.__class__):
         """
         from_relationships = self.get_relationships(status)
         to_relationships = self.get_related_to(status)
-        return from_relationships.exclude(pk__in=to_relationships.values_list('pk'))
+        return from_relationships.exclude(pk__in=to_relationships.values_list("pk"))
 
     def exists(self, user, status=None, symmetrical=False):
         """
         Returns boolean whether or not a relationship exists between the given
         users.  An optional :class:`RelationshipStatus` instance can be specified.
         """
-        query = dict(
-            to_users__from_user=self.instance,
-            to_users__to_user=user
-        )
+        query = dict(to_users__from_user=self.instance, to_users__to_user=user)
 
         if status:
             query.update(to_users__status=status)
 
         if symmetrical:
-            query.update(
-                from_users__to_user=self.instance,
-                from_users__from_user=user
-            )
+            query.update(from_users__to_user=self.instance, from_users__from_user=user)
 
             if status:
                 query.update(from_users__status=status)
@@ -323,15 +369,16 @@ class RelationshipManager(User._default_manager.__class__):
 
 fake_rel = ManyToManyRel(field=field, to=User, through=Relationship)
 
-RelatedManager = create_forward_many_to_many_manager(RelationshipManager, fake_rel, reverse=False)
+RelatedManager = create_forward_many_to_many_manager(
+    RelationshipManager, fake_rel, reverse=False
+)
 
 
 class RelationshipsDescriptor(object):
     def __get__(self, instance, instance_type=None):
-        manager = RelatedManager(
-            instance=instance
-        )
+        manager = RelatedManager(instance=instance)
         return manager
 
-field.contribute_to_class(User, 'relationships')
-setattr(User, 'relationships', RelationshipsDescriptor())
+
+field.contribute_to_class(User, "relationships")
+setattr(User, "relationships", RelationshipsDescriptor())

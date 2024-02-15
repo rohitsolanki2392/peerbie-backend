@@ -6,83 +6,83 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('network_settings', '0003_auto_20200518_1711'),
+        ("network_settings", "0003_auto_20200518_1711"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='availabilitychoice',
-            name='name_en',
+            model_name="availabilitychoice",
+            name="name_en",
             field=models.CharField(max_length=200, null=True),
         ),
         migrations.AddField(
-            model_name='availabilitychoice',
-            name='name_hi',
+            model_name="availabilitychoice",
+            name="name_hi",
             field=models.CharField(max_length=200, null=True),
         ),
         migrations.AddField(
-            model_name='availabilitychoice',
-            name='name_tr',
+            model_name="availabilitychoice",
+            name="name_tr",
             field=models.CharField(max_length=200, null=True),
         ),
         migrations.AddField(
-            model_name='department',
-            name='name_en',
+            model_name="department",
+            name="name_en",
             field=models.CharField(max_length=100, null=True),
         ),
         migrations.AddField(
-            model_name='department',
-            name='name_hi',
+            model_name="department",
+            name="name_hi",
             field=models.CharField(max_length=100, null=True),
         ),
         migrations.AddField(
-            model_name='department',
-            name='name_tr',
+            model_name="department",
+            name="name_tr",
             field=models.CharField(max_length=100, null=True),
         ),
         migrations.AddField(
-            model_name='locationcategory',
-            name='name_en',
+            model_name="locationcategory",
+            name="name_en",
             field=models.CharField(max_length=100, null=True),
         ),
         migrations.AddField(
-            model_name='locationcategory',
-            name='name_hi',
+            model_name="locationcategory",
+            name="name_hi",
             field=models.CharField(max_length=100, null=True),
         ),
         migrations.AddField(
-            model_name='locationcategory',
-            name='name_tr',
+            model_name="locationcategory",
+            name="name_tr",
             field=models.CharField(max_length=100, null=True),
         ),
         migrations.AddField(
-            model_name='role',
-            name='name_en',
+            model_name="role",
+            name="name_en",
             field=models.CharField(max_length=50, null=True),
         ),
         migrations.AddField(
-            model_name='role',
-            name='name_hi',
+            model_name="role",
+            name="name_hi",
             field=models.CharField(max_length=50, null=True),
         ),
         migrations.AddField(
-            model_name='role',
-            name='name_tr',
+            model_name="role",
+            name="name_tr",
             field=models.CharField(max_length=50, null=True),
         ),
         migrations.AddField(
-            model_name='service',
-            name='name_en',
+            model_name="service",
+            name="name_en",
             field=models.CharField(max_length=50, null=True),
         ),
         migrations.AddField(
-            model_name='service',
-            name='name_hi',
+            model_name="service",
+            name="name_hi",
             field=models.CharField(max_length=50, null=True),
         ),
         migrations.AddField(
-            model_name='service',
-            name='name_tr',
+            model_name="service",
+            name="name_tr",
             field=models.CharField(max_length=50, null=True),
         ),
     ]

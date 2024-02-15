@@ -15,7 +15,7 @@ from ..models import Choice, Post
 from ..forms import ChoiceForm, ChoiceChangeForm
 from ..serializers import ChoiceSerializer
 
-loger = logging.getLogger('commands')
+loger = logging.getLogger("commands")
 
 
 class ChoiceForPostListView(BaseView):
@@ -27,24 +27,35 @@ class ChoiceForPostListView(BaseView):
     form: questions.forms.ChoiceForm
 
     """
+
     fields = []
     for f in ChoiceForm().fields:
-        fields.append({
-            "name": f, "required": ChoiceForm().fields[f].required,
-            "description": ChoiceForm().fields[f].help_text,
-            "schema": coreschema.String()})
+        fields.append(
+            {
+                "name": f,
+                "required": ChoiceForm().fields[f].required,
+                "description": ChoiceForm().fields[f].help_text,
+                "schema": coreschema.String(),
+            }
+        )
 
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
     serializer_class = ChoiceSerializer
 
     def get(self, request, post_uid):
 
-        post = get_object_or_404(Post.objects.only('uid'), pk=post_uid)
+        post = get_object_or_404(Post.objects.only("uid"), pk=post_uid)
         choices = []
 
         choices = Choice.objects.filter(post=post)
@@ -73,7 +84,9 @@ class ChoiceForPostListView(BaseView):
             choice.save()
             serializer = ChoiceSerializer(instance=choice)
             post = Post.objects.get(uid=post_uid)
-            post.summarized['choices'] = ChoiceSerializer(post.choices.all(), many=True).data
+            post.summarized["choices"] = ChoiceSerializer(
+                post.choices.all(), many=True
+            ).data
             post.update_related_counts
             post.modified = post.modified
             post.save()
@@ -92,19 +105,30 @@ class ChoiceForPostDetailView(BaseView):
     form: questions.forms.ChoiceChangeForm
 
     """
+
     fields = []
     for f in ChoiceChangeForm().fields:
-        fields.append({
-            "name": f, "required": ChoiceChangeForm().fields[f].required,
-            "description": ChoiceChangeForm().fields[f].help_text,
-            "schema": coreschema.String()})
+        fields.append(
+            {
+                "name": f,
+                "required": ChoiceChangeForm().fields[f].required,
+                "description": ChoiceChangeForm().fields[f].help_text,
+                "schema": coreschema.String(),
+            }
+        )
 
-    schema = ManualSchema(fields=[coreapi.Field(
-        field['name'],
-        required=field['required'],
-        description=field['description'],
-        location="path",
-        schema=field['schema']) for field in fields])
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field["name"],
+                required=field["required"],
+                description=field["description"],
+                location="path",
+                schema=field["schema"],
+            )
+            for field in fields
+        ]
+    )
 
     serializer_class = ChoiceSerializer
 
@@ -120,8 +144,8 @@ class ChoiceForPostDetailView(BaseView):
         return
 
     def get(self, request, post_uid, choice_uid):
-        post = get_object_or_404(Post.objects.only('uid'), pk=post_uid)
-        choice = get_object_or_404(Choice.objects.select_related('post'), pk=choice_uid)
+        post = get_object_or_404(Post.objects.only("uid"), pk=post_uid)
+        choice = get_object_or_404(Choice.objects.select_related("post"), pk=choice_uid)
         if choice.post.uid != post.uid:
             raise ErrorPermissions()
         serializer = ChoiceSerializer(instance=choice)
@@ -140,7 +164,9 @@ class ChoiceForPostDetailView(BaseView):
             choice = form.save()
             choice.save()
             serializer = ChoiceSerializer(instance=choice)
-            post.summarized['choices'] = ChoiceSerializer(post.choices.all(), many=True).data
+            post.summarized["choices"] = ChoiceSerializer(
+                post.choices.all(), many=True
+            ).data
             post.update_related_counts
             post.modified = post.modified
             post.save()

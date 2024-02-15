@@ -25,14 +25,14 @@ class LocationWidget(forms.TextInput):
             lat, lng = DEFAULT_LAT, DEFAULT_LNG
         else:
             if isinstance(value, str):
-                a, b = value.split(',')
+                a, b = value.split(",")
             elif isinstance(value, Point):
                 a, b = value.y, value.x
             else:
                 a, b = value
             lat, lng = float(a), float(b)
 
-        js = '''
+        js = """
 <script type="text/javascript">
 //<![CDATA[
     var map_%(name)s;
@@ -80,16 +80,25 @@ class LocationWidget(forms.TextInput):
 
 //]]>
 </script>
-        ''' % dict(name=name, lat=lat, lng=lng)
-        html = self.inner_widget.render("%s" % name, "%f,%f" % (lat, lng), dict(id='id_%s' % name))
-        html += '<div id="map_%s" style="width: %dpx; height: %dpx"></div>' % (name, self.map_width, self.map_height)
+        """ % dict(
+            name=name, lat=lat, lng=lng
+        )
+        html = self.inner_widget.render(
+            "%s" % name, "%f,%f" % (lat, lng), dict(id="id_%s" % name)
+        )
+        html += '<div id="map_%s" style="width: %dpx; height: %dpx"></div>' % (
+            name,
+            self.map_width,
+            self.map_height,
+        )
 
         return mark_safe(js + html)
 
     class Media:
         js = (
-            'http://ajax.googleapis.com/ajax/libs/jquery/1.4.2/jquery.min.js',
-            'https://maps.googleapis.com/maps/api/js?libraries=places&%s' % settings.GOOGLE_API_KEY
+            "http://ajax.googleapis.com/ajax/libs/jquery/1.4.2/jquery.min.js",
+            "https://maps.googleapis.com/maps/api/js?libraries=places&%s"
+            % settings.GOOGLE_API_KEY,
         )
 
 
@@ -98,7 +107,7 @@ class LocationFormField(forms.CharField):
 
     def clean(self, value):
         if isinstance(value, str):
-            a, b = value.split(',')
+            a, b = value.split(",")
         else:
             a, b = value
 
@@ -109,7 +118,7 @@ class LocationFormField(forms.CharField):
 
 class LocationField(PointField):
     def formfield(self, **kwargs):
-        defaults = {'form_class': LocationFormField}
+        defaults = {"form_class": LocationFormField}
         defaults.update(kwargs)
-        defaults['widget'] = LocationWidget
+        defaults["widget"] = LocationWidget
         return super(LocationField, self).formfield(**defaults)

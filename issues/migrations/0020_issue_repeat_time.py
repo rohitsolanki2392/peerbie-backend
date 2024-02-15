@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0019_issue_repeat_freequency'),
+        ("issues", "0019_issue_repeat_freequency"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='issue',
-            name='repeat_time',
+            model_name="issue",
+            name="repeat_time",
             field=models.DateTimeField(blank=True, null=True),
         ),
     ]

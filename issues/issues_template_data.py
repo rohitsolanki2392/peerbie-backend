@@ -7,6 +7,7 @@ from folders.models import ToDoList, Folder
 from generic.models import Section, SectionAttachments
 from issues.models import Project, ToDo
 from networks.models import Member
+
 # from django_replicated.decorators import use_master
 
 # WELCOME_TASKS_KEY = 0
@@ -369,7 +370,6 @@ class DefaultTodoHelper:
         _("Add your first task."),
         _("Start your day from home page."),
         _("End your day from home page."),
-
     ]
     WELCOME_TASKS_SECTION = WELCOME_TASKS_SECTION_0 + WELCOME_TASKS_SECTION_1
     ADVANCED_TASKS_3 = [
@@ -387,19 +387,13 @@ class DefaultTodoHelper:
     ADMIN_TASKS_0 = [
         _("Check out Admin videos in resources."),
         _("Check out Basic admin features."),
-
     ]
-    ADMIN_TASKS_1 = [
-        _("Learn how to do user provisioning.")
-
-    ]
+    ADMIN_TASKS_1 = [_("Learn how to do user provisioning.")]
     ADMIN_TASKS_3 = [
         _("Create products and product teams."),
-
     ]
     ADMIN_TASKS_7 = [
         _("Adjust visibility settings for customers."),
-
     ]
     ADMIN_TASKS_SECTION = ADMIN_TASKS_0 + ADMIN_TASKS_1 + ADMIN_TASKS_3 + ADMIN_TASKS_7
     #  ADMIN TASKS ENDS
@@ -428,7 +422,7 @@ class DefaultTodoHelper:
         ADMIN_TASKS_KEY: ADMIN_TASKS_0 + ADMIN_TASKS_1 + ADMIN_TASKS_3 + ADMIN_TASKS_7,
     }
     PROJECT_TITLE = "Learning PeerBie Project"
-    TRANSLATED_PROJ_TITLE = _('Learning PeerBie Project')
+    TRANSLATED_PROJ_TITLE = _("Learning PeerBie Project")
 
     member = None
     is_admin = False
@@ -451,22 +445,31 @@ class DefaultTodoHelper:
         if self.is_admin:
             self.SECTIONS_LIST = self.ADMIN_SECTIONS_LIST
         todo_list = ToDoList.objects.filter(uid=self.member.todolist_id).first()
-        self.start_date = datetime.now() + timedelta(days=self.get_next_working_offset(0))
+        self.start_date = datetime.now() + timedelta(
+            days=self.get_next_working_offset(0)
+        )
         self.end_date = self.start_date + timedelta(days=30)
         if not todo_list:
             todo_list = Folder.objects.get_or_create(
-                name=_('My Todo List'), network=self.network,
+                name=_("My Todo List"),
+                network=self.network,
                 status_post=False,
                 repeat_cycle=Folder.RepeatCycles.DAILY.value,
-                user=self.user, collaboration=False, visible=False,
-                issue_collection=True, collection_type=Folder.CollectionTypes.TODOLIST.value)[0]
+                user=self.user,
+                collaboration=False,
+                visible=False,
+                issue_collection=True,
+                collection_type=Folder.CollectionTypes.TODOLIST.value,
+            )[0]
         self.todo_list = todo_list
 
     # @use_master
     def create_sample_project_tasks(self):
         """Create preset tasks for member."""
         translation.activate(self.user.profile.language.code)
-        if Project.objects.filter(slug=self.proj_slug, network=self.network, user=self.user).exists():
+        if Project.objects.filter(
+            slug=self.proj_slug, network=self.network, user=self.user
+        ).exists():
             print("Template exits.")
             return
         project = Project(name=_(self.PROJECT_TITLE), slug=self.proj_slug)
@@ -484,7 +487,9 @@ class DefaultTodoHelper:
 
             name = self.SECTION_TITLES[section_key]
             slug = slugify(name)
-            section = Section(user=self.user, name=_(name), slug=slug, network=self.network)
+            section = Section(
+                user=self.user, name=_(name), slug=slug, network=self.network
+            )
             # section.todo = todo
             section.project = project
             section.order = order
@@ -495,13 +500,18 @@ class DefaultTodoHelper:
             for todo_name in self.SECTION_MAPS[section_key]:
                 due_days = get_key_from_values_list(self.TASK_DUE_DAYS, todo_name)
                 one_off = self.get_next_working_offset(due_days)
-                todo = ToDo(title=_(todo_name), type=ToDo.Types.TODO.value,
-                            network=self.network,
-                            order=todo_order, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value,
-                            status=ToDo.Status.OPEN.value, priority=ToDo.PriorityType.NONE.value,
-                            user=self.network.admin or self.user, assignee=self.user,
-                            project=project
-                            )
+                todo = ToDo(
+                    title=_(todo_name),
+                    type=ToDo.Types.TODO.value,
+                    network=self.network,
+                    order=todo_order,
+                    repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value,
+                    status=ToDo.Status.OPEN.value,
+                    priority=ToDo.PriorityType.NONE.value,
+                    user=self.network.admin or self.user,
+                    assignee=self.user,
+                    project=project,
+                )
                 todo.one_off = self.start_date + timedelta(days=one_off)
                 todo.custom_privacy = [self.user.id]
                 todo.save()
@@ -511,8 +521,12 @@ class DefaultTodoHelper:
                     self.todo_list.todo_set.add(todo)
                     self.todo_list.save()
                 attachment = SectionAttachments(
-                    network=self.network, section=section, todo=todo,
-                    order=todo_order, project=project)
+                    network=self.network,
+                    section=section,
+                    todo=todo,
+                    order=todo_order,
+                    project=project,
+                )
                 attachment.save()
 
                 todo_order += 1
@@ -528,5 +542,3 @@ class DefaultTodoHelper:
         except:
             pass
         return due_days
-
-

@@ -38,12 +38,12 @@ class FilterQuery:
         if extra_sql:
             if "'%s'" in extra_sql:
                 raise ValueError(
-                    'Dangerous use of quotes around place holder. Please see '
-                    'https://docs.djangoproject.com/en/2.2/ref/models/querysets/#extra '
-                    'for more details.'
+                    "Dangerous use of quotes around place holder. Please see "
+                    "https://docs.djangoproject.com/en/2.2/ref/models/querysets/#extra "
+                    "for more details."
                 )
 
-            sql = sql.rstrip(';') + extra_sql + ';'
+            sql = sql.rstrip(";") + extra_sql + ";"
             params += extra_params
 
         return sql, params
@@ -57,19 +57,19 @@ class FilterQuery:
         For example:
             return 'AND tenant_id = %s', [request.user.tenant_id]
         """
-        return '', []
+        return "", []
 
 
 class UserFilterQuery(FilterQuery):
     model_getter = get_user_model
     attr_map = {
         # attr, sub attr, uri
-        ('userName', None, None): 'username',
-        ('name', 'familyName', None): 'last_name',
-        ('familyName', None, None): 'last_name',
-        ('name', 'givenName', None): 'first_name',
-        ('givenName', None, None): 'first_name',
-        ('active', None, None): 'is_active',
+        ("userName", None, None): "username",
+        ("name", "familyName", None): "last_name",
+        ("familyName", None, None): "last_name",
+        ("name", "givenName", None): "first_name",
+        ("givenName", None, None): "first_name",
+        ("active", None, None): "is_active",
     }
 
 

@@ -6,28 +6,28 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0028_auto_20210223_1415'),
+        ("issues", "0028_auto_20210223_1415"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='product',
-            name='name',
+            model_name="product",
+            name="name",
             field=models.CharField(max_length=150),
         ),
         migrations.AlterField(
-            model_name='product',
-            name='slug',
+            model_name="product",
+            name="slug",
             field=models.SlugField(max_length=100),
         ),
         migrations.AlterField(
-            model_name='project',
-            name='name',
+            model_name="project",
+            name="name",
             field=models.CharField(max_length=150),
         ),
         migrations.AlterField(
-            model_name='project',
-            name='slug',
+            model_name="project",
+            name="slug",
             field=models.SlugField(max_length=100),
         ),
     ]

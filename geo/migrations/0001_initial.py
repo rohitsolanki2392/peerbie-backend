@@ -17,161 +17,339 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.CreateModel(
-            name='Address',
+            name="Address",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('geo_point', django.contrib.gis.db.models.fields.PointField(blank=True, null=True, srid=4326)),
-                ('source_uid', models.CharField(blank=True, max_length=50)),
-                ('unit', models.CharField(blank=True, max_length=250, null=True)),
-                ('building_number', models.CharField(blank=True, max_length=250, null=True)),
-                ('street1', models.CharField(blank=True, max_length=250, null=True)),
-                ('street2', models.CharField(blank=True, max_length=250, null=True)),
-                ('postcode', models.CharField(blank=True, max_length=30, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                (
+                    "geo_point",
+                    django.contrib.gis.db.models.fields.PointField(
+                        blank=True, null=True, srid=4326
+                    ),
+                ),
+                ("source_uid", models.CharField(blank=True, max_length=50)),
+                ("unit", models.CharField(blank=True, max_length=250, null=True)),
+                (
+                    "building_number",
+                    models.CharField(blank=True, max_length=250, null=True),
+                ),
+                ("street1", models.CharField(blank=True, max_length=250, null=True)),
+                ("street2", models.CharField(blank=True, max_length=250, null=True)),
+                ("postcode", models.CharField(blank=True, max_length=30, null=True)),
             ],
             options={
-                'verbose_name_plural': 'Addresses',
+                "verbose_name_plural": "Addresses",
             },
         ),
         migrations.CreateModel(
-            name='City',
+            name="City",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('geo_point', django.contrib.gis.db.models.fields.PointField(blank=True, null=True, srid=4326)),
-                ('source_uid', models.CharField(blank=True, max_length=50)),
-                ('poly', django.contrib.gis.db.models.fields.MultiPolygonField(blank=True, null=True, srid=4326)),
-                ('name', models.CharField(max_length=150)),
-                ('name_en', models.CharField(blank=True, max_length=150, null=True)),
-                ('verified', models.BooleanField(default=True)),
-                ('is_fetching', models.BooleanField(default=False)),
-                ('is_parent', models.BooleanField(default=False)),
-                ('fetched', models.BooleanField(default=False)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                (
+                    "geo_point",
+                    django.contrib.gis.db.models.fields.PointField(
+                        blank=True, null=True, srid=4326
+                    ),
+                ),
+                ("source_uid", models.CharField(blank=True, max_length=50)),
+                (
+                    "poly",
+                    django.contrib.gis.db.models.fields.MultiPolygonField(
+                        blank=True, null=True, srid=4326
+                    ),
+                ),
+                ("name", models.CharField(max_length=150)),
+                ("name_en", models.CharField(blank=True, max_length=150, null=True)),
+                ("verified", models.BooleanField(default=True)),
+                ("is_fetching", models.BooleanField(default=False)),
+                ("is_parent", models.BooleanField(default=False)),
+                ("fetched", models.BooleanField(default=False)),
             ],
             options={
-                'verbose_name_plural': 'Cities',
-                'ordering': ('name',),
+                "verbose_name_plural": "Cities",
+                "ordering": ("name",),
             },
         ),
         migrations.CreateModel(
-            name='Country',
+            name="Country",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('geo_point', django.contrib.gis.db.models.fields.PointField(blank=True, null=True, srid=4326)),
-                ('source_uid', models.CharField(blank=True, max_length=50)),
-                ('poly', django.contrib.gis.db.models.fields.MultiPolygonField(blank=True, null=True, srid=4326)),
-                ('code', models.CharField(max_length=2)),
-                ('name', models.CharField(max_length=100)),
-                ('tld', models.CharField(max_length=4)),
-                ('currency_name', models.CharField(max_length=40)),
-                ('currency_code', models.CharField(max_length=4)),
-                ('country_code', models.IntegerField(blank=True, null=True)),
-                ('public', models.BooleanField(default=False)),
-                ('networks', models.BooleanField(default=True)),
-                ('contacts', models.BooleanField(default=True, verbose_name='contacts')),
-                ('network_service', models.JSONField(blank=True, null=True)),
-                ('points_enabled', models.BooleanField(default=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                (
+                    "geo_point",
+                    django.contrib.gis.db.models.fields.PointField(
+                        blank=True, null=True, srid=4326
+                    ),
+                ),
+                ("source_uid", models.CharField(blank=True, max_length=50)),
+                (
+                    "poly",
+                    django.contrib.gis.db.models.fields.MultiPolygonField(
+                        blank=True, null=True, srid=4326
+                    ),
+                ),
+                ("code", models.CharField(max_length=2)),
+                ("name", models.CharField(max_length=100)),
+                ("tld", models.CharField(max_length=4)),
+                ("currency_name", models.CharField(max_length=40)),
+                ("currency_code", models.CharField(max_length=4)),
+                ("country_code", models.IntegerField(blank=True, null=True)),
+                ("public", models.BooleanField(default=False)),
+                ("networks", models.BooleanField(default=True)),
+                (
+                    "contacts",
+                    models.BooleanField(default=True, verbose_name="contacts"),
+                ),
+                ("network_service", models.JSONField(blank=True, null=True)),
+                ("points_enabled", models.BooleanField(default=True)),
             ],
             options={
-                'verbose_name_plural': 'Countries',
-                'ordering': ('name',),
+                "verbose_name_plural": "Countries",
+                "ordering": ("name",),
             },
         ),
         migrations.CreateModel(
-            name='DSTTimezone',
+            name="DSTTimezone",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=100)),
-                ('offset', models.DecimalField(decimal_places=2, max_digits=5)),
-                ('dst_offset', models.PositiveSmallIntegerField(default=0)),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=100)),
+                ("offset", models.DecimalField(decimal_places=2, max_digits=5)),
+                ("dst_offset", models.PositiveSmallIntegerField(default=0)),
             ],
             options={
-                'verbose_name': 'DST Timezone',
-                'verbose_name_plural': 'DST Timezones',
+                "verbose_name": "DST Timezone",
+                "verbose_name_plural": "DST Timezones",
             },
         ),
         migrations.CreateModel(
-            name='GeoDataSource',
+            name="GeoDataSource",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=20)),
-                ('code', models.CharField(max_length=10, unique=True)),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=20)),
+                ("code", models.CharField(max_length=10, unique=True)),
             ],
             options={
-                'verbose_name': 'Data source',
+                "verbose_name": "Data source",
             },
         ),
         migrations.CreateModel(
-            name='PublicCategory',
+            name="PublicCategory",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=100)),
-                ('name_en', models.CharField(max_length=100, null=True)),
-                ('name_tr', models.CharField(max_length=100, null=True)),
-                ('slug', models.SlugField()),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=100)),
+                ("name_en", models.CharField(max_length=100, null=True)),
+                ("name_tr", models.CharField(max_length=100, null=True)),
+                ("slug", models.SlugField()),
             ],
             options={
-                'verbose_name_plural': 'Public Categories',
-                'ordering': ('name',),
+                "verbose_name_plural": "Public Categories",
+                "ordering": ("name",),
             },
         ),
         migrations.CreateModel(
-            name='Timezone',
+            name="Timezone",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=50)),
-                ('offset', models.DecimalField(decimal_places=2, max_digits=5)),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=50)),
+                ("offset", models.DecimalField(decimal_places=2, max_digits=5)),
             ],
             options={
-                'ordering': ('name',),
+                "ordering": ("name",),
             },
         ),
         migrations.CreateModel(
-            name='State',
+            name="State",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('geo_point', django.contrib.gis.db.models.fields.PointField(blank=True, null=True, srid=4326)),
-                ('source_uid', models.CharField(blank=True, max_length=50)),
-                ('poly', django.contrib.gis.db.models.fields.MultiPolygonField(blank=True, null=True, srid=4326)),
-                ('name', models.CharField(max_length=60)),
-                ('long_name', models.CharField(max_length=120)),
-                ('code', models.CharField(max_length=20)),
-                ('isocode', models.CharField(blank=True, max_length=20, null=True)),
-                ('is_fetching', models.BooleanField(default=False)),
-                ('fetched', models.BooleanField(default=False)),
-                ('country', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='states', to='geo.Country')),
-                ('source', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='geo.GeoDataSource')),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                (
+                    "geo_point",
+                    django.contrib.gis.db.models.fields.PointField(
+                        blank=True, null=True, srid=4326
+                    ),
+                ),
+                ("source_uid", models.CharField(blank=True, max_length=50)),
+                (
+                    "poly",
+                    django.contrib.gis.db.models.fields.MultiPolygonField(
+                        blank=True, null=True, srid=4326
+                    ),
+                ),
+                ("name", models.CharField(max_length=60)),
+                ("long_name", models.CharField(max_length=120)),
+                ("code", models.CharField(max_length=20)),
+                ("isocode", models.CharField(blank=True, max_length=20, null=True)),
+                ("is_fetching", models.BooleanField(default=False)),
+                ("fetched", models.BooleanField(default=False)),
+                (
+                    "country",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="states",
+                        to="geo.Country",
+                    ),
+                ),
+                (
+                    "source",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="geo.GeoDataSource",
+                    ),
+                ),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Postcode',
+            name="Postcode",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('geo_point', django.contrib.gis.db.models.fields.PointField(blank=True, null=True, srid=4326)),
-                ('source_uid', models.CharField(blank=True, max_length=50)),
-                ('code', models.CharField(max_length=20)),
-                ('verified', models.BooleanField(default=True)),
-                ('state', models.IntegerField(choices=[(0, 'Draft'), (1, 'Active'), (2, 'Denied')], default=1)),
-                ('cities', models.ManyToManyField(blank=True, related_name='city_postcodes', to='geo.City')),
-                ('country', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='postcodes', to='geo.Country')),
-                ('source', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='geo.GeoDataSource')),
-                ('user', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                (
+                    "geo_point",
+                    django.contrib.gis.db.models.fields.PointField(
+                        blank=True, null=True, srid=4326
+                    ),
+                ),
+                ("source_uid", models.CharField(blank=True, max_length=50)),
+                ("code", models.CharField(max_length=20)),
+                ("verified", models.BooleanField(default=True)),
+                (
+                    "state",
+                    models.IntegerField(
+                        choices=[(0, "Draft"), (1, "Active"), (2, "Denied")], default=1
+                    ),
+                ),
+                (
+                    "cities",
+                    models.ManyToManyField(
+                        blank=True, related_name="city_postcodes", to="geo.City"
+                    ),
+                ),
+                (
+                    "country",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="postcodes",
+                        to="geo.Country",
+                    ),
+                ),
+                (
+                    "source",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="geo.GeoDataSource",
+                    ),
+                ),
+                (
+                    "user",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='Locale',
+            name="Locale",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=50, unique=True)),
-                ('code', models.CharField(blank=True, max_length=4)),
-                ('lcid', models.CharField(blank=True, max_length=5)),
-                ('codepage', models.IntegerField(null=True)),
-                ('support', models.BooleanField(default=True)),
-                ('closest', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='geo.Locale')),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=50, unique=True)),
+                ("code", models.CharField(blank=True, max_length=4)),
+                ("lcid", models.CharField(blank=True, max_length=5)),
+                ("codepage", models.IntegerField(null=True)),
+                ("support", models.BooleanField(default=True)),
+                (
+                    "closest",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="geo.Locale",
+                    ),
+                ),
             ],
             options={
-                'ordering': ('name',),
+                "ordering": ("name",),
             },
         ),
     ]

@@ -223,15 +223,14 @@
             overflow-x: hidden;
         }
         .btn-primary{
-	    background-color: #1ed0a9;
-	    border-radius: 12px;
-	    border-color: #1ed0a9;
-	    color: #ffffff;
-
+            background-color: rgb(26, 146, 252);
+            border-radius: 7px;
+            border-color: rgb(19 136 239);
+            color: #ffffff;
         }
         .btn-primary:hover{
-        	background-color: #1ed0a9;
-        	border-color: #1ed0a9;
+            background-color: rgb(42, 153, 250);
+            border-color: rgb(19, 121, 210);
         }
     </style>
 </head>
@@ -246,17 +245,17 @@
                       <div class="card-body">
                           <form method="post">
                             {% csrf_token %}
-                          <h1><img src="https://my.peerbie.com/assets/img/peerBieLogo02Copy-mg.png"></h1>
+                          <h1><img style="width:170px;" src="https://framerusercontent.com/images/CjhldA3sgGLMtNrFIdgViSKIgU.svg"></h1>
                           <p class="text-muted  mt-1 ">Sign In to your peerbie account</p>
                           <div class="input-group mb-3">
-                            <input autocomplete="username" class="form-control" name="username" placeholder="Phone number (with country code) Eg:901234567890" required="" type="text">
+                            <input autocomplete="username" class="form-control" name="username" placeholder="Email or Phone number (with country code) Eg:901234567890" required="" type="text">
                           </div>
                           <div class="input-group mb-4">
                            
                             <input autocomplete="current-password" class="form-control" name="password" placeholder="Password" type="password">
                           </div>
                               {% if next %}
-                          <input class="form-control" name="next" placeholder="Username" required="" type="hidden" value="{{next}}">
+                          <input class="form-control" name="next" required="" type="hidden" value="{{next}}">
                               {% endif %}
                           <div class="row">
                               {% if form.errors %}

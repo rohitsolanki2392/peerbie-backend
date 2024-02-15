@@ -6,33 +6,33 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('reports', '0002_auto_20201119_1625'),
+        ("reports", "0002_auto_20201119_1625"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='todoreport',
-            name='assignment_count',
+            model_name="todoreport",
+            name="assignment_count",
             field=models.IntegerField(default=0),
         ),
         migrations.AlterField(
-            model_name='todoreport',
-            name='avg_dev_time',
+            model_name="todoreport",
+            name="avg_dev_time",
             field=models.DecimalField(decimal_places=2, default=0.0, max_digits=11),
         ),
         migrations.AlterField(
-            model_name='todoreport',
-            name='avg_duration',
+            model_name="todoreport",
+            name="avg_duration",
             field=models.DecimalField(decimal_places=2, default=0.0, max_digits=11),
         ),
         migrations.AlterField(
-            model_name='todoreport',
-            name='avg_time_delay',
+            model_name="todoreport",
+            name="avg_time_delay",
             field=models.DecimalField(decimal_places=2, default=0.0, max_digits=11),
         ),
         migrations.AlterField(
-            model_name='todoreport',
-            name='completion_count',
+            model_name="todoreport",
+            name="completion_count",
             field=models.IntegerField(default=0),
         ),
     ]

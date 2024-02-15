@@ -2,6 +2,7 @@ import re
 
 REGEX = re.compile(r"^(?P<subdomain>[\w-]+)\..*$")
 
+
 class SubdomainMiddleware(object):
     def process_request(self, request):
         """
@@ -9,7 +10,7 @@ class SubdomainMiddleware(object):
         in a variable in the request itself.
         """
         request.subdomain = None
-        host = request.META.get('HTTP_HOST', '')
+        host = request.META.get("HTTP_HOST", "")
         match = REGEX.match(host)
         if match:
-            request.subdomain = match.group('subdomain')
+            request.subdomain = match.group("subdomain")

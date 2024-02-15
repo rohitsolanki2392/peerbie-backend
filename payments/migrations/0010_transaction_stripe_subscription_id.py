@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('payments', '0009_transaction_network'),
+        ("payments", "0009_transaction_network"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='transaction',
-            name='stripe_subscription_id',
+            model_name="transaction",
+            name="stripe_subscription_id",
             field=models.CharField(blank=True, max_length=240, null=True),
         ),
     ]

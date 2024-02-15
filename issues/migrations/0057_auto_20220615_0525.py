@@ -6,18 +6,18 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0056_customer_order'),
+        ("issues", "0056_customer_order"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='project',
-            name='email_last_sent',
+            model_name="project",
+            name="email_last_sent",
             field=models.DateTimeField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='project',
-            name='email_notifications',
+            model_name="project",
+            name="email_notifications",
             field=models.BooleanField(default=True),
         ),
     ]

@@ -9,14 +9,20 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('networks', '0001_initial'),
-        ('hashtags', '0001_initial'),
+        ("networks", "0001_initial"),
+        ("hashtags", "0001_initial"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='hashtag',
-            name='network',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='hashtags', to='networks.Network'),
+            model_name="hashtag",
+            name="network",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="hashtags",
+                to="networks.Network",
+            ),
         ),
     ]

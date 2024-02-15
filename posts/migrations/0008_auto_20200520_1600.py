@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('posts', '0007_auto_20200518_1712'),
+        ("posts", "0007_auto_20200518_1712"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='post',
-            name='start_url',
+            model_name="post",
+            name="start_url",
             field=models.URLField(blank=True, max_length=1000, null=True),
         ),
     ]

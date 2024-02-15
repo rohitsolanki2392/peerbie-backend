@@ -9,28 +9,55 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('payments', '0032_auto_20211130_1452'),
+        ("payments", "0032_auto_20211130_1452"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='couponcode',
-            name='coupon_type',
-            field=models.CharField(choices=[('stripe', 'stripe'), ('appsumo', 'appsumo'), ('other', 'other')], default='stripe', max_length=20),
+            model_name="couponcode",
+            name="coupon_type",
+            field=models.CharField(
+                choices=[
+                    ("stripe", "stripe"),
+                    ("appsumo", "appsumo"),
+                    ("other", "other"),
+                ],
+                default="stripe",
+                max_length=20,
+            ),
         ),
         migrations.AddField(
-            model_name='couponredeem',
-            name='user',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='coupon_redeemed', to=settings.AUTH_USER_MODEL),
+            model_name="couponredeem",
+            name="user",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="coupon_redeemed",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
-            model_name='networkcurrentplan',
-            name='source',
-            field=models.CharField(choices=[('stripe', 'stripe'), ('appsumo', 'appsumo'), ('other', 'other')], default='stripe', max_length=20),
+            model_name="networkcurrentplan",
+            name="source",
+            field=models.CharField(
+                choices=[
+                    ("stripe", "stripe"),
+                    ("appsumo", "appsumo"),
+                    ("other", "other"),
+                ],
+                default="stripe",
+                max_length=20,
+            ),
         ),
         migrations.AlterField(
-            model_name='couponredeem',
-            name='renewal_freequency',
-            field=models.IntegerField(blank=True, choices=[(0, 'NULL'), (2, 'MONTHLY'), (6, 'YEARLY'), (12, 'LIFETIME')], default=0, null=True),
+            model_name="couponredeem",
+            name="renewal_freequency",
+            field=models.IntegerField(
+                blank=True,
+                choices=[(0, "NULL"), (2, "MONTHLY"), (6, "YEARLY"), (12, "LIFETIME")],
+                default=0,
+                null=True,
+            ),
         ),
     ]

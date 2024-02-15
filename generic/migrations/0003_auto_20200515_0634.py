@@ -10,81 +10,111 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('contenttypes', '0002_remove_content_type_name'),
-        ('generic', '0002_auto_20200515_0634'),
-        ('uploads', '0001_initial'),
-        ('networks', '0001_initial'),
-        ('hashtags', '0002_hashtag_network'),
+        ("contenttypes", "0002_remove_content_type_name"),
+        ("generic", "0002_auto_20200515_0634"),
+        ("uploads", "0001_initial"),
+        ("networks", "0001_initial"),
+        ("hashtags", "0002_hashtag_network"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='commentattachment',
-            name='upload',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='uploads.Upload'),
+            model_name="commentattachment",
+            name="upload",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="uploads.Upload",
+            ),
         ),
         migrations.AddField(
-            model_name='comment',
-            name='attachments',
-            field=models.ManyToManyField(related_name='attached_to_comment', through='generic.CommentAttachment', to='uploads.Upload'),
+            model_name="comment",
+            name="attachments",
+            field=models.ManyToManyField(
+                related_name="attached_to_comment",
+                through="generic.CommentAttachment",
+                to="uploads.Upload",
+            ),
         ),
         migrations.AddField(
-            model_name='comment',
-            name='content_type',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='contenttypes.ContentType'),
+            model_name="comment",
+            name="content_type",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                to="contenttypes.ContentType",
+            ),
         ),
         migrations.AddField(
-            model_name='comment',
-            name='mentioned_users',
-            field=models.ManyToManyField(blank=True, related_name='comment_mentioned_users', to=settings.AUTH_USER_MODEL),
+            model_name="comment",
+            name="mentioned_users",
+            field=models.ManyToManyField(
+                blank=True,
+                related_name="comment_mentioned_users",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
-            model_name='comment',
-            name='network',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='networks.Network'),
+            model_name="comment",
+            name="network",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="networks.Network",
+            ),
         ),
         migrations.AddField(
-            model_name='comment',
-            name='parent',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='generic.Comment'),
+            model_name="comment",
+            name="parent",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="generic.Comment",
+            ),
         ),
         migrations.AddField(
-            model_name='comment',
-            name='tags',
-            field=models.ManyToManyField(blank=True, related_name='tags_comments', to='hashtags.HashTag'),
+            model_name="comment",
+            name="tags",
+            field=models.ManyToManyField(
+                blank=True, related_name="tags_comments", to="hashtags.HashTag"
+            ),
         ),
         migrations.AddField(
-            model_name='comment',
-            name='user',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL),
+            model_name="comment",
+            name="user",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL
+            ),
         ),
         migrations.AlterUniqueTogether(
-            name='welcome',
-            unique_together={('user', 'content_type', 'content_uid', 'welcomed_user')},
+            name="welcome",
+            unique_together={("user", "content_type", "content_uid", "welcomed_user")},
         ),
         migrations.AlterUniqueTogether(
-            name='rsvp',
-            unique_together={('user', 'content_type', 'content_uid')},
+            name="rsvp",
+            unique_together={("user", "content_type", "content_uid")},
         ),
         migrations.AlterUniqueTogether(
-            name='reminder',
-            unique_together={('user', 'content_type', 'content_uid')},
+            name="reminder",
+            unique_together={("user", "content_type", "content_uid")},
         ),
         migrations.AlterUniqueTogether(
-            name='rating',
-            unique_together={('user', 'content_type', 'content_uid')},
+            name="rating",
+            unique_together={("user", "content_type", "content_uid")},
         ),
         migrations.AlterUniqueTogether(
-            name='like',
-            unique_together={('user', 'content_type', 'content_uid')},
+            name="like",
+            unique_together={("user", "content_type", "content_uid")},
         ),
         migrations.AlterUniqueTogether(
-            name='flag',
-            unique_together={('user', 'content_type', 'content_uid')},
+            name="flag",
+            unique_together={("user", "content_type", "content_uid")},
         ),
         migrations.AlterUniqueTogether(
-            name='dislike',
-            unique_together={('user', 'content_type', 'content_uid')},
+            name="dislike",
+            unique_together={("user", "content_type", "content_uid")},
         ),
     ]

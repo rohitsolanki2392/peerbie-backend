@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('devices', '0004_auto_20200604_1608'),
+        ("devices", "0004_auto_20200604_1608"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='ondemandnotification',
-            name='targetedDevices',
+            model_name="ondemandnotification",
+            name="targetedDevices",
             field=models.IntegerField(blank=True, null=True),
         ),
     ]

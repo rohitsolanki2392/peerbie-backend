@@ -6,18 +6,18 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('payments', '0015_auto_20201220_1504'),
+        ("payments", "0015_auto_20201220_1504"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='userscurrentplan',
-            name='cancelled',
+            model_name="userscurrentplan",
+            name="cancelled",
             field=models.BooleanField(default=False),
         ),
         migrations.AddField(
-            model_name='userscurrentplan',
-            name='termination_date',
+            model_name="userscurrentplan",
+            name="termination_date",
             field=models.DateTimeField(blank=True, null=True),
         ),
     ]

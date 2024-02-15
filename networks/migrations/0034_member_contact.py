@@ -7,14 +7,19 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0016_auto_20210630_1630'),
-        ('networks', '0033_auto_20210830_1400'),
+        ("users", "0016_auto_20210630_1630"),
+        ("networks", "0033_auto_20210830_1400"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='member',
-            name='contact',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='users.ContactInformation'),
+            model_name="member",
+            name="contact",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="users.ContactInformation",
+            ),
         ),
     ]

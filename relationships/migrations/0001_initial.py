@@ -11,47 +11,146 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('networks', '0001_initial'),
+        ("networks", "0001_initial"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='RelationshipStatus',
+            name="RelationshipStatus",
             fields=[
-                ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=100, verbose_name='name')),
-                ('verb', models.CharField(max_length=100, verbose_name='verb')),
-                ('from_slug', models.CharField(help_text="Denote the relationship from the user, i.e. 'following'", max_length=100, verbose_name='from slug')),
-                ('to_slug', models.CharField(help_text="Denote the relationship to the user, i.e. 'followers'", max_length=100, verbose_name='to slug')),
-                ('symmetrical_slug', models.CharField(help_text="When a mutual relationship exists, i.e. 'friends'", max_length=100, verbose_name='symmetrical slug')),
-                ('login_required', models.BooleanField(default=False, help_text='Users must be logged in to see these relationships', verbose_name='login required')),
-                ('private', models.BooleanField(default=False, help_text='Only the user who owns these relationships can see them', verbose_name='private')),
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=100, verbose_name="name")),
+                ("verb", models.CharField(max_length=100, verbose_name="verb")),
+                (
+                    "from_slug",
+                    models.CharField(
+                        help_text="Denote the relationship from the user, i.e. 'following'",
+                        max_length=100,
+                        verbose_name="from slug",
+                    ),
+                ),
+                (
+                    "to_slug",
+                    models.CharField(
+                        help_text="Denote the relationship to the user, i.e. 'followers'",
+                        max_length=100,
+                        verbose_name="to slug",
+                    ),
+                ),
+                (
+                    "symmetrical_slug",
+                    models.CharField(
+                        help_text="When a mutual relationship exists, i.e. 'friends'",
+                        max_length=100,
+                        verbose_name="symmetrical slug",
+                    ),
+                ),
+                (
+                    "login_required",
+                    models.BooleanField(
+                        default=False,
+                        help_text="Users must be logged in to see these relationships",
+                        verbose_name="login required",
+                    ),
+                ),
+                (
+                    "private",
+                    models.BooleanField(
+                        default=False,
+                        help_text="Only the user who owns these relationships can see them",
+                        verbose_name="private",
+                    ),
+                ),
             ],
             options={
-                'verbose_name': 'Relationship status',
-                'verbose_name_plural': 'Relationship statuses',
-                'ordering': ('name',),
+                "verbose_name": "Relationship status",
+                "verbose_name_plural": "Relationship statuses",
+                "ordering": ("name",),
             },
         ),
         migrations.CreateModel(
-            name='Relationship',
+            name="Relationship",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True, verbose_name='created')),
-                ('follow', models.BooleanField(default=False)),
-                ('label', models.CharField(blank=True, max_length=100, null=True, verbose_name='label')),
-                ('state', models.IntegerField(choices=[(0, 'Pending'), (1, 'Accepted'), (2, 'Denied')], default=0)),
-                ('from_user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='from_users', to=settings.AUTH_USER_MODEL, verbose_name='from user')),
-                ('network', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='networks.Network', verbose_name='network')),
-                ('status', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='relationships.RelationshipStatus', verbose_name='status')),
-                ('to_user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='to_users', to=settings.AUTH_USER_MODEL, verbose_name='to user')),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                (
+                    "created",
+                    models.DateTimeField(auto_now_add=True, verbose_name="created"),
+                ),
+                ("follow", models.BooleanField(default=False)),
+                (
+                    "label",
+                    models.CharField(
+                        blank=True, max_length=100, null=True, verbose_name="label"
+                    ),
+                ),
+                (
+                    "state",
+                    models.IntegerField(
+                        choices=[(0, "Pending"), (1, "Accepted"), (2, "Denied")],
+                        default=0,
+                    ),
+                ),
+                (
+                    "from_user",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="from_users",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="from user",
+                    ),
+                ),
+                (
+                    "network",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="networks.Network",
+                        verbose_name="network",
+                    ),
+                ),
+                (
+                    "status",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="relationships.RelationshipStatus",
+                        verbose_name="status",
+                    ),
+                ),
+                (
+                    "to_user",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="to_users",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="to user",
+                    ),
+                ),
             ],
             options={
-                'verbose_name': 'Relationship',
-                'verbose_name_plural': 'Relationships',
-                'ordering': ('created',),
-                'unique_together': {('from_user', 'to_user', 'status')},
+                "verbose_name": "Relationship",
+                "verbose_name_plural": "Relationships",
+                "ordering": ("created",),
+                "unique_together": {("from_user", "to_user", "status")},
             },
         ),
     ]

@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('issues', '0060_auto_20221012_1528'),
+        ("issues", "0060_auto_20221012_1528"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='project',
-            name='send_update_email',
+            model_name="project",
+            name="send_update_email",
             field=models.BooleanField(default=True),
         ),
     ]

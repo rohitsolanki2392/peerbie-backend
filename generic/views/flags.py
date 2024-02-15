@@ -1,7 +1,11 @@
-from .generic import GenericForUserListView, GenericDetailView,\
-    GenericForContentListView
+from .generic import (
+    GenericForUserListView,
+    GenericDetailView,
+    GenericForContentListView,
+)
 
 from ..models import Flag
+
 # from offers.models import Offer
 # from events.models import Event
 from uploads.models import GalleryItem
@@ -13,7 +17,8 @@ from issues.models import Issue, Customer
 from ..serializers import FlagSerializer
 
 import logging
-flag_logger = logging.getLogger('commands')
+
+flag_logger = logging.getLogger("commands")
 
 
 class FlagForUserListView(GenericForUserListView):
@@ -25,13 +30,17 @@ class FlagForUserListView(GenericForUserListView):
         # from posts.models import Post
         # from questions.models import Question
         user = None
-        users_list = ['author', 'user', 'admin']
+        users_list = ["author", "user", "admin"]
         for item in users_list:
             if not user:
                 user = getattr(obj.content, item, None)
         user = self.user or obj.user
-        inappnotification_type = InAppNotificationType.objects.get(slug='flagged-content')
-        msg = obj.create_inappnotifications(user=user, inappnotification_type=inappnotification_type)
+        inappnotification_type = InAppNotificationType.objects.get(
+            slug="flagged-content"
+        )
+        msg = obj.create_inappnotifications(
+            user=user, inappnotification_type=inappnotification_type
+        )
         msg.save()
 
 
@@ -82,5 +91,9 @@ class FlagForLocationListView(GenericForContentListView):
     serializer_class = FlagSerializer
 
     def create_hook(self, obj):
-        inappnotification_type = InAppNotificationType.objects.get(slug='location-flagged')
-        obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
+        inappnotification_type = InAppNotificationType.objects.get(
+            slug="location-flagged"
+        )
+        obj.create_inappnotifications(
+            user=self.user, inappnotification_type=inappnotification_type
+        )

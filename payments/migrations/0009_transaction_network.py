@@ -7,14 +7,20 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0020_member_paid'),
-        ('payments', '0008_auto_20200818_0550'),
+        ("networks", "0020_member_paid"),
+        ("payments", "0008_auto_20200818_0550"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='transaction',
-            name='network',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='network_transaction', to='networks.Network'),
+            model_name="transaction",
+            name="network",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="network_transaction",
+                to="networks.Network",
+            ),
         ),
     ]

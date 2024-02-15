@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('payments', '0029_auto_20210725_1024'),
+        ("payments", "0029_auto_20210725_1024"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='networkcurrentplan',
-            name='had_trial',
+            model_name="networkcurrentplan",
+            name="had_trial",
             field=models.BooleanField(default=False),
         ),
     ]

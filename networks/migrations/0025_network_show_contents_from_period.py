@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0024_network_week_days'),
+        ("networks", "0024_network_week_days"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='network',
-            name='show_contents_from_period',
+            model_name="network",
+            name="show_contents_from_period",
             field=models.IntegerField(default=0),
         ),
     ]

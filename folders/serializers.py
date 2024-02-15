@@ -14,53 +14,54 @@ from utils.cache.utils import cached
 
 
 class FolderSerializer(BaseModelSerializer):
-
     def _summarized(self, obj):
         data = self._simplified(obj)
-        data.update({
-            'issue_status': obj.issue_status,
-            'closed_todos': obj.closed_todos,
-            'total_count': obj.total_count,
-            'open_todos': obj.open_todos,
-            'muted': obj.muted,
-            'archived': obj.archived
-
-        })
+        data.update(
+            {
+                "issue_status": obj.issue_status,
+                "closed_todos": obj.closed_todos,
+                "total_count": obj.total_count,
+                "open_todos": obj.open_todos,
+                "muted": obj.muted,
+                "archived": obj.archived,
+            }
+        )
         return data
 
     @cached(timeout=1000)
     def _simplified(self, obj):
-        return {'uid': obj.uid,
-                'post_count': obj.post_count(self.user, self.member),
-                # 'issue_status': obj.issue_status,
-                # 'closed_todos': obj.closed_todos,
-                # 'total_count': obj.total_count,
-                # 'open_todos': obj.open_todos,
-                'muted': obj.muted,
-                'archived': obj.archived,
-                'last_image': obj.last_content_image,
-                'one_off': obj.get_one_off,
-                'user': obj.get_user,
-                'custom_privacy': obj.formatted_custom_privacy,
-                'content_privacy': obj.content_privacy,
-                'repeat_cycle': obj.get_repeat_cycle,
-                'post_uid': obj.post_uid,
-                'privacy': obj.privacy,
-                'description': obj.description,
-                'network': obj.network_id,
-                'name': obj.name,
-                'channel': self.get_channel(obj),
-                'active_members': obj.active_members,
-                'total_members': obj.total_members,
-                'product_name': obj.product_name,
-                # 'user_open_todos': obj.user_open_todos,
-                # 'user_total_todos': obj.user_total_todos,
-                'collaboration': obj.collaboration,
-                'share_url': obj.share_url,
-                'follow': obj.follow,
-                'visible': obj.visible,
-                'status_post': obj.status_post,
-                }
+        return {
+            "uid": obj.uid,
+            "post_count": obj.post_count(self.user, self.member),
+            # 'issue_status': obj.issue_status,
+            # 'closed_todos': obj.closed_todos,
+            # 'total_count': obj.total_count,
+            # 'open_todos': obj.open_todos,
+            "muted": obj.muted,
+            "archived": obj.archived,
+            "last_image": obj.last_content_image,
+            "one_off": obj.get_one_off,
+            "user": obj.get_user,
+            "custom_privacy": obj.formatted_custom_privacy,
+            "content_privacy": obj.content_privacy,
+            "repeat_cycle": obj.get_repeat_cycle,
+            "post_uid": obj.post_uid,
+            "privacy": obj.privacy,
+            "description": obj.description,
+            "network": obj.network_id,
+            "name": obj.name,
+            "channel": self.get_channel(obj),
+            "active_members": obj.active_members,
+            "total_members": obj.total_members,
+            "product_name": obj.product_name,
+            # 'user_open_todos': obj.user_open_todos,
+            # 'user_total_todos': obj.user_total_todos,
+            "collaboration": obj.collaboration,
+            "share_url": obj.share_url,
+            "follow": obj.follow,
+            "visible": obj.visible,
+            "status_post": obj.status_post,
+        }
 
     def get_channel(self, obj):
         if obj.channel_id:
@@ -69,11 +70,10 @@ class FolderSerializer(BaseModelSerializer):
 
 
 class FolderListSerializer(BaseModelSerializer):
-
     @cached(timeout=1000)
     def _summarized(self, obj):
         data = obj.serialized_data
-        data['post_count'] = obj.post_count(self.user, self.member)
+        data["post_count"] = obj.post_count(self.user, self.member)
         return data
         # data = self._simplified(obj)
         # # data.update({
@@ -89,58 +89,59 @@ class FolderListSerializer(BaseModelSerializer):
 
     @cached(timeout=1000)
     def _simplified(self, obj):
-        return {'uid': obj.uid,
-                # 'issue_status': obj.issue_status,
-                # 'closed_todos': obj.closed_todos,
-                # 'total_count': obj.total_count,
-                # 'open_todos': obj.open_todos,
-                'muted': obj.muted,
-                # 'post_count': obj.post_count(self.user, self.member),
-                # 'issue_status': obj.issue_status,
-                # 'closed_todos': obj.closed_todos,
-                # 'total_count': obj.total_count,
-                # 'open_todos': obj.open_todos,
-                # 'muted': obj.muted,
-                # 'archived': obj.archived,
-                'last_image': obj.last_content_image,
-                'one_off': obj.get_one_off,
-                'user': obj.get_user,
-                'custom_privacy': obj.formatted_custom_privacy,
-                'content_privacy': obj.content_privacy,
-                'repeat_cycle': obj.get_repeat_cycle,
-                # 'post_uid': obj.post_uid,
-                'privacy': obj.privacy,
-                'description': obj.description,
-                'network': obj.network_id,
-                'name': obj.name,
-                'channel': self.get_channel(obj),
-                # 'active_members': obj.active_members,
-                # 'total_members': obj.total_members,
-                # 'product_name': obj.product_name,
-                # 'user_open_todos': obj.user_open_todos,
-                # 'user_total_todos': obj.user_total_todos,
-                'collaboration': obj.collaboration,
-                'share_url': obj.share_url,
-                'follow': obj.follow,
-                'visible': obj.visible,
-                'status_post': obj.status_post,
-                }
+        return {
+            "uid": obj.uid,
+            # 'issue_status': obj.issue_status,
+            # 'closed_todos': obj.closed_todos,
+            # 'total_count': obj.total_count,
+            # 'open_todos': obj.open_todos,
+            "muted": obj.muted,
+            # 'post_count': obj.post_count(self.user, self.member),
+            # 'issue_status': obj.issue_status,
+            # 'closed_todos': obj.closed_todos,
+            # 'total_count': obj.total_count,
+            # 'open_todos': obj.open_todos,
+            # 'muted': obj.muted,
+            # 'archived': obj.archived,
+            "last_image": obj.last_content_image,
+            "one_off": obj.get_one_off,
+            "user": obj.get_user,
+            "custom_privacy": obj.formatted_custom_privacy,
+            "content_privacy": obj.content_privacy,
+            "repeat_cycle": obj.get_repeat_cycle,
+            # 'post_uid': obj.post_uid,
+            "privacy": obj.privacy,
+            "description": obj.description,
+            "network": obj.network_id,
+            "name": obj.name,
+            "channel": self.get_channel(obj),
+            # 'active_members': obj.active_members,
+            # 'total_members': obj.total_members,
+            # 'product_name': obj.product_name,
+            # 'user_open_todos': obj.user_open_todos,
+            # 'user_total_todos': obj.user_total_todos,
+            "collaboration": obj.collaboration,
+            "share_url": obj.share_url,
+            "follow": obj.follow,
+            "visible": obj.visible,
+            "status_post": obj.status_post,
+        }
 
 
 class UserToDoListSerializer(BaseModelSerializer):
-
     @cached(timeout=1000)
     def _summarized(self, obj):
         data = obj.get_todolist_serialized_data
-        data['post_uid'] = obj.post_uid
-        data.update({
-            'closed_todos': 0,
-            'total_count': 0,
-            'open_todos': 0,
-            'user_open_todos': 0,
-            'user_total_todos': 0,
-
-        })
+        data["post_uid"] = obj.post_uid
+        data.update(
+            {
+                "closed_todos": 0,
+                "total_count": 0,
+                "open_todos": 0,
+                "user_open_todos": 0,
+                "user_total_todos": 0,
+            }
+        )
         return data
 
     @cached(timeout=1000)
@@ -149,35 +150,35 @@ class UserToDoListSerializer(BaseModelSerializer):
 
 
 class ToDoListSerializer(BaseModelSerializer):
-
     @cached(timeout=1000)
     def _summarized(self, obj):
         data = obj.get_todolist_serialized_data
         data.update(obj.get_counts)
-        data['post_uid'] = obj.post_uid
+        data["post_uid"] = obj.post_uid
         return data
 
     @cached(timeout=1000)
     def _simplified(self, obj):
         # return self._summarized(obj)
-        return {'uid': obj.uid,
-                'muted': obj.muted,
-                'one_off': obj.get_one_off,
-                'user': obj.get_user,
-                'custom_privacy': obj.formatted_custom_privacy,
-                'content_privacy': obj.content_privacy,
-                'repeat_cycle': obj.get_repeat_cycle,
-                'privacy': obj.privacy,
-                'description': obj.description,
-                'network': obj.network_id,
-                'name': obj.name,
-                'archived': obj.archived,
-                'channel': self.get_channel(obj),
-                'collaboration': obj.collaboration,
-                'share_url': obj.share_url,
-                'follow': obj.follow,
-                'visible': obj.visible,
-                'post_uid': obj.post_uid,
-                'status_post': obj.status_post,
-                'members_count': obj.visible_users.all().count()
-                }
+        return {
+            "uid": obj.uid,
+            "muted": obj.muted,
+            "one_off": obj.get_one_off,
+            "user": obj.get_user,
+            "custom_privacy": obj.formatted_custom_privacy,
+            "content_privacy": obj.content_privacy,
+            "repeat_cycle": obj.get_repeat_cycle,
+            "privacy": obj.privacy,
+            "description": obj.description,
+            "network": obj.network_id,
+            "name": obj.name,
+            "archived": obj.archived,
+            "channel": self.get_channel(obj),
+            "collaboration": obj.collaboration,
+            "share_url": obj.share_url,
+            "follow": obj.follow,
+            "visible": obj.visible,
+            "post_uid": obj.post_uid,
+            "status_post": obj.status_post,
+            "members_count": obj.visible_users.all().count(),
+        }

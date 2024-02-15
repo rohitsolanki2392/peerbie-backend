@@ -7,16 +7,24 @@ import uuid
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0028_auto_20220919_0324'),
+        ("users", "0028_auto_20220919_0324"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='EmailValidation',
+            name="EmailValidation",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('token', models.CharField(max_length=100)),
-                ('email', models.EmailField(max_length=254)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("token", models.CharField(max_length=100)),
+                ("email", models.EmailField(max_length=254)),
             ],
         ),
     ]

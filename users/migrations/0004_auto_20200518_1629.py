@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0003_profile_zoom_token'),
+        ("users", "0003_profile_zoom_token"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='contactinformation',
-            name='tags',
-            field=models.ManyToManyField(blank=True, to='users.Tag'),
+            model_name="contactinformation",
+            name="tags",
+            field=models.ManyToManyField(blank=True, to="users.Tag"),
         ),
     ]

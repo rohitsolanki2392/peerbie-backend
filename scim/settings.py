@@ -19,48 +19,48 @@ import importlib
 from django.conf import settings
 
 # Settings defined by user in root settings file for their project.
-USER_SETTINGS = getattr(settings, 'SCIM_SERVICE_PROVIDER', None)
+USER_SETTINGS = getattr(settings, "SCIM_SERVICE_PROVIDER", None)
 
 DEFAULTS = {
-    'USER_ADAPTER': 'scim.adapters.SCIMUser',
-    'GROUP_MODEL': 'django.contrib.auth.models.Group',
-    'GROUP_ADAPTER': 'scim.adapters.SCIMGroup',
-    'USER_FILTER_PARSER': 'scim.filters.UserFilterQuery',
-    'GROUP_FILTER_PARSER': 'scim.filters.GroupFilterQuery',
-    'SERVICE_PROVIDER_CONFIG_MODEL': 'scim.models.SCIMServiceProviderConfig',
-    'BASE_LOCATION_GETTER': 'scim.utils.default_base_scim_location_getter',
-    'GET_EXTRA_MODEL_FILTER_KWARGS_GETTER': 'scim.utils.default_get_extra_model_filter_kwargs_getter',
-    'GET_EXTRA_MODEL_EXCLUDE_KWARGS_GETTER': 'scim.utils.default_get_extra_model_exclude_kwargs_getter',
-    'GET_OBJECT_POST_PROCESSOR_GETTER': 'scim.utils.default_get_object_post_processor_getter',
-    'GET_QUERYSET_POST_PROCESSOR_GETTER': 'scim.utils.default_get_queryset_post_processor_getter',
-    'SCHEMAS_GETTER': 'scim.schemas.default_schemas_getter',
-    'DOCUMENTATION_URI': None,
-    'SCHEME': 'https',
-    'NETLOC': None,
-    'AUTHENTICATION_SCHEMES': [],
-    'WWW_AUTHENTICATE_HEADER': 'Basic realm="django-scim2"',
+    "USER_ADAPTER": "scim.adapters.SCIMUser",
+    "GROUP_MODEL": "django.contrib.auth.models.Group",
+    "GROUP_ADAPTER": "scim.adapters.SCIMGroup",
+    "USER_FILTER_PARSER": "scim.filters.UserFilterQuery",
+    "GROUP_FILTER_PARSER": "scim.filters.GroupFilterQuery",
+    "SERVICE_PROVIDER_CONFIG_MODEL": "scim.models.SCIMServiceProviderConfig",
+    "BASE_LOCATION_GETTER": "scim.utils.default_base_scim_location_getter",
+    "GET_EXTRA_MODEL_FILTER_KWARGS_GETTER": "scim.utils.default_get_extra_model_filter_kwargs_getter",
+    "GET_EXTRA_MODEL_EXCLUDE_KWARGS_GETTER": "scim.utils.default_get_extra_model_exclude_kwargs_getter",
+    "GET_OBJECT_POST_PROCESSOR_GETTER": "scim.utils.default_get_object_post_processor_getter",
+    "GET_QUERYSET_POST_PROCESSOR_GETTER": "scim.utils.default_get_queryset_post_processor_getter",
+    "SCHEMAS_GETTER": "scim.schemas.default_schemas_getter",
+    "DOCUMENTATION_URI": None,
+    "SCHEME": "https",
+    "NETLOC": None,
+    "AUTHENTICATION_SCHEMES": [],
+    "WWW_AUTHENTICATE_HEADER": 'Basic realm="django-scim2"',
 }
 
 # List of settings that cannot be empty
 MANDATORY = (
-    'NETLOC',
-    'AUTHENTICATION_SCHEMES',
+    "NETLOC",
+    "AUTHENTICATION_SCHEMES",
 )
 
 # List of settings that may be in string import notation.
 IMPORT_STRINGS = (
-    'USER_ADAPTER',
-    'GROUP_MODEL',
-    'GROUP_ADAPTER',
-    'USER_FILTER_PARSER',
-    'GROUP_FILTER_PARSER',
-    'SERVICE_PROVIDER_CONFIG_MODEL',
-    'BASE_LOCATION_GETTER',
-    'GET_EXTRA_MODEL_FILTER_KWARGS_GETTER',
-    'GET_EXTRA_MODEL_EXCLUDE_KWARGS_GETTER',
-    'GET_OBJECT_POST_PROCESSOR_GETTER',
-    'GET_QUERYSET_POST_PROCESSOR_GETTER',
-    'SCHEMAS_GETTER',
+    "USER_ADAPTER",
+    "GROUP_MODEL",
+    "GROUP_ADAPTER",
+    "USER_FILTER_PARSER",
+    "GROUP_FILTER_PARSER",
+    "SERVICE_PROVIDER_CONFIG_MODEL",
+    "BASE_LOCATION_GETTER",
+    "GET_EXTRA_MODEL_FILTER_KWARGS_GETTER",
+    "GET_EXTRA_MODEL_EXCLUDE_KWARGS_GETTER",
+    "GET_OBJECT_POST_PROCESSOR_GETTER",
+    "GET_QUERYSET_POST_PROCESSOR_GETTER",
+    "SCHEMAS_GETTER",
 )
 
 
@@ -81,12 +81,17 @@ def import_from_string(val, setting_name):
     Attempt to import a class from a string representation.
     """
     try:
-        parts = val.split('.')
-        module_path, class_name = '.'.join(parts[:-1]), parts[-1]
+        parts = val.split(".")
+        module_path, class_name = ".".join(parts[:-1]), parts[-1]
         module = importlib.import_module(module_path)
         return getattr(module, class_name)
     except ImportError as e:
-        msg = "Could not import '%s' for setting '%s'. %s: %s." % (val, setting_name, e.__class__.__name__, e)
+        msg = "Could not import '%s' for setting '%s'. %s: %s." % (
+            val,
+            setting_name,
+            e.__class__.__name__,
+            e,
+        )
         raise ImportError(msg)
 
 
@@ -98,7 +103,9 @@ class SCIMServiceProviderSettings(object):
     and return the class, rather than the string literal.
     """
 
-    def __init__(self, user_settings=None, defaults=None, import_strings=None, mandatory=None):
+    def __init__(
+        self, user_settings=None, defaults=None, import_strings=None, mandatory=None
+    ):
         self.user_settings = user_settings or {}
         self.defaults = defaults or {}
         self.import_strings = import_strings or ()
@@ -127,7 +134,11 @@ class SCIMServiceProviderSettings(object):
 
     def validate_setting(self, attr, val):
         if not val and attr in self.mandatory:
-            raise AttributeError("SCIMServiceProvider setting: '%s' is mandatory" % attr)
+            raise AttributeError(
+                "SCIMServiceProvider setting: '%s' is mandatory" % attr
+            )
 
 
-scim_settings = SCIMServiceProviderSettings(USER_SETTINGS, DEFAULTS, IMPORT_STRINGS, MANDATORY)
+scim_settings = SCIMServiceProviderSettings(
+    USER_SETTINGS, DEFAULTS, IMPORT_STRINGS, MANDATORY
+)

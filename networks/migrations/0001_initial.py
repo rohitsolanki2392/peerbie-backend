@@ -14,112 +14,306 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('geo', '0002_auto_20200515_0634'),
+        ("geo", "0002_auto_20200515_0634"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='Channel',
+            name="Channel",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('access', models.IntegerField(choices=[(0, 'Open'), (1, 'Closed'), (2, 'Hidden'), (3, 'Secret'), (4, 'External')], default=0)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('name', models.CharField(max_length=100)),
-                ('description', models.TextField(blank=True, null=True)),
-                ('content_privacy',  models.JSONField()),
-                ('custom_privacy', django.contrib.postgres.fields.ArrayField(base_field=models.IntegerField(), size=None)),
-                ('share_url', models.URLField(blank=True, max_length=255, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                (
+                    "access",
+                    models.IntegerField(
+                        choices=[
+                            (0, "Open"),
+                            (1, "Closed"),
+                            (2, "Hidden"),
+                            (3, "Secret"),
+                            (4, "External"),
+                        ],
+                        default=0,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                ("name", models.CharField(max_length=100)),
+                ("description", models.TextField(blank=True, null=True)),
+                ("content_privacy", models.JSONField()),
+                (
+                    "custom_privacy",
+                    django.contrib.postgres.fields.ArrayField(
+                        base_field=models.IntegerField(), size=None
+                    ),
+                ),
+                ("share_url", models.URLField(blank=True, max_length=255, null=True)),
             ],
         ),
         migrations.CreateModel(
-            name='ChannelMember',
+            name="ChannelMember",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('state', models.IntegerField(choices=[(0, 'Requested'), (1, 'Active'), (2, 'Rejected')], default=1)),
-                ('type', models.IntegerField(choices=[(0, 'Normal'), (1, 'Admin')], default=0)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "state",
+                    models.IntegerField(
+                        choices=[(0, "Requested"), (1, "Active"), (2, "Rejected")],
+                        default=1,
+                    ),
+                ),
+                (
+                    "type",
+                    models.IntegerField(
+                        choices=[(0, "Normal"), (1, "Admin")], default=0
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='Member',
+            name="Member",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('state', models.IntegerField(choices=[(0, 'Pending'), (1, 'Active'), (2, 'Denied'), (3, 'Expired')], default=0)),
-                ('expires', models.DateTimeField(blank=True, null=True)),
-                ('referred_by_id', models.CharField(blank=True, max_length=32, null=True)),
-                ('referred_by_member', models.CharField(blank=True, max_length=32, null=True)),
-                ('primary_role', models.CharField(blank=True, max_length=250, null=True)),
-                ('primary_role_en', models.CharField(blank=True, max_length=250, null=True)),
-                ('primary_role_tr', models.CharField(blank=True, max_length=250, null=True)),
-                ('role_details',  models.JSONField()),
-                ('joined', models.DateTimeField(default=datetime.datetime.utcnow)),
-                ('validated', models.BooleanField(blank=True, default=False, null=True)),
-                ('verification_code', models.CharField(blank=True, max_length=8, null=True)),
-                ('verification_expires', models.DateTimeField(blank=True, null=True)),
-                ('formatted_role', models.TextField(blank=True, null=True)),
-                ('formatted_role_en', models.TextField(blank=True, null=True)),
-                ('formatted_role_tr', models.TextField(blank=True, null=True)),
-                ('bio_line', models.TextField(blank=True, null=True)),
-                ('availability_status', models.TextField(blank=True, default='Available', null=True)),
-                ('last_seen', models.DateTimeField(blank=True, null=True)),
-                ('posts_last_seen', models.DateTimeField(blank=True, null=True)),
-                ('verification_email', models.EmailField(blank=True, max_length=254, null=True)),
-                ('type', models.IntegerField(choices=[(0, 'Normal'), (1, 'Admin'), (2, 'Lead')], default=0)),
-                ('visibility', models.BooleanField(default=True)),
-                ('profession', models.CharField(blank=True, max_length=100, null=True)),
-                ('responsibility', models.CharField(blank=True, max_length=250, null=True)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                (
+                    "state",
+                    models.IntegerField(
+                        choices=[
+                            (0, "Pending"),
+                            (1, "Active"),
+                            (2, "Denied"),
+                            (3, "Expired"),
+                        ],
+                        default=0,
+                    ),
+                ),
+                ("expires", models.DateTimeField(blank=True, null=True)),
+                (
+                    "referred_by_id",
+                    models.CharField(blank=True, max_length=32, null=True),
+                ),
+                (
+                    "referred_by_member",
+                    models.CharField(blank=True, max_length=32, null=True),
+                ),
+                (
+                    "primary_role",
+                    models.CharField(blank=True, max_length=250, null=True),
+                ),
+                (
+                    "primary_role_en",
+                    models.CharField(blank=True, max_length=250, null=True),
+                ),
+                (
+                    "primary_role_tr",
+                    models.CharField(blank=True, max_length=250, null=True),
+                ),
+                ("role_details", models.JSONField()),
+                ("joined", models.DateTimeField(default=datetime.datetime.utcnow)),
+                (
+                    "validated",
+                    models.BooleanField(blank=True, default=False, null=True),
+                ),
+                (
+                    "verification_code",
+                    models.CharField(blank=True, max_length=8, null=True),
+                ),
+                ("verification_expires", models.DateTimeField(blank=True, null=True)),
+                ("formatted_role", models.TextField(blank=True, null=True)),
+                ("formatted_role_en", models.TextField(blank=True, null=True)),
+                ("formatted_role_tr", models.TextField(blank=True, null=True)),
+                ("bio_line", models.TextField(blank=True, null=True)),
+                (
+                    "availability_status",
+                    models.TextField(blank=True, default="Available", null=True),
+                ),
+                ("last_seen", models.DateTimeField(blank=True, null=True)),
+                ("posts_last_seen", models.DateTimeField(blank=True, null=True)),
+                (
+                    "verification_email",
+                    models.EmailField(blank=True, max_length=254, null=True),
+                ),
+                (
+                    "type",
+                    models.IntegerField(
+                        choices=[(0, "Normal"), (1, "Admin"), (2, "Lead")], default=0
+                    ),
+                ),
+                ("visibility", models.BooleanField(default=True)),
+                ("profession", models.CharField(blank=True, max_length=100, null=True)),
+                (
+                    "responsibility",
+                    models.CharField(blank=True, max_length=250, null=True),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='Network',
+            name="Network",
             fields=[
-                ('geo_point', django.contrib.gis.db.models.fields.PointField(blank=True, null=True, srid=4326)),
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('name', models.CharField(max_length=120)),
-                ('name_en', models.CharField(max_length=120, null=True)),
-                ('name_tr', models.CharField(max_length=120, null=True)),
-                ('created', models.DateTimeField(auto_now_add=True)),
-                ('state', models.IntegerField(choices=[(0, 'Draft'), (1, 'Active'), (2, 'Inactive')], default=0)),
-                ('verified', models.BooleanField(default=False)),
-                ('volunteer_network', models.BooleanField(default=False)),
-                ('network_type', models.IntegerField(choices=[], default=0, verbose_name='Network Types')),
-                ('network_type_other', models.CharField(blank=True, max_length=60)),
-                ('website', models.URLField(blank=True)),
-                ('mission_statement', models.TextField(blank=True)),
-                ('about', models.CharField(blank=True, max_length=150)),
-                ('coverage', models.IntegerField(choices=[(0, 'Local'), (1, 'Region'), (2, 'Country'), (3, 'Global')], default=0, verbose_name='Coverage')),
-                ('api_request_state', models.IntegerField(choices=[(0, 'Open'), (1, 'Pending'), (2, 'Denied'), (3, 'Granted'), (4, 'Invite_Only')], default=0)),
-                ('pinned_post_expiration', models.DateTimeField(blank=True, null=True)),
-                ('send_weekly_report', models.BooleanField(default=True)),
-                ('validation_value', models.CharField(blank=True, max_length=50, null=True)),
-                ('sub_category', models.IntegerField(db_column='sub_category_id', default=0)),
-                ('points_earning', models.BooleanField(default=True)),
-                ('sharability', models.BooleanField(default=True, verbose_name='Shareability')),
-                ('welcome', models.BooleanField(default=True)),
-                ('referability', models.BooleanField(default=True)),
-                ('add_member', models.BooleanField(default=True)),
-                ('account', models.CharField(blank=True, max_length=32, null=True)),
-                ('welcome_duration', models.BigIntegerField(blank=True, default=30, null=True)),
-                ('sub_type', models.DecimalField(decimal_places=1, max_digits=10, null=True)),
-                ('static_locations', models.BooleanField(default=False)),
-                ('list_locations', models.BooleanField(default=False)),
-                ('list_votes', models.BooleanField(default=False)),
-                ('title', models.CharField(blank=True, max_length=100, null=True)),
-                ('ios_app_url', models.CharField(blank=True, max_length=500, null=True)),
-                ('and_app_url', models.CharField(blank=True, max_length=500, null=True)),
-                ('ios_app_id', models.CharField(blank=True, max_length=500, null=True)),
-                ('and_app_id', models.CharField(blank=True, max_length=500, null=True)),
-                ('ios_package_name', models.CharField(blank=True, max_length=500, null=True)),
-                ('and_package_name', models.CharField(blank=True, max_length=500, null=True)),
-                ('post_category_title', models.BooleanField(default=False)),
-                ('timezone', models.CharField(blank=True, max_length=20, null=True)),
-                ('reminder_settings',  models.JSONField(default='{\n        "week_start": "Monday",\n        "month_start": "1",\n        "this_week": "Till Next Monday",\n        "work_week": "Monday-Friday",\n        "work_day_starts": "7 AM",\n        "work_day_ends": "6 PM"\n        }')),
-                ('address', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='address', to='geo.Address')),
-                ('admin', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='network_admin', to=settings.AUTH_USER_MODEL)),
+                (
+                    "geo_point",
+                    django.contrib.gis.db.models.fields.PointField(
+                        blank=True, null=True, srid=4326
+                    ),
+                ),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("name", models.CharField(max_length=120)),
+                ("name_en", models.CharField(max_length=120, null=True)),
+                ("name_tr", models.CharField(max_length=120, null=True)),
+                ("created", models.DateTimeField(auto_now_add=True)),
+                (
+                    "state",
+                    models.IntegerField(
+                        choices=[(0, "Draft"), (1, "Active"), (2, "Inactive")],
+                        default=0,
+                    ),
+                ),
+                ("verified", models.BooleanField(default=False)),
+                ("volunteer_network", models.BooleanField(default=False)),
+                (
+                    "network_type",
+                    models.IntegerField(
+                        choices=[], default=0, verbose_name="Network Types"
+                    ),
+                ),
+                ("network_type_other", models.CharField(blank=True, max_length=60)),
+                ("website", models.URLField(blank=True)),
+                ("mission_statement", models.TextField(blank=True)),
+                ("about", models.CharField(blank=True, max_length=150)),
+                (
+                    "coverage",
+                    models.IntegerField(
+                        choices=[
+                            (0, "Local"),
+                            (1, "Region"),
+                            (2, "Country"),
+                            (3, "Global"),
+                        ],
+                        default=0,
+                        verbose_name="Coverage",
+                    ),
+                ),
+                (
+                    "api_request_state",
+                    models.IntegerField(
+                        choices=[
+                            (0, "Open"),
+                            (1, "Pending"),
+                            (2, "Denied"),
+                            (3, "Granted"),
+                            (4, "Invite_Only"),
+                        ],
+                        default=0,
+                    ),
+                ),
+                ("pinned_post_expiration", models.DateTimeField(blank=True, null=True)),
+                ("send_weekly_report", models.BooleanField(default=True)),
+                (
+                    "validation_value",
+                    models.CharField(blank=True, max_length=50, null=True),
+                ),
+                (
+                    "sub_category",
+                    models.IntegerField(db_column="sub_category_id", default=0),
+                ),
+                ("points_earning", models.BooleanField(default=True)),
+                (
+                    "sharability",
+                    models.BooleanField(default=True, verbose_name="Shareability"),
+                ),
+                ("welcome", models.BooleanField(default=True)),
+                ("referability", models.BooleanField(default=True)),
+                ("add_member", models.BooleanField(default=True)),
+                ("account", models.CharField(blank=True, max_length=32, null=True)),
+                (
+                    "welcome_duration",
+                    models.BigIntegerField(blank=True, default=30, null=True),
+                ),
+                (
+                    "sub_type",
+                    models.DecimalField(decimal_places=1, max_digits=10, null=True),
+                ),
+                ("static_locations", models.BooleanField(default=False)),
+                ("list_locations", models.BooleanField(default=False)),
+                ("list_votes", models.BooleanField(default=False)),
+                ("title", models.CharField(blank=True, max_length=100, null=True)),
+                (
+                    "ios_app_url",
+                    models.CharField(blank=True, max_length=500, null=True),
+                ),
+                (
+                    "and_app_url",
+                    models.CharField(blank=True, max_length=500, null=True),
+                ),
+                ("ios_app_id", models.CharField(blank=True, max_length=500, null=True)),
+                ("and_app_id", models.CharField(blank=True, max_length=500, null=True)),
+                (
+                    "ios_package_name",
+                    models.CharField(blank=True, max_length=500, null=True),
+                ),
+                (
+                    "and_package_name",
+                    models.CharField(blank=True, max_length=500, null=True),
+                ),
+                ("post_category_title", models.BooleanField(default=False)),
+                ("timezone", models.CharField(blank=True, max_length=20, null=True)),
+                (
+                    "reminder_settings",
+                    models.JSONField(
+                        default='{\n        "week_start": "Monday",\n        "month_start": "1",\n        "this_week": "Till Next Monday",\n        "work_week": "Monday-Friday",\n        "work_day_starts": "7 AM",\n        "work_day_ends": "6 PM"\n        }'
+                    ),
+                ),
+                (
+                    "address",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="address",
+                        to="geo.Address",
+                    ),
+                ),
+                (
+                    "admin",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="network_admin",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
         ),
     ]

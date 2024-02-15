@@ -8,23 +8,37 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('network_settings', '0009_subscriptiontemplate_stripe_price_id'),
-        ('networks', '0026_auto_20210125_0413'),
-        ('payments', '0022_auto_20210207_1429'),
+        ("network_settings", "0009_subscriptiontemplate_stripe_price_id"),
+        ("networks", "0026_auto_20210125_0413"),
+        ("payments", "0022_auto_20210207_1429"),
     ]
 
     operations = [
         migrations.RenameModel(
-            old_name='UsersCurrentPlan',
-            new_name='NetworkCurrentPlan',
+            old_name="UsersCurrentPlan",
+            new_name="NetworkCurrentPlan",
         ),
         migrations.AlterModelOptions(
-            name='networkcurrentplan',
+            name="networkcurrentplan",
             options={},
         ),
         migrations.AlterField(
-            model_name='transaction',
-            name='action',
-            field=models.IntegerField(choices=[(0, 'ADDPAYMENTMETHOD'), (1, 'CHANGEPLAN'), (2, 'CHANGESEAT'), (3, 'CHANGEINTERVAL'), (3, 'CANCELLED'), (3, 'CREATESUBSCRIPTION'), (4, 'EXTENDTRIAL'), (5, 'DELETESUBSCRIPTIONITEM'), (6, 'ADDSUBSCRIPTIONITEM')], null=True, verbose_name='Action'),
+            model_name="transaction",
+            name="action",
+            field=models.IntegerField(
+                choices=[
+                    (0, "ADDPAYMENTMETHOD"),
+                    (1, "CHANGEPLAN"),
+                    (2, "CHANGESEAT"),
+                    (3, "CHANGEINTERVAL"),
+                    (3, "CANCELLED"),
+                    (3, "CREATESUBSCRIPTION"),
+                    (4, "EXTENDTRIAL"),
+                    (5, "DELETESUBSCRIPTIONITEM"),
+                    (6, "ADDSUBSCRIPTIONITEM"),
+                ],
+                null=True,
+                verbose_name="Action",
+            ),
         ),
     ]

@@ -2,4 +2,4 @@ from django.apps import AppConfig
 
 
 class NetworkSettingsConfig(AppConfig):
-    name = 'network_settings'
+    name = "network_settings"

@@ -10,31 +10,99 @@ import uuid
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0026_auto_20210125_0413'),
+        ("networks", "0026_auto_20210125_0413"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ('network_settings', '0009_subscriptiontemplate_stripe_price_id'),
-        ('payments', '0023_auto_20210224_1530'),
+        ("network_settings", "0009_subscriptiontemplate_stripe_price_id"),
+        ("payments", "0023_auto_20210224_1530"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='UserSubscriptionPlan',
+            name="UserSubscriptionPlan",
             fields=[
-                ('uid', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created', models.DateTimeField(default=datetime.datetime.utcnow)),
-                ('start_date', models.DateTimeField(blank=True, null=True, verbose_name='Start Date')),
-                ('renewable_date', models.DateTimeField(blank=True, null=True, verbose_name='Renew Date')),
-                ('termination_request_date', models.DateTimeField(blank=True, null=True)),
-                ('termination_date', models.DateTimeField(blank=True, null=True)),
-                ('cancelled', models.BooleanField(default=False)),
-                ('stripe_subscription_id', models.CharField(blank=True, max_length=240, null=True)),
-                ('trial_end', models.DateTimeField(blank=True, null=True, verbose_name='Trial End')),
-                ('cancelled_stripe_subscription_id', models.CharField(blank=True, max_length=240, null=True)),
-                ('subscription_created_date', models.DateTimeField(blank=True, null=True, verbose_name='Subscription Created')),
-                ('network', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='member_current_plan', to='networks.Network')),
-                ('subscription_template', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='user_subscription', to='network_settings.SubscriptionTemplate')),
-                ('transactions', models.ManyToManyField(blank=True, related_name='user_subscription', to='payments.Transaction')),
-                ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
+                (
+                    "uid",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created", models.DateTimeField(default=datetime.datetime.utcnow)),
+                (
+                    "start_date",
+                    models.DateTimeField(
+                        blank=True, null=True, verbose_name="Start Date"
+                    ),
+                ),
+                (
+                    "renewable_date",
+                    models.DateTimeField(
+                        blank=True, null=True, verbose_name="Renew Date"
+                    ),
+                ),
+                (
+                    "termination_request_date",
+                    models.DateTimeField(blank=True, null=True),
+                ),
+                ("termination_date", models.DateTimeField(blank=True, null=True)),
+                ("cancelled", models.BooleanField(default=False)),
+                (
+                    "stripe_subscription_id",
+                    models.CharField(blank=True, max_length=240, null=True),
+                ),
+                (
+                    "trial_end",
+                    models.DateTimeField(
+                        blank=True, null=True, verbose_name="Trial End"
+                    ),
+                ),
+                (
+                    "cancelled_stripe_subscription_id",
+                    models.CharField(blank=True, max_length=240, null=True),
+                ),
+                (
+                    "subscription_created_date",
+                    models.DateTimeField(
+                        blank=True, null=True, verbose_name="Subscription Created"
+                    ),
+                ),
+                (
+                    "network",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="member_current_plan",
+                        to="networks.Network",
+                    ),
+                ),
+                (
+                    "subscription_template",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="user_subscription",
+                        to="network_settings.SubscriptionTemplate",
+                    ),
+                ),
+                (
+                    "transactions",
+                    models.ManyToManyField(
+                        blank=True,
+                        related_name="user_subscription",
+                        to="payments.Transaction",
+                    ),
+                ),
+                (
+                    "user",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
         ),
     ]

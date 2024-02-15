@@ -7,13 +7,15 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0009_auto_20200608_0946'),
+        ("networks", "0009_auto_20200608_0946"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='channel',
-            name='custom_privacy',
-            field=django.contrib.postgres.fields.ArrayField(base_field=models.IntegerField(), blank=True, null=True, size=None),
+            model_name="channel",
+            name="custom_privacy",
+            field=django.contrib.postgres.fields.ArrayField(
+                base_field=models.IntegerField(), blank=True, null=True, size=None
+            ),
         ),
     ]

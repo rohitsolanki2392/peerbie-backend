@@ -10,7 +10,7 @@ from scim.adapters import SCIMUser
 
 logger = logging.getLogger(__name__)
 
-SCHEMA_URI_APP_USER = 'urn:peerbie:params:scim:schemas:extension:peerbie:2.0:User'
+SCHEMA_URI_APP_USER = "urn:peerbie:params:scim:schemas:extension:peerbie:2.0:User"
 
 
 class SCIMUser(SCIMUser):
@@ -33,7 +33,7 @@ class SCIMUser(SCIMUser):
         Return the displayName of the user per the SCIM spec.
         """
         if self.obj.first_name and self.obj.last_name:
-            return f'{self.obj.first_name} {self.obj.last_name}'
+            return f"{self.obj.first_name} {self.obj.last_name}"
         return self.obj.email
 
     @property
@@ -62,10 +62,12 @@ class SCIMUser(SCIMUser):
         Return the meta object of the user per the SCIM spec.
         """
         d = {
-            'resourceType': self.resource_type,
-            'created': self.obj.date_joined.isoformat(timespec='milliseconds'),
-            'lastModified': self.obj.profile.modified.isoformat(timespec='milliseconds'),
-            'location': self.location,
+            "resourceType": self.resource_type,
+            "created": self.obj.date_joined.isoformat(timespec="milliseconds"),
+            "lastModified": self.obj.profile.modified.isoformat(
+                timespec="milliseconds"
+            ),
+            "location": self.location,
         }
 
         return d
@@ -76,12 +78,14 @@ class SCIMUser(SCIMUser):
         ready for conversion to a JSON object.
         """
         d = super().to_dict()
-        d.update({
-            'userName': self.obj.profile.scim_username,
-            SCHEMA_URI_APP_USER: {
-                'companyId': None,
-            },
-        })
+        d.update(
+            {
+                "userName": self.obj.profile.scim_username,
+                SCHEMA_URI_APP_USER: {
+                    "companyId": None,
+                },
+            }
+        )
 
         return d
 
@@ -102,23 +106,23 @@ class SCIMUser(SCIMUser):
 
         # self.obj.company_id = Noneself.request.user.company_id
 
-        self.parse_active(d.get('active'))
+        self.parse_active(d.get("active"))
 
-        self.obj.first_name = d.get('name', {}).get('givenName') or ''
+        self.obj.first_name = d.get("name", {}).get("givenName") or ""
 
-        self.obj.last_name = d.get('name', {}).get('familyName') or ''
+        self.obj.last_name = d.get("name", {}).get("familyName") or ""
 
-        self.parse_email(d.get('emails'))
+        self.parse_email(d.get("emails"))
 
-        if not self.obj.email and d.get('userName'):
-            self.validate_email(d.get('userName'))
-            self.obj.email = d.get('userName')
+        if not self.obj.email and d.get("userName"):
+            self.validate_email(d.get("userName"))
+            self.obj.email = d.get("userName")
 
         if self.is_new_user and not self.obj.email:
-            raise scim_exceptions.BadRequestError('Empty email value')
+            raise scim_exceptions.BadRequestError("Empty email value")
 
-        self.obj.scim_username = d.get('userName')
-        self.obj.scim_external_id = d.get('externalId') or ''
+        self.obj.scim_username = d.get("userName")
+        self.obj.scim_external_id = d.get("externalId") or ""
 
         self.obj.username = self.obj.email
 
@@ -138,8 +142,10 @@ class SCIMUser(SCIMUser):
         if emails_value:
             email = None
             if isinstance(emails_value, list):
-                primary_emails = [e['value'] for e in emails_value if e.get('primary')]
-                other_emails = [e['value'] for e in emails_value if not e.get('primary')]
+                primary_emails = [e["value"] for e in emails_value if e.get("primary")]
+                other_emails = [
+                    e["value"] for e in emails_value if not e.get("primary")
+                ]
                 # Make primary emails the first in the list
                 sorted_emails = list(map(str.strip, primary_emails + other_emails))
                 email = sorted_emails[0] if sorted_emails else None
@@ -148,7 +154,7 @@ class SCIMUser(SCIMUser):
                 # OneLogin sends a dict despite the spec:
                 #   https://tools.ietf.org/html/rfc7643#section-4.1.2
                 #   https://tools.ietf.org/html/rfc7643#section-8.2
-                email = (emails_value.get('value') or '').strip()
+                email = (emails_value.get("value") or "").strip()
 
             self.validate_email(email)
 
@@ -160,7 +166,7 @@ class SCIMUser(SCIMUser):
             validator = core.validators.EmailValidator()
             validator(email)
         except core.exceptions.ValidationError:
-            raise scim_exceptions.BadRequestError('Invalid email value')
+            raise scim_exceptions.BadRequestError("Invalid email value")
 
     def save(self):
         if self.is_new_user:
@@ -178,17 +184,17 @@ class SCIMUser(SCIMUser):
                     self.obj.profile.scim_external_id = self.obj.scim_external_id
                     self.obj.profile.save()
                 return self.obj
-                logger.info(f'User saved. User id {self.obj.id}')
+                logger.info(f"User saved. User id {self.obj.id}")
         except Exception as e:
             raise
 
     def delete(self):
         self.obj.is_active = False
         self.obj.save()
-        logger.info(f'Deactivated user id {self.obj.id}')
+        logger.info(f"Deactivated user id {self.obj.id}")
 
     def handle_add(self, path, value, operation):
-        if path == 'externalId':
+        if path == "externalId":
             self.obj.profile.scim_external_id = value
             self.obj.profile.save()
 
@@ -199,35 +205,35 @@ class SCIMUser(SCIMUser):
         All operations happen within an atomic transaction.
         """
         attr_map = {
-            'familyName': 'last_name',
-            'givenName': 'first_name',
-            'active': 'is_active',
-            'userName': 'scim_username',
-            'externalId': 'scim_external_id',
+            "familyName": "last_name",
+            "givenName": "first_name",
+            "active": "is_active",
+            "userName": "scim_username",
+            "externalId": "scim_external_id",
         }
 
         for attr, attr_value in (value or {}).items():
             if attr in attr_map:
                 setattr(self.obj, attr_map.get(attr), attr_value)
 
-            elif attr == 'emails':
+            elif attr == "emails":
                 self.parse_email(attr_value)
 
-            elif attr == 'password':
+            elif attr == "password":
                 self.obj.set_unusable_password(attr_value)
 
             else:
-                raise scim_exceptions.SCIMException('Not Implemented', status=409)
+                raise scim_exceptions.SCIMException("Not Implemented", status=409)
 
         self.obj.save()
 
     @classmethod
     def resource_type_dict(cls, request=None):
         d = super().resource_type_dict(request)
-        d['schemaExtensions'] = [
+        d["schemaExtensions"] = [
             {
-                'schema': SCHEMA_URI_APP_USER,
-                'required': False,
+                "schema": SCHEMA_URI_APP_USER,
+                "required": False,
             },
         ]
         return d

@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 
 from celery.task import task
+
 # from django.contrib.auth.models import User
 from django.core.mail import EmailMessage
 from django.template.loader import get_template
@@ -34,6 +35,7 @@ def send_project_update(project_uid, update_data):
     """Send project updates"""
 
     from issues.models import Project
+
     project = Project.objects.get(uid=project_uid)
     now = datetime.now()
     if project.email_last_sent and project.email_last_sent > (now - timedelta(hours=1)):
@@ -48,25 +50,24 @@ def send_project_update(project_uid, update_data):
         "date": user.profile.localized_time(),
         "user": project.user,
         "now": now,
-        "update_data": update_data
-
+        "update_data": update_data,
     }
     to_email = [project.user.email]
     profile = project.user.profile
     if profile:
         if profile.language:
             lang = profile.language.code
-            if not lang and profile.country.code == 'tr':
-                lang = 'tr'
+            if not lang and profile.country.code == "tr":
+                lang = "tr"
             if lang:
                 translation.activate(lang)
-    from_email = 'no-reply@peerbie.com'
-    template_name = 'email/project_update.html'
+    from_email = "no-reply@peerbie.com"
+    template_name = "email/project_update.html"
     subject = _("%(project_name)s updates") % {"project_name": project.name}
 
     message = get_template(template_name).render(data)
     msg = EmailMessage(subject, message, to=to_email, from_email=from_email)
-    msg.content_subtype = 'html'
+    msg.content_subtype = "html"
     msg.send()
     translation.deactivate()
 
@@ -77,12 +78,14 @@ def update_todo_relations(todo_uid, image_saved, attachment_type, member_uid):
     member = Member.objects.get(uid=member_uid)
     todolist = todo.folder
     if todolist and todolist.post:
-        todolist.open_count = todolist.todos.filter(status=ToDo.Status.OPEN.value).count()
+        todolist.open_count = todolist.todos.filter(
+            status=ToDo.Status.OPEN.value
+        ).count()
         todolist.save()
         todolist.delete_from_cache()
         # todo.folder.delete_from_cache()
         post = todolist.post
-        post.summarized['todolist'] = post.get_todolist
+        post.summarized["todolist"] = post.get_todolist
         post.update_related_counts
         post.save()
         post.delete_from_cache()
@@ -99,12 +102,14 @@ def update_todo_relations(todo_uid, image_saved, attachment_type, member_uid):
         Attachment.objects.filter(todo=todo).delete()
 
     if todolist and todolist.visible and todo.status == ToDo.Status.CLOSED.value:
-        inappnotification_type = InAppNotificationType.objects.get(slug='todo')
+        inappnotification_type = InAppNotificationType.objects.get(slug="todo")
         todolist.delete_from_cache()
         todo.create_inappnotifications(member.user, inappnotification_type)
     todo.delete_from_cache()
     if todo.status != ToDo.Status.OPEN.value:
         ActivityLog.create(
-            member, [str(todo.uid)],
+            member,
+            [str(todo.uid)],
             type_slug=ToDo.Status.to_slug(todo.status),
-            text="Task status changed to %s" % todo.status_label)
+            text="Task status changed to %s" % todo.status_label,
+        )

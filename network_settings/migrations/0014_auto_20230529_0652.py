@@ -6,38 +6,38 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('network_settings', '0013_subscriptiontemplate_enabled_services'),
+        ("network_settings", "0013_subscriptiontemplate_enabled_services"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='subscriptiontemplate',
-            name='data_history_days',
+            model_name="subscriptiontemplate",
+            name="data_history_days",
             field=models.IntegerField(default=0),
         ),
         migrations.AddField(
-            model_name='subscriptiontemplate',
-            name='file_size',
+            model_name="subscriptiontemplate",
+            name="file_size",
             field=models.CharField(blank=True, max_length=100, null=True),
         ),
         migrations.AddField(
-            model_name='subscriptiontemplate',
-            name='number_of_admins',
+            model_name="subscriptiontemplate",
+            name="number_of_admins",
             field=models.IntegerField(default=0),
         ),
         migrations.AddField(
-            model_name='subscriptiontemplate',
-            name='number_of_custom_flows',
+            model_name="subscriptiontemplate",
+            name="number_of_custom_flows",
             field=models.IntegerField(default=1),
         ),
         migrations.AddField(
-            model_name='subscriptiontemplate',
-            name='number_of_projects',
+            model_name="subscriptiontemplate",
+            name="number_of_projects",
             field=models.IntegerField(default=0),
         ),
         migrations.AddField(
-            model_name='subscriptiontemplate',
-            name='number_of_todos',
+            model_name="subscriptiontemplate",
+            name="number_of_todos",
             field=models.IntegerField(default=0),
         ),
     ]

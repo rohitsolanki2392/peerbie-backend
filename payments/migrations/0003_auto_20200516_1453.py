@@ -6,38 +6,38 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('payments', '0002_auto_20200515_0634'),
+        ("payments", "0002_auto_20200515_0634"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='accountreceivable',
-            name='check_number',
+            model_name="accountreceivable",
+            name="check_number",
             field=models.CharField(blank=True, max_length=100, null=True),
         ),
         migrations.AlterField(
-            model_name='accountreceivable',
-            name='notes',
+            model_name="accountreceivable",
+            name="notes",
             field=models.TextField(blank=True, null=True),
         ),
         migrations.AlterField(
-            model_name='creditcard',
-            name='stripe_customer_id',
-            field=models.CharField(blank=True, default='', max_length=40, null=True),
+            model_name="creditcard",
+            name="stripe_customer_id",
+            field=models.CharField(blank=True, default="", max_length=40, null=True),
         ),
         migrations.AlterField(
-            model_name='currency',
-            name='string_format',
+            model_name="currency",
+            name="string_format",
             field=models.CharField(blank=True, max_length=10, null=True),
         ),
         migrations.AlterField(
-            model_name='reward',
-            name='expires',
+            model_name="reward",
+            name="expires",
             field=models.DateTimeField(blank=True, null=True),
         ),
         migrations.AlterField(
-            model_name='reward',
-            name='used',
+            model_name="reward",
+            name="used",
             field=models.DateTimeField(blank=True, null=True),
         ),
     ]

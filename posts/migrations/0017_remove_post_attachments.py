@@ -6,12 +6,12 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('posts', '0016_post_last_comment'),
+        ("posts", "0016_post_last_comment"),
     ]
 
     operations = [
         migrations.RemoveField(
-            model_name='post',
-            name='attachments',
+            model_name="post",
+            name="attachments",
         ),
     ]

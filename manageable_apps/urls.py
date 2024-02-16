@@ -8,6 +8,7 @@ from manageable_apps.views.apps import (
 )
 from manageable_apps.views.tableitems import (
     TableItemsAssigneeListView,
+    TableItemsFilterListView,
     TableItemsListView,
     TableItemDetailView,
     TableItemNextActionView,
@@ -29,13 +30,16 @@ urlpatterns = [
         CustomFlowTemplateCreateView.as_view(),
         name="app-template-create",
     ),
-    path(
-        "<uuid:app_uid>/items/", TableItemsListView.as_view(), name="networks-app-items"
-    ),
+    path("<uuid:app_uid>/items/", TableItemsListView.as_view(), name="networks-app-items"),
     path(
         "<uuid:app_uid>/items/assignees/",
         TableItemsAssigneeListView.as_view(),
         name="networks-app-items-assignees",
+    ),
+    path(
+        "<uuid:app_uid>/items/filters/",
+        TableItemsFilterListView.as_view(),
+        name="networks-app-items-filters",
     ),
     path(
         "<uuid:app_uid>/change_state/",
@@ -43,9 +47,7 @@ urlpatterns = [
         name="networks-app-status",
     ),
     path("<uuid:app_uid>/states/", AppStatesView.as_view(), name="networks-app-states"),
-    path(
-        "<uuid:app_uid>/actions/", AppActionsView.as_view(), name="networks-app-actions"
-    ),
+    path("<uuid:app_uid>/actions/", AppActionsView.as_view(), name="networks-app-actions"),
     path(
         "<uuid:app_uid>/items/<uuid:item_uid>/",
         TableItemDetailView.as_view(),

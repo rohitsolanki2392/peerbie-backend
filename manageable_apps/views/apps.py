@@ -123,9 +123,9 @@ class AppsListView(BaseView):
             .filter(
                 Q(
                     visible_users__id=self.user.id,
-                    status=CustomApp.Status.PUBLISHED.value,
+                    status__in=[CustomApp.Status.PUBLISHED.value, CustomApp.Status.DRAFT.value],
                 )
-                | Q(user=self.user, status=CustomApp.Status.DRAFT.value)
+                | Q(user=self.user, status=CustomApp.Status.CREATED.value)
             )
             .distinct()
         )

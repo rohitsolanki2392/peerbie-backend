@@ -21,6 +21,7 @@ from django.core.cache import cache
 
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.permissions import AllowAny
 
 from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
 from api.views import BaseView
@@ -1356,7 +1357,7 @@ class ViewForPostListView(BaseView):
 
 
 class ZapPostListView(BaseView):
-
+    permission_classes = (AllowAny,)
     serializer_class = PostSerializer
 
     def get(self, request, network_uid):
@@ -1383,6 +1384,7 @@ class ZapPostListView(BaseView):
 
 
 class ZapEventsListView(BaseView):
+    permission_classes = (AllowAny,)
 
     serializer_class = PostSerializer
 

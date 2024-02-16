@@ -25,6 +25,7 @@ from django.contrib.contenttypes.models import ContentType
 
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.permissions import AllowAny
 
 from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
 from api.views import BaseView
@@ -961,6 +962,7 @@ class IssueSubTasksView(BaseView):
 
 
 class ZapIssuesListView(BaseView):
+    permission_classes = (AllowAny,)
 
     serializer_class = IssueSerializer
     schema = None

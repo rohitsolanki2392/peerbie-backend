@@ -6,7 +6,7 @@ from rest_framework.schemas import ManualSchema
 from functools import reduce
 from decimal import Decimal
 from django.http import JsonResponse
-
+from rest_framework.permissions import AllowAny
 
 from datetime import datetime, timedelta, date
 import dateutil.parser as dparser
@@ -1100,6 +1100,7 @@ class CustomersOrderView(BaseView):
 
 
 class ZapCustomersListView(BaseView):
+    permission_classes = (AllowAny,)
 
     serializer_class = CustomerSerializer
 

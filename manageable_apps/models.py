@@ -281,7 +281,11 @@ class TableItem(ManagementBase):
                     and field["type"] == "attachment"
                     and self.data[field_name]
                 ):
-                    for _uid in self.data[field_name]["images"]:
+                    response = self.data[field_name]
+                    if isinstance(response, str):
+                        response = ast.literal_eval(response)
+
+                    for _uid in response["images"]:
                         upload = Upload.objects.filter(uid=_uid).first()
                         if upload:
                             if field["attachmentType"] == "documents":

@@ -1,5 +1,6 @@
 from collections.abc import Iterable
 import uuid
+import ast
 from django.db import models
 from django.contrib.auth.models import User
 from django.template.defaultfilters import slugify

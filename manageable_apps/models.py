@@ -1,5 +1,6 @@
 from collections.abc import Iterable
 import uuid
+import ast
 from django.db import models
 from django.contrib.auth.models import User
 from django.template.defaultfilters import slugify
@@ -285,14 +286,22 @@ class TableItem(ManagementBase):
                     if isinstance(response, str):
                         response = ast.literal_eval(response)
 
-                    for _uid in response["images"]:
-                        upload = Upload.objects.filter(uid=_uid).first()
-                        if upload:
-                            if field["attachmentType"] == "documents":
-                                field["attachmentType"] = "files"
-                            attachments[field["attachmentType"]].append(
-                                upload.serialized_data
-                            )
+                    if "images" in response:
+                        for _uid in response["images"]:
+                            upload = Upload.objects.filter(uid=_uid).first()
+                            if upload:
+                                if field["attachmentType"] == "documents":
+                                    field["attachmentType"] = "files"
+                                attachments[field["attachmentType"]].append(
+                                    upload.serialized_data
+                                )
+                    elif "uid" in response and Upload.objects.filter(uid=response["uid"]).exists():
+                        upload = Upload.objects.get(uid=response["uid"])
+                        if field["attachmentType"] == "documents":
+                            field["attachmentType"] = "files"
+                        attachments[field["attachmentType"]].append(
+                            upload.serialized_data
+                        )
         return (
             attachments
             if any([attachment for attachment in attachments if attachment])

@@ -1371,6 +1371,7 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
     def update_subscription(
         self, new_quantity, payment_method_id, is_trial=False, coupon_code=None
     ):
+        self.check_and_reactivate()
         subscription = self.get_subscription_from_stripe()
         charge_id = self.get_stripe_subscription_item_id()
         if subscription:
@@ -1939,15 +1940,18 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
 
     def check_and_reactivate(self):
         if self.stripe_subscription_id:
-            subscription = self.get_subscription_summarized(update=True)
-            if subscription and subscription.get('status') == 'canceled':
-                self.network.create_trial_subscription(subscription_template=self.subscription_template, force=True)
+
             try:
                 stripe.Subscription.modify(
                     self.stripe_subscription_id, cancel_at_period_end=False
                 )
             except InvalidRequestError:
-                pass
+                subscription = self.get_subscription_summarized(update=True)
+                if subscription and subscription.get('status') == 'canceled':
+                    self.cancelled_stripe_subscription_id = self.stripe_subscription_id
+                    self.stripe_subscription_id = None
+                    self.save()
+                    self.network.create_trial_subscription(subscription_template=self.subscription_template, force=True)
 
     def set_cancel_at_period_end(self):
         if self.stripe_subscription_id:

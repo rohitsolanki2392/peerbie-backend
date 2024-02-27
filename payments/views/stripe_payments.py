@@ -33,7 +33,7 @@ from payments.models import (
     Transaction,
     Currency,
     NetworkCurrentPlan,
-    UserSubscriptionPlan,
+    # UserSubscriptionPlan,
     CouponCode,
 )
 from payments.serializers import (

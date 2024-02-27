@@ -16,7 +16,7 @@ from django.db.models.functions.datetime import TruncDay
 from django.db.models import DateField, F, Value, Q
 from dateutil.relativedelta import relativedelta
 from django.db.models.aggregates import Count
-
+from rest_framework.permissions import AllowAny
 # from decimal import Decimal
 
 # from dateutil.relativedelta import relativedelta
@@ -2245,6 +2245,7 @@ class ToDoCountsForStartDay(BaseView):
 
 
 class ZapToDosListView(BaseView):
+    permission_classes = (AllowAny,)
 
     serializer_class = ToDoSerializer
 

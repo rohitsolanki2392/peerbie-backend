@@ -1,5 +1,6 @@
 from collections.abc import Iterable
 import uuid
+import ast
 from django.db import models
 from django.contrib.auth.models import User
 from django.template.defaultfilters import slugify
@@ -281,14 +282,26 @@ class TableItem(ManagementBase):
                     and field["type"] == "attachment"
                     and self.data[field_name]
                 ):
-                    for _uid in self.data[field_name]["images"]:
-                        upload = Upload.objects.filter(uid=_uid).first()
-                        if upload:
-                            if field["attachmentType"] == "documents":
-                                field["attachmentType"] = "files"
-                            attachments[field["attachmentType"]].append(
-                                upload.serialized_data
-                            )
+                    response = self.data[field_name]
+                    if isinstance(response, str):
+                        response = ast.literal_eval(response)
+
+                    if "images" in response:
+                        for _uid in response["images"]:
+                            upload = Upload.objects.filter(uid=_uid).first()
+                            if upload:
+                                if field["attachmentType"] == "documents":
+                                    field["attachmentType"] = "files"
+                                attachments[field["attachmentType"]].append(
+                                    upload.serialized_data
+                                )
+                    elif "uid" in response and Upload.objects.filter(uid=response["uid"]).exists():
+                        upload = Upload.objects.get(uid=response["uid"])
+                        if field["attachmentType"] == "documents":
+                            field["attachmentType"] = "files"
+                        attachments[field["attachmentType"]].append(
+                            upload.serialized_data
+                        )
         return (
             attachments
             if any([attachment for attachment in attachments if attachment])

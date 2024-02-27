@@ -33,7 +33,7 @@ from payments.models import (
     Transaction,
     Currency,
     NetworkCurrentPlan,
-    UserSubscriptionPlan,
+    # UserSubscriptionPlan,
     CouponCode,
 )
 from payments.serializers import (
@@ -624,7 +624,10 @@ class ActiveTransactions(BaseView):
             serialiser = CurrentPlanSerializer
         else:
             serialiser = CurrentPlanSerializerForNormalUser
-
+        if request.GET.get("remove_cache"):
+            self.network.delete_from_cache()
+            data = serialiser(instance=current_plan).data
+            return Response(data)
         data = cache.get(f"{network_uid}-{serialiser.__class__.__name__}")
         if data:
             return Response(data)

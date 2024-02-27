@@ -23,6 +23,7 @@ from django.utils.decorators import method_decorator
 
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.permissions import AllowAny
 
 from api.views import BaseView
 from api.exceptions import ErrorPermissions, ErrorBadRequest
@@ -1676,6 +1677,7 @@ class MemberPointListView(BaseView):
 
 
 class ZapMembersListView(BaseView):
+    permission_classes = (AllowAny,)
 
     serializer_class = MemberBaseSerializer
 

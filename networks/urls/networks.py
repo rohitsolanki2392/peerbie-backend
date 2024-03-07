@@ -74,6 +74,7 @@ from issues.views.projects import (
     ProjectsListView,
     ProjectsListCountView,
     ProjectsBaseListView,
+    ZapProjectListView
 )
 from folders.views.todolists import (
     ToDoListListView,
@@ -508,6 +509,11 @@ urlpatterns = [
         "<uuid:network_uid>/zap-issues/",
         ZapIssuesListView.as_view(),
         name="networks-zap-issues",
+    ),
+    path(
+        "<uuid:network_uid>/zap-projects/",
+        ZapProjectListView.as_view(),
+        name="networks-zap-projects",
     ),
     path("<uuid:network_uid>/apps/", include("manageable_apps.urls")),
     path(

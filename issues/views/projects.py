@@ -844,3 +844,51 @@ class ProjectsBaseListView(BaseView):
             )
 
         return Response({}, status=status.HTTP_200_OK)
+
+
+class ZapProjectListView(BaseView):
+    permission_classes = (AllowAny,)
+
+    serializer_class = ProjectSerializer
+
+    def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        project = Project.objects.filter(network=network).first()
+
+        data = {
+            'uid': '4344e817-99be-423b-a88c-5e34dfb27a72',
+            'custom_privacy': None,
+            'user': {
+                'username': '981afbf5-15a7-4f62-b91d-d9202098c3cf',
+                'first_name': 'Albato',
+                'last_name': 'Testing',
+                'images': [],
+                'userId': 11618,
+                'name': 'Albato Testing',
+                'email': 'albatotesting@peerbie.com',
+                'formatted_role': 'Employee-Operations-this month-Albato Integration',
+                'primary_role': 'Albato Integration',
+                'member_id': '6d3da77d-159c-4b35-b1f5-e6d07d0c2a05',
+                'manager': None
+            },
+            'name': 'Integrations',
+            'slug': 'integrations',
+            'channel': None,
+            'open_count': 0,
+            'total_count': 0,
+            'section_count': 0,
+            'total_estimate_time': '0',
+            'total_elapsed_time': '0',
+            'status': 'on_track',
+            'outcome_counts': {'happy': 0, 'sad': 0, 'neutral': 0},
+            'created': '2024-02-20 16:34:14+0000',
+            'content_privacy': None,
+            'start_date': None,
+            'end_date': None,
+            'archived': False,
+            'email_last_sent': '2024-02-29 06:18:42+0000',
+            'email_notifications': True,
+            'network': '628f7bce-5278-4479-9173-e07708946fe6'}
+        if project:
+            data = ProjectSerializer(project, network=network).data
+        return Response({"eventType": "New Project", "object": data}, status=status.HTTP_201_CREATED)

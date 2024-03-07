@@ -2250,6 +2250,9 @@ class ZapToDosListView(BaseView):
     serializer_class = ToDoSerializer
 
     def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        todo = ToDo.objects.filter(network=network).first()
+
         data = {
             "uid": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
             "description": "Customer description goes here",
@@ -2286,7 +2289,9 @@ class ZapToDosListView(BaseView):
             "estimate": 0.0,
             "elapsed_time": 0.0,
         }
-        return Response([data], status=status.HTTP_201_CREATED)
+        if todo:
+            data = ToDoSerializer(todo, network=network).data
+        return Response({"eventType": "New ToDo", "object": data}, status=status.HTTP_201_CREATED)
 
 
 class ToDoSubTasksReOrderView(BaseView):

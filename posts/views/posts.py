@@ -1361,6 +1361,8 @@ class ZapPostListView(BaseView):
     serializer_class = PostSerializer
 
     def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        post = Post.objects.filter(network_id=network_uid, type=Post.Types.POST.value).first()
         data = {
             "uid": "190c8f66-3316-45de-8e25-5f644da22894",
             "author": {
@@ -1380,7 +1382,9 @@ class ZapPostListView(BaseView):
                 "name": "UI/UX Team",
             },
         }
-        return Response([data], status=status.HTTP_201_CREATED)
+        if post:
+            data = PostSerializer(post, network=network).data
+        return Response({"eventType": "New Post", "object": data}, status=status.HTTP_201_CREATED)
 
 
 class ZapEventsListView(BaseView):
@@ -1389,6 +1393,8 @@ class ZapEventsListView(BaseView):
     serializer_class = PostSerializer
 
     def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        event = Post.objects.filter(network_id=network_uid, type=Post.Types.EVENT.value).first()
         data = {
             "uid": "190c8f66-3316-45de-8e25-5f644da22894",
             "author": {
@@ -1415,4 +1421,6 @@ class ZapEventsListView(BaseView):
             "rsvp_no_count": 0,
             "rsvp_yes_count": 0,
         }
-        return Response([data], status=status.HTTP_201_CREATED)
+        if event:
+            data = PostSerializer(event, network=network).data
+        return Response({"eventType": "New Event", "object": data}, status=status.HTTP_201_CREATED)

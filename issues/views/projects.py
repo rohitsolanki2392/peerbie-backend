@@ -8,6 +8,7 @@ from django.utils.translation import ugettext as _
 
 from django.shortcuts import get_object_or_404
 from django.db.models import Q
+from rest_framework.permissions import AllowAny
 
 # from django.contrib.contenttypes.models import ContentType
 

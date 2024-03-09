@@ -79,9 +79,7 @@ class ContactInformation(models.Model):
         Google_plus = 2
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    source = models.PositiveSmallIntegerField(
-        choices=Sources.as_user_friendly(), default=0
-    )
+    source = models.PositiveSmallIntegerField(choices=Sources.as_user_friendly(), default=0)
     first_name = models.CharField(max_length=50, null=True, blank=True)
     imported_users = models.ManyToManyField(User)
     last_name = models.CharField(max_length=50, null=True, blank=True)
@@ -93,9 +91,7 @@ class ContactInformation(models.Model):
     work_phone = models.CharField(max_length=20, blank=True, null=True)
     work_email = models.EmailField(blank=True, null=True)
     tags = models.ManyToManyField("Tag", blank=True)
-    user = models.OneToOneField(
-        User, related_name="contacts", null=True, on_delete=models.CASCADE
-    )
+    user = models.OneToOneField(User, related_name="contacts", null=True, on_delete=models.CASCADE)
 
     class Meta:
         verbose_name_plural = "Contact Information"
@@ -106,9 +102,7 @@ class ContactInformation(models.Model):
 
 class UserAddress(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    network = models.ForeignKey(
-        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
-    )
+    network = models.ForeignKey("networks.Network", null=True, blank=True, on_delete=models.CASCADE)
     start = models.DateTimeField(null=True, blank=True)
     end = models.DateTimeField(null=True, blank=True)
     current = models.BooleanField(default=True)
@@ -131,21 +125,15 @@ class UserAddress(models.Model):
 class Work(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(User, related_name="work_user", on_delete=models.CASCADE)
-    network = models.ForeignKey(
-        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
-    )
+    network = models.ForeignKey("networks.Network", null=True, blank=True, on_delete=models.CASCADE)
     name = models.CharField(max_length=50)
     title = models.CharField(max_length=50, null=True, blank=True)
     start = models.DateTimeField(null=True, blank=True)
     end = models.DateTimeField(null=True, blank=True)
-    department = models.ForeignKey(
-        "network_settings.Department", null=True, blank=True, on_delete=models.CASCADE
-    )
+    department = models.ForeignKey("network_settings.Department", null=True, blank=True, on_delete=models.CASCADE)
     current = models.BooleanField(default=True)
     employee_id = models.CharField(max_length=50, null=True, blank=True)
-    location = models.ForeignKey(
-        City, related_name="user_work", null=True, blank=True, on_delete=models.SET_NULL
-    )
+    location = models.ForeignKey(City, related_name="user_work", null=True, blank=True, on_delete=models.SET_NULL)
     field_of_expertise = models.CharField(max_length=250, null=True, blank=True)
     class_name = models.CharField(max_length=250, null=True, blank=True)
     company = models.CharField(max_length=250, null=True, blank=True)
@@ -176,15 +164,11 @@ class Education(models.Model):
         blank=True,
         on_delete=models.CASCADE,
     )
-    network = models.ForeignKey(
-        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
-    )
+    network = models.ForeignKey("networks.Network", null=True, blank=True, on_delete=models.CASCADE)
     name = models.CharField(max_length=50, null=True, blank=True)
     start = models.DateTimeField(null=True, blank=True)
     end = models.DateTimeField(null=True, blank=True)
-    department = models.ForeignKey(
-        "network_settings.Department", null=True, blank=True, on_delete=models.SET_NULL
-    )
+    department = models.ForeignKey("network_settings.Department", null=True, blank=True, on_delete=models.SET_NULL)
     current = models.BooleanField(default=True)
     student_id = models.CharField(max_length=50, null=True, blank=True)
     high_school_name = models.CharField(max_length=250, null=True, blank=True)
@@ -222,14 +206,10 @@ class Family(models.Model):
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(User, related_name="family_user", on_delete=models.CASCADE)
-    network = models.ForeignKey(
-        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
-    )
+    network = models.ForeignKey("networks.Network", null=True, blank=True, on_delete=models.CASCADE)
     name = models.CharField(max_length=50)
     dob = models.DateTimeField(null=True, blank=True)
-    relationship = models.CharField(
-        max_length=50, null=True, blank=True, choices=Relationships.as_user_friendly()
-    )
+    relationship = models.CharField(max_length=50, null=True, blank=True, choices=Relationships.as_user_friendly())
     gender = models.CharField(
         max_length=1,
         blank=True,
@@ -247,9 +227,7 @@ class Family(models.Model):
 class Club(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(User, related_name="club_user", on_delete=models.CASCADE)
-    network = models.ForeignKey(
-        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
-    )
+    network = models.ForeignKey("networks.Network", null=True, blank=True, on_delete=models.CASCADE)
     name = models.CharField(max_length=50)
     joined = models.DateTimeField(null=True, blank=True)
     level = models.CharField(max_length=30, null=True, blank=True)
@@ -274,12 +252,8 @@ class ActivityLog(models.Model, CacheableMixin):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     activity_type = models.IntegerField(choices=ActivityType.as_user_friendly())
     member = models.ForeignKey("networks.Member", on_delete=models.CASCADE)
-    network = models.ForeignKey(
-        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
-    )
-    todo = models.ForeignKey(
-        "issues.ToDo", null=True, blank=True, on_delete=models.CASCADE
-    )
+    network = models.ForeignKey("networks.Network", null=True, blank=True, on_delete=models.CASCADE)
+    todo = models.ForeignKey("issues.ToDo", null=True, blank=True, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
     tasks_uids = ArrayField(models.CharField(max_length=50), null=True, blank=True)
     text = models.TextField(null=True, blank=True)
@@ -321,9 +295,7 @@ class ActivityLog(models.Model, CacheableMixin):
     def end_day_properties(self):
         if self.activity_type == 7:
             if self.text and len(self.text.split("--")) == 3:
-                return dict(
-                    zip(["text", "textWorked", "textDuration"], self.text.split("--"))
-                )
+                return dict(zip(["text", "textWorked", "textDuration"], self.text.split("--")))
         return None
 
     @property
@@ -353,9 +325,7 @@ class ActivityLog(models.Model, CacheableMixin):
     def workday_duration(self):
         total_time = 0
         if self.end_day_properties:
-            text_worked = re.findall(
-                r"(\d+.\d+)", self.end_day_properties["textWorked"]
-            )
+            text_worked = re.findall(r"(\d+.\d+)", self.end_day_properties["textWorked"])
             total_time = text_worked[0] if text_worked else 0
         return total_time
 
@@ -384,16 +354,10 @@ class Profile(models.Model, CacheableMixin):
         NO_NETWORK = "no_network"  # a) Signed up. b) Today.  c) Network NOT selected
         NO_ZOOM = "no_zoom"  # Zoom account NOT connected
         NO_MEMBERS = "no_members"  # a) joined a network b) ONLY himself in the network
-        NOT_ACTIVE = (
-            "not_active"  # a) has a network b) have not been ACTIVE last 3 days
-        )
+        NOT_ACTIVE = "not_active"  # a) has a network b) have not been ACTIVE last 3 days
         NO_ = "no_"  #
-        NO_ISSUES = (
-            "no_issues"  # a) has a network b) has NOT created a single issue at all
-        )
-        NO_TODO = (
-            "no_todo"  # a) has a network  b) Has NOT created a single To-DO at all
-        )
+        NO_ISSUES = "no_issues"  # a) has a network b) has NOT created a single issue at all
+        NO_TODO = "no_todo"  # a) has a network  b) Has NOT created a single To-DO at all
         N0_TODO_CREATED = "no_todo_created"  # no todo created in a networ
 
         NO_INVITE = "no_invite"  # no invites on 4 th day
@@ -405,9 +369,7 @@ class Profile(models.Model, CacheableMixin):
     uid = models.UUIDField(unique=True, default=uuid.uuid4, editable=False)
 
     user = models.OneToOneField(User, on_delete=models.CASCADE)
-    gender = models.CharField(
-        max_length=1, blank=True, choices=Genders.as_user_friendly(), default="-"
-    )
+    gender = models.CharField(max_length=1, blank=True, choices=Genders.as_user_friendly(), default="-")
     dob = models.DateField(blank=True, null=True)
     contact = models.ForeignKey(
         "ContactInformation",
@@ -423,9 +385,7 @@ class Profile(models.Model, CacheableMixin):
         related_name="profile_image",
         on_delete=models.SET_NULL,
     )
-    city = models.ForeignKey(
-        City, related_name="users", null=True, on_delete=models.SET_NULL
-    )
+    city = models.ForeignKey(City, related_name="users", null=True, on_delete=models.SET_NULL)
 
     # tags = TaggableManager(blank=True)
 
@@ -515,9 +475,7 @@ class Profile(models.Model, CacheableMixin):
         blank=True,
         default=None,
         unique=True,
-        help_text=_(
-            "A unique identifier for a SCIM resource as defined by the service provider."
-        ),
+        help_text=_("A unique identifier for a SCIM resource as defined by the service provider."),
     )
     scim_external_id = models.CharField(
         _("SCIM External ID"),
@@ -526,9 +484,7 @@ class Profile(models.Model, CacheableMixin):
         blank=True,
         default=None,
         db_index=True,
-        help_text=_(
-            "A string that is an identifier for the resource as defined by the provisioning client."
-        ),
+        help_text=_("A string that is an identifier for the resource as defined by the provisioning client."),
     )
 
     scim_username = models.CharField(
@@ -541,6 +497,9 @@ class Profile(models.Model, CacheableMixin):
         help_text=_("A service provider's unique identifier for the user"),
     )
     source = models.IntegerField(default=0, choices=Sources.as_user_friendly())
+
+    # Used to store albato informations
+    integration_data = models.JSONField(null=True, blank=True)
 
     # def __str__(self):
     #     return "Profile for: %s" % self.user.username
@@ -609,9 +568,7 @@ class Profile(models.Model, CacheableMixin):
 
     def selected_promo_already_sent(self, index):
         try:
-            curr_index = self.promo_conditions_in_order.index(
-                self.last_sent_activity_mail
-            )
+            curr_index = self.promo_conditions_in_order.index(self.last_sent_activity_mail)
         except ValueError:
             curr_index = -1
         return curr_index >= index
@@ -692,9 +649,7 @@ class Profile(models.Model, CacheableMixin):
         from networks.models import Network, Member
 
         return (
-            Member.objects.filter(
-                network__state=Network.States.Active.value, user=self.user
-            )
+            Member.objects.filter(network__state=Network.States.Active.value, user=self.user)
             .filter(Q(expires__gte=datetime.utcnow()) | Q(expires__isnull=True))
             .count()
         )
@@ -707,9 +662,7 @@ class Profile(models.Model, CacheableMixin):
         from notifications.models import InAppNotifications, InAppNotificationType
 
         if network:
-            posts_uids = self.user.posts.filter(network_id=network).values_list(
-                "uid", flat=True
-            )
+            posts_uids = self.user.posts.filter(network_id=network).values_list("uid", flat=True)
             comments = Comment.objects.filter(network_id=network).filter(
                 Q(mentioned_users=self.user) | Q(parent__user=self.user)
             )
@@ -720,26 +673,18 @@ class Profile(models.Model, CacheableMixin):
             ).values_list("uid", flat=True)
         else:
             posts_uids = self.user.posts.all().values_list("uid", flat=True)
-            comments = Comment.objects.filter(
-                mentioned_users=self.user
-            ) | Comment.objects.filter(parent__user=self.user)
+            comments = Comment.objects.filter(mentioned_users=self.user) | Comment.objects.filter(
+                parent__user=self.user
+            )
             comment_uids = comments.values_list("uid", flat=True)
             member_uids = self.user.network_member.all().values_list("uid", flat=True)
 
-            channel_member_uids = ChannelMember.objects.filter(
-                member__user=self.user
-            ).values_list("uid", flat=True)
+            channel_member_uids = ChannelMember.objects.filter(member__user=self.user).values_list("uid", flat=True)
 
-        relationships_uids = Relationship.objects.filter(to_user=self.user).values_list(
-            "uid", flat=True
-        )
+        relationships_uids = Relationship.objects.filter(to_user=self.user).values_list("uid", flat=True)
         queryset = (
-            InAppNotifications.objects.filter(
-                created__gte=datetime.now() - timedelta(days=30)
-            )
-            .filter(
-                inappnotification_type__type=InAppNotificationType.Types.ACCOUNT.value
-            )
+            InAppNotifications.objects.filter(created__gte=datetime.now() - timedelta(days=30))
+            .filter(inappnotification_type__type=InAppNotificationType.Types.ACCOUNT.value)
             .filter(
                 Q(
                     content_type=ContentType.objects.get_for_model(Post),
@@ -811,9 +756,7 @@ class Profile(models.Model, CacheableMixin):
                 pass
         if self.stripe_customer_id:
             stripe.api_key = settings.STRIPE_SECRET_KEY
-            cards = stripe.PaymentMethod.list(
-                customer=self.stripe_customer_id, type="card"
-            )
+            cards = stripe.PaymentMethod.list(customer=self.stripe_customer_id, type="card")
             try:
                 card = cards.get("data")[0]
                 self.stripe_payments_dump = json.dumps(card)
@@ -918,9 +861,7 @@ class Tag(models.Model):
 
 class DailyLog(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    network = models.ForeignKey(
-        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
-    )
+    network = models.ForeignKey("networks.Network", null=True, blank=True, on_delete=models.CASCADE)
     log_type = models.CharField(max_length=100)
     date = models.DateField()
     send = models.BooleanField(default=False)
@@ -949,9 +890,7 @@ class IdentityProvider(models.Model):
         GOOGLE = "google"
         AZURE_AD = "azure"
 
-    provider = models.CharField(
-        max_length=50, blank=True, choices=Providers.as_user_friendly(), default="-"
-    )
+    provider = models.CharField(max_length=50, blank=True, choices=Providers.as_user_friendly(), default="-")
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     network = models.ForeignKey("networks.Network", on_delete=models.CASCADE)
     token_info = models.JSONField(null=True, blank=True)
@@ -980,9 +919,7 @@ class SCIMGroup(models.Model):
         blank=True,
         default=None,
         unique=True,
-        help_text=_(
-            "A unique identifier for a SCIM resource as defined by the service provider."
-        ),
+        help_text=_("A unique identifier for a SCIM resource as defined by the service provider."),
     )
     scim_external_id = models.CharField(
         _("SCIM External ID"),
@@ -991,9 +928,7 @@ class SCIMGroup(models.Model):
         blank=True,
         default=None,
         db_index=True,
-        help_text=_(
-            "A string that is an identifier for the resource as defined by the provisioning client."
-        ),
+        help_text=_("A string that is an identifier for the resource as defined by the provisioning client."),
     )
 
     scim_display_name = models.CharField(
@@ -1024,18 +959,10 @@ class ZapierSubscription(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     url = models.TextField(verbose_name="Zap webhook url")
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    network = models.ForeignKey(
-        "networks.Network", on_delete=models.CASCADE, null=True, blank=True
-    )
-    channel = models.ForeignKey(
-        "networks.Channel", on_delete=models.CASCADE, null=True, blank=True
-    )
-    todolist = models.ForeignKey(
-        "folders.Folder", on_delete=models.CASCADE, null=True, blank=True
-    )
-    product = models.ForeignKey(
-        "issues.Product", on_delete=models.CASCADE, null=True, blank=True
-    )
+    network = models.ForeignKey("networks.Network", on_delete=models.CASCADE, null=True, blank=True)
+    channel = models.ForeignKey("networks.Channel", on_delete=models.CASCADE, null=True, blank=True)
+    todolist = models.ForeignKey("folders.Folder", on_delete=models.CASCADE, null=True, blank=True)
+    product = models.ForeignKey("issues.Product", on_delete=models.CASCADE, null=True, blank=True)
     last_update = models.DateTimeField(blank=True, null=True)
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
@@ -1067,9 +994,7 @@ class ZapierSubscription(models.Model):
             else:
                 filter_conditions.append(Q(type="post"))
 
-        for subscription in ZapierSubscription.objects.filter(
-            reduce(lambda a, b: a & b, filter_conditions)
-        ):
+        for subscription in ZapierSubscription.objects.filter(reduce(lambda a, b: a & b, filter_conditions)):
             requests.post(subscription.url, data)
 
 
@@ -1097,9 +1022,7 @@ def create_profile(sender, instance, created, raw, **kwargs):
                 Q(email=instance.username) | Q(phone1=instance.username),
             )[0]
         else:
-            contact = ContactInformation(
-                first_name=instance.first_name, last_name=instance.last_name
-            )
+            contact = ContactInformation(first_name=instance.first_name, last_name=instance.last_name)
             if instance.username.isdigit():
                 contact.phone1 = instance.username
             if instance.email:
@@ -1111,9 +1034,7 @@ def create_profile(sender, instance, created, raw, **kwargs):
         contact.save()
         if not instance.first_name and not instance.last_name:
             if len(instance.username) < 31:
-                instance.first_name = instance.username.replace(
-                    instance.username[:8], "*" * 8
-                )
+                instance.first_name = instance.username.replace(instance.username[:8], "*" * 8)
                 instance.save()
 
         profile = Profile(user=instance, contact=contact)
@@ -1125,9 +1046,7 @@ def create_profile(sender, instance, created, raw, **kwargs):
         )
         mute.save()
 
-        if EmailValidation.objects.filter(
-            email=instance.username, email_verified=True
-        ).exists():
+        if EmailValidation.objects.filter(email=instance.username, email_verified=True).exists():
             profile.email_verified = True
             profile.save()
             EmailValidation.objects.filter(email=instance.username).delete()
@@ -1150,9 +1069,7 @@ def create_signup_credit(sender, instance, created, raw, **kwargs):
 
     if created and not raw:
         reward_trigger = RewardTrigger.objects.get(slug="sign-up")
-        reward = Reward.assign_to_user(
-            instance, reward_trigger=reward_trigger, condition_table=instance.profile
-        )
+        reward = Reward.assign_to_user(instance, reward_trigger=reward_trigger, condition_table=instance.profile)
 
         # Only send the e-mail if this is not from a fixture
         if not raw and reward:
@@ -1181,33 +1098,21 @@ def send_email_verification(sender, instance, created, raw, **kwargs):
         try:
             instance.profile.email_verified = False
             instance.profile.save()
-            language = (
-                instance.profile.language.code
-                if instance.profile and instance.profile.language
-                else "tr"
-            )
+            language = instance.profile.language.code if instance.profile and instance.profile.language else "tr"
             send_email_re_verify_mail.delay(instance.username, instance.email, language)
         except:
             pass
 
 
-post_save.connect(
-    create_profile, sender=User, dispatch_uid="users.models.create_profile"
-)
-post_save.connect(
-    assign_to_group, sender=User, dispatch_uid="users.models.assign_to_group"
-)
-post_save.connect(
-    create_signup_credit, sender=User, dispatch_uid="users.models.create_signup_credit"
-)
+post_save.connect(create_profile, sender=User, dispatch_uid="users.models.create_profile")
+post_save.connect(assign_to_group, sender=User, dispatch_uid="users.models.assign_to_group")
+post_save.connect(create_signup_credit, sender=User, dispatch_uid="users.models.create_signup_credit")
 post_save.connect(
     send_email_verification,
     sender=User,
     dispatch_uid="users.models.verify_changed_email",
 )
-post_delete.connect(
-    clean_mongo_entry, sender=User, dispatch_uid="users.models.clean_mongo_entry"
-)
+post_delete.connect(clean_mongo_entry, sender=User, dispatch_uid="users.models.clean_mongo_entry")
 
 
 def get_system_user():

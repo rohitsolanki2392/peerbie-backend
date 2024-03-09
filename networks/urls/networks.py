@@ -38,7 +38,7 @@ from ..views.members import (
     MembershipPrivacyListView,
     ActivityLogListView,
     MemberPointListView,
-    ZapMembersListView
+    ZapMembersListView,
 )
 
 # from offers.views.offers import OfferForNetworkListView
@@ -114,6 +114,9 @@ from network_settings.views import (
     NetworkServiceListView,
 )
 
+from utils.views.albato import GetAlbatoTokenView  # AddAlbatoUserView, RefreshAlbatoUserTokenView
+
+
 app_name = "networks"
 
 router = DefaultRouter()
@@ -137,9 +140,7 @@ urlpatterns = [
         NetworkEngagementsReports.as_view(),
         name="networks-engagements-view",
     ),
-    path(
-        "get_invites_for_network/", get_network_referrals, name="get-networks-referals"
-    ),
+    path("get_invites_for_network/", get_network_referrals, name="get-networks-referals"),
     path(
         "get_engagements_for_network/",
         get_engagements_for_network,
@@ -159,9 +160,7 @@ urlpatterns = [
         name="get_user_network_engagement_report",
     ),
     path("<uuid:network_uid>/", NetworkDetailView.as_view(), name="networks-detail"),
-    path(
-        "<uuid:network_uid>/members/", MembershipListView.as_view(), name="list-members"
-    ),
+    path("<uuid:network_uid>/members/", MembershipListView.as_view(), name="list-members"),
     path(
         "<uuid:network_uid>/members/<uuid:member_uid>/",
         MembershipDetailView.as_view(),
@@ -184,9 +183,7 @@ urlpatterns = [
     # path('<uuid:network_uid>/questions/',
     #     QuestionForNetworkListView.as_view(), name='networks-question-root'),
     # Posts
-    path(
-        "<uuid:network_uid>/posts/", PostForNetworkView.as_view(), name="network-posts"
-    ),
+    path("<uuid:network_uid>/posts/", PostForNetworkView.as_view(), name="network-posts"),
     # Locations
     path(
         "<uuid:network_uid>/locations/",
@@ -235,9 +232,7 @@ urlpatterns = [
         WelcomeForNetworkListView.as_view(),
         name="network-welcome-root",
     ),
-    path(
-        "<uuid:network_uid>/users/", UsersForNetworkView.as_view(), name="network-users"
-    ),
+    path("<uuid:network_uid>/users/", UsersForNetworkView.as_view(), name="network-users"),
     path(
         "<uuid:network_uid>/issue_collections/",
         IssueCollectionsListView.as_view(),
@@ -514,5 +509,20 @@ urlpatterns = [
         "<uuid:network_uid>/invite/",
         NetworkInvite.as_view(),
         name="network-invite-list",
+    ),
+    # path(
+    #     "<uuid:network_uid>/add-user-to-albato/",
+    #     AddAlbatoUserView.as_view(),
+    #     name="add-user-to-albato",
+    # ),
+    # path(
+    #     "<uuid:network_uid>/refresh-albato-user-token/",
+    #     RefreshAlbatoUserTokenView.as_view(),
+    #     name="refresh-albato-user-token",
+    # ),
+    path(
+        "<uuid:network_uid>/get-albato-token/",
+        GetAlbatoTokenView.as_view(),
+        name="get-albato-token",
     ),
 ]

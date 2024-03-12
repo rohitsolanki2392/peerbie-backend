@@ -24,6 +24,9 @@ def section(func):
 class SupportView(generics.GenericAPIView):
     allowed_methods = ["get"]
 
+    def get_queryset(self):
+        return []
+
     @property
     def sections(self):
         """Returns a list of methods whose names start with 'get_'"""

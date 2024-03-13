@@ -274,6 +274,7 @@ LANGUAGES = (
     ("en", _("English")),
     ("tr", _("Turkish")),
     ("hi", _("Hindi")),
+    ("ja", _("Japanese")),
 )
 
 MODELTRANSLATION_FALLBACK_LANGUAGES = (

@@ -1384,7 +1384,7 @@ class ZapPostListView(BaseView):
         }
         if post:
             data = PostSerializer(post, network=network).data
-        return Response({"eventType": "New Post", "object": data}, status=status.HTTP_201_CREATED)
+        return Response({"eventType": "New Post", "object": data, "network": network_uid}, status=status.HTTP_201_CREATED)
 
 
 class ZapEventsListView(BaseView):
@@ -1423,4 +1423,4 @@ class ZapEventsListView(BaseView):
         }
         if event:
             data = PostSerializer(event, network=network).data
-        return Response({"eventType": "New Event", "object": data}, status=status.HTTP_201_CREATED)
+        return Response({"eventType": "New Event", "object": data, "network": network_uid}, status=status.HTTP_201_CREATED)

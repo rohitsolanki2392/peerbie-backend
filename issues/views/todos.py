@@ -2291,7 +2291,7 @@ class ZapToDosListView(BaseView):
         }
         if todo:
             data = ToDoSerializer(todo, network=network).data
-        return Response({"eventType": "New ToDo", "object": data}, status=status.HTTP_201_CREATED)
+        return Response({"eventType": "New ToDo", "object": data, "network": network_uid}, status=status.HTTP_201_CREATED)
 
 
 class ToDoSubTasksReOrderView(BaseView):

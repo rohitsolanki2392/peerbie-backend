@@ -892,4 +892,4 @@ class ZapProjectListView(BaseView):
             'network': '628f7bce-5278-4479-9173-e07708946fe6'}
         if project:
             data = ProjectSerializer(project, network=network).data
-        return Response({"eventType": "New Project", "object": data}, status=status.HTTP_201_CREATED)
+        return Response({"eventType": "New Project", "object": data, "network": network_uid}, status=status.HTTP_201_CREATED)

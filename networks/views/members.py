@@ -1700,4 +1700,4 @@ class ZapMembersListView(BaseView):
                 'username': '981afbf5-15a7-4f62-b91d-d9202098c3cf'}
         if member:
             data = MemberListSerializer(member, network=network).data
-        return Response({"eventType": "Start Day", "object": data}, status=status.HTTP_201_CREATED)
+        return Response({"eventType": "Start Day", "object": data, "network": network_uid}, status=status.HTTP_201_CREATED)

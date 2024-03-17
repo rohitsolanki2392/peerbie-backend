@@ -376,8 +376,7 @@ class Post(GeoObject, CacheableMixin):
     member = models.ForeignKey(
         "networks.Member", null=True, blank=True, on_delete=models.SET_NULL
     )
-    visible_users = models.ManyToManyField(User, blank=True, related_name="post_visible_users")
-    visible_users_array = ArrayField(models.IntegerField(), null=True, blank=True)
+    visible_users = ArrayField(models.IntegerField(), null=True, blank=True)
 
     visited_users = models.ManyToManyField(
         User, blank=True, related_name="post_seen_users"
@@ -859,7 +858,7 @@ class Post(GeoObject, CacheableMixin):
         from folders.models import FolderContents
 
         super(Post, self).save(*args, **kwargs)
-        # self.save_visible_users()
+        self.save_visible_users()
         self.delete_from_cache()
         FolderContents.objects.filter(
             content_uid=self.uid, content_type=ContentType.objects.get_for_model(self)
@@ -1298,7 +1297,7 @@ def refresh_post_cache(post):
     days = datetime.now() - timedelta(days=20)
     # Update post cache
     members = Member.objects.using(settings.SLAVE_DB_NAME).filter(
-        user__in=post.visible_users.filter(last_login__gte=days),
+        user__in=User.objects.filter(id__in=post.visible_users, last_login__gte=days),
         network=post.network,
         state=1,
     )

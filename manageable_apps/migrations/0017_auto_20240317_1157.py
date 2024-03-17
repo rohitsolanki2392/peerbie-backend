@@ -15,7 +15,7 @@ def transfer_visible_users_to_array(apps, schema_editor):
         customer.visible_users_array = visible_user_ids
         customer.save()
 
-    for customer in CustomApp.objects.all():
+    for customer in Management.objects.all():
         visible_user_ids = list(customer.visible_users.values_list('id', flat=True))
 
         # Update the visible_users_array field with the list of user IDs

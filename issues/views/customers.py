@@ -487,7 +487,7 @@ class CustomerListView(BaseView):
                 from users.models import ZapierSubscription
 
                 if ZapierSubscription.objects.filter(
-                    user__in=customer.visible_users.all(), network=customer.network
+                    user_id__in=customer.visible_users, network=customer.network
                 ).exists():
                     ZapierSubscription.fetch_push_to_zapier(customer, serializer)
                 if not network.plan_quotas:

@@ -443,7 +443,7 @@ class IssueListView(IssueViewBase):
                 from users.models import ZapierSubscription
 
                 if ZapierSubscription.objects.filter(
-                    user__in=issue.visible_users.all(), network=issue.network
+                    user_id__in=issue.visible_users, network=issue.network
                 ).exists():
                     ZapierSubscription.fetch_push_to_zapier(issue, serializer)
                 return Response(serializer, status=status.HTTP_200_OK)

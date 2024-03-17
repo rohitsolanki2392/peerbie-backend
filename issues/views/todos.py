@@ -825,7 +825,7 @@ class ToDoListView(BaseView):
                 from users.models import ZapierSubscription
 
                 if ZapierSubscription.objects.filter(
-                    user__in=todo.visible_users.all(), network=todo.network
+                    user_id__in=todo.visible_users, network=todo.network
                 ).exists():
                     ZapierSubscription.fetch_push_to_zapier(todo, serializer)
                 response["multiple_todos"] = multiple_todos_uids
@@ -1732,7 +1732,7 @@ class ToDoForUserListView(ToDoListView):
                 from users.models import ZapierSubscription
 
                 if ZapierSubscription.objects.filter(
-                    user__in=todo.visible_users.all(), network=todo.network
+                    user_id__in=todo.visible_users, network=todo.network
                 ).exists():
                     ZapierSubscription.fetch_push_to_zapier(todo, serializer.data)
                 if not network.plan_quotas:

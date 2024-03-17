@@ -980,7 +980,7 @@ class ToDoListMembersListView(ToDoListDetailView):
             raise ErrorPermissions()
 
         queryset = Member.objects.filter(
-            user__in=todolist.visible_users.all(), network=todolist.network
+            user_id__in=todolist.visible_users, network=todolist.network
         )
         return self.paginate(queryset)
 

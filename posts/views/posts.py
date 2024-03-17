@@ -574,7 +574,7 @@ class PostListView(PostViewBase):
                 from users.models import ZapierSubscription
 
                 if ZapierSubscription.objects.filter(
-                    user__in=post.visible_users.all(), network=post.network
+                    user_id__in=post.visible_users, network=post.network
                 ).exists():
                     ZapierSubscription.fetch_push_to_zapier(post, serializer)
                 return Response(serializer, status=status.HTTP_201_CREATED)
@@ -1265,7 +1265,7 @@ class PostForNetworkView(PostListView):
                 from users.models import ZapierSubscription
 
                 if ZapierSubscription.objects.filter(
-                    user__in=post.visible_users.all(), network=network
+                    user_id__in=post.visible_users, network=network
                 ).exists():
                     ZapierSubscription.fetch_push_to_zapier(post, serializer)
 

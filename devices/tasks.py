@@ -235,7 +235,7 @@ def send_notifications(content):
         if network:
             if hasattr(content, "visible_users"):
                 members = Member.objects.filter(
-                    network=network, user__in=content.visible_users.all()
+                    network=network, user_id__in=content.visible_users
                 )
             else:
                 if content.channel_id:

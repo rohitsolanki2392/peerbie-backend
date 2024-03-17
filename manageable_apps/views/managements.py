@@ -35,7 +35,7 @@ class ManagementListView(BaseView):
 
         network = get_object_or_404(Network, pk=network_uid)
         queryset = Management.objects.filter(
-            network=network, visible_users__id=self.user.id
+            network=network, visible_users__contains=[self.user.id]
         )
         return self.paginate(queryset)
 
@@ -69,7 +69,7 @@ class ManagementDetailView(BaseView):
 
         network = get_object_or_404(Network, pk=network_uid)
         management = Management.objects.filter(
-            uid=management_uid, network=network, visible_users__id=self.user.id
+            uid=management_uid, network=network, visible_users__contains=[self.user.id]
         ).first()
         if not management:
             raise ErrorBadRequest()
@@ -85,7 +85,7 @@ class ManagementDetailView(BaseView):
         if not member:
             raise ErrorPermissions()
         management = Management.objects.filter(
-            uid=management_uid, network=network, visible_users__id=self.user.id
+            uid=management_uid, network=network, visible_users__contains=[self.user.id]
         ).first()
         if not management:
             raise ErrorBadRequest()
@@ -104,7 +104,7 @@ class ManagementDetailView(BaseView):
         if not member:
             raise ErrorPermissions()
         management = Management.objects.filter(
-            uid=management_uid, network=network, visible_users__id=self.user.id
+            uid=management_uid, network=network, visible_users__contains=[self.user.id]
         ).first()
         if not management:
             raise ErrorBadRequest()

@@ -479,7 +479,7 @@ class DefaultTodoHelper:
         project.user = self.user
         project.save()
         project.custom_privacy = [self.user.id]
-        project.visible_users.add(self.user)
+        project.visible_users = [self.user.id]
         project.save()
         # Create Sections
         order = 0
@@ -515,7 +515,7 @@ class DefaultTodoHelper:
                 todo.one_off = self.start_date + timedelta(days=one_off)
                 todo.custom_privacy = [self.user.id]
                 todo.save()
-                todo.visible_users.add(self.user)
+                todo.visible_users = [self.user.id]
                 todo.save()
                 if self.todo_list:
                     self.todo_list.todo_set.add(todo)

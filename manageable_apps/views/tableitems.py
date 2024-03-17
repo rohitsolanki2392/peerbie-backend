@@ -105,7 +105,7 @@ class TableItemsListView(BaseView):
         member = Member.objects.filter(network=network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
-        app = CustomApp.objects.filter(uid=app_uid, network=network, visible_users__id=self.user.id).first()
+        app = CustomApp.objects.filter(uid=app_uid, network=network, visible_users__contains=[self.user.id]).first()
         if not app:
             raise ErrorPermissions()
         query = self.data.get("query", None)
@@ -181,7 +181,7 @@ class TableItemsListView(BaseView):
         if not member:
             raise ErrorPermissions()
 
-        app = CustomApp.objects.filter(uid=app_uid, network=network, visible_users__id=self.user.id).first()
+        app = CustomApp.objects.filter(uid=app_uid, network=network, visible_users__contains=[self.user.id]).first()
 
         if not app:
             raise ErrorNotFound()
@@ -233,7 +233,7 @@ class TableItemDetailView(TableItemsListView):
         table_item = TableItem.objects.filter(
             uid=item_uid,
             network=network,
-            app__visible_users__id=self.user.id,
+            app__visible_users__contains=[self.user.id],
         ).first()
         if not table_item:
             raise ErrorPermissions()
@@ -252,7 +252,7 @@ class TableItemDetailView(TableItemsListView):
         table_item = TableItem.objects.filter(
             uid=item_uid,
             network=network,
-            app__visible_users__id=self.user.id,
+            app__visible_users__contains=[self.user.id],
         ).first()
 
         if not table_item:
@@ -342,7 +342,7 @@ class TableItemDetailView(TableItemsListView):
         table_item = TableItem.objects.filter(
             uid=item_uid,
             network=network,
-            app__visible_users__id=self.user.id,
+            app__visible_users__contains=[self.user.id],
         ).first()
         if not table_item:
             raise ErrorNotFound()
@@ -360,7 +360,7 @@ class TableItemNextActionView(BaseView):
             TableItem.objects.filter(
                 uid=item_uid,
                 network=network,
-                app__visible_users__id=self.user.id,
+                app__visible_users__contains=[self.user.id],
             )
             .only("actions")
             .first()
@@ -478,7 +478,7 @@ class TableItemsAssigneeListView(BaseView):
         member = Member.objects.filter(network=network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
-        app = CustomApp.objects.filter(uid=app_uid, network=network, visible_users__id=self.user.id).first()
+        app = CustomApp.objects.filter(uid=app_uid, network=network, visible_users__contains=[self.user.id]).first()
         if not app:
             raise ErrorPermissions()
         table_item_assignee = (
@@ -512,7 +512,7 @@ class TableItemsFilterListView(BaseView):
         if not member:
             raise ErrorPermissions()
 
-        app = CustomApp.objects.filter(uid=app_uid, network=network, visible_users__id=self.user.id).first()
+        app = CustomApp.objects.filter(uid=app_uid, network=network, visible_users__contains=[self.user.id]).first()
         if not app:
             raise ErrorPermissions()
 

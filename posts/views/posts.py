@@ -610,7 +610,7 @@ class PostDetailView(PostViewBase):
             raise ErrorCredentials()
         else:
             queryset = Post.objects.filter(
-                uid=post_uid, visible_users__id=self.user.id
+                uid=post_uid, visible_users__contains=[self.user.id]
             ).annotate_for_user(self.user)
             post = queryset.first()
             if not post:
@@ -900,7 +900,7 @@ class PostForUserListView(PostListView):
                 else:
                     content = get_object_or_404(Network, uid=content_uid)
                     queryset = posts.filter(
-                        author=user, network=content, visible_users__id=self.user.id
+                        author=user, network=content, visible_users__contains=[self.user.id]
                     )
                     member = Member.objects.filter(
                         user=self.user, network=content
@@ -918,7 +918,7 @@ class PostForUserListView(PostListView):
                     )
                 )
                 queryset = queryset.filter(
-                    visible_users__id=self.user.id,
+                    visible_users__contains=[self.user.id],
                     content_type=ContentType.objects.get_for_model(ContactInformation),
                 ) | posts.filter(
                     content_type=ContentType.objects.get_for_model(ContactInformation),
@@ -957,7 +957,7 @@ class PostForUserListView(PostListView):
             queryset = queryset.order_by("-modified")
         if user != self.user:
             queryset = queryset.filter(
-                collection_post=False, visible_users__id=self.user.id
+                collection_post=False, visible_users__contains=[self.user.id]
             )
         return self.paginate(queryset)
 
@@ -1053,7 +1053,7 @@ class PostForNetworkView(PostListView):
         queryset = queryset.filter(
             Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value)
         )
-        queryset = queryset.filter(visible_users__id=self.user.id)
+        queryset = queryset.filter(visible_users__contains=[self.user.id])
 
         if member.member_role.role.slug == "external":
             queryset = queryset.exclude(welcome_post=True)
@@ -1100,7 +1100,7 @@ class PostForNetworkView(PostListView):
         queryset = (
             self.filter_results(queryset)
             .with_pinned_post(network_uid)
-            .filter(visible_users__id=self.user.id)
+            .filter(visible_users__contains=[self.user.id])
         )
 
         if near:
@@ -1332,7 +1332,7 @@ class PostSubTasksView(BaseView):
             raise ErrorPermissions()
 
         queryset = ToDo.sub_tasks.filter(
-            visible_users__id=self.user.id,
+            visible_users__contains=[self.user.id],
             content_type=ContentType.objects.get_for_model(post),
             content_uid=post_uid,
         )

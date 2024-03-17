@@ -205,7 +205,8 @@ class Folder(models.Model, CacheableMixin):
     open_count = models.IntegerField(null=True, blank=True)
     archived = models.BooleanField(default=False)
     status_post = models.BooleanField(default=False)
-    visible_users = models.ManyToManyField(User, blank=True)
+    visible_users = models.ManyToManyField(User, blank=True, related_name="folder_visible_users")
+    visible_users_array = ArrayField(models.IntegerField(), null=True, blank=True)
 
     class Meta:
         indexes = [models.Index(fields=["network"])]
@@ -215,7 +216,7 @@ class Folder(models.Model, CacheableMixin):
 
     def save(self, *args, **kwargs):
         super(Folder, self).save(*args, **kwargs)
-        self.save_visible_users()
+        # self.save_visible_users()
         self.delete_from_cache()
 
     @property
@@ -331,12 +332,12 @@ class Folder(models.Model, CacheableMixin):
     def post_count(self, user=None, member=None):
         # from utils.helpers import get_privacy_filtered_results
 
-        issues = Issue.objects.filter(folder=self, visible_users__id=user.id).count()
+        issues = Issue.objects.filter(folder=self, visible_users__contains=[user.id]).count()
         post_uids = FolderContents.objects.filter(
             folder=self, content_type=ContentType.objects.get_for_model(Post)
         ).values_list("content_uid", flat=True)
         posts = Post.objects.filter(
-            uid__in=post_uids, visible_users__id=user.id
+            uid__in=post_uids, visible_users__contains=[user.id]
         ).count()
 
         # if not member and user and user.network_member.filter(network=self.network).first():

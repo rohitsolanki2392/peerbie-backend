@@ -555,7 +555,7 @@ class IssueDetailView(IssueViewBase):
             raise ErrorCredentials()
         else:
             queryset = Issue.objects.filter(
-                uid=issue_uid, visible_users__id=self.user.id
+                uid=issue_uid, visible_users__contains=[self.user.id]
             ).annotate_for_user(self.user)
             issue = queryset.first()
             # if issue.user != self.user and issue.network and Member.objects.filter(
@@ -952,7 +952,7 @@ class IssueSubTasksView(BaseView):
         #     member = Member.objects.filter(network=network, user=self.user).first()
 
         queryset = ToDo.sub_tasks.filter(
-            visible_users__id=self.user.id,
+            visible_users__contains=[self.user.id],
             content_type=ContentType.objects.get_for_model(issue),
             content_uid=issue_uid,
         )

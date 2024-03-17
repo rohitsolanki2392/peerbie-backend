@@ -164,7 +164,7 @@ class CustomerListView(BaseView):
         #     filtered_query = False
         #     self.paginator.filtered_query = False
         queryset = Customer.objects.filter(
-            network=network, visible_users__id=self.user.id
+            network=network, visible_users__contains=[self.user.id]
         )
 
         # if limit and offset and int(limit) + int(offset) >= queryset.count() and \
@@ -599,7 +599,7 @@ class CustomerDetailView(CustomerListView):
             raise ErrorCredentials()
         else:
             queryset = Customer.objects.filter(
-                uid=customer_uid, visible_users__id=self.user.id
+                uid=customer_uid, visible_users__contains=[self.user.id]
             ).annotate_for_user(self.user)
             customer = queryset.first()
             if not customer:
@@ -807,7 +807,7 @@ class CustomerStautsListView(CustomerListView):
         #     member = Member.objects.filter(network=network, user=self.user).first()
 
         queryset = Customer.objects.filter(
-            network=network, visible_users__id=self.user.id
+            network=network, visible_users__contains=[self.user.id]
         )
         # queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = (
@@ -848,7 +848,7 @@ class CustomerDealTypeListView(CustomerListView):
         #     member = Member.objects.filter(network=network, user=self.user).first()
 
         queryset = Customer.objects.filter(
-            network=network, visible_users__id=self.user.id
+            network=network, visible_users__contains=[self.user.id]
         )
         # queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = (
@@ -891,7 +891,7 @@ class CustomersGroupedByStatusListView(CustomerListView):
         #     member = Member.objects.filter(network=network, user=self.user).first()
 
         queryset = Customer.objects.filter(network=network)
-        base_queryset = queryset.filter(visible_users__id=self.user.id)
+        base_queryset = queryset.filter(visible_users__contains=[self.user.id])
 
         resp = []
         if status == "deal_type":
@@ -1050,7 +1050,7 @@ class CustomerSubTasksView(BaseView):
         #     member = Member.objects.filter(network=network, user=self.user).first()
 
         queryset = ToDo.sub_tasks.filter(
-            visible_users__id=self.user.id,
+            visible_users__contains=[self.user.id],
             content_type=ContentType.objects.get_for_model(customer),
             content_uid=customer_uid,
         )

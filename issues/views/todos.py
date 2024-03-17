@@ -206,18 +206,18 @@ class ToDoListView(BaseView):
                 folder=todolist,
                 created__gte=three_months,
                 network_id=network,
-                visible_users__id=self.user.id,
+                visible_users__contains=[self.user.id],
             )
 
             projects = Project.active_objects.filter(
-                network__pk=network, visible_users__id=self.user.id
+                network__pk=network, visible_users__contains=[self.user.id]
             )
             queryset = queryset.filter(
                 Q(project__isnull=True) | Q(project__in=projects) | Q(user=self.user)
             )
         else:
             queryset = ToDo.objects.filter(
-                folder=todolist, visible_users__id=self.user.id
+                folder=todolist, visible_users__contains=[self.user.id]
             )
 
         queryset = (
@@ -980,7 +980,7 @@ class ToDoDetailView(ToDoListView):
             #     serializer = ToDoSerializer(instance=todo)
             #     return Response(serializer.data, status=status.HTTP_200_OK)
             queryset = ToDo.all_objects.filter(
-                uid=todo_uid, visible_users__id=self.user.id
+                uid=todo_uid, visible_users__contains=[self.user.id]
             ).annotate_for_user(self.user)
             todo = queryset.first()
             if not todo:
@@ -2047,7 +2047,7 @@ class ToDoSubTasksView(ToDoListView, BaseView):
         #     member = Member.objects.filter(network=network, user=self.user).first()
 
         queryset = ToDo.sub_tasks.filter(
-            visible_users__id=self.user.id,
+            visible_users__contains=[self.user.id],
             content_type=ContentType.objects.get_for_model(todo),
             content_uid=todo_uid,
         )

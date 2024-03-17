@@ -176,14 +176,14 @@ class FolderListView(BaseView):
                 queryset = Folder.archived_objects.filter(
                     network=network,
                     issue_collection=False,
-                    visible_users__id=self.user.id,
+                    visible_users__contains=[self.user.id],
                 ).filter(Q(user=self.user) | Q(visible=True))
                 # author_folders = Folder.archived_objects.filter(user=self.user, issue_collection=False)
             else:
                 queryset = Folder.active_objects.filter(
                     network=network,
                     issue_collection=False,
-                    visible_users__id=self.user.id,
+                    visible_users__contains=[self.user.id],
                 ).filter(Q(user=self.user) | Q(visible=True))
                 # author_folders = Folder.active_objects.filter(user=self.user, issue_collection=False)
             # queryset = folders.filter()
@@ -461,7 +461,7 @@ class FolderDetailView(FolderListView):
         if not self.check_folder_credentials(folder):
             raise ErrorCredentials()
         queryset = folders.filter(
-            uid=folder_uid, visible_users__id=self.user.id
+            uid=folder_uid, visible_users__contains=[self.user.id]
         ).annotate_for_user(self.user)
         # if folder.network and Member.objects.filter(network=folder.network, user=self.user).exists():
         #     member = Member.objects.filter(network=folder.network, user=self.user).first()
@@ -786,7 +786,7 @@ class IssueCollectionsListView(BaseView):
         else:
             folders = Folder.active_objects
         queryset = folders.filter(
-            network=network, issue_collection=True, visible_users__id=self.user.id
+            network=network, issue_collection=True, visible_users__contains=[self.user.id]
         )
         # author_folders = folders.filter(user=self.user)
         # queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
@@ -900,7 +900,7 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
         folder = get_object_or_404(folders, pk=folder_uid)
         if self.check_folder_credentials(folder):
             post_uids = folder.attachments.values_list("content_uid", flat=True)
-            queryset = Issue.objects.filter(visible_users__id=self.user.id).filter(
+            queryset = Issue.objects.filter(visible_users__contains=[self.user.id]).filter(
                 Q(uid__in=post_uids) | Q(folder=folder)
             )
             params = self.request.GET
@@ -923,14 +923,14 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
             #                                Q(user=self.user))
             if folder.archived:
                 products = Product.archived_objects.filter(
-                    visible_users__id=self.user.id
+                    visible_users__contains=[self.user.id]
                 )
                 projects = Project.archived_objects.filter(
-                    visible_users__id=self.user.id
+                    visible_users__contains=[self.user.id]
                 )
             else:
-                products = Product.active_objects.filter(visible_users__id=self.user.id)
-                projects = Project.active_objects.filter(visible_users__id=self.user.id)
+                products = Product.active_objects.filter(visible_users__contains=[self.user.id])
+                projects = Project.active_objects.filter(visible_users__contains=[self.user.id])
 
             # products = get_privacy_filtered_results(member, product_qs, self.user, channel_uid)
             # projects = get_privacy_filtered_results(member, project_qs, self.user, channel_uid)
@@ -1091,7 +1091,7 @@ class FoldersListCountView(BaseView):
 
         network = get_object_or_404(Network.objects.only("uid"), uid=network_uid)
         folders = Folder.archived_objects.filter(
-            network=network, visible_users__id=self.user.id
+            network=network, visible_users__contains=[self.user.id]
         )
         author_folders = folders.filter(user=self.user)
         queryset = folders.filter(

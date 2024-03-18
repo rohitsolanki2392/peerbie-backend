@@ -214,8 +214,8 @@ class Folder(models.Model, CacheableMixin):
         return "%s" % self.name
 
     def save(self, *args, **kwargs):
-        super(Folder, self).save(*args, **kwargs)
         self.save_visible_users()
+        super(Folder, self).save(*args, **kwargs)
         self.delete_from_cache()
 
     @property

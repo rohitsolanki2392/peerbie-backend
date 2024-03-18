@@ -834,8 +834,8 @@ class Issue(models.Model, CacheableMixin):
                 self.custom_privacy = self.folder.custom_privacy
             if not self.content_privacy:
                 self.content_privacy = self.folder.content_privacy
-        super(Issue, self).save(*args, **kwargs)
         self.save_visible_users()
+        super(Issue, self).save(*args, **kwargs)
         self.delete_from_cache()
 
     # def delete(self, *args, **kwargs):
@@ -920,8 +920,8 @@ class Product(models.Model, CacheableMixin):
         return self.name
 
     def save(self, *args, **kwargs):
-        super(Product, self).save(*args, **kwargs)
         self.save_visible_users()
+        super(Product, self).save(*args, **kwargs)
         self.delete_from_cache()
 
     class Meta:
@@ -1135,8 +1135,8 @@ class Project(models.Model, CacheableMixin):
         indexes = [models.Index(fields=["network"])]
 
     def save(self, *args, **kwargs):
-        super(Project, self).save(*args, **kwargs)
         self.save_visible_users()
+        super(Project, self).save(*args, **kwargs)
         self.delete_from_cache()
 
     @property
@@ -2288,10 +2288,10 @@ class ToDo(models.Model, CacheableMixin):
                 self.custom_privacy = self.folder.custom_privacy
             if not self.content_privacy:
                 self.content_privacy = self.folder.content_privacy
+        self.save_visible_users()
         super(ToDo, self).save(*args, **kwargs)
         if not self.from_time:
             self.set_from_and_to_dates
-        self.save_visible_users()
         if self.folder:
             self.folder.delete_from_cache()
         self.delete_from_cache()
@@ -2606,8 +2606,8 @@ class Customer(models.Model, CacheableMixin):
         }
 
     def save(self, *args, **kwargs):
-        super(Customer, self).save(*args, **kwargs)
         self.save_visible_users()
+        super(Customer, self).save(*args, **kwargs)
         self.delete_from_cache()
 
     # @models.permalink

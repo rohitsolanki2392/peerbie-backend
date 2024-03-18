@@ -873,7 +873,6 @@ def update_visible_users(content):
         user_ids = list(user_ids)
         user_ids.append(content.user.id)
         content.visible_users = user_ids
-        content.save()
 
 
 @task

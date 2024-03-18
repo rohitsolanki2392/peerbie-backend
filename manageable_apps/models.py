@@ -64,8 +64,9 @@ class Management(ManagementBase):
         return None
 
     def save(self, *args, **kwargs):
-        super(Management, self).save(*args, **kwargs)
         self.save_visible_users()
+        super(Management, self).save(*args, **kwargs)
+
 
 
 class CustomApp(ManagementBase):
@@ -152,9 +153,8 @@ class CustomApp(ManagementBase):
                 for key in user_keys:
                     if key in state:
                         state["assigned_user"] = state[key]
-
-        super(CustomApp, self).save(*args, **kwargs)
         self.save_visible_users()
+        super(CustomApp, self).save(*args, **kwargs)
 
     @property
     @cached

@@ -1423,7 +1423,7 @@ class ToDoForUserListView(ToDoListView):
             #     queryset = queryset.order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
         queryset = queryset.order_by("start_time", "to_time")
         if "open" in params:
-            queryset = queryset.order_by("-status")
+            queryset = queryset.order_by("-status", "start_time", "to_time")
 
         queryset = queryset.annotate_for_user(user)
         return self.paginate(queryset)

@@ -286,18 +286,6 @@ class ToDoListView(BaseView):
             )
         if "past" in params:
             today = date.today()
-            # weekday = today.weekday()
-            # start_delta = timedelta(days=weekday, weeks=1)
-            # start_of_week = today - start_delta
-            # end_of_week = start_of_week + timedelta(days=5)
-            #
-            # end_of_month = today - timedelta(days=today.day)
-            # filter_conditions.append(
-            #     Q(status=ToDo.Status.OPEN.value) &
-            #     Q(repeat_cycle=ToDo.RepeatCycles.DAILY.value, created__date__lt=datetime.now().date()) |
-            #     Q(repeat_cycle=ToDo.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
-            #     Q(repeat_cycle=ToDo.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
-            #     Q(repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
             filter_conditions.append(
                 Q(status=ToDo.Status.OPEN.value) & Q(to_time__date__lt=today)
             )
@@ -418,6 +406,7 @@ class ToDoListView(BaseView):
             return queryset
         if "closed" in params:
             closed = params.get("closed")
+            filter_conditions.append(Q(status=ToDo.Status.CLOSED.value))
             if closed == "Today":
                 filter_conditions.append(Q(closed_date__date=datetime.now().date()))
                 # queryset = queryset.filter(closed_date__date=datetime.now().date())
@@ -445,9 +434,7 @@ class ToDoListView(BaseView):
                 )
                 # queryset = queryset.filter(
                 #     closed_date__date__range=[start_of_month, end_of_month])
-            elif closed == "All Time":
-                filter_conditions.append(Q(status=ToDo.Status.CLOSED.value))
-                # queryset = queryset.filter(status=ToDo.Status.CLOSED.value)
+            
         queryset = (
             queryset.filter(reduce(lambda a, b: a & b, filter_conditions))
             if filter_conditions

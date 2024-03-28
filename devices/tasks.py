@@ -430,7 +430,7 @@ def send_reminders(content):
 
 @task
 def send_layer_notification(username, conversation_id, message_type, message):
-    sender = User.objects.get(profile__uid=username)
+    sender = User.objects.get(username=username)
     client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
     db = client.PeerbieChatDB
 

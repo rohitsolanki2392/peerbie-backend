@@ -434,7 +434,7 @@ class ToDoListView(BaseView):
                 )
                 # queryset = queryset.filter(
                 #     closed_date__date__range=[start_of_month, end_of_month])
-            
+
         queryset = (
             queryset.filter(reduce(lambda a, b: a & b, filter_conditions))
             if filter_conditions
@@ -1410,7 +1410,7 @@ class ToDoForUserListView(ToDoListView):
             #     queryset = queryset.order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
         queryset = queryset.order_by("start_time", "to_time")
         if "open" in params:
-            queryset = queryset.order_by("-status", "start_time", "to_time")
+            queryset = queryset.order_by("start_time", "to_time")
 
         queryset = queryset.annotate_for_user(user)
         return self.paginate(queryset)

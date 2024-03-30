@@ -8,6 +8,7 @@ from django.utils.translation import ugettext as _
 
 from django.shortcuts import get_object_or_404
 from django.db.models import Q
+from rest_framework.permissions import AllowAny
 
 # from django.contrib.contenttypes.models import ContentType
 
@@ -47,7 +48,7 @@ class ArchivedProjectsListView(BaseView):
 
         network = get_object_or_404(Network, pk=network_uid)
         queryset = Project.archived_objects.filter(
-            network=network, visible_users__id=self.user.id
+            network=network, visible_users__contains=[self.user.id]
         )
         # author_queryset = queryset.filter(user=self.user)
         if not Member.objects.filter(network=network, user=self.user).exists():
@@ -133,7 +134,7 @@ class ProjectsListView(BaseView):
             projects = Project.archived_objects
         else:
             projects = Project.active_objects
-        queryset = projects.filter(network=network, visible_users__id=self.user.id)
+        queryset = projects.filter(network=network, visible_users__contains=[self.user.id])
         # author_queryset = queryset.filter(user=self.user)
 
         if not self.member:
@@ -298,7 +299,7 @@ class ProjectDetailView(BaseView):
             if network != project.network:
                 raise ErrorBadRequest()
             queryset = projects.filter(
-                uid=project_uid, visible_users__id=self.user.id
+                uid=project_uid, visible_users__contains=[self.user.id]
             ).annotate_for_user(self.user)
             # if self.user != project.user and Member.objects.filter(network=network, user=self.user).exists():
             #     member = Member.objects.filter(network=network, user=self.user).first()
@@ -400,7 +401,7 @@ class ProjectsListCountView(BaseView):
 
         network = get_object_or_404(Network, pk=network_uid)
         queryset = Project.archived_objects.filter(
-            network=network, visible_users__id=self.user.id
+            network=network, visible_users__contains=[self.user.id]
         )
         # author_queryset = queryset.filter(user=self.user)
         if not Member.objects.filter(network=network, user=self.user).exists():
@@ -439,7 +440,7 @@ class ProjectToDoListView(ToDoListView):
         if not member:
             raise ErrorPermissions()
 
-        todolists = todolists.filter(network=network, visible_users__id=self.user.id)
+        todolists = todolists.filter(network=network, visible_users__contains=[self.user.id])
         # author_todolists = todolists.filter(user=self.user, network=network)
         # todolists = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         todolists = todolists.filter(user=self.user) | todolists.filter(visible=True)
@@ -447,7 +448,7 @@ class ProjectToDoListView(ToDoListView):
         # todolists = author_todolists | todolists
 
         queryset = ToDo.objects.filter(
-            visible_users__id=self.user.id, project=project, network=project.network
+            visible_users__contains=[self.user.id], project=project, network=project.network
         ).filter(Q(folder__in=todolists) | Q(folder__isnull=True))
 
         # author_queryset = queryset.filter(user=self.user)
@@ -834,7 +835,7 @@ class ProjectsBaseListView(BaseView):
 
         network = get_object_or_404(Network, pk=network_uid)
         queryset = Project.active_objects.filter(
-            network=network, visible_users__id=self.user.id
+            network=network, visible_users__contains=[self.user.id]
         )
         # author_queryset = queryset.filter(user=self.user)
         if Member.objects.filter(network=network, user=self.user).exists():
@@ -844,3 +845,51 @@ class ProjectsBaseListView(BaseView):
             )
 
         return Response({}, status=status.HTTP_200_OK)
+
+
+class ZapProjectListView(BaseView):
+    permission_classes = (AllowAny,)
+
+    serializer_class = ProjectSerializer
+
+    def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        project = Project.objects.filter(network=network).first()
+
+        data = {
+            'uid': '4344e817-99be-423b-a88c-5e34dfb27a72',
+            'custom_privacy': None,
+            'user': {
+                'username': '981afbf5-15a7-4f62-b91d-d9202098c3cf',
+                'first_name': 'Albato',
+                'last_name': 'Testing',
+                'images': [],
+                'userId': 11618,
+                'name': 'Albato Testing',
+                'email': 'albatotesting@peerbie.com',
+                'formatted_role': 'Employee-Operations-this month-Albato Integration',
+                'primary_role': 'Albato Integration',
+                'member_id': '6d3da77d-159c-4b35-b1f5-e6d07d0c2a05',
+                'manager': None
+            },
+            'name': 'Integrations',
+            'slug': 'integrations',
+            'channel': None,
+            'open_count': 0,
+            'total_count': 0,
+            'section_count': 0,
+            'total_estimate_time': '0',
+            'total_elapsed_time': '0',
+            'status': 'on_track',
+            'outcome_counts': {'happy': 0, 'sad': 0, 'neutral': 0},
+            'created': '2024-02-20 16:34:14+0000',
+            'content_privacy': None,
+            'start_date': None,
+            'end_date': None,
+            'archived': False,
+            'email_last_sent': '2024-02-29 06:18:42+0000',
+            'email_notifications': True,
+            'network': '628f7bce-5278-4479-9173-e07708946fe6'}
+        if project:
+            data = ProjectSerializer(project, network=network).data
+        return Response({"eventType": "New Project", "object": data, "network": network_uid}, status=status.HTTP_201_CREATED)

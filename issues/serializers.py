@@ -65,7 +65,7 @@ class ProductSerializer(BaseModelSerializer):
     def get_total_count(self, obj):
         issues = Issue.objects.filter(product=obj, network_id=obj.network_id)
         if self.user:
-            issues = issues.filter(visible_users__id=self.user.id)
+            issues = issues.filter(visible_users__contains=[self.user.id])
         return issues.count()
 
 
@@ -148,12 +148,12 @@ class ProjectSerializer(BaseModelSerializer):
                 todolists = ToDoList.active_objects
 
             todolists = todolists.filter(
-                network_id=obj.network_id, visible_users__id=self.user.id
+                network_id=obj.network_id, visible_users__contains=[self.user.id]
             )
             queryset = todos.filter(
-                folder__in=todolists, visible_users__id=self.user.id
+                folder__in=todolists, visible_users__contains=[self.user.id]
             )
-            queryset = queryset | section_todos.filter(visible_users__id=self.user.id)
+            queryset = queryset | section_todos.filter(visible_users__contains=[self.user.id])
             queryset = queryset.annotate_for_user(self.user)
 
             return queryset

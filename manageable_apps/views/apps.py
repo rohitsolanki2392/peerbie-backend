@@ -122,7 +122,7 @@ class AppsListView(BaseView):
             CustomApp.objects.filter(network=network)
             .filter(
                 Q(
-                    visible_users__id=self.user.id,
+                    visible_users__contains=[self.user.id],
                     status__in=[CustomApp.Status.PUBLISHED.value, CustomApp.Status.DRAFT.value],
                 )
                 | Q(user=self.user, status=CustomApp.Status.CREATED.value)
@@ -201,7 +201,7 @@ class AppDetailView(AppsListView):
         app = CustomApp.objects.filter(
             uid=app_uid,
             network=network,
-            visible_users__id=self.user.id,
+            visible_users__contains=[self.user.id],
         ).first()
 
         if not app:
@@ -222,7 +222,7 @@ class AppDetailView(AppsListView):
         app = CustomApp.objects.filter(
             uid=app_uid,
             network=network,
-            visible_users__id=self.user.id,
+            visible_users__contains=[self.user.id],
         ).first()
 
         if not app:
@@ -284,7 +284,7 @@ class AppDetailView(AppsListView):
             app = CustomApp.objects.get(
                 uid=app_uid,
                 network=network,
-                visible_users__id=self.user.id,
+                visible_users__contains=[self.user.id],
             )
         except CustomApp.DoesNotExist:
             return Response(status=status.HTTP_404_NOT_FOUND)
@@ -333,7 +333,7 @@ class AppStatusView(BaseView):
         app = CustomApp.objects.filter(
             uid=app_uid,
             network=network,
-            visible_users__id=self.user.id,
+            visible_users__contains=[self.user.id],
         ).first()
         if not app:
             raise ErrorPermissions()
@@ -362,7 +362,7 @@ class AppStatesView(BaseView):
         app = CustomApp.objects.filter(
             uid=app_uid,
             network=network,
-            visible_users__id=self.user.id,
+            visible_users__contains=[self.user.id],
         ).first()
         if not app:
             raise ErrorPermissions()
@@ -383,7 +383,7 @@ class AppActionsView(BaseView):
         app = CustomApp.objects.filter(
             uid=app_uid,
             network=network,
-            visible_users__id=self.user.id,
+            visible_users__contains=[self.user.id],
         ).first()
         if not app:
             raise ErrorPermissions()

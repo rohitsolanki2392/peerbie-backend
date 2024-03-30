@@ -130,7 +130,7 @@ class GenericBase(models.Model):
                 ):
                     self.content.save()
                 self.post.update_related_counts
-                self.post.save()
+                self.post.save(update_visible_users=False)
             if hasattr(self.content, "content") and isinstance(
                 self.content.content, Post
             ):

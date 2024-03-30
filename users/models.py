@@ -978,7 +978,7 @@ class ZapierSubscription(models.Model):
         """
         filter_conditions = [
             Q(network=instance.network),
-            Q(user__in=instance.visible_users.all()),
+            Q(user_id__in=instance.visible_users),
         ]
         if getattr(instance, "channel"):
             filter_conditions.append(Q(channel=instance.channel))

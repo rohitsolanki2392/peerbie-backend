@@ -27,7 +27,8 @@ class ManagementBase(models.Model, CacheableMixin):
     description = models.TextField(blank=True, null=True)
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
-    visible_users = models.ManyToManyField(User, blank=True)
+    visible_users = ArrayField(models.IntegerField(), null=True, blank=True)
+
 
     network = models.ForeignKey(
         Network,
@@ -63,8 +64,9 @@ class Management(ManagementBase):
         return None
 
     def save(self, *args, **kwargs):
-        super(Management, self).save(*args, **kwargs)
         self.save_visible_users()
+        super(Management, self).save(*args, **kwargs)
+
 
 
 class CustomApp(ManagementBase):
@@ -96,7 +98,7 @@ class CustomApp(ManagementBase):
     )
     content_privacy = models.JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
-    visible_users = models.ManyToManyField(User, blank=True)
+    visible_users = ArrayField(models.IntegerField(), null=True, blank=True)
     history = HistoricalRecords()
     # icon = models.CharField(max_length=50, null=True, blank=True)
     icon = models.ForeignKey(
@@ -151,9 +153,8 @@ class CustomApp(ManagementBase):
                 for key in user_keys:
                     if key in state:
                         state["assigned_user"] = state[key]
-
-        super(CustomApp, self).save(*args, **kwargs)
         self.save_visible_users()
+        super(CustomApp, self).save(*args, **kwargs)
 
     @property
     @cached

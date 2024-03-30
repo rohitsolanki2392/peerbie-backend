@@ -264,11 +264,11 @@ class ToDoListListView(BaseView):
 
         if archived:
             queryset = ToDoList.archived_objects.filter(
-                network=network, visible_users__id=self.user.id
+                network=network, visible_users__contains=[self.user.id]
             )
         else:
             queryset = ToDoList.active_objects.filter(
-                network=network, visible_users__id=self.user.id
+                network=network, visible_users__contains=[self.user.id]
             )
 
         queryset = queryset.filter(Q(user=self.user) | Q(visible=True))
@@ -490,7 +490,7 @@ class ToDoListDetailView(ToDoListListView):
             raise ErrorCredentials()
 
         queryset = todolists.filter(
-            uid=todolist_uid, visible_users__id=self.user.id
+            uid=todolist_uid, visible_users__contains=[self.user.id]
         ).annotate_for_user(self.user)
         if todolist.user != self.user:
 
@@ -698,7 +698,7 @@ class ToDoListForUserListView(BaseView):
         queryset = todolists.filter(
             network=network,
             issue_collection=True,
-            visible_users__id=self.user.id,
+            visible_users__contains=[self.user.id],
             visible=True,
         )
         queryset = queryset.exclude(~Q(user=user)) | queryset.filter(
@@ -801,7 +801,7 @@ class ToDoListCountsForUserListView(BaseView):
             network = self.network
         if not network:
             raise ErrorBadRequest("network should be included")
-        queryset = todolists.filter(network=network, visible_users__id=self.user.id)
+        queryset = todolists.filter(network=network, visible_users__contains=[self.user.id])
         # author_todolists = author_todolists.filter(network=network)
         queryset = queryset.exclude(~Q(user=user)) | queryset.filter(
             ~Q(user=user)
@@ -911,7 +911,7 @@ class ToDoListForUserListCountView(BaseView):
         network = get_object_or_404(Network, uid=network_uid)
 
         queryset = ToDoList.archived_objects.filter(
-            network=network, visible_users__id=self.user.id
+            network=network, visible_users__contains=[self.user.id]
         )
 
         # author_todolists = todolists.filter(user=self.user, network=network)
@@ -946,7 +946,7 @@ class ToDoListBaseListView(BaseView):
             network = get_object_or_404(Network.objects.only("uid"), pk=network_uid)
             if Member.objects.filter(user=self.user, network=network).exists():
                 queryset = ToDoList.active_objects.filter(
-                    network=network, visible_users__id=self.user.id
+                    network=network, visible_users__contains=[self.user.id]
                 )
 
                 queryset = queryset.filter(Q(user=self.user) | Q(visible=True))
@@ -973,14 +973,14 @@ class ToDoListMembersListView(ToDoListDetailView):
         if not self.check_todolist_credentials(todolist):
             raise ErrorCredentials()
         queryset = todo_lists.filter(
-            uid=todolist_uid, visible_users__id=self.user.id
+            uid=todolist_uid, visible_users__contains=[self.user.id]
         ).annotate_for_user(self.user)
         todolist = queryset.first()
         if not todolist:
             raise ErrorPermissions()
 
         queryset = Member.objects.filter(
-            user__in=todolist.visible_users.all(), network=todolist.network
+            user_id__in=todolist.visible_users, network=todolist.network
         )
         return self.paginate(queryset)
 
@@ -996,7 +996,7 @@ class ToDoListMembersTasksView(ToDoListDetailView):
         if not self.check_todolist_credentials(todolist):
             raise ErrorCredentials()
         queryset = todo_lists.filter(
-            uid=todolist_uid, visible_users__id=self.user.id
+            uid=todolist_uid, visible_users__contains=[self.user.id]
         ).annotate_for_user(self.user)
         todolist = queryset.first()
         if not todolist:

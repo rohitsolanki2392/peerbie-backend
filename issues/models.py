@@ -301,7 +301,8 @@ class Issue(models.Model, CacheableMixin):
     customer = models.ForeignKey(
         "Customer", null=True, blank=True, on_delete=models.CASCADE
     )
-    visible_users = models.ManyToManyField(User, blank=True)
+    visible_users = ArrayField(models.IntegerField(), null=True, blank=True)
+
     order = models.SmallIntegerField(null=True, blank=True)
 
     def __str__(self):
@@ -833,8 +834,8 @@ class Issue(models.Model, CacheableMixin):
                 self.custom_privacy = self.folder.custom_privacy
             if not self.content_privacy:
                 self.content_privacy = self.folder.content_privacy
-        super(Issue, self).save(*args, **kwargs)
         self.save_visible_users()
+        super(Issue, self).save(*args, **kwargs)
         self.delete_from_cache()
 
     # def delete(self, *args, **kwargs):
@@ -912,14 +913,15 @@ class Product(models.Model, CacheableMixin):
 
     bar_indicator = models.JSONField(default=default_bar_indicator_value)
     arrow_indicator = models.JSONField(default=default_arrow_indicator_value)
-    visible_users = models.ManyToManyField(User, blank=True)
+    visible_users = ArrayField(models.IntegerField(), null=True, blank=True)
+
 
     def __str__(self):
         return self.name
 
     def save(self, *args, **kwargs):
-        super(Product, self).save(*args, **kwargs)
         self.save_visible_users()
+        super(Product, self).save(*args, **kwargs)
         self.delete_from_cache()
 
     class Meta:
@@ -1111,7 +1113,8 @@ class Project(models.Model, CacheableMixin):
     end_date = models.DateTimeField(null=True, blank=True)
 
     archived = models.BooleanField(default=False)
-    visible_users = models.ManyToManyField(User, blank=True)
+    visible_users = ArrayField(models.IntegerField(), null=True, blank=True)
+
     email_last_sent = models.DateTimeField(null=True, blank=True)
     email_notifications = models.BooleanField(default=True)
     total_count = models.IntegerField(default=0)
@@ -1132,8 +1135,8 @@ class Project(models.Model, CacheableMixin):
         indexes = [models.Index(fields=["network"])]
 
     def save(self, *args, **kwargs):
-        super(Project, self).save(*args, **kwargs)
         self.save_visible_users()
+        super(Project, self).save(*args, **kwargs)
         self.delete_from_cache()
 
     @property
@@ -1573,7 +1576,8 @@ class ToDo(models.Model, CacheableMixin):
     )
     content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
     content = GenericForeignKey("content_type", "content_uid")
-    visible_users = models.ManyToManyField(User, blank=True)
+    visible_users = ArrayField(models.IntegerField(), null=True, blank=True)
+
     order = models.SmallIntegerField(null=True, blank=True)
     saved_from = models.CharField(max_length=250, null=True, blank=True)
     start_time = models.DateTimeField(null=True, blank=True)
@@ -2284,10 +2288,10 @@ class ToDo(models.Model, CacheableMixin):
                 self.custom_privacy = self.folder.custom_privacy
             if not self.content_privacy:
                 self.content_privacy = self.folder.content_privacy
+        self.save_visible_users()
         super(ToDo, self).save(*args, **kwargs)
         if not self.from_time:
             self.set_from_and_to_dates
-        self.save_visible_users()
         if self.folder:
             self.folder.delete_from_cache()
         self.delete_from_cache()
@@ -2584,9 +2588,8 @@ class Customer(models.Model, CacheableMixin):
         "geo.Address", null=True, blank=True, on_delete=models.CASCADE
     )
     reference_id = models.UUIDField(null=True, blank=True)
-    visible_users = models.ManyToManyField(
-        User, blank=True, related_name="visible_users"
-    )
+    visible_users = ArrayField(models.IntegerField(), null=True, blank=True)
+
     order = models.SmallIntegerField(null=True, blank=True)
 
     class Meta:
@@ -2603,8 +2606,8 @@ class Customer(models.Model, CacheableMixin):
         }
 
     def save(self, *args, **kwargs):
-        super(Customer, self).save(*args, **kwargs)
         self.save_visible_users()
+        super(Customer, self).save(*args, **kwargs)
         self.delete_from_cache()
 
     # @models.permalink
@@ -3231,7 +3234,7 @@ post_delete.connect(
 
 def invalidate_post_cat_cache(sender, instance, **kwargs):
 
-    for user_id in instance.visible_users.only("id"):
+    for user_id in instance.visible_users:
         cache.delete(f"{user_id}-post-cats")
 
 

@@ -598,7 +598,7 @@ class IssueReportView(BaseView):
         product_counts = None
         if request.GET.get("per_product", False):
             products = Product.active_objects.filter(
-                network_id=network_uid, visible_users__id=self.user.id
+                network_id=network_uid, visible_users__contains=[self.user.id]
             ).values("uid", "name")
             # products = get_privacy_filtered_results(
             #     Member.objects.filter(user=self.user, network_id=network_uid).first(), products, self.user)

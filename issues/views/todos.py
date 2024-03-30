@@ -206,18 +206,18 @@ class ToDoListView(BaseView):
                 folder=todolist,
                 created__gte=three_months,
                 network_id=network,
-                visible_users__id=self.user.id,
+                visible_users__contains=[self.user.id],
             )
 
             projects = Project.active_objects.filter(
-                network__pk=network, visible_users__id=self.user.id
+                network__pk=network, visible_users__contains=[self.user.id]
             )
             queryset = queryset.filter(
                 Q(project__isnull=True) | Q(project__in=projects) | Q(user=self.user)
             )
         else:
             queryset = ToDo.objects.filter(
-                folder=todolist, visible_users__id=self.user.id
+                folder=todolist, visible_users__contains=[self.user.id]
             )
 
         queryset = (
@@ -286,18 +286,6 @@ class ToDoListView(BaseView):
             )
         if "past" in params:
             today = date.today()
-            # weekday = today.weekday()
-            # start_delta = timedelta(days=weekday, weeks=1)
-            # start_of_week = today - start_delta
-            # end_of_week = start_of_week + timedelta(days=5)
-            #
-            # end_of_month = today - timedelta(days=today.day)
-            # filter_conditions.append(
-            #     Q(status=ToDo.Status.OPEN.value) &
-            #     Q(repeat_cycle=ToDo.RepeatCycles.DAILY.value, created__date__lt=datetime.now().date()) |
-            #     Q(repeat_cycle=ToDo.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
-            #     Q(repeat_cycle=ToDo.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
-            #     Q(repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
             filter_conditions.append(
                 Q(status=ToDo.Status.OPEN.value) & Q(to_time__date__lt=today)
             )
@@ -418,6 +406,7 @@ class ToDoListView(BaseView):
             return queryset
         if "closed" in params:
             closed = params.get("closed")
+            filter_conditions.append(Q(status=ToDo.Status.CLOSED.value))
             if closed == "Today":
                 filter_conditions.append(Q(closed_date__date=datetime.now().date()))
                 # queryset = queryset.filter(closed_date__date=datetime.now().date())
@@ -445,9 +434,7 @@ class ToDoListView(BaseView):
                 )
                 # queryset = queryset.filter(
                 #     closed_date__date__range=[start_of_month, end_of_month])
-            elif closed == "All Time":
-                filter_conditions.append(Q(status=ToDo.Status.CLOSED.value))
-                # queryset = queryset.filter(status=ToDo.Status.CLOSED.value)
+
         queryset = (
             queryset.filter(reduce(lambda a, b: a & b, filter_conditions))
             if filter_conditions
@@ -825,7 +812,7 @@ class ToDoListView(BaseView):
                 from users.models import ZapierSubscription
 
                 if ZapierSubscription.objects.filter(
-                    user__in=todo.visible_users.all(), network=todo.network
+                    user_id__in=todo.visible_users, network=todo.network
                 ).exists():
                     ZapierSubscription.fetch_push_to_zapier(todo, serializer)
                 response["multiple_todos"] = multiple_todos_uids
@@ -980,7 +967,7 @@ class ToDoDetailView(ToDoListView):
             #     serializer = ToDoSerializer(instance=todo)
             #     return Response(serializer.data, status=status.HTTP_200_OK)
             queryset = ToDo.all_objects.filter(
-                uid=todo_uid, visible_users__id=self.user.id
+                uid=todo_uid, visible_users__contains=[self.user.id]
             ).annotate_for_user(self.user)
             todo = queryset.first()
             if not todo:
@@ -1279,13 +1266,13 @@ class ToDoDetailView(ToDoListView):
                     .values_list("todo_id", flat=True)
                     .distinct("todo_id")
                 )
-                if (
-                    len(todo_uids)
-                    == ToDo.all_objects.filter(
-                        uid__in=todo_uids, status=ToDo.Status.CLOSED.value
-                    ).count()
-                ):
-                    Post.create_project_post(section.project, section, len(todo_uids))
+                # if (
+                #     len(todo_uids)
+                #     == ToDo.all_objects.filter(
+                #         uid__in=todo_uids, status=ToDo.Status.CLOSED.value
+                #     ).count()
+                # ):
+                #     Post.create_project_post(section.project, section, len(todo_uids))
                 update_data = {}
                 for todo in ToDo.all_objects.filter(uid__in=todo_uids):
                     todo_user = todo.assignee or todo.user
@@ -1423,7 +1410,7 @@ class ToDoForUserListView(ToDoListView):
             #     queryset = queryset.order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
         queryset = queryset.order_by("start_time", "to_time")
         if "open" in params:
-            queryset = queryset.order_by("-status")
+            queryset = queryset.order_by("start_time", "one_off", "due")
 
         queryset = queryset.annotate_for_user(user)
         return self.paginate(queryset)
@@ -1732,7 +1719,7 @@ class ToDoForUserListView(ToDoListView):
                 from users.models import ZapierSubscription
 
                 if ZapierSubscription.objects.filter(
-                    user__in=todo.visible_users.all(), network=todo.network
+                    user_id__in=todo.visible_users, network=todo.network
                 ).exists():
                     ZapierSubscription.fetch_push_to_zapier(todo, serializer.data)
                 if not network.plan_quotas:
@@ -2047,7 +2034,7 @@ class ToDoSubTasksView(ToDoListView, BaseView):
         #     member = Member.objects.filter(network=network, user=self.user).first()
 
         queryset = ToDo.sub_tasks.filter(
-            visible_users__id=self.user.id,
+            visible_users__contains=[self.user.id],
             content_type=ContentType.objects.get_for_model(todo),
             content_uid=todo_uid,
         )
@@ -2250,6 +2237,9 @@ class ZapToDosListView(BaseView):
     serializer_class = ToDoSerializer
 
     def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        todo = ToDo.objects.filter(network=network).first()
+
         data = {
             "uid": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
             "description": "Customer description goes here",
@@ -2286,7 +2276,9 @@ class ZapToDosListView(BaseView):
             "estimate": 0.0,
             "elapsed_time": 0.0,
         }
-        return Response([data], status=status.HTTP_201_CREATED)
+        if todo:
+            data = ToDoSerializer(todo, network=network).data
+        return Response({"eventType": "New ToDo", "object": data, "network": network_uid}, status=status.HTTP_201_CREATED)
 
 
 class ToDoSubTasksReOrderView(BaseView):

@@ -1682,6 +1682,8 @@ class ZapMembersListView(BaseView):
     serializer_class = MemberBaseSerializer
 
     def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        member = Member.objects.filter(network=network).first()
         data = {'availability_status': 'Available',
                 'email': 'albatotesting@peerbie.com',
                 'first_name': 'Albato',
@@ -1696,4 +1698,6 @@ class ZapMembersListView(BaseView):
                 'uid': '6d3da77d-159c-4b35-b1f5-e6d07d0c2a05',
                 'userId': 11618,
                 'username': '981afbf5-15a7-4f62-b91d-d9202098c3cf'}
-        return Response([data], status=status.HTTP_201_CREATED)
+        if member:
+            data = MemberListSerializer(member, network=network).data
+        return Response({"eventType": "Start Day", "object": data, "network": network_uid}, status=status.HTTP_201_CREATED)

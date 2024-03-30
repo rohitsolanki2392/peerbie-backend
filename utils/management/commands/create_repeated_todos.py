@@ -91,7 +91,7 @@ class Command(BaseCommand):
                     todo.save()
                     todo.delete_from_cache()
                     for sub_task in ToDo.sub_tasks.filter(
-                        visible_users__id=todo.user_id,
+                        visible_users__contains=[todo.user_id],
                         content_type=ContentType.objects.get_for_model(todo),
                         content_uid=old_uid,
                     ):

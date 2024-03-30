@@ -21,10 +21,7 @@ def generate_branch_io_share_url(content):
         branch_key = settings.BRANCH_IO[network_id]
     else:
         if network:
-            if (
-                network.get_sub_type
-                and network.get_sub_type.lower() in settings.BRANCH_IO
-            ):
+            if network.get_sub_type and network.get_sub_type.lower() in settings.BRANCH_IO:
                 branch_key = settings.BRANCH_IO[network.get_sub_type.lower()]
             elif network.get_network_type in settings.BRANCH_IO:
                 branch_key = settings.BRANCH_IO[network.get_network_type]
@@ -35,9 +32,7 @@ def generate_branch_io_share_url(content):
         canonical_identifier = "posts/%s" % content_uid
         name = content.title
         description = content.body
-        upload = PostAttachment.objects.filter(
-            post=content, type=PostAttachment.AttachmentTypes.PHOTO.value
-        ).first()
+        upload = PostAttachment.objects.filter(post=content, type=PostAttachment.AttachmentTypes.PHOTO.value).first()
         image_url = upload.url if upload else None
         # desktop_url = "https://my.peerbie.com/posts/%s" % content_uid
     if isinstance(content, Folder):
@@ -68,9 +63,7 @@ def generate_branch_io_share_url(content):
         content_type = "Issue"
         # desktop_url = "https://my.peerbie.com/network/issue?id=%s" % content_uid
         description = content.description
-        upload = Attachment.objects.filter(
-            issue=content, type=Attachment.AttachmentTypes.PHOTO.value
-        ).first()
+        upload = Attachment.objects.filter(issue=content, type=Attachment.AttachmentTypes.PHOTO.value).first()
         image_url = upload.url if upload else None
 
     if isinstance(content, ToDo):
@@ -79,9 +72,7 @@ def generate_branch_io_share_url(content):
         content_type = "ToDo"
         # desktop_url = "https://my.peerbie.com/network/todos?id=%s" % content_uid
         description = content.description
-        upload = Attachment.objects.filter(
-            todo=content, type=Attachment.AttachmentTypes.PHOTO.value
-        ).first()
+        upload = Attachment.objects.filter(todo=content, type=Attachment.AttachmentTypes.PHOTO.value).first()
         image_url = upload.url if upload else None
 
     if isinstance(content, Customer):
@@ -90,9 +81,7 @@ def generate_branch_io_share_url(content):
         content_type = "Customer"
         # desktop_url = "https://my.peerbie.com/network/customers?id=%s" % content_uid
         description = content.description
-        upload = Attachment.objects.filter(
-            customer=content, type=Attachment.AttachmentTypes.PHOTO.value
-        ).first()
+        upload = Attachment.objects.filter(customer=content, type=Attachment.AttachmentTypes.PHOTO.value).first()
         image_url = upload.url if upload else None
 
     url = "https://api2.branch.io/v1/url"

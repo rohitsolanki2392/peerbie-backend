@@ -235,7 +235,7 @@ def send_notifications(content):
         if network:
             if hasattr(content, "visible_users"):
                 members = Member.objects.filter(
-                    network=network, user__in=content.visible_users.all()
+                    network=network, user_id__in=content.visible_users
                 )
             else:
                 if content.channel_id:
@@ -475,17 +475,17 @@ def send_layer_notification(username, conversation_id, message_type, message):
         uids.remove(str(sender.profile.uid))
 
     for profile in Profile.objects.filter(uid__in=uids):
-        if (
-            network
-            and UserNotification.objects.filter(
-                user=profile.user, network=network
-            ).exists()
-        ):
-            user_mute_setting = UserNotification.objects.filter(
-                user=profile.user, network=network
-            ).first()
-            if user_mute_setting and user_mute_setting.is_muted:
-                continue
+        # if (
+        #     network
+        #     and UserNotification.objects.filter(
+        #         user=profile.user, network=network
+        #     ).exists()
+        # ):
+        #     user_mute_setting = UserNotification.objects.filter(
+        #         user=profile.user, network=network
+        #     ).first()
+        #     if user_mute_setting and user_mute_setting.is_muted:
+        #         continue
 
         for device in profile.user.devices.filter(
             Q(network=network) | Q(network__isnull=True)

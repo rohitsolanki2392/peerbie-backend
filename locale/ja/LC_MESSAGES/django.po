@@ -1,0 +1,2731 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2024-03-13 03:29+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: api/exceptions.py:17
+msgid "User credentials don't match those of an existing user"
+msgstr "ユーザーの資格情報が既存のユーザーと一致しません"
+
+#: api/exceptions.py:23
+msgid "Only logged-in users can perform this operation"
+msgstr "この操作を行うにはログインしているユーザーのみが可能です"
+
+#: api/exceptions.py:29
+msgid "The specified user can't perform this operation"
+msgstr "指定されたユーザーはこの操作を行うことができません"
+
+#: api/exceptions.py:51
+msgid "Payment failed"
+msgstr "支払いに失敗しました"
+
+#: api/exceptions.py:57
+msgid "Error in Content Privacy Provided."
+msgstr "提供されたコンテンツプライバシーにエラーがあります。"
+
+#: api/exceptions.py:63
+msgid "Error in Custom Privacy Provided."
+msgstr "提供されたカスタムプライバシーにエラーがあります。"
+
+#: api/exceptions.py:69
+msgid "Error in Membership Privacy Provided."
+msgstr "提供されたメンバーシッププライバシーにエラーがあります。"
+
+#: api/exceptions.py:82
+msgid "Error, You are trying to perform action on archived content."
+msgstr "エラー、アーカイブされたコンテンツで操作しようとしています。"
+
+#: api/exceptions.py:88
+msgid "Sorry, Your quota limit has exhausted."
+msgstr "申し訳ありません、クォータの制限が使い果たされました。"
+
+#: api/exceptions.py:93
+msgid "The App is in Published status. Modification is not allowed"
+msgstr ""
+
+#: devices/views.py:154
+msgid "Username or password is Invalid"
+msgstr "ユーザー名またはパスワードが無効です"
+
+#: devices/views.py:162
+msgid "Circle uid passed is not present in request"
+msgstr "渡されたサークルUIDがリクエストに存在しません"
+
+#: devices/views.py:166
+msgid "Circle uid passed is Invalid"
+msgstr "渡されたサークルUIDが無効です"
+
+#: devices/views.py:170
+msgid "You are not permitted to do this action"
+msgstr "このアクションを実行する権限がありません"
+
+#: devices/views.py:180
+#, fuzzy
+#| msgid "There is no user with given username on the network"
+msgid "There is no user with  given username on the network"
+msgstr "ネットワーク上に指定されたユーザー名のユーザーは存在しません"
+
+#: folders/forms.py:111 issues/forms.py:400 issues/forms.py:903
+#: issues/forms.py:1323 posts/forms.py:334
+msgid "Invalid Network"
+msgstr "無効なネットワーク"
+
+#: folders/views/folders.py:651 folders/views/folders.py:701
+#: folders/views/folders.py:963 folders/views/folders.py:1003
+msgid "Invalid contentType"
+msgstr "無効なコンテンツタイプ"
+
+#: folders/views/folders.py:657 folders/views/folders.py:707
+#: folders/views/folders.py:969 folders/views/folders.py:1009
+msgid "Invalid contentType and contentUid pairs"
+msgstr "無効なcontentTypeとcontentUidのペア"
+
+#: folders/views/folders.py:679 folders/views/folders.py:984
+msgid "Content already exists in folder"
+msgstr "コンテンツは既にフォルダ内に存在します"
+
+#: folders/views/todolists.py:342
+msgid "ToDoList with same name exists"
+msgstr "同じ名前のToDoリストが存在します"
+
+#: generic/forms.py:69
+#, python-format
+msgid ""
+"Select a valid choice. %(attending)s is not one of the available choices."
+msgstr ""
+"有効な選択肢を選択してください。%(attending)s は利用可能な選択肢の1つではあり"
+"ません。"
+
+#: generic/forms.py:174
+msgid "The selected payment method doesn't exist"
+msgstr "選択した支払い方法は存在しません"
+
+#: generic/forms.py:180
+msgid "The current user can't use the specified payment method"
+msgstr "現在のユーザーは指定された支払い方法を使用できません"
+
+#: generic/forms.py:198
+msgid "The selected credit doesn't exist"
+msgstr "選択したクレジットが存在しません"
+
+#: generic/forms.py:203
+msgid "The current user can't use the specified credit"
+msgstr "現在のユーザーは指定されたクレジットを使用できません"
+
+#: generic/forms.py:209
+msgid "The credit you are trying to use has expired"
+msgstr "使用しようとしているクレジットの有効期限が切れています"
+
+#: generic/forms.py:225
+msgid "The selected user doesn't exist"
+msgstr "選択したユーザーが存在しません"
+
+#: generic/forms.py:292
+msgid "Only admins can mark vouchers as not used"
+msgstr "管理者のみが未使用のクーポンをマークできます"
+
+#: generic/forms.py:297
+msgid "Voucher already used"
+msgstr "クーポンは既に使用されています"
+
+#: generic/forms.py:302
+msgid "Trying to use an expired voucher"
+msgstr "期限切れのクーポンを使用しようとしています"
+
+#: generic/forms.py:307
+msgid "This voucher has been refunded"
+msgstr "このクーポンは返金されました"
+
+#: generic/forms.py:312
+msgid "Cannot refund a claimed gift"
+msgstr "請求されたギフトを返金することはできません"
+
+#: generic/models.py:827 generic/models.py:850 generic/models.py:869
+#: generic/models.py:880 generic/models.py:890 generic/models.py:899
+#: generic/models.py:909
+msgid "Offensive Information"
+msgstr "攻撃的情報"
+
+#: generic/models.py:828 generic/models.py:839 generic/models.py:851
+#: generic/models.py:860 generic/models.py:870 generic/models.py:881
+#: generic/models.py:891 generic/models.py:900 generic/models.py:908
+#: generic/models.py:920
+msgid "Spam"
+msgstr "スパム"
+
+#: generic/models.py:829 generic/models.py:840 generic/models.py:852
+#: generic/models.py:861 generic/models.py:871 generic/models.py:882
+#: generic/models.py:892 generic/models.py:901 generic/models.py:910
+#: generic/models.py:921
+msgid "Bullying, threatening or harassing"
+msgstr "いじめ、脅迫、または嫌がらせ"
+
+#: generic/models.py:830 generic/models.py:841 generic/models.py:853
+#: generic/models.py:862 generic/models.py:872 generic/models.py:883
+#: generic/models.py:893 generic/models.py:902 generic/models.py:911
+#: generic/models.py:922
+msgid "Violent, pornographic or sexually explicit"
+msgstr "暴力的、ポルノグラフィック、または性的な表現"
+
+#: generic/models.py:831 generic/models.py:842 generic/models.py:854
+#: generic/models.py:863 generic/models.py:873 generic/models.py:884
+#: generic/models.py:894 generic/models.py:903 generic/models.py:912
+#: generic/models.py:923
+msgid "Pretending to be someone else"
+msgstr "他人を装う"
+
+#: generic/models.py:832 generic/models.py:843 generic/models.py:855
+#: generic/models.py:864 generic/models.py:874 generic/models.py:885
+#: generic/models.py:895 generic/models.py:904 generic/models.py:913
+#: generic/models.py:924
+msgid "Illegal"
+msgstr "違法"
+
+#: generic/models.py:833 generic/models.py:844 generic/models.py:856
+#: generic/models.py:865 generic/models.py:875 generic/models.py:879
+#: generic/models.py:889 generic/models.py:905 generic/models.py:914
+#: generic/models.py:925
+msgid "Something Else"
+msgstr "その他"
+
+#: generic/models.py:836
+msgid "Incorrect Name"
+msgstr "不正な名前"
+
+#: generic/models.py:837
+msgid "Incorrect Address"
+msgstr "不正な住所"
+
+#: generic/models.py:838
+msgid "Out Of Business"
+msgstr "営業外"
+
+#: generic/models.py:847
+msgid "Incorrect Date"
+msgstr "不正な日付"
+
+#: generic/models.py:848
+msgid "Incorrect Location"
+msgstr "不正な場所"
+
+#: generic/models.py:849
+msgid "No such event"
+msgstr "そのようなイベントはありません"
+
+#: generic/models.py:859
+msgid "Inappropriate Image"
+msgstr "不適切な画像"
+
+#: generic/models.py:868 generic/models.py:878 generic/models.py:888
+#: payments/views/stripe_payments.py:866
+msgid "Incorrect Post"
+msgstr "不正な投稿"
+
+#: generic/models.py:898
+msgid "Incorrect Question"
+msgstr "不正な質問"
+
+#: generic/models.py:917
+msgid "Imitating Someone Else"
+msgstr "他人を模倣する"
+
+#: generic/models.py:918
+msgid "Offensive Behavior"
+msgstr "攻撃的な行動"
+
+#: generic/models.py:919
+msgid "Inaccurate Information"
+msgstr "不正確な情報"
+
+#: generic/models.py:1631
+#, python-format
+msgid "You are %(attending)s this"
+msgstr "あなたはこれに%(attending)sしています"
+
+#: generic/models.py:1633
+#, python-format
+msgid "You and %(user)s %(attending)s"
+msgstr "あなたと%(user)s %(attending)s"
+
+#: generic/models.py:1640
+#, python-format
+msgid "You, %(user)s and %(user2)s others"
+msgstr "あなた、%(user)s、その他%(user2)s"
+
+#: generic/models.py:1648 generic/models.py:1659
+#, python-format
+msgid "%(user)s %(attending)s this"
+msgstr "%(user)sはこれに%(attending)sしています"
+
+#: generic/models.py:1653 generic/models.py:1664
+#, python-format
+msgid "%(user)s and %(user2)s others"
+msgstr "%(user)sとその他%(user2)s"
+
+#: generic/models.py:1730
+msgid "You liked this"
+msgstr "あなたはこれが好きです"
+
+#: generic/models.py:1732
+#, python-format
+msgid "You and %(user)s liked"
+msgstr "あなたと%(user)sが好きでした"
+
+#: generic/models.py:1738
+#, python-format
+msgid "You, %(user)s and %(count)s others"
+msgstr "あなた、%(user)s、その他%(count)s"
+
+#: generic/models.py:1746 generic/models.py:1756
+#, python-format
+msgid "%(user)s liked this"
+msgstr "%(user)sがこれが好きです"
+
+#: generic/models.py:1750 generic/models.py:1760
+#, python-format
+msgid "%(user)s and %(count)s others"
+msgstr "%(user)sとその他%(count)s"
+
+#: generic/models.py:2156
+msgid "You welcomed"
+msgstr "あなたは歓迎しました"
+
+#: generic/models.py:2158
+#, python-format
+msgid "You and %(user)s welcomed"
+msgstr "あなたと%(user)sが歓迎しました"
+
+#: generic/models.py:2164
+#, python-format
+msgid "You, %(user)s and %(count)s others welcomed"
+msgstr "あなた、%(user)s、その他%(count)sが歓迎しました"
+
+#: generic/models.py:2172 generic/models.py:2182
+#, python-format
+msgid "%(user)s welcomed"
+msgstr "%(user)sが歓迎しました"
+
+#: generic/models.py:2176 generic/models.py:2186
+#, python-format
+msgid "%(user)s and %(count)s others welcomed"
+msgstr "%(user)sとその他%(count)sが歓迎しました"
+
+#: generic/views/comments.py:123 issues/forms.py:378 issues/forms.py:881
+#: issues/forms.py:1301 issues/views/todos.py:1037 posts/forms.py:298
+#, python-format
+msgid "'%s' is not a valid url"
+msgstr "'%s'は有効なURLではありません"
+
+#: generic/views/comments.py:181 issues/views/customers.py:398
+#: issues/views/issues.py:275 issues/views/issues.py:602
+#: issues/views/todos.py:595 issues/views/todos.py:1082
+#: issues/views/todos.py:1524 posts/views/posts.py:363
+#, python-format
+msgid "'%s' is not a valid location"
+msgstr "'%s'は有効な場所ではありません"
+
+#: generic/views/comments.py:203 issues/views/customers.py:405
+#: issues/views/issues.py:282 issues/views/issues.py:609
+#: issues/views/todos.py:602 issues/views/todos.py:1089
+#: issues/views/todos.py:1531 posts/views/posts.py:370
+#, python-format
+msgid "'%s' is not a valid member uid"
+msgstr "'%s'は有効なメンバーUIDではありません"
+
+#: generic/views/generic.py:305 generic/views/generic.py:378
+#: generic/views/welcomes.py:91 generic/views/welcomes.py:203
+msgid "This resource can only be created once per user and content"
+msgstr "このリソースはユーザーとコンテンツごとに1回だけ作成できます"
+
+#: generic/views/generic.py:415 generic/views/welcomes.py:112
+#: generic/views/welcomes.py:225
+msgid "No such content exist for user"
+msgstr "そのユーザーには存在しないコンテンツです"
+
+#: generic/views/reminders.py:63 generic/views/reminders.py:85
+msgid "Invalid 'reminder_option"
+msgstr "無効な 'reminder_option'"
+
+#: generic/views/welcomes.py:85
+#, python-format
+msgid "This resource already exists for this user %s for this content"
+msgstr ""
+"このリソースはすでにこのユーザー%sにとってこのコンテンツのために存在します"
+
+#: generic/views/welcomes.py:140
+msgid "Request is not allowed on this resource."
+msgstr "このリソースでのリクエストは許可されていません"
+
+#: geo/views.py:82 geo/views.py:159 geo/views.py:171 geo/views.py:514
+#: networks/views/locations.py:101 networks/views/locations.py:168
+#: networks/views/locations.py:338 networks/views/networks.py:545
+#: notifications/views/notifications.py:148
+#: notifications/views/notifications.py:214 posts/views/posts.py:244
+#: posts/views/posts.py:953 posts/views/posts.py:1110
+msgid "Invalid near parameter"
+msgstr "無効な near パラメーター"
+
+#: hashtags/views/hashtags.py:101 relationships/views/relationships.py:137
+msgid "Invalid network"
+msgstr "無効なネットワーク"
+
+#: issues/forms.py:346 issues/forms.py:860
+msgid "Invalid Currency"
+msgstr "無効な通貨"
+
+#: issues/forms.py:358 issues/forms.py:1279 posts/forms.py:347
+msgid "Invalid project"
+msgstr "無効なプロジェクト"
+
+#: issues/forms.py:389 issues/forms.py:892 issues/forms.py:1312
+#: posts/forms.py:323 posts/forms.py:625
+msgid "Invalid Subnetwork"
+msgstr "無効なサブネットワーク"
+
+#: issues/forms.py:413 issues/forms.py:916 issues/forms.py:1336
+msgid "Invalid Assigned User"
+msgstr "無効な割り当てられたユーザー"
+
+#: issues/forms.py:1575 users/forms.py:539
+msgid "Please use the default CSV template!"
+msgstr "デフォルトのCSVテンプレートを使用してください！"
+
+#: issues/forms.py:1580 users/forms.py:544
+#, python-format
+msgid "Line Number: %d :- Extra Column!!"
+msgstr "行番号：%d :- 余分な列！！"
+
+#: issues/forms.py:1584 users/forms.py:548
+#, python-format
+msgid "Line Number: %d :- Email length greater than 75!!"
+msgstr "行番号：%d :- メールの長さが75を超えています！！"
+
+#: issues/forms.py:1590
+#, python-format
+msgid ""
+"Line Number: %d :- Invalid phone number(Should contain countrycode) "
+"Eg:19015145784, 1: country code, 19015145784 - phone no"
+msgstr ""
+"行番号：%d :- 無効な電話番号（国コードを含む必要があります）例：19015145784、"
+"1：国コード、19015145784 - 電話番号"
+
+#: issues/issues_template_data.py:363
+msgid "Download the mobile app."
+msgstr "モバイルアプリをダウンロードしてください。"
+
+#: issues/issues_template_data.py:364
+msgid "Check out the resources section."
+msgstr "リソースセクションをチェックしてください。"
+
+#: issues/issues_template_data.py:368
+msgid "Create your first team"
+msgstr "最初のチームを作成してください"
+
+#: issues/issues_template_data.py:369
+msgid "Post your first message to your team."
+msgstr "最初のメッセージをチームに投稿してください。"
+
+#: issues/issues_template_data.py:370
+msgid "Add your first task."
+msgstr "最初のタスクを追加してください。"
+
+#: issues/issues_template_data.py:371
+msgid "Start your day from home page."
+msgstr "ホームページから1日を始めてください。"
+
+#: issues/issues_template_data.py:372
+msgid "End your day from home page."
+msgstr "ホームページから1日を終えてください。"
+
+#: issues/issues_template_data.py:376
+msgid "Create a project for your team."
+msgstr "チームのためのプロジェクトを作成してください。"
+
+#: issues/issues_template_data.py:377
+msgid "Create a task inside the project."
+msgstr "プロジェクト内にタスクを作成してください。"
+
+#: issues/issues_template_data.py:380
+msgid "Create your first collection for your team."
+msgstr "チームのために最初のコレクションを作成してください。"
+
+#: issues/issues_template_data.py:381
+msgid "Connect your Zoom Account."
+msgstr "Zoomアカウントを接続してください。"
+
+#: issues/issues_template_data.py:382
+msgid "Check out Performance table."
+msgstr "パフォーマンステーブルをチェックしてください。"
+
+#: issues/issues_template_data.py:388
+msgid "Check out Admin videos in resources."
+msgstr "リソース内の管理者ビデオをチェックしてください。"
+
+#: issues/issues_template_data.py:389
+msgid "Check out Basic admin features."
+msgstr "基本的な管理者機能をチェックしてください。"
+
+#: issues/issues_template_data.py:391
+msgid "Learn how to do user provisioning."
+msgstr "ユーザーのプロビジョニング方法を学んでください。"
+
+#: issues/issues_template_data.py:393
+msgid "Create products and product teams."
+msgstr "製品と製品チームを作成してください。"
+
+#: issues/issues_template_data.py:396
+msgid "Adjust visibility settings for customers."
+msgstr "顧客の表示設定を調整してください。"
+
+#: issues/issues_template_data.py:415
+msgid "Welcome Tasks"
+msgstr "ようこそタスク"
+
+#: issues/issues_template_data.py:416
+msgid "Advanced Tasks"
+msgstr "高度なタスク"
+
+#: issues/issues_template_data.py:417
+msgid "Admin Tasks"
+msgstr "管理者タスク"
+
+#: issues/issues_template_data.py:425
+msgid "Learning PeerBie Project"
+msgstr "PeerBieプロジェクトの学習"
+
+#: issues/issues_template_data.py:454 networks/admin.py:429
+#: networks/views/members.py:917 networks/views/networks.py:403
+msgid "My Todo List"
+msgstr "私のやることリスト"
+
+#: issues/tasks.py:66 networks/templates/email/project_update.html:45
+#, python-format
+msgid "%(project_name)s updates"
+msgstr "%(project_name)s のアップデート"
+
+#: issues/views/projects.py:209
+msgid "ToDos"
+msgstr "やること"
+
+#: issues/views/projects.py:213
+msgid "Doing"
+msgstr "実行中"
+
+#: issues/views/projects.py:217
+msgid "Done"
+msgstr "完了"
+
+#: manageable_apps/views/tableitems.py:173
+#: manageable_apps/views/tableitems.py:431
+msgid "App is in DRAFT status. Not allowed to add new entries"
+msgstr ""
+"アプリはDRAFTステータスです。新しいエントリを追加することは許可されていません"
+
+#: manageable_apps/views/tableitems.py:228
+msgid "App is in DRAFT status. Not allowed to update any entry"
+msgstr ""
+"アプリはDRAFTステータスです。エントリを更新することは許可されていません"
+
+#: network_settings/models.py:140 network_settings/models.py:212
+#: network_settings/models.py:331 network_settings/models.py:569
+#: network_settings/models.py:909 network_settings/models.py:1747
+msgid "Department"
+msgstr "部門"
+
+#: network_settings/models.py:157 network_settings/models.py:586
+#: network_settings/models.py:1066
+msgid "Start Date"
+msgstr "開始日"
+
+#: network_settings/models.py:174 network_settings/models.py:1616
+msgid "End Date"
+msgstr "終了日"
+
+#: network_settings/models.py:191 network_settings/models.py:263
+#: network_settings/models.py:620 network_settings/models.py:977
+#: users/forms.py:50
+msgid "Email"
+msgstr "電子メール"
+
+#: network_settings/models.py:229 network_settings/models.py:348
+#: network_settings/models.py:399 network_settings/models.py:501
+#: network_settings/models.py:926 network_settings/models.py:1544
+#: network_settings/models.py:1730
+msgid "Entry Date"
+msgstr "入力日"
+
+#: network_settings/models.py:246 network_settings/models.py:365
+#: network_settings/models.py:416 network_settings/models.py:518
+msgid "Graduation Date"
+msgstr "卒業日"
+
+#: network_settings/models.py:279 network_settings/models.py:381
+#: network_settings/models.py:449 network_settings/models.py:551
+msgid "My Classmates"
+msgstr "クラスメート"
+
+#: network_settings/models.py:297 network_settings/models.py:467
+#: network_settings/models.py:812 network_settings/models.py:1032
+#: network_settings/models.py:1269 network_settings/models.py:1341
+#: network_settings/models.py:1396 network_settings/models.py:1506
+msgid "Occupation"
+msgstr "職業"
+
+#: network_settings/models.py:314 network_settings/models.py:484
+#: network_settings/models.py:685 network_settings/models.py:723
+#: network_settings/models.py:850 network_settings/models.py:888
+#: network_settings/models.py:1015 network_settings/models.py:1049
+#: network_settings/models.py:1087 network_settings/models.py:1159
+#: network_settings/models.py:1214 network_settings/models.py:1286
+#: network_settings/models.py:1489 network_settings/models.py:1582
+#: network_settings/models.py:1637 network_settings/models.py:1764
+msgid "City"
+msgstr "市"
+
+#: network_settings/models.py:433 network_settings/models.py:535
+#: network_settings/models.py:1307
+msgid "Class"
+msgstr "クラス"
+
+#: network_settings/models.py:603 network_settings/models.py:943
+#: network_settings/models.py:1468 network_settings/models.py:1561
+#: network_settings/models.py:1692 network_settings/models.py:1816
+msgid "Title"
+msgstr "タイトル"
+
+#: network_settings/models.py:702
+msgid "Level"
+msgstr "レベル"
+
+#: network_settings/models.py:744
+msgid "Street Name"
+msgstr "通り名"
+
+#: network_settings/models.py:761
+msgid "Building Number"
+msgstr "建物番号"
+
+#: network_settings/models.py:778
+msgid "Unit"
+msgstr "ユニット"
+
+#: network_settings/models.py:795 network_settings/models.py:1252
+msgid "Move In Date"
+msgstr "入居日"
+
+#: network_settings/models.py:829
+msgid "Neighbourhood"
+msgstr "近所"
+
+#: network_settings/models.py:867 network_settings/models.py:1104
+msgid "Account"
+msgstr "アカウント"
+
+#: network_settings/models.py:960 network_settings/models.py:1324
+#: network_settings/models.py:1430
+msgid "Location"
+msgstr "場所"
+
+#: network_settings/models.py:994
+msgid "Manager"
+msgstr "マネージャー"
+
+#: network_settings/models.py:1125 network_settings/models.py:1180
+msgid "Child Gender"
+msgstr "子供の性別"
+
+#: network_settings/models.py:1142 network_settings/models.py:1197
+msgid "Kid DOB"
+msgstr "子供の生年月日"
+
+#: network_settings/models.py:1235
+msgid "HomeTown"
+msgstr "出身地"
+
+#: network_settings/models.py:1358 network_settings/models.py:1413
+#: network_settings/models.py:1451 network_settings/models.py:1654
+msgid "Company"
+msgstr "会社"
+
+#: network_settings/models.py:1379
+msgid "Field of expertise"
+msgstr "専門分野"
+
+#: network_settings/models.py:1523
+msgid "Responsibility"
+msgstr "責任"
+
+#: network_settings/models.py:1599
+msgid "High School Name"
+msgstr "高校名"
+
+#: network_settings/models.py:1675
+msgid "Organisation"
+msgstr "組織"
+
+#: network_settings/models.py:1713
+msgid "University"
+msgstr "大学"
+
+#: network_settings/models.py:1799
+msgid "Organisation Name"
+msgstr "組織名"
+
+#: network_settings/models.py:2261
+msgid "January"
+msgstr "1月"
+
+#: network_settings/models.py:2263
+msgid "February"
+msgstr "2月"
+
+#: network_settings/models.py:2265
+msgid "March"
+msgstr "3月"
+
+#: network_settings/models.py:2267
+msgid "April"
+msgstr "4月"
+
+#: network_settings/models.py:2269
+msgid "May"
+msgstr "5月"
+
+#: network_settings/models.py:2271
+msgid "June"
+msgstr "6月"
+
+#: network_settings/models.py:2273
+msgid "July"
+msgstr "7月"
+
+#: network_settings/models.py:2275
+msgid "August"
+msgstr "8月"
+
+#: network_settings/models.py:2277
+msgid "September"
+msgstr "9月"
+
+#: network_settings/models.py:2279
+msgid "October"
+msgstr "10月"
+
+#: network_settings/models.py:2281
+msgid "November"
+msgstr "11月"
+
+#: network_settings/models.py:2283
+msgid "December"
+msgstr "12月"
+
+#: network_settings/models.py:2312
+msgid "Male"
+msgstr "男性"
+
+#: network_settings/models.py:2312
+msgid "Female"
+msgstr "女性"
+
+#: network_settings/models.py:2826 network_settings/models.py:2835
+#: network_settings/models.py:2845
+msgid "You have checked in here"
+msgstr "ここでチェックインしました"
+
+#: network_settings/models.py:2829
+#, python-format
+msgid "You and %(user)s checked in here"
+msgstr "あなたと%(user)sはここでチェックインしました"
+
+#: network_settings/models.py:2839
+#, python-format
+msgid "You, %(user)s and %(count)s others checked in here"
+msgstr "あなたと%(user)s、他%(count)s人がここでチェックインしました"
+
+#: network_settings/models.py:2853 network_settings/models.py:2872
+#, python-format
+msgid "%(user)s checked in here"
+msgstr "%(user)sはここでチェックインしました"
+
+#: network_settings/models.py:2860 network_settings/models.py:2879
+#, python-format
+msgid "%(user)s and %(count)s others checked in here"
+msgstr "%(user)sと他の%(count)s人がここでチェックインしました"
+
+#: network_settings/models.py:3824
+msgid "No active plan"
+msgstr "アクティブなプランはありません"
+
+#: network_settings/models.py:3832
+msgid "No account associated "
+msgstr "関連するアカウントはありません"
+
+#: network_settings/models.py:3839
+msgid "The specified plan does not exist"
+msgstr "指定されたプランは存在しません"
+
+#: network_settings/models.py:3850
+#, python-format
+msgid ""
+"Insufficient activation credits for %(account)s account. Contact %(name)s"
+msgstr ""
+"%(account)s アカウントの活性化クレジットが不足しています。 %(name)s に連絡し"
+"てください"
+
+#: network_settings/models.py:3859
+msgid "Insufficient activation credits. Upgrade your plan."
+msgstr "十分な活性化クレジットがありません。プランをアップグレードしてください"
+
+#: network_settings/templates/admin/add_locations.html:7
+#: networks/templates/admin/create_network.html:9
+#: networks/templates/admin/create_post.html:7
+#: networks/templates/engagement_reports.html:7
+#: networks/templates/manual_add_location.html:8
+#: networks/templates/referals.html:7 networks/templates/reports.html:7
+#: networks/templates/university_stats.html:7
+#: networks/templates/user_report.html:7
+#: notifications/templates/notifications_report.html:7
+#: templates/base/admin/staff/delete_selected_confirmation_override.html:5
+#: templates/issues/admin/bulk_customer_upload.html:9
+#: templates/issues/admin/bulk_customer_upload_success.html:7
+#: templates/issues/admin/generate_customer_csv.html:9
+#: templates/overrides/registration/password_change_done.html:5
+#: templates/overrides/registration/password_change_form.html:6
+#: templates/overrides/staffadmin/change_form.html:18
+#: templates/users/admin/bulk_user_upload.html:9
+#: templates/users/admin/bulk_user_upload_success.html:7
+#: templates/users/admin/generate_csv.html:9
+#: uploads/templates/admin/delete_selected_confirmation_override.html:6
+msgid "Home"
+msgstr "ホーム"
+
+#: network_settings/templates/admin/add_locations.html:10
+msgid "Add manual Locations"
+msgstr "手動で場所を追加する"
+
+#: networks/admin.py:420 networks/views/members.py:908
+#: networks/views/networks.py:394
+msgid "My Favorites"
+msgstr "私のお気に入り"
+
+#: networks/forms.py:492 networks/templates/membership_verification.html:144
+msgid "Username"
+msgstr "ユーザー名"
+
+#: networks/forms.py:495
+msgid "This value must contain only letters, numbers and underscores."
+msgstr "この値は英字、数字、アンダースコアのみを含める必要があります。"
+
+#: networks/forms.py:500
+msgid "E-mail"
+msgstr "電子メール"
+
+#: networks/forms.py:504 networks/templates/membership_verification.html:150
+#: users/forms.py:619
+msgid "Password"
+msgstr "パスワード"
+
+#: networks/forms.py:508
+msgid "The password length should minimum of 6 and maximum of 20 ."
+msgstr "パスワードの長さは6文字以上、20文字以下にする必要があります。"
+
+#: networks/forms.py:536
+msgid "Username already used."
+msgstr "このユーザー名はすでに使用されています。"
+
+#: networks/forms.py:542
+msgid "Email Address has already registered with another Network."
+msgstr "このメールアドレスは他のネットワークですでに登録されています。"
+
+#: networks/forms.py:603
+msgid "Open"
+msgstr "公開"
+
+#: networks/forms.py:604
+msgid "Closed"
+msgstr "非公開"
+
+#: networks/forms.py:605
+msgid "Hidden"
+msgstr "非表示"
+
+#: networks/forms.py:606
+msgid "Secret"
+msgstr "シークレット"
+
+#: networks/forms.py:607
+msgid "External"
+msgstr "外部"
+
+#: networks/forms.py:1065
+msgid "Trendy Locations"
+msgstr "トレンディな場所"
+
+#: networks/forms.py:1072 networks/models.py:1050 users/models.py:675
+msgid "Available"
+msgstr "利用可能"
+
+#: networks/forms.py:1073 users/models.py:676
+msgid "Not Available"
+msgstr "利用不可"
+
+#: networks/forms.py:1074 users/models.py:677
+msgid "Do not contact me"
+msgstr "連絡しないでください"
+
+#: networks/forms.py:1075 users/models.py:678
+msgid "Urgent matters only"
+msgstr "緊急事態のみ"
+
+#: networks/forms.py:1076 networks/forms.py:1145 users/models.py:679
+msgid "Custom"
+msgstr "カスタム"
+
+#: networks/forms.py:1143
+msgid "At lunch break"
+msgstr "昼休み中"
+
+#: networks/forms.py:1144
+msgid "At work"
+msgstr "仕事中"
+
+#: networks/forms.py:1146
+msgid "Not working now"
+msgstr "現在は仕事をしていません"
+
+#: networks/forms.py:1147
+msgid "On Break"
+msgstr "休憩中"
+
+#: networks/forms.py:1260
+#, python-format
+msgid "'%s' is not a valid category"
+msgstr "'%s' は有効なカテゴリではありません"
+
+#: networks/forms.py:1467
+#, python-format
+msgid "Location '%s' does not exist"
+msgstr "場所 '%s' が存在しません"
+
+#: networks/forms.py:1616 networks/forms.py:1625 posts/forms.py:757
+#: users/forms.py:486 users/forms.py:564 users/forms.py:574
+msgid "Invalid choice"
+msgstr "無効な選択"
+
+#: networks/tasks.py:612 networks/tasks.py:733
+#, python-format
+msgid "%(network_name)s created an account for you"
+msgstr "%(network_name)s があなたのためにアカウントを作成しました"
+
+#: networks/tasks.py:614 networks/tasks.py:735 networks/views/members.py:1218
+#, python-format
+msgid "Hi %(fullname)s "
+msgstr "こんにちは %(fullname)s"
+
+#: networks/tasks.py:615 networks/tasks.py:736
+msgid "You are invited to Peerbie MyWork"
+msgstr "Peerbie MyWork に招待されました"
+
+#: networks/tasks.py:618 networks/tasks.py:739
+#, python-format
+msgid ""
+"%(network_name)s has set up your Peerbie MyWork profile. Log in to get "
+"started."
+msgstr ""
+"%(network_name)s があなたの Peerbie MyWork プロフィールを設定しました。ログイ"
+"ンして始めましょう。"
+
+#: networks/tasks.py:621 networks/tasks.py:742
+#, python-format
+msgid "%(members)s members"
+msgstr "%(members)s メンバー"
+
+#: networks/tasks.py:622 networks/tasks.py:743
+msgid "Join Your Team"
+msgstr "チームに参加する"
+
+#: networks/tasks.py:623 networks/tasks.py:744
+msgid "Join Today"
+msgstr "今日参加する"
+
+#: networks/tasks.py:624 networks/tasks.py:745 networks/views/members.py:1230
+#: users/views/registrations.py:504
+msgid "- Thanks"
+msgstr "- ありがとう"
+
+#: networks/tasks.py:626 networks/tasks.py:747
+msgid ""
+"Please check the below details, in case you're having trouble recogonizing "
+"this organization."
+msgstr "この組織を識別するのに問題がある場合は、以下の詳細を確認してください。"
+
+#: networks/tasks.py:632 networks/tasks.py:753
+#, python-format
+msgid "Sent by Peerbie MyWork %(email)s "
+msgstr "Peerbie MyWork %(email)s から送信されました"
+
+#: networks/tasks.py:788
+#, python-format
+msgid "Hi %(username)s, did you forget to start your day?"
+msgstr "こんにちは %(username)s、今日の始業を忘れたのですか？"
+
+#: networks/tasks.py:792
+#, python-format
+msgid "Here are pending tasks for %(network)s now."
+msgstr "%(network)s の保留中のタスクはこちらです。"
+
+#: networks/tasks.py:795
+msgid "Tasks"
+msgstr "タスク"
+
+#: networks/templates/admin/create_network.html:12
+msgid "Create custom network with template"
+msgstr "テンプレートを使用してカスタムネットワークを作成する"
+
+#: networks/templates/admin/create_post.html:10
+msgid "Create Posts"
+msgstr "投稿を作成する"
+
+#: networks/templates/email/project_update.html:97
+msgid "Status"
+msgstr "状態"
+
+#: networks/templates/email/project_update.html:114
+msgid "Network"
+msgstr "ネットワーク"
+
+#: networks/templates/email/project_update.html:131
+msgid "Owner"
+msgstr "所有者"
+
+#: networks/templates/email/project_update.html:181
+#: networks/templates/email/task_reminder.html:222
+#: networks/templates/email/task_reminder_old.html:368
+msgid "Past-Due Tasks"
+msgstr "期限切れのタスク"
+
+#: networks/templates/email/project_update.html:242
+#: networks/templates/email/project_update.html:338
+#: networks/templates/email/task_reminder.html:186
+#: networks/templates/email/task_reminder.html:282
+#: networks/templates/email/task_reminder.html:378
+#: networks/templates/email/task_reminder_old.html:354
+#: networks/templates/email/task_reminder_old.html:392
+#: networks/templates/email/task_reminder_old.html:428
+msgid "No tasks"
+msgstr "タスクはありません"
+
+#: networks/templates/email/project_update.html:278
+#: networks/templates/email/task_reminder.html:318
+#: networks/templates/email/task_reminder_old.html:406
+msgid "Upcoming Tasks"
+msgstr "予定されたタスク"
+
+#: networks/templates/email/task_reminder.html:125
+#: networks/templates/email/task_reminder_old.html:334
+msgid "Today’s Tasks"
+msgstr "今日のタスク"
+
+#: networks/templates/email/task_reminder.html:246
+#: networks/templates/email/task_reminder_old.html:383
+#, python-format
+msgid "%(past_due_time)s days"
+msgstr "%(past_due_time)s 日"
+
+#: networks/templates/email/task_reminder.html:342
+#: networks/templates/email/task_reminder_old.html:419
+#: utils/views/support.py:265
+msgid "Tomorrow"
+msgstr "明日"
+
+#: networks/templates/email/task_reminder.html:342
+#: networks/templates/email/task_reminder_old.html:419
+#, python-format
+msgid "In %(due_time)s days"
+msgstr "%(due_time)s 日後"
+
+#: networks/templates/engagement_reports.html:9
+msgid "User Engagements "
+msgstr "ユーザーエンゲージメント"
+
+#: networks/templates/manual_add_location.html:11
+msgid "Custom Location"
+msgstr "カスタムロケーション"
+
+#: networks/templates/membership_verification.html:114
+#: networks/views/members.py:1217 users/views/registrations.py:496
+msgid "Membership, email verification"
+msgstr "メンバーシップ、メール確認"
+
+#: networks/templates/membership_verification.html:134
+msgid "Verify your Credentials"
+msgstr "資格を検証する"
+
+#: networks/templates/membership_verification.html:146
+msgid "Use phone number including country code."
+msgstr "国コードを含む電話番号を使用してください。"
+
+#: networks/templates/membership_verification.html:153
+msgid "Verify"
+msgstr "確認する"
+
+#: networks/templates/referals.html:9
+msgid "Referals"
+msgstr "紹介"
+
+#: networks/templates/reports.html:9 networks/templates/university_stats.html:9
+#: notifications/templates/notifications_report.html:9
+msgid "Reports"
+msgstr "レポート"
+
+#: networks/templates/user_report.html:9
+msgid "User Report "
+msgstr "ユーザーレポート"
+
+#: networks/views/locations.py:428
+msgid "This location is already saved by user"
+msgstr "この場所はすでにユーザーによって保存されています"
+
+#: networks/views/members.py:132
+#, python-format
+msgid "Invalid filter %s"
+msgstr "無効なフィルター %s"
+
+#: networks/views/members.py:142
+msgid "Please provide an integer for lastLogin"
+msgstr "lastLogin に整数を指定してください"
+
+#: networks/views/members.py:161 networks/views/networks.py:2415
+msgid "Please provide a valid channel"
+msgstr "有効なチャンネルを指定してください"
+
+#: networks/views/members.py:186
+msgid "User has no city to sort this filter"
+msgstr "ユーザーにはこのフィルターをソートする都市がありません"
+
+#: networks/views/members.py:591
+msgid "Invalid smsCode."
+msgstr "無効な smsCode です。"
+
+#: networks/views/members.py:594
+msgid "smsCode expired. Please request for a new code."
+msgstr "smsCodeの有効期限が切れました。新しいコードをリクエストしてください。"
+
+#: networks/views/members.py:614 networks/views/members.py:839
+#, python-format
+msgid "Bad slug for role %s"
+msgstr "ロール %s のスラッグが不正です"
+
+#: networks/views/members.py:854 payments/views/stripe_payments.py:654
+#: payments/views/stripe_payments.py:1240
+msgid "Network is required"
+msgstr "ネットワークが必要です"
+
+#: networks/views/members.py:1153
+msgid "Member has no proper Role associiated with"
+msgstr "メンバーに適切な役割が関連付けられていません"
+
+#: networks/views/members.py:1160
+msgid "Please email in request"
+msgstr "リクエストはメールで送信してください"
+
+#: networks/views/members.py:1172
+msgid ""
+"This email is already associated with another user. Please try another email."
+msgstr ""
+"このメールアドレスはすでに別のユーザーに関連付けられています。別のメールアド"
+"レスをお試しください。"
+
+#: networks/views/members.py:1178 users/views/registrations.py:469
+msgid "Please provide a valid email adddress. (validation failed)"
+msgstr "有効な電子メールアドレスを指定してください（検証に失敗しました）"
+
+#: networks/views/members.py:1199
+msgid "Provided email doesn't match with network validation value."
+msgstr "提供されたメールアドレスがネットワークの検証値と一致しません。"
+
+#: networks/views/members.py:1220
+#, python-format
+msgid "Welcome to %(network_name)s"
+msgstr "%(network_name)s へようこそ"
+
+#: networks/views/members.py:1223
+#, python-format
+msgid "We received your request to join the network %(network_name)s "
+msgstr "ネットワーク %(network_name)s への参加リクエストを受け取りました"
+
+#: networks/views/members.py:1227 users/views/registrations.py:501
+msgid "Please confirm your email address by clicking on the button below"
+msgstr "以下のボタンをクリックしてメールアドレスを確認してください"
+
+#: networks/views/members.py:1229 users/views/registrations.py:503
+msgid "Click here to confirm"
+msgstr "確認するにはここをクリック"
+
+#: networks/views/members.py:1232 users/views/registrations.py:506
+msgid "By the way if you're wondering where you can find more of this"
+msgstr "ちなみに、これ以上の情報を見つける方法を知りたい場合は"
+
+#: networks/views/members.py:1235 users/views/registrations.py:508
+#, python-format
+msgid "visit %(peerbie_url)s "
+msgstr "%(peerbie_url)s を訪問してください"
+
+#: networks/views/members.py:1239 users/views/registrations.py:511
+#, python-format
+msgid "Sent by Peerbie app %(email)s "
+msgstr "Peerbieアプリ %(email)s から送信されました"
+
+#: networks/views/members.py:1266 users/views/registrations.py:451
+#, python-format
+msgid "Verification code is  %s for your signup request on PeerBie"
+msgstr "PeerBieでのサインアップリクエストの検証コードは %s です"
+
+#: networks/views/members.py:1288
+msgid "You need to provide a valid phone number."
+msgstr "有効な電話番号を指定する必要があります。"
+
+#: networks/views/members.py:1325
+msgid "Sorry, Invalid request"
+msgstr "申し訳ありませんが、無効なリクエストです"
+
+#: networks/views/members.py:1352
+msgid "Sorry, Invalid request."
+msgstr "申し訳ありませんが、無効なリクエストです。"
+
+#: networks/views/members.py:1367
+msgid "Your request has been successfully processed"
+msgstr "リクエストが正常に処理されました"
+
+#: networks/views/networks.py:298
+#, python-format
+msgid "Network with name %(name)s exists"
+msgstr "%(name)s という名前のネットワークは既に存在します"
+
+#: networks/views/networks.py:925
+msgid "User must have a country enabled"
+msgstr "ユーザーは国を有効にする必要があります"
+
+#: networks/views/networks.py:933
+msgid "Please specify a network type."
+msgstr "ネットワークタイプを指定してください。"
+
+#: networks/views/networks.py:935
+msgid "You must provide a query."
+msgstr "クエリを指定する必要があります。"
+
+#: networks/views/networks.py:997
+msgid "You must provide a email."
+msgstr "メールアドレスを指定する必要があります。"
+
+#: networks/views/networks.py:2611 networks/views/networks.py:2706
+#, python-format
+msgid ""
+"Good Bye! I worked %(total_time)s total today and completed %(task_hours)s "
+"hours of tasks. I have completed following tasks:"
+msgstr ""
+"さようなら！ 今日は合計%(total_time)s働き、%(task_hours)s時間のタスクを完了し"
+"ました。次のタスクを完了しました："
+
+#: networks/views/networks.py:2692
+msgid "Good Morning! My todays tasks are:"
+msgstr "おはようございます！ 今日の私のタスクは次のとおりです："
+
+#: networks/views/networks.py:2803
+#: utils/management/commands/send_custom_notifications.py:492
+#, python-format
+msgid "%(total_tasks)s tasks--Day: %(total_time)s--Tasks: %(task_hours)s hours"
+msgstr ""
+"%(total_tasks)s タスク--日: %(total_time)s--タスク: %(task_hours)s 時間"
+
+#: networks/views/networks.py:3412 networks/views/networks.py:3623
+msgid "Points is required and must be a number greater than Zero"
+msgstr "ポイントが必要で、ゼロより大きい数値である必要があります"
+
+#: networks/views/networks.py:3454 networks/views/networks.py:3665
+#: users/views/users.py:614
+msgid "memberUid is not found"
+msgstr "memberUid が見つかりません"
+
+#: networks/views/networks.py:3855 users/views/users.py:1419
+#, python-format
+msgid "Good Morning %(user)s! Forgot to start your day?"
+msgstr "おはようございます、%(user)s さん！ 今日の始業を忘れてしまいましたか？"
+
+#: networks/views/networks.py:3867 users/views/users.py:1434
+#, python-format
+msgid "Good Morning %(user)s! Add some tasks?"
+msgstr "おはようございます、%(user)s さん！ タスクを追加しませんか？"
+
+#: networks/views/networks.py:3879 users/views/users.py:1449
+#, python-format
+msgid "Good Morning %(user)s! Great start :-)"
+msgstr "おはようございます、%(user)s さん！ いいスタートです :-)"
+
+#: networks/views/networks.py:3883 networks/views/networks.py:3921
+#: networks/views/networks.py:4266 users/views/users.py:1453
+#: users/views/users.py:1487
+#, python-format
+msgid "%(user)s, you have %(count)s tasks today"
+msgstr "%(user)s さん、今日は %(count)s 件のタスクがあります"
+
+#: networks/views/networks.py:3907 users/views/users.py:1468
+#, python-format
+msgid "Good Afternoon %(user)s! Forgot to complete tasks?"
+msgstr "こんにちは %(user)s さん！ タスクを完了するのを忘れましたか？"
+
+#: networks/views/networks.py:3917 users/views/users.py:1483
+#, python-format
+msgid "Good Afternoon %(user)s! Going great so far!"
+msgstr "こんにちは %(user)s さん！ これまでうまくいっています！"
+
+#: networks/views/networks.py:3940 users/views/users.py:1502
+#, python-format
+msgid "Good Evening %(user)s! Forgot to End Day?"
+msgstr "こんばんは、%(user)s さん！ 今日の終わりを忘れましたか？"
+
+#: networks/views/networks.py:3951 networks/views/networks.py:3974
+#, python-format
+msgid "Good Evening %(user)s! Forgot to complete tasks?"
+msgstr "こんばんは、%(user)s さん！ タスクを完了するのを忘れましたか？"
+
+#: networks/views/networks.py:3963 users/views/users.py:1517
+#, python-format
+msgid "Good Evening %(user)s! Great Job!"
+msgstr "こんばんは、%(user)s さん！ お疲れさまでした！"
+
+#: networks/views/networks.py:3996
+#, python-format
+msgid "%(user)s, you have %(task)s task(s) coming in 10 mins!"
+msgstr "%(user)s さん、10分後に %(task)s 個のタスクがあります！"
+
+#: networks/views/networks.py:4033
+#, python-format
+msgid ""
+"Seems like you have no 1:1 meeting with %(manager)s next 2 weeks. Would you "
+"like to set one up?"
+msgstr ""
+"%(manager)s さんとの1:1ミーティングが次の2週間にないようです。セットアップし"
+"ますか？"
+
+#: networks/views/networks.py:4035
+#, python-format
+msgid "You have %(task)s remaining tasks for today."
+msgstr "今日の残りのタスクは %(task)s 件です。"
+
+#: networks/views/networks.py:4070
+msgid ""
+"Well done with 2 hours continuous work. It is time to take a 5 min break and "
+"stretch those legs!"
+msgstr "2時間連続作業でよくできました。5分間休憩をとって足を伸ばす時間です！"
+
+#: networks/views/networks.py:4073 networks/views/networks.py:4152
+#, python-format
+msgid "Good job! You have %(tasks)s remaining tasks for today."
+msgstr "よくやった！ 今日の残りのタスクは %(tasks)s です。"
+
+#: networks/views/networks.py:4116
+msgid ""
+"You are working hard today, don't get burned out! Time for 15 mins break!"
+msgstr ""
+"今日は一生懸命働いていますね。燃え尽きないように！15分の休憩の時間です！"
+
+#: networks/views/networks.py:4119
+#, python-format
+msgid ""
+"You are almost done with your day! You only have %(task)s remaining tasks."
+msgstr "もうすぐ今日の終わりです！ 残りのタスクは %(task)s だけです。"
+
+#: networks/views/networks.py:4149
+msgid ""
+"You can set your daily focus time up to 2 hours per day. Your notifications "
+"will be silenced during that time frame!"
+msgstr ""
+"1日あたり最大2時間のデイリーフォーカスタイムを設定できます。その間、通知はサ"
+"イレントになります！"
+
+#: networks/views/networks.py:4192
+msgid ""
+"Would you like to setup a 'No Meeting' day this week? Your team's calendar "
+"will be blocked for an entire day once per week."
+msgstr ""
+"今週は 'ミーティングなし' の日を設定しますか？ 1週間に1回、チームのカレンダー"
+"が1日ブロックされます。"
+
+#: networks/views/networks.py:4204
+msgid "Meditation time after a good day at work! Click below!"
+msgstr "良い一日の仕事の後の瞑想時間！ 以下をクリックしてください！"
+
+#: networks/views/networks.py:4205
+#, python-format
+msgid "Good night!  You have %(task)s tasks for tomorrow."
+msgstr "おやすみなさい！ 明日のタスクは %(task)s 件です。"
+
+#: networks/views/networks.py:4260
+#, python-format
+msgid ""
+"Your team is working hard today. %(user)s worked already more than 10 hours. "
+"Would you like to praise them? "
+msgstr ""
+"あなたのチームは今日一生懸命働いています。%(user)s はすでに10時間以上働いてい"
+"ます。賞賛しますか？"
+
+#: networks/views/networks.py:4408
+#, python-format
+msgid "%(user)s is inviting you to join their workspace."
+msgstr "%(user)s さんがあなたを自分のワークスペースに招待しています。"
+
+#: networks/views/networks.py:4414
+#, python-format
+msgid ""
+"Hey, I am inviting you to %(network_name)s to collaborate in Peerbie. Here "
+"is the invitation link %(invite_url)s"
+msgstr ""
+"こんにちは、Peerbieで協力するために %(network_name)s への招待を受けていま"
+"す。 招待リンクはこちらです %(invite_url)s"
+
+#: notifications/models.py:505
+msgid "Good job!  points rewarded!"
+msgstr "良い仕事！ ポイントが与えられました！"
+
+#: notifications/models.py:526 utils/datastructures/__init__.py:150
+msgid "Contacts"
+msgstr "連絡先"
+
+#: notifications/models.py:539
+#, python-format
+msgid "Your %(credit)s are expiring soon. Please use it."
+msgstr "%(credit)s がまもなく失効します。お使いください。"
+
+#: notifications/models.py:557
+#, python-format
+msgid "<b>%(user)s</b> recommended: <b>%(post)s<b> %(body)s"
+msgstr "<b>%(user)s</b> がお勧めします：<b>%(post)s<b> %(body)s"
+
+#: notifications/models.py:563
+#, python-format
+msgid "<b>%(user)s</b> posted: <b>%(post)s<b> %(body)s"
+msgstr "<b>%(user)s</b> が投稿しました：<b>%(post)s<b> %(body)s"
+
+#: notifications/models.py:570 notifications/models.py:665
+#, python-format
+msgid "<b>%(user)s</b> saved <b>%(post)s</b>"
+msgstr "<b>%(user)s</b> が保存しました <b>%(post)s</b>"
+
+#: notifications/models.py:576
+#, python-format
+msgid "<b>%(user)s</b> flagged your post <b>%(post)s</b>"
+msgstr "<b>%(user)s</b> があなたの投稿をフラグしました <b>%(post)s</b>"
+
+#: notifications/models.py:598
+#, python-format
+msgid "<b>%(user)s</b> made a comment: (%(post)s) <b>%(comment)s</b>"
+msgstr ""
+"<b>%(user)s</b> がコメントを追加しました：(%(post)s) <b>%(comment)s</b>"
+
+#: notifications/models.py:606
+#, python-format
+msgid "<b>%(user)s</b> liked a comment: \"%(comment)s\""
+msgstr "<b>%(user)s</b> がコメントを「いいね！」しました：「%(comment)s」"
+
+#: notifications/models.py:612
+#, python-format
+msgid "<b>%(user)s</b> liked a post: <b>%(post)s</b>"
+msgstr "<b>%(user)s</b> が投稿を「いいね！」しました：<b>%(post)s</b>"
+
+#: notifications/models.py:618
+#, python-format
+msgid "New Question: <b>%(question)s</b>"
+msgstr "新しい質問：<b>%(question)s</b>"
+
+#: notifications/models.py:623
+#, python-format
+msgid "<b>%(user)s</b> replied to <b>%(question)s</b>"
+msgstr "<b>%(user)s</b> が返信しました：<b>%(question)s</b>"
+
+#: notifications/models.py:629
+#, python-format
+msgid "<b>%(user)s</b> saved <b>%(question)s</b>"
+msgstr "<b>%(user)s</b> が保存しました <b>%(question)s</b>"
+
+#: notifications/models.py:635
+#, python-format
+msgid "<b>%(user)s</b> flagged <b>%(question)s</b>"
+msgstr "<b>%(user)s</b> がフラグを立てました <b>%(question)s</b>"
+
+#: notifications/models.py:641
+#, python-format
+msgid "<b>%(user)s</b> commented on <b>%(question)s</b>"
+msgstr "<b>%(user)s</b> がコメントしました：<b>%(question)s</b>"
+
+#: notifications/models.py:647
+#, python-format
+msgid "<b>%(user)s</b> liked the comment \"%(comment)s\""
+msgstr "<b>%(user)s</b> がコメントを「いいね！」しました：「%(comment)s」"
+
+#: notifications/models.py:653
+#, python-format
+msgid "<b>%(user)s</b> liked <b>%(question)s</b>"
+msgstr "<b>%(user)s</b> が「いいね！」しました：<b>%(question)s</b>"
+
+#: notifications/models.py:659
+#, python-format
+msgid "<b>%(user)s</b> asked a question: <b>%(question)s</b>"
+msgstr "<b>%(user)s</b> が質問しました：<b>%(question)s</b>"
+
+#: notifications/models.py:671
+#, python-format
+msgid "<b>%(user)s</b> posted %(attachment)s <b>%(post)s</b>"
+msgstr "<b>%(user)s</b> が投稿しました %(attachment)s <b>%(post)s</b>"
+
+#: notifications/models.py:678
+#, python-format
+msgid "<b>%(user)s</b> flagged <b>%(flag)s</b>"
+msgstr "<b>%(user)s</b> がフラグを立てました <b>%(flag)s</b>"
+
+#: notifications/models.py:684
+#, python-format
+msgid "<b>%(user)s</b> liked <b>%(comment)s</b>"
+msgstr "<b>%(user)s</b> が「いいね！」しました：<b>%(comment)s</b>"
+
+#: notifications/models.py:691
+#, python-format
+msgid "<b>%(user)s</b> is inviting you to an event: <b>%(event)s</b>"
+msgstr "<b>%(user)s</b> がイベントに招待します：<b>%(event)s</b>"
+
+#: notifications/models.py:698
+#, python-format
+msgid "<b>%(user)s</b> is attending an event: <b>%(event)s</b>"
+msgstr "<b>%(user)s</b> がイベントに参加しています：<b>%(event)s</b>"
+
+#: notifications/models.py:708
+#, python-format
+msgid "You are approved to %(channel)s channel. Click here to get started!"
+msgstr ""
+"%(channel)s チャンネルに承認されました。こちらをクリックして開始してくださ"
+"い！"
+
+#: notifications/models.py:712
+#, python-format
+msgid "You are added to %(channel)s channel by <b>%(admin)s</b>"
+msgstr "<b>%(admin)s</b> があなたを %(channel)s チャンネルに追加しました"
+
+#: notifications/models.py:726 notifications/models.py:730
+#, python-format
+msgid "<b>%(network)s</b> requested"
+msgstr "<b>%(network)s</b> がリクエストされました"
+
+#: notifications/models.py:741
+#, python-format
+msgid "New item for sale: <b>%(offer)s</b>"
+msgstr "販売用の新しい商品：<b>%(offer)s</b>"
+
+#: notifications/models.py:751
+#, python-format
+msgid "<b>%(user)s</b> is giving away stuff: <b>%(offer)s</b>"
+msgstr "<b>%(user)s</b> が無料で提供中：<b>%(offer)s</b>"
+
+#: notifications/models.py:761
+#, python-format
+msgid "<b>%(user)s</b> started following you"
+msgstr "<b>%(user)s</b> があなたをフォローしました"
+
+#: notifications/models.py:764
+#, python-format
+msgid "<b>%(offer)s</b> you saved is sold"
+msgstr "保存した <b>%(offer)s</b> が売れました"
+
+#: notifications/models.py:769
+#, python-format
+msgid "<b>%(offer)s</b> has been removed"
+msgstr "<b>%(offer)s</b> が削除されました"
+
+#: notifications/models.py:774
+#, python-format
+msgid "<b>%(user)s</b> updated the event: <b>%(event)s</b>"
+msgstr "<b>%(user)s</b> がイベントを更新しました：<b>%(event)s</b>"
+
+#: notifications/models.py:780
+#, python-format
+msgid "<b>%(user)s</b> invited you to join <b>%(network)s</b>"
+msgstr "<b>%(user)s</b> があなたを招待しました：<b>%(network)s</b>"
+
+#: notifications/models.py:787
+#, python-format
+msgid "Your invitee <b>%(user)s</b> joined <b>%(network)s</b>"
+msgstr "招待された人 <b>%(user)s</b> が参加しました：<b>%(network)s</b>"
+
+#: notifications/models.py:803 notifications/models.py:807
+#, python-format
+msgid "<b> %(network)s </b> is activated, please follow the join link."
+msgstr ""
+"<b>%(network)s</b> がアクティブ化されました。参加リンクに従ってください。"
+
+#: notifications/models.py:812 notifications/models.py:817
+#, python-format
+msgid "<b>%(user)s</b> joined <b>%(network)s</b>"
+msgstr "<b>%(user)s</b> が参加しました：<b>%(network)s</b>"
+
+#: notifications/models.py:824 notifications/models.py:828
+#, python-format
+msgid "Your membership is terminated from <b> %(network)s</b>"
+msgstr "メンバーシップが <b>%(network)s</b> から終了しました"
+
+#: notifications/models.py:834 notifications/models.py:841
+#, python-format
+msgid ""
+"<b>%(user)s</b> wants to join <b> %(network)s</b>. Please enable request"
+msgstr ""
+"<b>%(user)s</b> が <b>%(network)s</b> に参加したいと思っています。リクエスト"
+"を有効にしてください"
+
+#: notifications/models.py:845
+#, python-format
+msgid "You earned %(reward)s because <b>%(reason)s</b>"
+msgstr "<b>%(reason)s</b> のために %(reward)s を獲得しました"
+
+#: notifications/models.py:851
+#, python-format
+msgid "<b>%(user)s</b> flagged <b>%(event)s</b>"
+msgstr "<b>%(user)s</b> がフラグを立てました <b>%(event)s</b>"
+
+#: notifications/models.py:856
+#, python-format
+msgid "<b>%(user)s</b> checked in to <b>%(location)s</b>"
+msgstr "<b>%(user)s</b> がチェックインしました：<b>%(location)s</b>"
+
+#: notifications/models.py:863
+#, python-format
+msgid "<b>%(user)s</b> liked <b>%(post)s</b>"
+msgstr "<b>%(user)s</b> が「いいね！」しました：<b>%(post)s</b>"
+
+#: notifications/models.py:868 notifications/models.py:941
+#, python-format
+msgid "<b>%(user)s</b> wants to collaborate with you for %(folder)s"
+msgstr "<b>%(user)s</b> が %(folder)s であなたと協力したいと思っています"
+
+#: notifications/models.py:873
+#, python-format
+msgid "<b>%(user)s</b> wants to share collection %(folder)s"
+msgstr "<b>%(user)s</b> がコレクション %(folder)s を共有したいと思っています"
+
+#: notifications/models.py:879
+#, python-format
+msgid "<b>%(user)s</b> added to collection: (%(folder)s) <b>%(post)s</b>"
+msgstr ""
+"<b>%(user)s</b> がコレクションに追加しました：（%(folder)s）<b>%(post)s</b>"
+
+#: notifications/models.py:888
+#, python-format
+msgid "<b>%(user)s</b> removed from collection: (%(folder)s)"
+msgstr "<b>%(user)s</b> がコレクションから削除されました：（%(folder)s）"
+
+#: notifications/models.py:893
+#, python-format
+msgid "%(user)s welcomed you to %(network)s"
+msgstr "%(user)sさんが%(network)sにようこそと言いました"
+
+#: notifications/models.py:898
+#, python-format
+msgid "<b>%(user)s</b> mentioned about you: <b>%(comment)s</b>"
+msgstr "<b>%(user)s</b> さんがあなたについて言及しました：<b>%(comment)s</b>"
+
+#: notifications/models.py:903
+#, python-format
+msgid "<b>%(user)s</b> replied to your post: <b>%(comment)s</b>."
+msgstr "<b>%(user)s</b> さんがあなたの投稿に返信しました：<b>%(comment)s</b>。"
+
+#: notifications/models.py:914
+#, python-format
+msgid "New Issue Created %(post)s"
+msgstr "新しい問題が作成されました %(post)s"
+
+#: notifications/models.py:916
+#, python-format
+msgid "Issue Fixed %(post)s"
+msgstr "問題が解決されました %(post)s"
+
+#: notifications/models.py:918
+#, python-format
+msgid "Issue Closed %(post)s"
+msgstr "問題が閉じられました %(post)s"
+
+#: notifications/models.py:920
+#, python-format
+msgid "Feature Pooled %(post)s"
+msgstr "機能がプールされました %(post)s"
+
+#: notifications/models.py:922
+#, python-format
+msgid "Feature Released %(post)s"
+msgstr "機能がリリースされました %(post)s"
+
+#: notifications/models.py:924
+#, python-format
+msgid "Work Got Started %(post)s"
+msgstr "作業が開始されました %(post)s"
+
+#: notifications/models.py:929
+#, python-format
+msgid "Reminder about %(title)s"
+msgstr "%(title)sに関するリマインダー"
+
+#: notifications/models.py:931
+#, python-format
+msgid "<b>%(user)s</b> added a new todo %(todo)s"
+msgstr "<b>%(user)s</b> さんが新しいToDoを追加しました %(todo)s"
+
+#: notifications/models.py:936
+#, python-format
+msgid "<b>%(user)s</b> updated %(todo)s"
+msgstr "<b>%(user)s</b> さんが更新しました %(todo)s"
+
+#: notifications/models.py:946
+#, python-format
+msgid "<b>%(user)s</b> assigned you a task %(task)s"
+msgstr "<b>%(user)s</b> さんがタスクを割り当てました %(task)s"
+
+#: notifications/models.py:951
+msgid "Have you forgotten to take \"Start-Day\" action?"
+msgstr "「開始日」のアクションを忘れたのではありませんか？"
+
+#: notifications/models.py:953
+msgid "It's time to add some to-do tasks and get productive!"
+msgstr "いくつかのToDoタスクを追加して生産性を高めましょう！"
+
+#: notifications/models.py:955
+msgid "Have you forgotten to take \"End-Day\" action?"
+msgstr "「終了日」のアクションを忘れたのではありませんか？"
+
+#: notifications/models.py:957
+msgid "You have pending tasks to complete today"
+msgstr "今日完了する必要のあるタスクがあります"
+
+#: notifications/models.py:959
+msgid "Good Job! You've achieved plenty today :)"
+msgstr "よくできました！ 今日はたくさんのことを達成しました :)"
+
+#: notifications/models.py:961
+#, python-format
+msgid "<b>%(user)s</b> changed his availability to %(status)s"
+msgstr "<b>%(user)s</b> さんが利用可能状態を%(status)sに変更しました"
+
+#: notifications/models.py:966
+#, python-format
+msgid "<b>%(user)s</b> started his work day with %(task)s tasks"
+msgstr "<b>%(user)s</b> さんが%(task)sのタスクを持って仕事を始めました"
+
+#: notifications/models.py:978
+#, python-format
+msgid ""
+"<b>%(user)s</b> worked %(hour)s hours today and completed %(task)s tasks in "
+"%(elapsed)s hours"
+msgstr ""
+"<b>%(user)s</b> さんは今日%(hour)s時間働き、%(elapsed)s時間で%(task)sのタスク"
+"を完了しました"
+
+#: notifications/models.py:986
+#, python-format
+msgid "%(manager)s rewarded you %(reward)s points. '%(body)s'"
+msgstr "%(manager)sがあなたに%(reward)sポイントを与えました。 '%(body)s'"
+
+#: notifications/models.py:993
+#, python-format
+msgid "<b>%(project)s</b> status updated to %(status)s by <b>%(user)s</b>"
+msgstr ""
+"<b>%(project)s</b> のステータスが<b>%(user)s</b> さんによって%(status)sに更新"
+"されました"
+
+#: notifications/models.py:1000
+#, python-format
+msgid "<b>%(title)s</b> updated to %(app)s by <b>%(user)s</b>"
+msgstr "<b>%(title)s</b> は<b>%(user)s</b> さんによって%(app)sに更新されました"
+
+#: notifications/models.py:1038
+msgid "ContentUid does not exist for the given content type."
+msgstr "指定されたコンテンツタイプのContentUidは存在しません。"
+
+#: notifications/views/notifications.py:344
+#, python-format
+msgid "Invalid content_type %(type)s and content_uid %(uid)s"
+msgstr "無効なcontent_type %(type)s および content_uid %(uid)s"
+
+#: payments/admin.py:166
+#, python-brace-format
+msgid "The {name} “{obj}” was cancelled successfully."
+msgstr "{name}「{obj}」が正常にキャンセルされました。"
+
+#: payments/models.py:2165
+msgid "Total Seats must be higher than zero"
+msgstr "合計座席数はゼロより大きくなければなりません"
+
+#: payments/views/stripe_payments.py:661 payments/views/stripe_payments.py:1098
+msgid "Not supported for appsumo"
+msgstr "appsumoには対応していません"
+
+#: payments/views/stripe_payments.py:769
+msgid "Subscription is cancelled purchase a new plan"
+msgstr ""
+"サブスクリプションがキャンセルされたため、新しいプランを購入してください"
+
+#: payments/views/stripe_payments.py:800
+msgid "Cant Pass action with other params"
+msgstr "他のパラメータを使用してアクションをパスできません"
+
+#: payments/views/stripe_payments.py:817
+msgid "No active subscriptions to cancel"
+msgstr "キャンセルするアクティブなサブスクリプションがありません"
+
+#: payments/views/stripe_payments.py:1003
+msgid "Renewal frequency is required"
+msgstr "更新頻度が必要です"
+
+#: peerbie/authentication.py:135
+msgid "Authorization header must contain two space-delimited values"
+msgstr ""
+"Authorizationヘッダーには2つのスペースで区切られた値が含まれている必要があり"
+"ます"
+
+#: peerbie/authentication.py:161
+msgid "Given token not valid for any token type"
+msgstr "指定されたトークンはどのトークンタイプにも有効ではありません"
+
+#: peerbie/authentication.py:173
+msgid "Token contained no recognizable user identification"
+msgstr "トークンには認識できるユーザー識別情報が含まれていません"
+
+#: peerbie/authentication.py:178
+msgid "User not found"
+msgstr "ユーザーが見つかりません"
+
+#: peerbie/authentication.py:181
+msgid "User is inactive"
+msgstr "ユーザーは非アクティブです"
+
+#: peerbie/settings/00-base.py:274
+msgid "English"
+msgstr "英語"
+
+#: peerbie/settings/00-base.py:275
+msgid "Turkish"
+msgstr "トルコ語"
+
+#: peerbie/settings/00-base.py:276
+msgid "Hindi"
+msgstr "ヒンディー語"
+
+#: peerbie/settings/00-base.py:277
+msgid "Japanese"
+msgstr "日本語"
+
+#: posts/forms.py:70 posts/models.py:833 utils/views/support.py:201
+msgid "None"
+msgstr "なし"
+
+#: posts/forms.py:71 posts/models.py:835 utils/views/support.py:85
+#: utils/views/support.py:202
+msgid "New"
+msgstr "新しい"
+
+#: posts/forms.py:72 posts/models.py:837 utils/views/support.py:86
+#: utils/views/support.py:203
+msgid "Used"
+msgstr "使用済み"
+
+#: posts/forms.py:73 posts/models.py:839 utils/views/support.py:87
+#: utils/views/support.py:204
+msgid "Needs Fixing"
+msgstr "修正が必要"
+
+#: posts/forms.py:74 posts/models.py:841 utils/views/support.py:88
+#: utils/views/support.py:205
+msgid "Open Box"
+msgstr "開封済み"
+
+#: posts/forms.py:75 posts/models.py:843 utils/views/support.py:89
+#: utils/views/support.py:206
+msgid "Refurbished"
+msgstr "リファービッシュ"
+
+#: posts/forms.py:284
+#, python-format
+msgid "'%s' is not a valid state"
+msgstr "'%s' は有効なステータスではありません"
+
+#: posts/forms.py:311 posts/forms.py:583
+msgid "Invalid Category"
+msgstr "無効なカテゴリ"
+
+#: posts/forms.py:359
+msgid "Invalid city"
+msgstr "無効な都市"
+
+#: posts/models.py:431
+#, python-format
+msgid "%(fullname)s  just joined! Welcome him."
+msgstr "%(fullname)s さんが参加しました！ ようこそ"
+
+#: posts/models.py:470
+#, python-format
+msgid "You can join %(name)s that is created on %(date)s"
+msgstr "%(date)sに作成された%(name)sに参加できます"
+
+#: posts/models.py:517
+#, python-format
+msgid "%(user)s wants to collaborate with you for %(folder)s"
+msgstr "%(user)s さんが %(folder)s であなたと協力したいと思っています"
+
+#: posts/models.py:522
+#, python-format
+msgid "%(user)s wants to share collection %(folder)s"
+msgstr "%(user)s さんがコレクション %(folder)s を共有したいと思っています"
+
+#: posts/models.py:558
+msgid "Click below to see task lists."
+msgstr "以下をクリックしてタスクリストを表示します。"
+
+#: posts/models.py:580
+msgid "Collaboration Post"
+msgstr "協力投稿"
+
+#: posts/models.py:581
+msgid "Team check in/out, task status and discussions"
+msgstr ""
+"チームのチェックイン／チェックアウト、タスクの状況、およびディスカッション"
+
+#: posts/models.py:607
+msgid "🎉 Congrats! A milestone is reached! "
+msgstr "🎉 おめでとうございます！ マイルストーンが達成されました！"
+
+#: posts/models.py:609
+#, python-format
+msgid "Congratulations team 🎉 %(section)s in %(project)s is reached."
+msgstr ""
+"チームの皆さん、おめでとうございます 🎉 %(project)s の%(section)sに到達しまし"
+"た。"
+
+#: posts/serializers.py:306
+#, python-format
+msgid "%s Vote"
+msgstr "%s 投票"
+
+#: posts/serializers.py:308
+#, python-format
+msgid "%s Votes"
+msgstr "%s 投票"
+
+#: posts/serializers.py:321 posts/serializers.py:332 posts/serializers.py:344
+#: posts/serializers.py:354
+#, python-format
+msgid " - Open to %s"
+msgstr " - %s への公開"
+
+#: posts/serializers.py:356
+#, python-format
+msgid "%(vote)s Votes - Open to %(channel)s"
+msgstr "%(vote)s 票 - %(channel)s への公開"
+
+#: posts/serializers.py:362
+#, python-format
+msgid "%s Votes - Open to you"
+msgstr "%s 票 - あなたへの公開"
+
+#: posts/serializers.py:364
+#, python-format
+msgid "%s Votes - Open to everyone"
+msgstr "%s 票 - 全員への公開"
+
+#: posts/views/posts.py:899
+msgid "contentUid is required"
+msgstr "contentUidが必要です"
+
+#: posts/views/votes.py:64
+msgid "User already voted for this question"
+msgstr "ユーザーはすでにこの質問に投票しています"
+
+#: posts/views/votes.py:66
+msgid "Trying to vote for an inactive question"
+msgstr "非アクティブな質問に投票しようとしています"
+
+#: relationships/views/relationships.py:34
+msgid "Invalid relationship slug"
+msgstr "無効なリレーションシップスラグ"
+
+#: relationships/views/relationships.py:114
+msgid "Relationship already exists"
+msgstr "リレーションシップが既に存在します"
+
+#: relationships/views/relationships.py:116
+#: relationships/views/relationships.py:157
+msgid "User is required"
+msgstr "ユーザーが必要です"
+
+#: scim/models.py:105 users/models.py:512 users/models.py:977
+msgid "SCIM ID"
+msgstr "SCIM ID"
+
+#: scim/models.py:112 users/models.py:519 users/models.py:984
+msgid ""
+"A unique identifier for a SCIM resource as defined by the service provider."
+msgstr "サービスプロバイダーによって定義された、SCIMリソースの一意の識別子。"
+
+#: scim/models.py:138 users/models.py:523 users/models.py:988
+msgid "SCIM External ID"
+msgstr "SCIM外部ID"
+
+#: scim/models.py:145 users/models.py:530 users/models.py:995
+msgid ""
+"A string that is an identifier for the resource as defined by the "
+"provisioning client."
+msgstr ""
+"プロビジョニングクライアントによって定義されたリソースの識別子としての文字"
+"列。"
+
+#: scim/models.py:182 users/models.py:535
+msgid "SCIM Username"
+msgstr "SCIMユーザー名"
+
+#: scim/models.py:188 users/models.py:541
+msgid "A service provider's unique identifier for the user"
+msgstr "ユーザーのためのサービスプロバイダーのユニークな識別子"
+
+#: scim/models.py:211 users/models.py:1000
+msgid "SCIM Display Name"
+msgstr "SCIM表示名"
+
+#: scim/models.py:217 users/models.py:1006
+msgid "A human-readable name for the Group."
+msgstr "グループのための人間が読みやすい名前。"
+
+#: templates/base/admin/payments/networkcurrentplan/submit_line.html:3
+msgid "Save"
+msgstr "保存"
+
+#: templates/base/admin/payments/networkcurrentplan/submit_line.html:6
+msgid "Delete"
+msgstr "削除"
+
+#: templates/base/admin/payments/networkcurrentplan/submit_line.html:8
+msgid "Cancel Subscription plan"
+msgstr "サブスクリプションプランをキャンセル"
+
+#: templates/base/admin/payments/networkcurrentplan/submit_line.html:11
+msgid "Create a new item based on this one"
+msgstr "このアイテムを基に新しいアイテムを作成"
+
+#: templates/base/admin/payments/networkcurrentplan/submit_line.html:12
+msgid "Save as new"
+msgstr "新規保存"
+
+#: templates/base/admin/payments/networkcurrentplan/submit_line.html:13
+msgid "Save and add another"
+msgstr "保存して別のものを追加"
+
+#: templates/base/admin/payments/networkcurrentplan/submit_line.html:14
+msgid "Save and continue editing"
+msgstr "保存して編集を続ける"
+
+#: templates/base/admin/staff/delete_selected_confirmation_override.html:8
+#: uploads/templates/admin/delete_selected_confirmation_override.html:9
+msgid "Delete multiple objects"
+msgstr "複数のオブジェクトを削除"
+
+#: templates/issues/admin/bulk_customer_upload.html:12
+msgid "Import CSV file for bulk Customer creation"
+msgstr "CSVファイルをインポートして顧客を一括作成"
+
+#: templates/issues/admin/bulk_customer_upload_success.html:11
+#: templates/users/admin/bulk_user_upload_success.html:11
+msgid "Import CSV file for bulk user creation"
+msgstr "CSVファイルをインポートしてユーザーを一括作成"
+
+#: templates/issues/admin/generate_customer_csv.html:12
+msgid "Generate sample CSV file for bulk customer creation"
+msgstr "顧客の一括作成用のサンプルCSVファイルを生成"
+
+#: templates/overrides/oauth2_provider/authorize.html:8
+#: templates/overrides/oauth2_provider/authorize.html:33
+msgid "Authorize"
+msgstr "認可する"
+
+#: templates/overrides/oauth2_provider/authorize.html:20
+msgid "Application requires the following permissions"
+msgstr "アプリケーションは次の権限が必要です"
+
+#: templates/overrides/oauth2_provider/authorize.html:32
+msgid "Cancel"
+msgstr "キャンセル"
+
+#: templates/overrides/registration/password_change_done.html:4
+#: templates/overrides/registration/password_change_form.html:5
+msgid "Documentation"
+msgstr "ドキュメント"
+
+#: templates/overrides/registration/password_change_done.html:4
+#: templates/overrides/registration/password_change_form.html:5
+msgid "Change password"
+msgstr "パスワードを変更"
+
+#: templates/overrides/registration/password_change_done.html:4
+#: templates/overrides/registration/password_change_form.html:5
+msgid "Log out"
+msgstr "ログアウト"
+
+#: templates/overrides/registration/password_change_done.html:5
+#: templates/overrides/registration/password_change_form.html:6
+#: templates/overrides/registration/password_change_form.html:8
+#: templates/overrides/registration/password_change_form.html:20
+msgid "Password change"
+msgstr "パスワードの変更"
+
+#: templates/overrides/registration/password_change_done.html:7
+#: templates/overrides/registration/password_change_done.html:11
+msgid "Password change successful"
+msgstr "パスワードの変更に成功しました"
+
+#: templates/overrides/registration/password_change_done.html:13
+msgid "Your password was changed."
+msgstr "パスワードが変更されました。"
+
+#: templates/overrides/registration/password_change_form.html:16
+#: templates/overrides/staffadmin/change_form.html:46
+msgid "Please correct the error below."
+msgid_plural "Please correct the errors below."
+msgstr[0] "以下のエラーを修正してください。"
+msgstr[1] "以下のエラーを修正してください。"
+
+#: templates/overrides/registration/password_change_form.html:22
+msgid ""
+"Please enter your old password, for security's sake, and then enter your new "
+"password twice so we can verify you typed it in correctly."
+msgstr ""
+"セキュリティのため、古いパスワードを入力し、新しいパスワードを2回入力して、正"
+"しく入力されたか確認してください。"
+
+#: templates/overrides/registration/password_change_form.html:28
+msgid "Old password"
+msgstr "古いパスワード"
+
+#: templates/overrides/registration/password_change_form.html:33
+#: templates/overrides/registration/password_reset_confirm.html:20
+msgid "New password"
+msgstr "新しいパスワード"
+
+#: templates/overrides/registration/password_change_form.html:38
+msgid "Password (again)"
+msgstr "パスワード（再入力）"
+
+#: templates/overrides/registration/password_change_form.html:44
+#: templates/overrides/registration/password_reset_confirm.html:96
+msgid "Change my password"
+msgstr "パスワードを変更する"
+
+#: templates/overrides/registration/password_reset_complete.html:4
+#: templates/overrides/registration/password_reset_complete.html:8
+msgid "Password reset complete"
+msgstr "パスワードリセットが完了しました"
+
+#: templates/overrides/registration/password_reset_complete.html:10
+msgid "Your password has been changed. You may go ahead and log in now."
+msgstr "パスワードが変更されました。ログインしてください。"
+
+#: templates/overrides/registration/password_reset_complete.html:14
+msgid "Login"
+msgstr "ログイン"
+
+#: templates/overrides/registration/password_reset_confirm.html:4
+#: users/views/users.py:1137
+msgid "Password reset"
+msgstr "パスワードリセット"
+
+#: templates/overrides/registration/password_reset_confirm.html:11
+#: users/views/users.py:1210
+msgid "Enter new password"
+msgstr "新しいパスワードを入力"
+
+#: templates/overrides/registration/password_reset_confirm.html:12
+msgid ""
+"Please enter your new password twice so we can verify you typed it in "
+"correctly."
+msgstr "新しいパスワードを2回入力して正しく入力したか確認してください。"
+
+#: templates/overrides/registration/password_reset_confirm.html:177
+#: users/views/users.py:1294
+msgid "Password reset unsuccessful"
+msgstr "パスワードリセットに失敗しました"
+
+#: templates/overrides/registration/password_reset_confirm.html:179
+msgid ""
+"The password reset link was invalid, possibly because it has already been "
+"used.  Please request a new password reset."
+msgstr ""
+"パスワードリセットリンクが無効でした。もう使用されている可能性があります。新"
+"しいパスワードリセットをリクエストしてください。"
+
+#: templates/overrides/registration/password_reset_done.html:4
+#: templates/overrides/registration/password_reset_done.html:10
+msgid "Password reset link sent successfully"
+msgstr "パスワードリセットリンクが正常に送信されました"
+
+#: templates/overrides/registration/password_reset_done.html:15
+msgid ""
+"We have sent you instructions for setting your password to the e-mail "
+"address/phone number you submitted."
+msgstr ""
+"送信されたメールアドレス/電話番号にパスワードを設定する手順を送信しました。"
+
+#: templates/overrides/registration/password_reset_done.html:16
+msgid "You should be receiving it shortly. Use that link to set a new password"
+msgstr ""
+"まもなく受信されます。そのリンクを使用して新しいパスワードを設定してください"
+
+#: templates/overrides/registration/password_reset_email.html:2
+#, python-format
+msgid ""
+"You're receiving this e-mail because you requested a password reset for your "
+"user account at %(site_name)s."
+msgstr ""
+"%(site_name)sのユーザーアカウントのパスワードリセットをリクエストしたため、こ"
+"のメールを受信しています。"
+
+#: templates/overrides/registration/password_reset_email.html:4
+msgid "Please go to the following page and choose a new password:"
+msgstr "以下のページに移動して新しいパスワードを選択してください："
+
+#: templates/overrides/registration/password_reset_email.html:8
+msgid "Your username, in case you've forgotten:"
+msgstr "ユーザー名（忘れた場合）："
+
+#: templates/overrides/registration/password_reset_email.html:10
+msgid "Thanks for using our site!"
+msgstr "当サイトをご利用いただきありがとうございます！"
+
+#: templates/overrides/registration/password_reset_email.html:12
+#, python-format
+msgid "The %(site_name)s team"
+msgstr "%(site_name)sチーム"
+
+#: templates/overrides/registration/password_reset_form.html:10
+msgid ""
+"Enter your e-mail address below, and we'll e-mail instructions for setting a "
+"new one."
+msgstr ""
+"以下にメールアドレスを入力して、新しいメールアドレスの設定手順をメールでお送"
+"りします。"
+
+#: templates/overrides/registration/password_reset_form.html:100
+#: users/views/users.py:1093
+msgid "Reset my password"
+msgstr "パスワードをリセット"
+
+#: templates/overrides/registration/password_reset_subject.txt:2
+#, python-format
+msgid "Password reset on %(site_name)s."
+msgstr "%(site_name)sでのパスワードリセット。"
+
+#: templates/overrides/registration/unsubscribe_form.html:40
+msgid "Abonelikten çık"
+msgstr "購読を解除"
+
+#: templates/overrides/staffadmin/change_form.html:21
+msgid "Add"
+msgstr "追加"
+
+#: templates/overrides/staffadmin/change_form.html:33
+msgid "History"
+msgstr "履歴"
+
+#: templates/overrides/staffadmin/change_form.html:35
+msgid "View on site"
+msgstr "サイトで表示"
+
+#: templates/users/admin/bulk_user_upload.html:12
+msgid "Import CSV file for bulk user/membership creation"
+msgstr "ユーザー/メンバーシップの一括作成用のCSVファイルをインポート"
+
+#: templates/users/admin/generate_csv.html:12
+msgid "Generate sample CSV file for bulk user/membership creation"
+msgstr "ユーザー/メンバーシップの一括作成用のサンプルCSVファイルを生成"
+
+#: uploads/admin.py:91
+#, python-format
+msgid "Successfully deleted %(count)d %(items)s."
+msgstr "%(count)d件の%(items)sが正常に削除されました。"
+
+#: uploads/admin.py:103
+#, python-format
+msgid "Cannot delete %(name)s"
+msgstr "%(name)sを削除できません"
+
+#: uploads/admin.py:105
+msgid " "
+msgstr " "
+
+#: uploads/admin.py:136
+#, python-format
+msgid "Delete selected %(verbose_name_plural)s"
+msgstr "選択した%(verbose_name_plural)sを削除"
+
+#: uploads/fields.py:16 uploads/forms.py:26
+#, python-format
+msgid "The specified UID \"%s\" is not one of the available choices."
+msgstr "指定されたUID「%s」は利用可能な選択肢の1つではありません。"
+
+#: uploads/fields.py:17
+#, python-format
+msgid "This field supports a maximum of %d UIDs."
+msgstr "このフィールドは最大%dのUIDをサポートします。"
+
+#: uploads/templates/admin/delete_selected_confirmation_override.html:23
+#, python-format
+msgid ""
+"Deleting the selected %(objects_name)s would result in deleting related "
+"objects, but your account doesn't have permission to delete the following "
+"types of objects:"
+msgstr ""
+"選択した%(objects_name)sを削除すると、関連するオブジェクトが削除されますが、"
+"アカウントには以下のタイプのオブジェクトを削除する権限がありません："
+
+#: uploads/templates/admin/delete_selected_confirmation_override.html:31
+#, python-format
+msgid ""
+"Deleting the selected %(objects_name)s would require deleting the following "
+"protected related objects:"
+msgstr ""
+"選択した%(objects_name)sを削除すると、以下の保護された関連オブジェクトを削除"
+"する必要があります："
+
+#: uploads/templates/admin/delete_selected_confirmation_override.html:40
+#, python-format
+msgid ""
+"Are you sure you want to delete the selected %(objects_name)s? All of the "
+"following objects and their related items shown will be deleted:"
+msgstr ""
+"選択した%(objects_name)sを削除してもよろしいですか？ 次に示すオブジェクトとそ"
+"れに関連するアイテムがすべて削除されます："
+
+#: uploads/templates/admin/delete_selected_confirmation_override.html:52
+msgid "Okay"
+msgstr "はい"
+
+#: uploads/views/attachments.py:144 uploads/views/attachments.py:228
+msgid "Maximum number of attachments exceeded"
+msgstr "添付ファイルの最大数を超えました"
+
+#: uploads/views/attachments.py:221
+msgid "Index must be integer value"
+msgstr "インデックスは整数値である必要があります"
+
+#: uploads/views/attachments.py:244
+msgid "Can't create upload from submitted data"
+msgstr "送信されたデータからのアップロードを作成できません"
+
+#: users/forms.py:80
+msgid "The specified e-mail wasn't found"
+msgstr "指定されたメールアドレスが見つかりませんでした"
+
+#: users/forms.py:309
+msgid "Date of birth"
+msgstr "生年月日"
+
+#: users/forms.py:316
+msgid "`instance` parameter must be specified"
+msgstr "`instance`パラメータを指定する必要があります"
+
+#: users/forms.py:354
+msgid ""
+"This email address is already in use. Please supply a different email "
+"address."
+msgstr ""
+"このメールアドレスはすでに使用されています。別のメールアドレスを入力してくだ"
+"さい。"
+
+#: users/forms.py:616
+msgid "The two password fields didn’t match."
+msgstr "2つのパスワードフィールドが一致しませんでした。"
+
+#: users/serializers.py:26
+msgid "No active account found with the given credentials"
+msgstr "指定された資格情報でアクティブなアカウントが見つかりませんでした"
+
+#: users/tasks.py:173
+#, python-format
+msgid "Thanks for registering with %(network)s."
+msgstr "%(network)sに登録していただきありがとうございます。"
+
+#: users/tasks.py:176
+msgid ""
+"In order to get the most out of your app, be sure to download it and sign in."
+msgstr ""
+"アプリの機能を最大限に活用するには、アプリをダウンロードしてサインインしてく"
+"ださい。"
+
+#: users/tasks.py:178
+msgid "Android and IOS store links."
+msgstr "AndroidとIOSストアへのリンク。"
+
+#: users/tasks.py:180
+msgid "In order to sign in to your app, use the following."
+msgstr "アプリにサインインするには、次の方法を使用してください。"
+
+#: users/tasks.py:182
+msgid "username"
+msgstr "ユーザー名"
+
+#: users/tasks.py:183
+msgid "password"
+msgstr "パスワード"
+
+#: users/tasks.py:186
+#, python-format
+msgid "Welcome to %(network)s!"
+msgstr "%(network)sへようこそ！"
+
+#: users/templates/email_verification.html:114
+msgid "PeerBie, email verification"
+msgstr "PeerBie、メール認証"
+
+#: users/views/chats.py:58
+msgid "`conversation` needs to be send"
+msgstr "`conversation`を送信する必要があります"
+
+#: users/views/registrations.py:175
+msgid "Invalid request"
+msgstr "無効なリクエスト"
+
+#: users/views/registrations.py:179
+msgid "A user with that phone number already exists."
+msgstr "その電話番号を持つユーザーはすでに存在します。"
+
+#: users/views/registrations.py:184
+msgid "A user with that email already exists."
+msgstr "そのメールアドレスを持つユーザーはすでに存在します。"
+
+#: users/views/registrations.py:210 users/views/registrations.py:212
+msgid "Missing payment details for code redemption"
+msgstr "コードの償還のための支払い詳細が不足しています"
+
+#: users/views/registrations.py:219
+msgid "Invalid appsumo code"
+msgstr "無効なappsumoコード"
+
+#: users/views/registrations.py:226
+msgid "Invalid F6S code"
+msgstr "無効なF6Sコード"
+
+#: users/views/registrations.py:233
+msgid "Invalid CES code"
+msgstr "無効なCESコード"
+
+#: users/views/registrations.py:235 users/views/registrations.py:432
+msgid "Specified platform is not found"
+msgstr "指定されたプラットフォームが見つかりません"
+
+#: users/views/registrations.py:239
+msgid "Specified location not found"
+msgstr "指定された場所が見つかりません"
+
+#: users/views/registrations.py:244
+msgid "Specified country not found"
+msgstr "指定された国が見つかりません"
+
+#: users/views/registrations.py:249
+msgid "Specified language not found"
+msgstr "指定された言語が見つかりません"
+
+#: users/views/registrations.py:441 users/views/registrations.py:577
+msgid "Invalid Phone number"
+msgstr "無効な電話番号"
+
+#: users/views/registrations.py:445 users/views/registrations.py:581
+msgid "User with phone number already exists"
+msgstr "その電話番号を持つユーザーはすでに存在します"
+
+#: users/views/registrations.py:466
+msgid "Invalid email"
+msgstr "無効なメールアドレス"
+
+#: users/views/registrations.py:472
+msgid "User with email already exists"
+msgstr "そのメールアドレスを持つユーザーはすでに存在します"
+
+#: users/views/registrations.py:497
+msgid "Hello,"
+msgstr "こんにちは、"
+
+#: users/views/registrations.py:498
+msgid "Welcome to PeerBie"
+msgstr "PeerBieへようこそ"
+
+#: users/views/registrations.py:499
+msgid "We received your request to join PeerBie "
+msgstr "PeerBieに参加するためのリクエストを受け取りました"
+
+#: users/views/registrations.py:583
+msgid "User doesn't exists"
+msgstr "ユーザーは存在しません"
+
+#: users/views/registrations.py:714 users/views/registrations.py:741
+msgid "Sorry Invalid link."
+msgstr "申し訳ありません、無効なリンクです。"
+
+#: users/views/registrations.py:733
+msgid "Your email is successfully verified."
+msgstr "メールアドレスが正常に確認されました。"
+
+#: users/views/registrations.py:737
+msgid "Sorry, Verification link expired"
+msgstr "申し訳ありませんが、確認リンクの有効期限が切れています"
+
+#: users/views/tags.py:45
+msgid "tag needs to be specified."
+msgstr "タグを指定する必要があります。"
+
+#: users/views/tags.py:47
+msgid "contact uids needs to be specified."
+msgstr "連絡先のUIDを指定する必要があります。"
+
+#: users/views/users.py:969
+msgid "Invalid username."
+msgstr "無効なユーザー名。"
+
+#: users/views/users.py:971
+msgid "Invalid password."
+msgstr "無効なパスワード。"
+
+#: users/views/users.py:1089
+msgid "Security alert"
+msgstr "セキュリティ警告"
+
+#: users/views/users.py:1091
+msgid ""
+"You received this email to let you know about important changes to your "
+"PeerBie account."
+msgstr ""
+"PeerBieアカウントの重要な変更についてお知らせするためにこのメールを受け取りま"
+"した。"
+
+#: users/views/users.py:1098
+msgid "New device signed in to"
+msgstr "新しいデバイスがサインインしました"
+
+#: users/views/users.py:1100
+msgid "Your Peerbie Account was just signed in to from a new device."
+msgstr "Peerbieアカウントが新しいデバイスからサインインしました。"
+
+#: users/views/users.py:1102
+msgid "You're getting this email to make sure it was you."
+msgstr "これはあなたが本当にそれだったかを確認するためのメールです。"
+
+#: users/views/users.py:1387
+msgid "Email Verification Success"
+msgstr "メール確認成功"
+
+#: users/views/users.py:1388
+msgid "You have successfully verified the email."
+msgstr "メールアドレスが正常に確認されました。"
+
+#: users/views/users.py:1396
+msgid "Email Verification unsuccessful"
+msgstr "メール確認失敗"
+
+#: users/views/users.py:1398
+msgid "Please check the link. The verification link is broken or expired."
+msgstr "リンクを確認してください。確認リンクが壊れているか期限が切れています。"
+
+#: users/views/users.py:1531
+#, python-format
+msgid "%(user)s, you have %(count)s tasks tomorrow!"
+msgstr "%(user)s、明日は%(count)s件のタスクがあります！"
+
+#: users/views/users.py:1534
+#, python-format
+msgid "%(user)s, good night!"
+msgstr "%(user)s、おやすみなさい！"
+
+#: users/views/zapier.py:32
+msgid "network needs to be specified."
+msgstr "ネットワークを指定する必要があります。"
+
+#: users/views/zapier.py:34
+msgid "'url' parameter is missing."
+msgstr ""
+
+#: utils/datastructures/__init__.py:148
+msgid "Everyone"
+msgstr "全員"
+
+#: utils/datastructures/__init__.py:153
+msgid "Shared Privately"
+msgstr "プライベートで共有"
+
+#: utils/datastructures/__init__.py:190 utils/datastructures/__init__.py:207
+#, python-format
+msgid "%(year)s years and %(month)s months"
+msgstr "%(year)s年と%(month)sヶ月"
+
+#: utils/datastructures/__init__.py:195 utils/datastructures/__init__.py:212
+#, python-format
+msgid "%(year)s years"
+msgstr "%(year)s年"
+
+#: utils/datastructures/__init__.py:200
+msgid "1 month"
+msgstr "1か月"
+
+#: utils/datastructures/__init__.py:202
+#, python-format
+msgid "%(month)s months"
+msgstr "%(month)sヶ月"
+
+#: utils/datastructures/__init__.py:204
+msgid "this month"
+msgstr "今月"
+
+#: utils/forms/widgets/dateofbirth.py:91
+msgid "Year"
+msgstr "年"
+
+#: utils/forms/widgets/dateofbirth.py:96
+msgid "Month"
+msgstr "月"
+
+#: utils/forms/widgets/dateofbirth.py:102
+msgid "Day"
+msgstr "日"
+
+#: utils/helpers.py:327
+msgid ""
+"Invalid Request,                                                         "
+"network doesn't have city with it."
+msgstr "無効なリクエスト、ネットワークに都市が含まれていません。"
+
+#: utils/management/commands/send_custom_notifications.py:390
+#: utils/management/commands/send_custom_notifications_new.py:160
+#, python-format
+msgid ""
+"Good Bye! I worked for %(total_time)s today and I have completed following "
+"tasks:"
+msgstr ""
+"さようなら！ 今日は%(total_time)s働きましたが、次のタスクを完了しました："
+
+#: utils/management/commands/send_customised_messages.py:55
+#, python-format
+msgid "%(user)s, you have a task coming in 10 mins!"
+msgstr "%(user)s、10分でタスクがあります！"
+
+#: utils/staffadmin.py:88
+#, python-format
+msgid "Your e-mail address is not your  username. Try '%s' instead."
+msgstr ""
+"メールアドレスはユーザー名ではありません。代わりに'%s'をお試しください。"
+
+#: utils/views/support.py:225 utils/views/support.py:238
+#: utils/views/support.py:291
+msgid "OPEN"
+msgstr "オープン"
+
+#: utils/views/support.py:226 utils/views/support.py:239
+#: utils/views/support.py:292
+msgid "IN_PROGRESS"
+msgstr "進行中"
+
+#: utils/views/support.py:227 utils/views/support.py:240
+msgid "FIXED"
+msgstr "修正済み"
+
+#: utils/views/support.py:228 utils/views/support.py:241
+#: utils/views/support.py:294
+msgid "CLOSED"
+msgstr "クローズ"
+
+#: utils/views/support.py:229 utils/views/support.py:242
+msgid "POOL"
+msgstr "プール"
+
+#: utils/views/support.py:230 utils/views/support.py:243
+msgid "RELEASED"
+msgstr "リリース"
+
+#: utils/views/support.py:262
+msgid "In Twenty Minutes"
+msgstr "20分後"
+
+#: utils/views/support.py:263
+msgid "In One Hour"
+msgstr "1時間後"
+
+#: utils/views/support.py:264
+msgid "In Three Hours"
+msgstr "3時間後"
+
+#: utils/views/support.py:266
+msgid "Next Week"
+msgstr "来週"
+
+#: utils/views/support.py:269
+msgid "Event Time"
+msgstr "イベント時刻"
+
+#: utils/views/support.py:270
+msgid "Five Minutes Before"
+msgstr "5分前"
+
+#: utils/views/support.py:271
+msgid "Ten Minutes Before"
+msgstr "10分前"
+
+#: utils/views/support.py:272
+msgid "Fifteen Minutes Before"
+msgstr "15分前"
+
+#: utils/views/support.py:273
+msgid "Thirty Minutes Before"
+msgstr "30分前"
+
+#: utils/views/support.py:274
+msgid "One Hour Before"
+msgstr "1時間前"
+
+#: utils/views/support.py:275
+msgid "Two Hour Before"
+msgstr "2時間前"
+
+#: utils/views/support.py:276
+msgid "One Day Before"
+msgstr "1日前"
+
+#: utils/views/support.py:277
+msgid "Two Day Before"
+msgstr "2日前"
+
+#: utils/views/support.py:278
+msgid "One Week Before"
+msgstr "1週間前"
+
+#: utils/views/support.py:293
+msgid "PAUSED"
+msgstr "一時停止"
+
+#: utils/views/support.py:295
+msgid "DONE"
+msgstr "完了"
+
+#: utils/views/support.py:296
+msgid "UNDONE"
+msgstr "未完了"

@@ -93,7 +93,7 @@ class GetPostView(BaseView):
         post = get_object_or_404(Post, pk=post_uid)
         member = get_object_or_404(Member, pk=membership_uid)
         posts = Post.objects.filter(
-            uid=post_uid, collection_post=False, visible_users__id=member.user_id
+            uid=post_uid, collection_post=False, visible_users__contains=[member.user_id]
         )
         # posts = get_privacy_filtered_results(member, posts, member.user)
         if post in posts:
@@ -231,7 +231,7 @@ class GetFolderView(BaseView):
             )
             return Response(serializer.data, status=status.HTTP_200_OK)
         queryset = Folder.objects.filter(
-            uid=folder_uid, visible_users__id=self.user.id
+            uid=folder_uid, visible_users__contains=[self.user.id]
         ).annotate_for_user(member.user)
         # queryset = get_privacy_filtered_results(member, queryset, self.user)
         folder = queryset.first()
@@ -297,7 +297,7 @@ class GetToDoView(BaseView):
 
         todo = get_object_or_404(ToDo.all_objects.all(), pk=todo_uid)
         member = get_object_or_404(Member, pk=membership_uid)
-        todos = ToDo.all_objects.filter(uid=todo_uid, visible_users__id=member.user_id)
+        todos = ToDo.all_objects.filter(uid=todo_uid, visible_users__contains=[member.user_id])
         if todo in todos:
             todo = todos[0]
 

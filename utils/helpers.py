@@ -866,12 +866,13 @@ def get_last_monday():
 
 def update_visible_users(content):
     if hasattr(content, "visible_users"):
-        content.visible_users.set([])
+        content.visible_users = []
         user_ids = get_privacy_filtered_member(content).values_list(
             "user_id", flat=True
         )
-        content.visible_users.set(User.objects.filter(id__in=user_ids))
-        content.visible_users.add(content.user)
+        user_ids = list(user_ids)
+        user_ids.append(content.user.id)
+        content.visible_users = user_ids
 
 
 @task

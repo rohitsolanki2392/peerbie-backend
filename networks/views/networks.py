@@ -801,10 +801,10 @@ class PostCategoryListViewBase(BaseView):
             raise ErrorPermissions()
 
         products = Product.active_objects.filter(
-            network=network, visible_users__id=self.user.id
+            network=network, visible_users__contains=[self.user.id]
         ).only("name", "slug")
         projects = Project.active_objects.filter(
-            network=network, visible_users__id=self.user.id
+            network=network, visible_users__contains=[self.user.id]
         ).only("name", "slug")
 
         data = {

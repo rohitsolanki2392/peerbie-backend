@@ -65,6 +65,7 @@ class AppSerializer(BaseModelSerializer):
             "form_title": obj.form_title,
             "status": obj.status_label,
             "workflow": obj.workflow,
+            "attachment_details": obj.attachment_details,
         }
         return data
 

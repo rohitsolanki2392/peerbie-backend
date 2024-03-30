@@ -574,7 +574,7 @@ class PostListView(PostViewBase):
                 from users.models import ZapierSubscription
 
                 if ZapierSubscription.objects.filter(
-                    user__in=post.visible_users.all(), network=post.network
+                    user_id__in=post.visible_users, network=post.network
                 ).exists():
                     ZapierSubscription.fetch_push_to_zapier(post, serializer)
                 return Response(serializer, status=status.HTTP_201_CREATED)
@@ -610,7 +610,7 @@ class PostDetailView(PostViewBase):
             raise ErrorCredentials()
         else:
             queryset = Post.objects.filter(
-                uid=post_uid, visible_users__id=self.user.id
+                uid=post_uid, visible_users__contains=[self.user.id]
             ).annotate_for_user(self.user)
             post = queryset.first()
             if not post:
@@ -847,7 +847,6 @@ class PostDetailView(PostViewBase):
             post.create_inappnotifications(
                 user=self.user, inappnotification_type=inappnotification_type
             )
-        post.visible_users.set([])
         post.delete()
         try:
             if post.type == Post.Types.MEETING.value:
@@ -900,7 +899,7 @@ class PostForUserListView(PostListView):
                 else:
                     content = get_object_or_404(Network, uid=content_uid)
                     queryset = posts.filter(
-                        author=user, network=content, visible_users__id=self.user.id
+                        author=user, network=content, visible_users__contains=[self.user.id]
                     )
                     member = Member.objects.filter(
                         user=self.user, network=content
@@ -918,7 +917,7 @@ class PostForUserListView(PostListView):
                     )
                 )
                 queryset = queryset.filter(
-                    visible_users__id=self.user.id,
+                    visible_users__contains=[self.user.id],
                     content_type=ContentType.objects.get_for_model(ContactInformation),
                 ) | posts.filter(
                     content_type=ContentType.objects.get_for_model(ContactInformation),
@@ -957,7 +956,7 @@ class PostForUserListView(PostListView):
             queryset = queryset.order_by("-modified")
         if user != self.user:
             queryset = queryset.filter(
-                collection_post=False, visible_users__id=self.user.id
+                collection_post=False, visible_users__contains=[self.user.id]
             )
         return self.paginate(queryset)
 
@@ -1053,7 +1052,7 @@ class PostForNetworkView(PostListView):
         queryset = queryset.filter(
             Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value)
         )
-        queryset = queryset.filter(visible_users__id=self.user.id)
+        queryset = queryset.filter(visible_users__contains=[self.user.id])
 
         if member.member_role.role.slug == "external":
             queryset = queryset.exclude(welcome_post=True)
@@ -1100,7 +1099,7 @@ class PostForNetworkView(PostListView):
         queryset = (
             self.filter_results(queryset)
             .with_pinned_post(network_uid)
-            .filter(visible_users__id=self.user.id)
+            .filter(visible_users__contains=[self.user.id])
         )
 
         if near:
@@ -1265,7 +1264,7 @@ class PostForNetworkView(PostListView):
                 from users.models import ZapierSubscription
 
                 if ZapierSubscription.objects.filter(
-                    user__in=post.visible_users.all(), network=network
+                    user_id__in=post.visible_users, network=network
                 ).exists():
                     ZapierSubscription.fetch_push_to_zapier(post, serializer)
 
@@ -1332,7 +1331,7 @@ class PostSubTasksView(BaseView):
             raise ErrorPermissions()
 
         queryset = ToDo.sub_tasks.filter(
-            visible_users__id=self.user.id,
+            visible_users__contains=[self.user.id],
             content_type=ContentType.objects.get_for_model(post),
             content_uid=post_uid,
         )
@@ -1361,6 +1360,8 @@ class ZapPostListView(BaseView):
     serializer_class = PostSerializer
 
     def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        post = Post.objects.filter(network_id=network_uid, type=Post.Types.POST.value).first()
         data = {
             "uid": "190c8f66-3316-45de-8e25-5f644da22894",
             "author": {
@@ -1380,7 +1381,9 @@ class ZapPostListView(BaseView):
                 "name": "UI/UX Team",
             },
         }
-        return Response([data], status=status.HTTP_201_CREATED)
+        if post:
+            data = PostSerializer(post, network=network).data
+        return Response({"eventType": "New Post", "object": data, "network": network_uid}, status=status.HTTP_201_CREATED)
 
 
 class ZapEventsListView(BaseView):
@@ -1389,6 +1392,8 @@ class ZapEventsListView(BaseView):
     serializer_class = PostSerializer
 
     def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        event = Post.objects.filter(network_id=network_uid, type=Post.Types.EVENT.value).first()
         data = {
             "uid": "190c8f66-3316-45de-8e25-5f644da22894",
             "author": {
@@ -1415,4 +1420,6 @@ class ZapEventsListView(BaseView):
             "rsvp_no_count": 0,
             "rsvp_yes_count": 0,
         }
-        return Response([data], status=status.HTTP_201_CREATED)
+        if event:
+            data = PostSerializer(event, network=network).data
+        return Response({"eventType": "New Event", "object": data, "network": network_uid}, status=status.HTTP_201_CREATED)

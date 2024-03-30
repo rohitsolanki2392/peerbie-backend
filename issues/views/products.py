@@ -90,7 +90,7 @@ class ProductsListView(BaseView):
         else:
             products = Product.active_objects
 
-        queryset = products.filter(network=network, visible_users__id=self.user.id)
+        queryset = products.filter(network=network, visible_users__contains=[self.user.id])
         # author_queryset = queryset.filter(user=self.user)
 
         if self.member:
@@ -209,7 +209,7 @@ class ProductDetailView(BaseView):
 
             if product.network != network:
                 raise ErrorBadRequest()
-            queryset = products.filter(uid=product_uid, visible_users__id=self.user.id)
+            queryset = products.filter(uid=product_uid, visible_users__contains=[self.user.id])
             # if network and Member.objects.filter(network=network, user=self.user).exists():
             #     member = Member.objects.filter(network=network, user=self.user).first()
             #     queryset = get_privacy_filtered_results(member, queryset, self.user)
@@ -291,7 +291,7 @@ class ProductIssueListView(BaseView):
             raise ErrorPermissions()
 
         queryset = Issue.objects.filter(
-            product=product, network=product.network, visible_users__id=self.user.id
+            product=product, network=product.network, visible_users__contains=[self.user.id]
         )
 
         # author_queryset = queryset.filter(user=self.user)
@@ -550,7 +550,7 @@ class ProductListCountView(BaseView):
         network = get_object_or_404(Network, pk=network_uid)
 
         queryset = Product.archived_objects.filter(
-            network=network, visible_users__id=self.user.id
+            network=network, visible_users__contains=[self.user.id]
         )
         # author_queryset = queryset.filter(user=self.user)
 
@@ -586,7 +586,7 @@ class ProductIssueWithStatusListView(BaseView):
             raise ErrorPermissions()
 
         queryset = Issue.objects.filter(
-            visible_users__id=self.user.id,
+            visible_users__contains=[self.user.id],
             product=product,
             network=product.network,
             status=Issue.Status.from_slug(status),
@@ -861,7 +861,7 @@ class ProductCountsView(BaseView):
             product = get_object_or_404(products, pk=product_uid)
 
             # network = product.network
-            queryset = products.filter(uid=product_uid, visible_users__id=self.user.id)
+            queryset = products.filter(uid=product_uid, visible_users__contains=[self.user.id])
             # if network and Member.objects.filter(network=network, user=self.user).exists():
             #     member = Member.objects.filter(network=network, user=self.user).first()
             #     queryset = get_privacy_filtered_results(member, queryset, self.user)
@@ -870,7 +870,7 @@ class ProductCountsView(BaseView):
                 raise ErrorPermissions()
 
             issues = Issue.objects.filter(
-                visible_users__id=self.user.id, product=product, network=product.network
+                visible_users__contains=[self.user.id], product=product, network=product.network
             )
 
             open_issues = issues.filter(status=Issue.Status.OPEN.value)
@@ -938,7 +938,7 @@ class ProductsBaseListView(BaseView):
         network = get_object_or_404(Network.objects.only("uid"), pk=network_uid)
 
         queryset = Product.active_objects.filter(
-            network=network, visible_users__id=self.user.id
+            network=network, visible_users__contains=[self.user.id]
         )
 
         if Member.objects.filter(network=network, user=self.user).exists():

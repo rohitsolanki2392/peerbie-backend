@@ -20,15 +20,12 @@ from utils.helpers import validate_uuid4
 
 class ManagementBase(models.Model, CacheableMixin):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user = models.ForeignKey(
-        User, related_name="custom_%(class)s", on_delete=models.CASCADE
-    )
+    user = models.ForeignKey(User, related_name="custom_%(class)s", on_delete=models.CASCADE)
     title = models.TextField(blank=True, null=True)
     description = models.TextField(blank=True, null=True)
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
     visible_users = ArrayField(models.IntegerField(), null=True, blank=True)
-
 
     network = models.ForeignKey(
         Network,
@@ -44,9 +41,7 @@ class ManagementBase(models.Model, CacheableMixin):
 
 
 class Management(ManagementBase):
-    channel = models.ForeignKey(
-        Channel, null=True, blank=True, on_delete=models.CASCADE
-    )
+    channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
     content_privacy = models.JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     history = HistoricalRecords()
@@ -68,7 +63,6 @@ class Management(ManagementBase):
         super(Management, self).save(*args, **kwargs)
 
 
-
 class CustomApp(ManagementBase):
     class Status(CustomEnum):
         DRAFT = 0
@@ -84,18 +78,12 @@ class CustomApp(ManagementBase):
     )
     title = models.TextField(blank=True, null=True)
     columns = ArrayField(models.JSONField(), null=True, blank=True)
-    parent = models.ForeignKey(
-        "CustomApp", null=True, blank=True, on_delete=models.CASCADE
-    )
-    management = models.ForeignKey(
-        "Management", on_delete=models.CASCADE, null=True, blank=True
-    )
+    parent = models.ForeignKey("CustomApp", null=True, blank=True, on_delete=models.CASCADE)
+    management = models.ForeignKey("Management", on_delete=models.CASCADE, null=True, blank=True)
     actions = ArrayField(models.JSONField(), null=True, blank=True)
     states = ArrayField(models.JSONField(), null=True, blank=True)
     workflow = models.JSONField(null=True, blank=True)
-    channel = models.ForeignKey(
-        Channel, null=True, blank=True, on_delete=models.CASCADE
-    )
+    channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
     content_privacy = models.JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     visible_users = ArrayField(models.IntegerField(), null=True, blank=True)
@@ -110,9 +98,9 @@ class CustomApp(ManagementBase):
     )
     colour = models.CharField(max_length=50, null=True, blank=True)
     form_title = models.CharField(max_length=150, null=True, blank=True)
-    status = models.IntegerField(
-        choices=Status.as_user_friendly(), default=Status.CREATED.value
-    )
+    status = models.IntegerField(choices=Status.as_user_friendly(), default=Status.CREATED.value)
+
+    attachments = models.ManyToManyField("CustomAppAttachment", related_name="attachments")
 
     def __str__(self):
         return f"APP > {self.title} [{self.network_id}]"
@@ -199,14 +187,8 @@ class CustomApp(ManagementBase):
                         and validate_uuid4(assigned_user)
                         and Profile.objects.filter(uid=assigned_user).exists()
                     ):
-                        user = (
-                            Profile.objects.select_related("user")
-                            .get(uid=assigned_user)
-                            .user
-                        )
-                        action["assignedUser"] = UserSerializer(
-                            user, network=self.network, user=self.user
-                        ).data
+                        user = Profile.objects.select_related("user").get(uid=assigned_user).user
+                        action["assignedUser"] = UserSerializer(user, network=self.network, user=self.user).data
         return self.actions
 
     def update_table_items(self):
@@ -225,6 +207,117 @@ class CustomApp(ManagementBase):
             table_items.append(table_item)
 
         TableItem.objects.bulk_update(table_items, ["action", "actions"])
+
+    @property
+    @cached
+    def attachments(self):
+        return CustomAppAttachment.objects.filter(app=self)
+
+    @property
+    @cached
+    def photos(self):
+        return Upload.objects.filter(
+            id__in=self.attachments.filter(
+                type=CustomAppAttachment.AttachmentTypes.PHOTO.value, upload__isnull=False
+            ).values_list("upload", flat=True)
+        )
+
+    @property
+    @cached
+    def photo_attachments(self):
+        return (
+            [
+                {"image": photo.upload.serialized_data}
+                for photo in self.attachments.filter(
+                    type=CustomAppAttachment.AttachmentTypes.PHOTO.value,
+                    upload__isnull=False,
+                ).only("uid", "upload")
+            ]
+            if self.attachments.filter(
+                type=CustomAppAttachment.AttachmentTypes.PHOTO.value, upload__isnull=False
+            ).exists()
+            else None
+        )
+
+    @property
+    @cached
+    def get_image(self):
+        if self.photos.exists():
+            return self.photos[0].serialized_data["thumbnails"]["112"]
+        elif self.upload:
+            return self.upload.serialized_data["thumbnails"]["112"]
+        return None
+
+    @property
+    @cached
+    def url_attachments(self):
+        return [
+            {"url": i["url"], "preview": i["preview"]}
+            for i in self.attachments.filter(
+                type=CustomAppAttachment.AttachmentTypes.URL.value, url__isnull=False
+            ).values("url", "preview")
+        ]
+
+    @property
+    @cached
+    def doc_attachments(self):
+        return (
+            [
+                self.attachments.filter(type=CustomAppAttachment.AttachmentTypes.DOC.value)
+                .select_related("upload")
+                .first()
+                .upload.serialized_data
+            ]
+            if self.attachments.filter(type=CustomAppAttachment.AttachmentTypes.DOC.value).exists()
+            else None
+        )
+
+    @property
+    @cached
+    def audio_attachments(self):
+        return (
+            [
+                self.attachments.filter(type=CustomAppAttachment.AttachmentTypes.AUDIO.value)
+                .select_related("upload")
+                .first()
+                .upload.serialized_data
+            ]
+            if self.attachments.filter(type=CustomAppAttachment.AttachmentTypes.AUDIO.value).exists()
+            else None
+        )
+
+    @property
+    @cached
+    def video_attachments(self):
+        return (
+            [
+                self.attachments.filter(type=CustomAppAttachment.AttachmentTypes.VIDEO.value)
+                .select_related("upload")
+                .first()
+                .upload.serialized_data
+            ]
+            if self.attachments.filter(type=CustomAppAttachment.AttachmentTypes.VIDEO.value).exists()
+            else None
+        )
+
+    @property
+    @cached
+    def attachment_details(self):
+        response = {}
+        if not self.attachments.exists():
+            return response
+
+        if self.photo_attachments:
+            response["gallery"] = self.photo_attachments
+        elif self.url_attachments:
+            response["url"] = self.url_attachments
+        elif self.doc_attachments:
+            response["doc"] = self.doc_attachments
+        elif self.audio_attachments:
+            response["audio"] = self.audio_attachments
+        elif self.video_attachments:
+            response["video"] = self.video_attachments
+        return response
 
 
 class TableItem(ManagementBase):
@@ -246,9 +339,7 @@ class TableItem(ManagementBase):
         return f"Table Item : APP > {self.app.title} > State : { self.state['state'] if self.state else None}"
 
     def create_inappnotifications(self, user=None, inappnotification_type=None):
-        msg = InAppNotifications(
-            inappnotification_type=inappnotification_type, content=self, user=user
-        )
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
         msg.save()
 
     @property
@@ -278,11 +369,7 @@ class TableItem(ManagementBase):
         attachments = {"images": [], "files": []}
         for field_name in self.data:
             for field in self.app.columns:
-                if (
-                    field["name"] == field_name
-                    and field["type"] == "attachment"
-                    and self.data[field_name]
-                ):
+                if field["name"] == field_name and field["type"] == "attachment" and self.data[field_name]:
                     response = self.data[field_name]
                     if isinstance(response, str):
                         response = ast.literal_eval(response)
@@ -293,21 +380,13 @@ class TableItem(ManagementBase):
                             if upload:
                                 if field["attachmentType"] == "documents":
                                     field["attachmentType"] = "files"
-                                attachments[field["attachmentType"]].append(
-                                    upload.serialized_data
-                                )
+                                attachments[field["attachmentType"]].append(upload.serialized_data)
                     elif "uid" in response and Upload.objects.filter(uid=response["uid"]).exists():
                         upload = Upload.objects.get(uid=response["uid"])
                         if field["attachmentType"] == "documents":
                             field["attachmentType"] = "files"
-                        attachments[field["attachmentType"]].append(
-                            upload.serialized_data
-                        )
-        return (
-            attachments
-            if any([attachment for attachment in attachments if attachment])
-            else None
-        )
+                        attachments[field["attachmentType"]].append(upload.serialized_data)
+        return attachments if any([attachment for attachment in attachments if attachment]) else None
 
     @property
     def comments(self):
@@ -330,11 +409,7 @@ class TableItem(ManagementBase):
                 if action and "assignedUser" in action and action["assignedUser"]
                 else None
             )
-        if (
-            assigned_user
-            and validate_uuid4(assigned_user)
-            and Profile.objects.filter(uid=assigned_user).exists()
-        ):
+        if assigned_user and validate_uuid4(assigned_user) and Profile.objects.filter(uid=assigned_user).exists():
             user = Profile.objects.get(uid=assigned_user).user
             return user
         return {}
@@ -370,9 +445,7 @@ class TableItem(ManagementBase):
         updated_actions = None
         new_action = app_actions[0] if not self.action else self.action
         existing_actions = [
-            action
-            for action in table_item_actions
-            if action["name"] in [_an["name"] for _an in app_actions]
+            action for action in table_item_actions if action["name"] in [_an["name"] for _an in app_actions]
         ]
         if existing_actions and len(app_actions) != len(table_item_actions):
             for action in existing_actions:
@@ -381,11 +454,9 @@ class TableItem(ManagementBase):
                         app_actions[i] = action
             updated_actions = app_actions
             if self.state["state"] != "New" and self.action and updated_actions:
-                old_action_index = [
-                    i
-                    for i, _an in enumerate(updated_actions)
-                    if _an["name"] == self.action["name"]
-                ][0]
+                old_action_index = [i for i, _an in enumerate(updated_actions) if _an["name"] == self.action["name"]][
+                    0
+                ]
                 try:
                     new_action = updated_actions[old_action_index + 1]
                 except IndexError:
@@ -422,15 +493,11 @@ class AppTemplateIndustry(models.Model):
 
 class AppTemplate(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user = models.ForeignKey(
-        User, related_name="custom_%(class)s", on_delete=models.CASCADE
-    )
+    user = models.ForeignKey(User, related_name="custom_%(class)s", on_delete=models.CASCADE)
 
     columns = ArrayField(models.JSONField(), null=True, blank=True)
 
-    parent = models.ForeignKey(
-        "CustomApp", null=True, blank=True, on_delete=models.SET_NULL
-    )
+    parent = models.ForeignKey("CustomApp", null=True, blank=True, on_delete=models.SET_NULL)
     actions = ArrayField(models.JSONField(), null=True, blank=True)
     states = ArrayField(models.JSONField(), null=True, blank=True)
     workflow = models.JSONField(null=True, blank=True)
@@ -445,9 +512,7 @@ class AppTemplate(models.Model):
     colour = models.CharField(max_length=50, null=True, blank=True)
     form_title = models.CharField(max_length=150, null=True, blank=True)
 
-    network = models.ForeignKey(
-        Network, null=True, blank=True, on_delete=models.CASCADE
-    )
+    network = models.ForeignKey(Network, null=True, blank=True, on_delete=models.CASCADE)
 
     public = models.BooleanField(default=False)
     title = models.CharField(max_length=255, null=True, blank=True)
@@ -493,10 +558,10 @@ class AppTemplate(models.Model):
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
 
-
     def __str__(self):
 
         return f"{self.title} [{self.network_id}]"
+
     @property
     def get_template_details(self) -> tuple:
         """
@@ -548,7 +613,28 @@ class AppTemplate(models.Model):
 
         self.workflow["operators"] = operators
 
-        return (
-            actions, states, self.workflow, columns, self.icon, self.colour, 
-            self.form_title
-        )
+        return (actions, states, self.workflow, columns, self.icon, self.colour, self.form_title)
+
+
+class CustomAppAttachment(models.Model):
+    """Holds extra information about the relationship between an CustomApp and its
+    attachments.
+    """
+
+    class AttachmentTypes(CustomEnum):
+        PHOTO = 0
+        URL = 1
+        DOC = 2
+        VIDEO = 3
+        AUDIO = 4
+        PDF = 5
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    app = models.ForeignKey(CustomApp, on_delete=models.CASCADE)
+    type = models.IntegerField(default=AttachmentTypes.PHOTO, choices=AttachmentTypes.as_user_friendly())
+    upload = models.ForeignKey(Upload, null=True, blank=True, on_delete=models.CASCADE)
+    url = models.URLField(null=True, blank=True, max_length=500)
+    preview = models.JSONField(null=True, blank=True)
+
+    def __str__(self):
+        return self.app.title if self.app.title else None

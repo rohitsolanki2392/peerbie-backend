@@ -9,7 +9,7 @@ from rest_framework.schemas import ManualSchema
 from django.http import Http404
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
-from django.db.models import F, Value, CharField, Q, DateTimeField, ExpressionWrapper
+from django.db.models import F, Value, CharField, Q, DateTimeField, ExpressionWrapper, Count
 from django.db.models.functions import Concat, Cast
 from rest_framework.response import Response
 from rest_framework import status
@@ -526,3 +526,68 @@ class TableItemsFilterListView(BaseView):
                         else:
                             filters[column["label"]] = [option["name"]]
         return Response(filters)
+
+
+class TableItemsAssigneeReportView(BaseView):
+    """
+    Lists per assignee item count.
+
+    url: alpha/managements/
+
+    """
+
+    serializer_class = UserSerializer
+
+    http_method_names = ["get"]
+
+    def get(self, request, network_uid, app_uid):
+
+        network = get_object_or_404(Network, pk=network_uid)
+        member = Member.objects.filter(network=network, user=self.user).first()
+        if not member:
+            raise ErrorPermissions()
+        app = CustomApp.objects.filter(uid=app_uid, network=network, visible_users__contains=[self.user.id]).first()
+        if not app:
+            raise ErrorPermissions()
+        with_assigne_task_count = (
+            TableItem.objects.filter(app=app, network=network)
+            .values("action__assignedUser__userId")
+            .annotate(count=Count("action__assignedUser__userId"))
+            .exclude(action__assignedUser=None)
+        )
+
+        without_assigne_task_count = (
+            TableItem.objects.filter(app=app, network=network)
+            .values("user")
+            .annotate(count=Count("user"))
+            .filter(action__assignedUser=None)
+        )
+
+        res_data = []
+        user_ids = [u["action__assignedUser__userId"] for u in with_assigne_task_count]
+        user_ids.extend([u["user"] for u in without_assigne_task_count])
+        assignee_list = User.objects.filter(id__in=list(set([uid for uid in user_ids if uid])))
+
+        user_data = {}
+
+        for u in assignee_list:
+            user_data[u.id] = UserSerializer(u, network=network).data
+
+        count_dict = {}
+        for assignee_data in with_assigne_task_count:
+            count_dict[assignee_data["action__assignedUser__userId"]] = assignee_data["count"]
+
+        for assignee_data in without_assigne_task_count:
+            if assignee_data["user"] in count_dict:
+                count_dict[assignee_data["user"]] = count_dict[assignee_data["user"]] + assignee_data["count"]
+            else:
+                count_dict[assignee_data["user"]] = assignee_data["count"]
+
+        for k, v in count_dict.items():
+            res_data.append(
+                {
+                    "count": v,
+                    "assignee": user_data[k],
+                }
+            )
+        return Response(res_data)

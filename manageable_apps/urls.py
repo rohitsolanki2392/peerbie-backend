@@ -12,6 +12,7 @@ from manageable_apps.views.tableitems import (
     TableItemsListView,
     TableItemDetailView,
     TableItemNextActionView,
+    TableItemsAssigneeReportView,
 )
 from generic.views.comments import CommentForTableItemListView
 from manageable_apps.views.templates import CustomFlowTemplateCreateView
@@ -62,5 +63,10 @@ urlpatterns = [
         "items/<uuid:content_pk>/comments/",
         CommentForTableItemListView.as_view(),
         name="item-comments",
+    ),
+    path(
+        "<uuid:app_uid>/items/assignee-report/",
+        TableItemsAssigneeReportView.as_view(),
+        name="networks-app-items-assignee-report",
     ),
 ]

@@ -1,0 +1,38 @@
+import requests
+
+from django.conf import settings
+from celery.task import task
+
+from django.contrib.contenttypes.models import ContentType
+
+from posts.serializers import PostSerializer
+from issues.serializers import ProjectSerializer, ToDoSerializer
+from networks.serializers import MemberListSerializer
+
+
+@task
+def post_to_albato_web_hook(content_type, content_uid):
+    ct_type = ContentType.objects.get(model=content_type)
+    model = ct_type.model_class()
+    content = None
+    if model.objects.filter(pk=content_uid).exists():
+        content = model.objects.filter(pk=content_uid).first()
+    if content:
+        network = content.network
+        if content_type == 'project':
+            event_type = "New Project"
+            object = ProjectSerializer(content, network=network).data
+        elif content_type == 'member':
+            event_type = "Start Day"
+            object = MemberListSerializer(content, network=network).data
+        elif content_type == 'todo':
+            event_type = "New ToDo"
+            object = ToDoSerializer(content, network=network).data
+        elif content_type == 'post':
+            object = PostSerializer(content, network=network).data
+            event_type = "New Post"
+            if content.type == content.Types.EVENT.value:
+                event_type = "New Event"
+        data = {"eventType": event_type, "object": object, "network": str(network.uid)}
+        response = requests.post(settings.ALBATO_WEBHOOK_URL, data=data)
+        return response

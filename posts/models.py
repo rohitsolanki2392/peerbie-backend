@@ -12,6 +12,7 @@ from django.contrib.postgres.fields import ArrayField
 from django.dispatch import receiver
 
 from utils.datastructures import SortedDict
+
 from django.contrib.postgres.search import SearchVector, SearchQuery
 from django.utils.translation import ugettext as _
 from django.contrib.contenttypes.models import ContentType
@@ -1368,6 +1369,9 @@ def increment_vote(sender, instance, created, raw, **kwargs):
             post.choices.all(), many=True
         ).data
         post.save()
+    if created:
+        from utils.webhooks import post_to_albato_web_hook
+        post_to_albato_web_hook.delay("post", str(instance.uid))
 
 
 def decrement_vote(sender, instance, using, **kwargs):

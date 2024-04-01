@@ -42,9 +42,7 @@ class ChoiceSerializer(BaseModelSerializer):
 
     def get_percentage(self, obj):
         if obj.votes:
-            sum_of_votes = obj.post.choices.aggregate(sum_votes=Sum("votes"))[
-                "sum_votes"
-            ]
+            sum_of_votes = obj.post.choices.aggregate(sum_votes=Sum("votes"))["sum_votes"]
             return (float(obj.votes) / float(sum_of_votes)) * 100
         return 0
 
@@ -86,14 +84,9 @@ class PostSerializer(BaseModelSerializer):
             if "project" in data:
                 data["project"].update(project)
                 count = 0
-                section_projects = Section.objects.filter(
-                    network=obj.network, project=obj.project
-                )
+                section_projects = Section.objects.filter(network=obj.network, project=obj.project)
                 for section in section_projects:
-                    if (
-                        section.todos.count()
-                        == section.todos.filter(status=ToDo.Status.CLOSED.value).count()
-                    ):
+                    if section.todos.count() == section.todos.filter(status=ToDo.Status.CLOSED.value).count():
                         count += 1
                 data["project"]["section"] = {
                     "total": section_projects.count(),
@@ -104,9 +97,7 @@ class PostSerializer(BaseModelSerializer):
             data["section"] = {
                 "uid": obj.section.uid,
                 "name": obj.section.name,
-                "closed": obj.section.todos.filter(
-                    status=ToDo.Status.CLOSED.value
-                ).count(),
+                "closed": obj.section.todos.filter(status=ToDo.Status.CLOSED.value).count(),
                 "total": obj.section.todos.count(),
             }
         if not data.get("attachment_details"):
@@ -155,20 +146,14 @@ class PostSerializer(BaseModelSerializer):
         }
 
     def check_new_post(self, obj):
-        if (
-            self.member
-            and self.member.posts_last_seen
-            and self.member.posts_last_seen < obj.modified
-        ):
+        if self.member and self.member.posts_last_seen and self.member.posts_last_seen < obj.modified:
             return True
         return False
         # return True if getattr(obj, 'posts_last_seen', False) else False
 
     def get_welcome_count(self, obj):
         if obj.welcome_post:
-            if obj.attachments.filter(
-                type=PostAttachment.AttachmentTypes.MEMBER.value
-            ).exists():
+            if obj.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).exists():
 
                 if (
                     Welcome.objects.filter(
@@ -194,9 +179,7 @@ class PostSerializer(BaseModelSerializer):
                     )
 
                 content = (
-                    obj.attachments.filter(
-                        type=PostAttachment.AttachmentTypes.MEMBER.value
-                    )
+                    obj.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value)
                     .select_related("member")
                     .only("member__uid")
                     .first()
@@ -241,32 +224,19 @@ class PostSerializer(BaseModelSerializer):
 
     def get_vote_and_choice(self, obj):
         if obj.type == Post.Types.QUESTION.value:
-            data = (
-                Vote.objects.filter(user=self.user, choice__post=obj)
-                .values("uid", "choice_id")
-                .first()
-            )
+            data = Vote.objects.filter(user=self.user, choice__post=obj).values("uid", "choice_id").first()
             if data:
                 return {"vote": data["uid"], "choice": data["choice_id"]}
         return None
 
     def get_like(self, obj):
         if Like.objects.filter(user=self.user, post=obj).values("uid").first():
-            return (
-                Like.objects.filter(user=self.user, post=obj)
-                .values("uid")
-                .first()["uid"]
-            )
+            return Like.objects.filter(user=self.user, post=obj).values("uid").first()["uid"]
         return None
 
     def get_reminder(self, obj):
         if Reminder.for_content(obj).filter(user=self.user).exists():
-            return (
-                Reminder.for_content(obj)
-                .filter(user=self.user)
-                .values("uid")
-                .first()["uid"]
-            )
+            return Reminder.for_content(obj).filter(user=self.user).values("uid").first()["uid"]
         return None
 
     def get_likes_count(self, obj):
@@ -287,9 +257,7 @@ class PostSerializer(BaseModelSerializer):
                 }
         else:
             like = (
-                obj.likes.select_related("user")
-                .only("user__username", "user__first_name", "user__last_name")
-                .first()
+                obj.likes.select_related("user").only("user__username", "user__first_name", "user__last_name").first()
             )
             if like:
                 return {
@@ -311,22 +279,14 @@ class PostSerializer(BaseModelSerializer):
                 if content_privacy.get("role"):
                     role = content_privacy.get("role")
                     if Role.objects.filter(slug=role).exists():
-                        role = (
-                            Role.objects.filter(slug=role)
-                            .values("name")
-                            .first()["name"]
-                        )
+                        role = Role.objects.filter(slug=role).values("name").first()["name"]
                     else:
                         role = role.title()
                     formatted_value += _(" - Open to %s") % role
                 elif content_privacy.get("department"):
                     department = (
-                        Department.objects.filter(uid=content_privacy.get("department"))
-                        .values("name")
-                        .first()["name"]
-                        if Department.objects.filter(
-                            uid=content_privacy.get("department")
-                        ).exists()
+                        Department.objects.filter(uid=content_privacy.get("department")).values("name").first()["name"]
+                        if Department.objects.filter(uid=content_privacy.get("department")).exists()
                         else None
                     )
                     formatted_value += _(" - Open to %s") % department
@@ -334,9 +294,7 @@ class PostSerializer(BaseModelSerializer):
                     year, *department = content_privacy.get("classmates").split("-")
                     department = "-".join(department)
                     department = (
-                        Department.objects.filter(uid=department)
-                        .values("name")
-                        .first()["name"]
+                        Department.objects.filter(uid=department).values("name").first()["name"]
                         if Department.objects.filter(uid=department).exists()
                         else None
                     )
@@ -345,9 +303,7 @@ class PostSerializer(BaseModelSerializer):
                 elif content_privacy.get("location"):
                     location_uid = content_privacy.get("location")
                     location = (
-                        City.objects.filter(uid=location_uid)
-                        .values("name")
-                        .first()["name"]
+                        City.objects.filter(uid=location_uid).values("name").first()["name"]
                         if City.objects.filter(uid=location_uid).exists()
                         else None
                     )

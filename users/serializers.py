@@ -22,9 +22,7 @@ from notifications.models import UserNotification
 
 class AuthTokenObtainPairSerializer(TokenObtainPairSerializer):
 
-    default_error_messages = {
-        "no_active_account": _("No active account found with the given credentials")
-    }
+    default_error_messages = {"no_active_account": _("No active account found with the given credentials")}
 
     @classmethod
     def get_token(cls, user):
@@ -34,9 +32,7 @@ class AuthTokenObtainPairSerializer(TokenObtainPairSerializer):
     def validate(self, attrs):
         username = attrs.get("username")
         if validate_email(username):
-            user_obj = User.objects.filter(
-                Q(username=username) | Q(email=username)
-            ).first()
+            user_obj = User.objects.filter(Q(username=username) | Q(email=username)).first()
             credentials = {
                 "username": user_obj.username,
                 "password": attrs.get("password"),
@@ -47,9 +43,7 @@ class AuthTokenObtainPairSerializer(TokenObtainPairSerializer):
         refresh = self.get_token(self.user)
         data["refresh"] = str(refresh)
         data["access"] = str(refresh.access_token)
-        data["expires"] = (datetime.now() + refresh.access_token.lifetime).strftime(
-            "%Y-%m-%d %H:%M:00+0000"
-        )
+        data["expires"] = (datetime.now() + refresh.access_token.lifetime).strftime("%Y-%m-%d %H:%M:00+0000")
         serializer = ProfileSerializer(instance=self.user.profile)
         data.update(serializer.data)
         # Add extra responses here
@@ -59,9 +53,7 @@ class AuthTokenObtainPairSerializer(TokenObtainPairSerializer):
 class AuthTokenRefreshSerializer(TokenRefreshSerializer):
     def validate(self, attrs):
         access_token_lifetime = settings.SIMPLE_JWT["ACCESS_TOKEN_LIFETIME"]
-        expires = (datetime.now() + access_token_lifetime).strftime(
-            "%Y-%m-%d %H:%M:00+0000"
-        )
+        expires = (datetime.now() + access_token_lifetime).strftime("%Y-%m-%d %H:%M:00+0000")
         data = super().validate(attrs)
         data["expires"] = expires
         return data
@@ -111,16 +103,10 @@ class ProfileSerializer(BaseModelSerializer):
             "membership_count": obj.get_membership_count,
             "images": self.get_images(obj),
             "country": self.get_country(obj),
-            "current_location": UserAddressSerializer(
-                instance=obj.current_location
-            ).data,
-            "hometown_location": UserAddressSerializer(
-                instance=obj.hometown_location
-            ).data,
+            "current_location": UserAddressSerializer(instance=obj.current_location).data,
+            "hometown_location": UserAddressSerializer(instance=obj.hometown_location).data,
             "phone_number": obj.phone_number,
-            "unread_in_app_notifications_count": self.get_unreadinappnotificationscount(
-                obj
-            ),
+            "unread_in_app_notifications_count": self.get_unreadinappnotificationscount(obj),
             "first_name": obj.user.first_name,
             "last_name": obj.user.last_name,
             "email": obj.user.email,
@@ -131,6 +117,8 @@ class ProfileSerializer(BaseModelSerializer):
             "timezone": obj.timezone,
             "email_verified": obj.email_verified,
             "is_admin": obj.user.network_admin.all().exists(),
+            "integration_data": obj.integration_data,
+            "integration_enabled": self.get_integration_enabled(obj),
         }
         membership = self.get_membership(obj)
         if membership:
@@ -141,11 +129,7 @@ class ProfileSerializer(BaseModelSerializer):
         return self._summarized(obj)
 
     def get_images(self, obj):
-        return (
-            [UploadSerializer(obj.images.all()[0]).data]
-            if obj.images.exists()
-            else None
-        )
+        return [UploadSerializer(obj.images.all()[0]).data] if obj.images.exists() else None
 
     def get_country(self, obj):
         return CountrySerializer(obj.country).data if obj.country_id else None
@@ -157,28 +141,26 @@ class ProfileSerializer(BaseModelSerializer):
         return obj.user_id
 
     def get_mutesettings(self, obj):
-        return obj.user.user_notification.filter(
-            mute=True, network__isnull=False
-        ).values_list("network_id", flat=True)
+        return obj.user.user_notification.filter(mute=True, network__isnull=False).values_list("network_id", flat=True)
 
     def get_dailydigestsettings(self, obj):
-        return obj.user.user_notification.filter(
-            daily_digest=True, network__isnull=False
-        ).values_list("network_id", flat=True)
+        return obj.user.user_notification.filter(daily_digest=True, network__isnull=False).values_list(
+            "network_id", flat=True
+        )
 
     def get_contactsmute(self, obj):
-        return obj.user.user_notification.filter(
-            mute=True, contact__isnull=False
-        ).exists()
+        return obj.user.user_notification.filter(mute=True, contact__isnull=False).exists()
 
     def get_tags(self, obj):
-        return [
-            tag["label"]
-            for tag in Tag.objects.filter(user_id=obj.user_id).values("label")
-        ]
+        return [tag["label"] for tag in Tag.objects.filter(user_id=obj.user_id).values("label")]
 
     def get_zoom_linked(self, obj):
         if obj.zoom_token:
+            return True
+        return False
+
+    def get_integration_enabled(self, obj):
+        if obj.integration_data:
             return True
         return False
 
@@ -204,25 +186,18 @@ class ProfileSerializer(BaseModelSerializer):
 
     def get_unreadinappnotificationscount(self, obj):
         if obj.notifications_last_seen:
-            return obj.user.messages.filter(
-                created__gt=obj.notifications_last_seen
-            ).count()
+            return obj.user.messages.filter(created__gt=obj.notifications_last_seen).count()
         else:
             return obj.user.messages.count()
 
     def get_muted(self, obj):
-        mute = UserNotification.objects.filter(
-            user=obj.user, network=self.network
-        ).first()
+        mute = UserNotification.objects.filter(user=obj.user, network=self.network).first()
         if mute:
             return mute.uid
 
     def get_membership(self, obj):
         data = {}
-        if (
-            self.network
-            and Member.objects.filter(user=obj.user, network=self.network).exists()
-        ):
+        if self.network and Member.objects.filter(user=obj.user, network=self.network).exists():
             member = (
                 Member.objects.filter(user=obj.user, network=self.network)
                 .values("formatted_role", "uid", "primary_role", "manager_id")
@@ -299,10 +274,7 @@ class UserSerializer(BaseModelSerializer):
 
     def get_membership(self, obj):
         data = {}
-        if (
-            self.network
-            and Member.objects.filter(user=obj, network=self.network).exists()
-        ):
+        if self.network and Member.objects.filter(user=obj, network=self.network).exists():
             member = (
                 Member.objects.filter(user=obj, network=self.network)
                 .values("formatted_role", "uid", "primary_role", "manager_id")

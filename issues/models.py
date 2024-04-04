@@ -3234,14 +3234,20 @@ post_delete.connect(
     update_socket_todo_delete, sender=ToDo, dispatch_uid="update_socket_io_todo_delete"
 )
 
-
-def invalidate_post_cat_cache(sender, instance, created, **kwargs):
-
-    for user_id in instance.visible_users:
-        cache.delete(f"{user_id}-post-cats")
+def update_albato_web_hook(sender, instance, created, raw, **kwargs):
     if created:
         from utils.webhooks import post_to_albato_web_hook
         post_to_albato_web_hook.delay("project", str(instance.uid))
+
+
+post_save.connect(
+    update_albato_web_hook, sender=Project, dispatch_uid="update_albato_web_hook"
+)
+
+def invalidate_post_cat_cache(sender, instance, **kwargs):
+
+    for user_id in instance.visible_users:
+        cache.delete(f"{user_id}-post-cats")
 
 
 post_save.connect(

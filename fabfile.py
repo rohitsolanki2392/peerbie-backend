@@ -157,7 +157,7 @@ def migrate():
 
 
 # Restrict the function to the 'application' role
-#@parallel
+@parallel
 @roles("production")
 def prod_deploy():
     production()

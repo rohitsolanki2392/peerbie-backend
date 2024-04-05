@@ -4,6 +4,7 @@ from django.conf import settings
 from celery.task import task
 
 from django.contrib.contenttypes.models import ContentType
+from djangorestframework_camel_case.util import camelize
 
 from posts.serializers import PostSerializer
 from issues.serializers import ProjectSerializer, ToDoSerializer
@@ -33,6 +34,12 @@ def post_to_albato_web_hook(content_type, content_uid):
             event_type = "New Post"
             if content.type == content.Types.EVENT.value:
                 event_type = "New Event"
+
+        try:
+            object = camelize(object)
+        except:
+            pass
+
         data = {"eventType": event_type, "object": object, "network": str(network.uid)}
         print("DATE: ", datetime.now())
         print("URL: ", settings.ALBATO_WEBHOOK_URL)

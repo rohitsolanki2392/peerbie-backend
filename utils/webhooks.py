@@ -1,3 +1,5 @@
+import json
+from pprint import pprint
 import requests
 from datetime import datetime
 from django.conf import settings
@@ -40,11 +42,16 @@ def post_to_albato_web_hook(content_type, content_uid):
         except:
             pass
 
+        # Serialize data to JSON (assuming it's not already a string)
+        if not isinstance(object, str):
+            object = json.dumps(object)
+            object = json.loads(object)
+
         data = {"eventType": event_type, "object": object, "network": str(network.uid)}
         print("DATE: ", datetime.now())
         print("URL: ", settings.ALBATO_WEBHOOK_URL)
         print("PAYLOAD: \n")
-        print(data)
+        pprint(data)
         response = requests.post(settings.ALBATO_WEBHOOK_URL, data=data)
         print("RESPOSE: ", response.text)
         return response

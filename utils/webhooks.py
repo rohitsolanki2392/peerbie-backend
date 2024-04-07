@@ -1,5 +1,4 @@
 import json
-from pprint import pprint
 import requests
 from datetime import datetime
 from django.conf import settings
@@ -51,7 +50,7 @@ def post_to_albato_web_hook(content_type, content_uid):
         print("DATE: ", datetime.now())
         print("URL: ", settings.ALBATO_WEBHOOK_URL)
         print("PAYLOAD: \n")
-        pprint(data)
+        print(data)
         response = requests.post(settings.ALBATO_WEBHOOK_URL, data=data)
         print("RESPOSE: ", response.text)
         return response

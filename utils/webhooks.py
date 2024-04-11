@@ -52,6 +52,6 @@ def post_to_albato_web_hook(content_type, content_uid):
         print("PAYLOAD: \n")
         print(data)
         headers = {"Content-Type": "application/json"}
-        response = requests.post(settings.ALBATO_WEBHOOK_URL, data=data, headers=headers)
+        response = requests.post(settings.ALBATO_WEBHOOK_URL, json=data, headers=headers)
         print("RESPOSE: ", response.text)
         return response

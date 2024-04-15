@@ -206,8 +206,8 @@ class AppForm(forms.ModelForm):
             if upload.count() == 1:
                 upload = Upload.objects.filter(uid=id)[0]
             else:
-                if upload.filter(owner=instance.author).exists():
-                    upload = upload.filter(owner=instance.author)
+                if upload.filter(owner=instance.user).exists():
+                    upload = upload.filter(owner=instance.user)
                 if not upload:
                     return
                 upload = upload[0]
@@ -219,7 +219,7 @@ class AppForm(forms.ModelForm):
                 if not GalleryItem.objects.filter(
                     gallery__content_uid=instance.content_uid,
                     image__uid=upload.uid,
-                    image__owner=instance.author,
+                    image__owner=instance.user,
                 ).exists():
                     gallery_item = GalleryItem(gallery=gallery, image=upload)
                     gallery_item.save()

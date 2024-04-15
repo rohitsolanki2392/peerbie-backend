@@ -28,7 +28,7 @@ from issues.serializers import ToDoSerializer, IssueSerializer, CustomerSerializ
 
 # from utils.helpers import get_privacy_filtered_results
 
-from manageable_apps.models import Management, CustomApp, AppTemplate
+from manageable_apps.models import CustomAppAttachment, Management, CustomApp, AppTemplate
 from manageable_apps.forms import AppForm
 from manageable_apps.serializers import (
     ManagementSerializer,
@@ -145,6 +145,8 @@ class AppsListView(BaseView):
             template_id = self.data.pop("template_id")
             template = get_object_or_404(AppTemplate, pk=template_id)
 
+        attachment_type = self.data.pop("attachment_type", None)
+
         form = AppForm(self.data, initial={"network_id": network_uid})
         if form.is_valid():
             app = form.save(commit=False)
@@ -160,9 +162,9 @@ class AppsListView(BaseView):
             app.network = network
 
             if template:
-                (
-                    actions, states, workflow, columns, icon, colour, form_title
-                ) = template.get_template_details
+                (actions, states, workflow, columns, icon, colour, form_title, industry) = (
+                    template.get_template_details
+                )
                 app.actions = actions
                 app.states = states
                 app.workflow = workflow
@@ -170,14 +172,27 @@ class AppsListView(BaseView):
                 app.icon = icon
                 app.colour = colour
                 app.form_title = form_title
+                app.industry = industry
 
             app.save()
             if not network.plan_quotas:
                 network.plan_quotas = {}
-            network.plan_quotas["number_of_custom_flows"] = CustomApp.objects.filter(
-                network=network
-            ).count()
+            network.plan_quotas["number_of_custom_flows"] = CustomApp.objects.filter(network=network).count()
             network.save()
+
+            image_saved = False
+            if self.data("images", None):
+                image_saved = True
+                form.save_m2m(app)
+
+            if attachment_type:
+                if (
+                    CustomAppAttachment.AttachmentTypes.from_slug(attachment_type)
+                    == CustomAppAttachment.AttachmentTypes.PHOTO.value
+                ):
+                    if not image_saved:
+                        form.save_m2m(app)
+
             serializer = AppSerializer(app)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         raise ErrorBadRequest(form.errors)
@@ -250,12 +265,12 @@ class AppDetailView(AppsListView):
         if "states" in self.data:
             new_states = self.data["states"]
             if not any([state for state in new_states if state["state"] == "New"]):
-                new_states.insert(
-                    0, [state for state in old_states if state["state"] == "New"][0]
-                )
+                new_states.insert(0, [state for state in old_states if state["state"] == "New"][0])
                 self.data["states"] = new_states
         else:
             self.data["states"] = app.states
+
+        attachment_type = self.data.pop("attachment_type", None)
 
         form = AppForm(self.data, instance=app)
         if form.is_valid():
@@ -266,6 +281,19 @@ class AppDetailView(AppsListView):
                 update_table_items.delay(str(updated_app.uid))
             else:
                 update_table_items(str(updated_app.uid))
+
+            image_saved = False
+            if self.data("images", None):
+                image_saved = True
+                form.save_m2m(app)
+
+            if attachment_type:
+                if (
+                    CustomAppAttachment.AttachmentTypes.from_slug(attachment_type)
+                    == CustomAppAttachment.AttachmentTypes.PHOTO.value
+                ):
+                    if not image_saved:
+                        form.save_m2m(app)
 
             serializer = AppSerializer(updated_app)
             return Response(serializer.data, status=status.HTTP_200_OK)

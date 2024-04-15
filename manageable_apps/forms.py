@@ -224,6 +224,31 @@ class AppForm(forms.ModelForm):
                     gallery_item = GalleryItem(gallery=gallery, image=upload)
                     gallery_item.save()
 
+    def save_attachment(self, instance, attachment_type):
+        "This method needs to be called after the instance has been saved"
+        try:
+            attachments = self.data.getlist(attachment_type)
+        except:
+            attachments = self.data[attachment_type]
+        # remove duplication without altering order
+        attachments = [x for i, x in enumerate(attachments) if x not in attachments[i + 1 :]]
+        # If there's nothing to do, ignore
+        if not attachments:
+            return
+        CustomAppAttachment.objects.filter(app=instance).delete()
+
+        for id in attachments:
+            upload = Upload.objects.filter(uid=id)
+            if upload.exists():
+                upload = Upload.objects.filter(uid=id)[0]
+            else:
+                if upload.filter(owner=instance.user).exists():
+                    upload = upload.filter(owner=instance.user)
+                upload = upload[0]
+            attachment = CustomAppAttachment(app=instance, upload=upload)
+            attachment.type = CustomAppAttachment.AttachmentTypes.from_slug(attachment_type)
+            attachment.save()
+
 
 class TableItemForm(forms.ModelForm):
     user = forms.CharField(required=False)

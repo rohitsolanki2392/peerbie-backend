@@ -146,6 +146,8 @@ class AppsListView(BaseView):
             template = get_object_or_404(AppTemplate, pk=template_id)
 
         attachment_type = self.data.pop("attachment_type", None)
+        if not attachment_type:
+            attachment_type = self.data.pop("attachmentType", None)
 
         form = AppForm(self.data, initial={"network_id": network_uid})
         if form.is_valid():
@@ -192,6 +194,8 @@ class AppsListView(BaseView):
                 ):
                     if not image_saved:
                         form.save_m2m(app)
+                else:
+                    form.save_attachment(app, attachment_type)
 
             serializer = AppSerializer(app)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -294,6 +298,8 @@ class AppDetailView(AppsListView):
                 ):
                     if not image_saved:
                         form.save_m2m(app)
+                else:
+                    form.save_attachment(app, attachment_type)
 
             serializer = AppSerializer(updated_app)
             return Response(serializer.data, status=status.HTTP_200_OK)

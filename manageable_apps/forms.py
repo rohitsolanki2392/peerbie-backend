@@ -217,7 +217,7 @@ class AppForm(forms.ModelForm):
                 photo.type = CustomAppAttachment.AttachmentTypes.PHOTO.value
                 photo.save()
                 if not GalleryItem.objects.filter(
-                    gallery__content_uid=instance.content_uid,
+                    gallery__content_uid=instance.uid,
                     image__uid=upload.uid,
                     image__owner=user,
                 ).exists():

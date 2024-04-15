@@ -66,8 +66,17 @@ class AppSerializer(BaseModelSerializer):
             "status": obj.status_label,
             "workflow": obj.workflow,
             "attachment_details": obj.attachment_details,
+            "industry": self.get_industry(obj),
         }
         return data
+
+    def get_industry(self, obj):
+        if obj.industry_id:
+            return {
+                "uid": obj.industry.uid,
+                "name": obj.industry.name,
+            }
+        return None
 
     def get_icon(self, obj):
         return UploadSerializer(obj.icon).data if obj.icon_id else None

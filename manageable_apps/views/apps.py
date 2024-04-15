@@ -181,7 +181,7 @@ class AppsListView(BaseView):
             network.save()
 
             image_saved = False
-            if self.data("images", None):
+            if self.data.get("images", None):
                 image_saved = True
                 form.save_m2m(app)
 
@@ -283,7 +283,7 @@ class AppDetailView(AppsListView):
                 update_table_items(str(updated_app.uid))
 
             image_saved = False
-            if self.data("images", None):
+            if self.data.get("images", None):
                 image_saved = True
                 form.save_m2m(app)
 

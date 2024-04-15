@@ -275,6 +275,8 @@ class AppDetailView(AppsListView):
             self.data["states"] = app.states
 
         attachment_type = self.data.pop("attachment_type", None)
+        if not attachment_type:
+            attachment_type = self.data.pop("attachmentType", None)
 
         form = AppForm(self.data, instance=app)
         if form.is_valid():

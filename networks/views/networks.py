@@ -46,6 +46,7 @@ from payments.serializers import (
 )
 from utils.constants import BONUS_REWARD_SLUG
 from utils.helpers import validate_assign_reward
+from utils.webhooks import post_to_albato_web_hook
 
 from django.http import HttpResponse, JsonResponse
 from django.views.generic import TemplateView
@@ -2813,6 +2814,7 @@ class ActiveMembersListView(BaseView):
             type_slug = "start_day"
             inappnotification_type = InAppNotificationType.objects.get(slug="start-day")
             log_text = "Day's tasks: %s" % (len(tasks_uids))
+            post_to_albato_web_hook.delay("member", str(member.uid))
 
         ActivityLog.create(member, tasks_uids, type_slug=type_slug, text=log_text)
 

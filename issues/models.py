@@ -3178,6 +3178,9 @@ def update_todo_socket(sender, instance, created, raw, **kwargs):
     connection.close()
 
     update_todo_report_and_counts(sender, instance, **kwargs)
+    if created:
+        from utils.webhooks import post_to_albato_web_hook
+        post_to_albato_web_hook.delay("todo", str(instance.uid))
 
 
 def update_socket_todo_delete(sender, instance, **kwargs):
@@ -3231,6 +3234,15 @@ post_delete.connect(
     update_socket_todo_delete, sender=ToDo, dispatch_uid="update_socket_io_todo_delete"
 )
 
+def update_albato_web_hook(sender, instance, created, raw, **kwargs):
+    if created:
+        from utils.webhooks import post_to_albato_web_hook
+        post_to_albato_web_hook.delay("project", str(instance.uid))
+
+
+post_save.connect(
+    update_albato_web_hook, sender=Project, dispatch_uid="update_albato_web_hook"
+)
 
 def invalidate_post_cat_cache(sender, instance, **kwargs):
 

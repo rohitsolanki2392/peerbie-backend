@@ -12,6 +12,7 @@ from django.contrib.postgres.fields import ArrayField
 from django.dispatch import receiver
 
 from utils.datastructures import SortedDict
+
 from django.contrib.postgres.search import SearchVector, SearchQuery
 from django.utils.translation import ugettext as _
 from django.contrib.contenttypes.models import ContentType
@@ -135,11 +136,7 @@ class PostQuerySet(QuerySet):
         uids = []
         for user_id in user_ids:
             if self.filter(custom_privacy__icontains=user_id).exists():
-                uids.extend(
-                    self.filter(custom_privacy__icontains=user_id).values_list(
-                        "uid", flat=True
-                    )
-                )
+                uids.extend(self.filter(custom_privacy__icontains=user_id).values_list("uid", flat=True))
         uids = set(uids)
         return self.filter(uid__in=uids)
 
@@ -275,14 +272,10 @@ class Post(GeoObject, CacheableMixin):
     )
     title = models.TextField(blank=True, null=True)
     body = models.TextField(blank=True, null=True)
-    content_type = models.ForeignKey(
-        ContentType, blank=True, null=True, on_delete=models.SET_NULL
-    )
+    content_type = models.ForeignKey(ContentType, blank=True, null=True, on_delete=models.SET_NULL)
     content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
     content = GenericForeignKey("content_type", "content_uid")
-    upload = models.ForeignKey(
-        Upload, related_name="images", blank=True, null=True, on_delete=models.SET_NULL
-    )
+    upload = models.ForeignKey(Upload, related_name="images", blank=True, null=True, on_delete=models.SET_NULL)
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
     rating = models.IntegerField(default=0, blank=True, null=True)
@@ -309,15 +302,9 @@ class Post(GeoObject, CacheableMixin):
     related_id = models.CharField(max_length=32, null=True, blank=True)
     shareable = models.BooleanField(default=True)
     commentable = models.BooleanField(default=True)
-    contact_tags = models.ManyToManyField(
-        "users.Tag", related_name="post_tags", blank=True
-    )
-    tags = models.ManyToManyField(
-        "hashtags.HashTag", related_name="tags_posts", blank=True
-    )
-    mentioned_users = models.ManyToManyField(
-        User, related_name="mentioned_users", blank=True
-    )
+    contact_tags = models.ManyToManyField("users.Tag", related_name="post_tags", blank=True)
+    tags = models.ManyToManyField("hashtags.HashTag", related_name="tags_posts", blank=True)
+    mentioned_users = models.ManyToManyField(User, related_name="mentioned_users", blank=True)
     type = models.IntegerField(default=1, choices=Types.as_user_friendly())
 
     # For events
@@ -330,13 +317,9 @@ class Post(GeoObject, CacheableMixin):
     venue_name = models.CharField(null=True, blank=True, max_length=200)
 
     # For Offers
-    price_high = models.DecimalField(
-        max_digits=10, decimal_places=2, default=0, null=True, blank=True
-    )
+    price_high = models.DecimalField(max_digits=10, decimal_places=2, default=0, null=True, blank=True)
     public = models.BooleanField(default=False, null=True, blank=True)
-    condition = models.IntegerField(
-        default=-1, choices=ConditionType.as_user_friendly(), null=True, blank=True
-    )
+    condition = models.IntegerField(default=-1, choices=ConditionType.as_user_friendly(), null=True, blank=True)
     fixed_price = models.BooleanField(default=True, null=True, blank=True)
 
     # For Questions
@@ -358,13 +341,9 @@ class Post(GeoObject, CacheableMixin):
     meeting_id = models.CharField(null=True, blank=True, max_length=200)
     recurrence = models.TextField(blank=True, null=True)
     meeting_password = models.CharField(null=True, blank=True, max_length=100)
-    meeting_status = models.IntegerField(
-        default=1, choices=MeetingStatus.as_user_friendly()
-    )
+    meeting_status = models.IntegerField(default=1, choices=MeetingStatus.as_user_friendly())
 
-    folder = models.ForeignKey(
-        "folders.Folder", null=True, blank=True, on_delete=models.CASCADE
-    )
+    folder = models.ForeignKey("folders.Folder", null=True, blank=True, on_delete=models.CASCADE)
     last_comment = models.ForeignKey(
         "generic.Comment",
         related_name="last_comment",
@@ -373,22 +352,14 @@ class Post(GeoObject, CacheableMixin):
         on_delete=models.SET_NULL,
     )
     summarized = models.JSONField(null=True, blank=True)
-    member = models.ForeignKey(
-        "networks.Member", null=True, blank=True, on_delete=models.SET_NULL
-    )
+    member = models.ForeignKey("networks.Member", null=True, blank=True, on_delete=models.SET_NULL)
     visible_users = ArrayField(models.IntegerField(), null=True, blank=True)
 
-    visited_users = models.ManyToManyField(
-        User, blank=True, related_name="post_seen_users"
-    )
+    visited_users = models.ManyToManyField(User, blank=True, related_name="post_seen_users")
 
     project_post = models.BooleanField(default=False, null=True, blank=True)
-    project = models.ForeignKey(
-        "issues.Project", null=True, blank=True, on_delete=models.CASCADE
-    )
-    section = models.ForeignKey(
-        "generic.Section", null=True, blank=True, on_delete=models.CASCADE
-    )
+    project = models.ForeignKey("issues.Project", null=True, blank=True, on_delete=models.CASCADE)
+    section = models.ForeignKey("generic.Section", null=True, blank=True, on_delete=models.CASCADE)
 
     class Meta:
         indexes = [models.Index(fields=["network"])]
@@ -429,8 +400,7 @@ class Post(GeoObject, CacheableMixin):
                 shareable=True,
                 state=cls.States.ACTIVE.value,
                 welcome_post=True,
-                title=_("%(fullname)s  just joined! Welcome him.")
-                % {"fullname": get_user_full_name(member.user)},
+                title=_("%(fullname)s  just joined! Welcome him.") % {"fullname": get_user_full_name(member.user)},
                 category=Category.objects.get(slug="recommendations"),
             )
             try:
@@ -573,9 +543,7 @@ class Post(GeoObject, CacheableMixin):
             post.starts = start
         elif folder.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
             post.starts = d.replace(day=1)
-        elif (
-            folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF.value and folder.one_off
-        ):
+        elif folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF.value and folder.one_off:
 
             post.created = post.modified = folder.one_off
         post.title = _("Collaboration Post")
@@ -632,9 +600,7 @@ class Post(GeoObject, CacheableMixin):
     def author_basic(self):
         from users.serializers import UserSerializer
 
-        return UserSerializer(
-            self.author, network=self.network, user=self.author, property="simplified"
-        ).data
+        return UserSerializer(self.author, network=self.network, user=self.author, property="simplified").data
 
     @property
     # @cached
@@ -690,9 +656,7 @@ class Post(GeoObject, CacheableMixin):
                     upload__isnull=False,
                 ).only("uid", "upload")
             ]
-            if self.attachments.filter(
-                type=PostAttachment.AttachmentTypes.PHOTO.value, upload__isnull=False
-            ).exists()
+            if self.attachments.filter(type=PostAttachment.AttachmentTypes.PHOTO.value, upload__isnull=False).exists()
             else None
         )
 
@@ -710,9 +674,9 @@ class Post(GeoObject, CacheableMixin):
     def url_attachments(self):
         return [
             {"url": i["url"], "preview": i["preview"]}
-            for i in self.attachments.filter(
-                type=PostAttachment.AttachmentTypes.URL.value, url__isnull=False
-            ).values("url", "preview")
+            for i in self.attachments.filter(type=PostAttachment.AttachmentTypes.URL.value, url__isnull=False).values(
+                "url", "preview"
+            )
         ]
 
     @property
@@ -724,12 +688,8 @@ class Post(GeoObject, CacheableMixin):
             .only("member")
             .first()
             .member.serialized_data
-            if self.attachments.filter(
-                type=PostAttachment.AttachmentTypes.MEMBER.value
-            ).exists()
-            and self.attachments.filter(
-                type=PostAttachment.AttachmentTypes.MEMBER.value
-            )
+            if self.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).exists()
+            and self.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value)
             .select_related("member")
             .only("member")
             .first()
@@ -742,16 +702,12 @@ class Post(GeoObject, CacheableMixin):
     def location_attachments(self):
         return (
             [
-                self.attachments.filter(
-                    type=PostAttachment.AttachmentTypes.LOCATION.value
-                )
+                self.attachments.filter(type=PostAttachment.AttachmentTypes.LOCATION.value)
                 .select_related("location")
                 .first()
                 .location.serialized_data
             ]
-            if self.attachments.filter(
-                type=PostAttachment.AttachmentTypes.LOCATION.value
-            ).exists()
+            if self.attachments.filter(type=PostAttachment.AttachmentTypes.LOCATION.value).exists()
             else None
         )
 
@@ -765,9 +721,7 @@ class Post(GeoObject, CacheableMixin):
                 .first()
                 .upload.serialized_data
             ]
-            if self.attachments.filter(
-                type=PostAttachment.AttachmentTypes.DOC.value
-            ).exists()
+            if self.attachments.filter(type=PostAttachment.AttachmentTypes.DOC.value).exists()
             else None
         )
 
@@ -781,9 +735,7 @@ class Post(GeoObject, CacheableMixin):
                 .first()
                 .upload.serialized_data
             ]
-            if self.attachments.filter(
-                type=PostAttachment.AttachmentTypes.AUDIO.value
-            ).exists()
+            if self.attachments.filter(type=PostAttachment.AttachmentTypes.AUDIO.value).exists()
             else None
         )
 
@@ -797,9 +749,7 @@ class Post(GeoObject, CacheableMixin):
                 .first()
                 .upload.serialized_data
             ]
-            if self.attachments.filter(
-                type=PostAttachment.AttachmentTypes.VIDEO.value
-            ).exists()
+            if self.attachments.filter(type=PostAttachment.AttachmentTypes.VIDEO.value).exists()
             else None
         )
 
@@ -847,15 +797,14 @@ class Post(GeoObject, CacheableMixin):
 
     @property
     def get_pinned_post(self):
-        return (
-            True if self.network and self.network.pinned_post_id == self.uid else False
-        )
+        return True if self.network and self.network.pinned_post_id == self.uid else False
 
     # def get_cache_associated_values(self):
     #     return [self.state, self.category, self.title, self.body]
 
     def save(self, *args, **kwargs):
         from folders.models import FolderContents
+
         update_visible_users = kwargs.pop("update_visible_users", True)
         if update_visible_users:
             self.save_visible_users()
@@ -880,9 +829,7 @@ class Post(GeoObject, CacheableMixin):
         from generic.models import Comment
 
         if self.network:
-            return Comment.objects.filter(post=self, network=self.network).order_by(
-                "-created"
-            )
+            return Comment.objects.filter(post=self, network=self.network).order_by("-created")
         return Comment.objects.filter(post=self).order_by("-created")
 
     @property
@@ -891,9 +838,7 @@ class Post(GeoObject, CacheableMixin):
         from generic.models import Like
 
         if self.network:
-            return Like.objects.filter(
-                content_uid=self.uid, network=self.network
-            ).order_by("-created")
+            return Like.objects.filter(content_uid=self.uid, network=self.network).order_by("-created")
         return Like.objects.filter(content_uid=self.uid).order_by("-created")
 
     @property
@@ -911,9 +856,7 @@ class Post(GeoObject, CacheableMixin):
         return RSVP.for_content(self)
 
     def create_inappnotifications(self, user=None, inappnotification_type=None):
-        msg = InAppNotifications(
-            inappnotification_type=inappnotification_type, content=self, user=user
-        )
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
         msg.save()
 
     def delete(self, *args, **kwargs):
@@ -924,26 +867,23 @@ class Post(GeoObject, CacheableMixin):
 
     @property
     def get_hashtags(self):
-        return [
-            {"uid": str(tag.uid), "name": tag.name, "network": str(tag.network_id)}
-            for tag in self.tags.all()
-        ]
+        return [{"uid": str(tag.uid), "name": tag.name, "network": str(tag.network_id)} for tag in self.tags.all()]
 
     @property
     def get_todolist(self):
         if self.folder_id:
             summarized = {
                 "archived": self.folder.archived,
-                "repeat_cycle": self.folder.RepeatCycles.to_slug(
-                    self.folder.repeat_cycle
-                )
-                if self.folder.repeat_cycle
-                else None,
+                "repeat_cycle": (
+                    self.folder.RepeatCycles.to_slug(self.folder.repeat_cycle) if self.folder.repeat_cycle else None
+                ),
                 "name": self.folder.name,
                 "uid": str(self.folder_id),
-                "one_off": str(self.folder.one_off)
-                if self.folder.repeat_cycle == self.folder.RepeatCycles.ONE_OFF.value
-                else None,
+                "one_off": (
+                    str(self.folder.one_off)
+                    if self.folder.repeat_cycle == self.folder.RepeatCycles.ONE_OFF.value
+                    else None
+                ),
             }
 
             return summarized
@@ -1013,9 +953,7 @@ class Post(GeoObject, CacheableMixin):
             "meeting_password": self.meeting_password,
             "meeting_status": self.meeting_status,
             "mentioned_users": UserSerializer(
-                self.mentioned_users.select_related("profile")
-                .prefetch_related("profile__images")
-                .all(),
+                self.mentioned_users.select_related("profile").prefetch_related("profile__images").all(),
                 many=True,
                 property="_summarized",
                 network=self.network,
@@ -1042,15 +980,11 @@ class Post(GeoObject, CacheableMixin):
             "post_type": self.Types.to_slug(self.type),
             "todolist": self.get_todolist,
             "location_name": self.get_location_name,
-            "last_comments": CommentSerializer(instance=self.last_comment).data
-            if self.last_comment
-            else None,
+            "last_comments": CommentSerializer(instance=self.last_comment).data if self.last_comment else None,
             "comment_count": self.comments.count(),
             "active_members": self.get_active_members,
             "total_members": self.get_total_members,
-            "total_vote_count": self.choices.aggregate(sum_votes=Sum("votes"))[
-                "sum_votes"
-            ],
+            "total_vote_count": self.choices.aggregate(sum_votes=Sum("votes"))["sum_votes"],
             "choices": ChoiceSerializer(self.choices.all(), many=True).data,
             "rsvp_count": self.rsvps.count(),
             "rsvp_maybe_count": self.rsvps.filter(attending=2).count(),
@@ -1105,15 +1039,10 @@ class Post(GeoObject, CacheableMixin):
             counts["project"]["total_estimate_time"] = self.project.total_elapsed_time
             counts["project"]["total_elapsed_time"] = self.project.total_elapsed_time
             counts["project"]["outcome_counts"] = self.project.outcome_counts
-            section_projects = Section.objects.filter(
-                network=self.network, project=self.project
-            )
+            section_projects = Section.objects.filter(network=self.network, project=self.project)
             count = 0
             for section in section_projects:
-                if (
-                    section.todos.count()
-                    == section.todos.filter(status=ToDo.Status.CLOSED.value).count()
-                ):
+                if section.todos.count() == section.todos.filter(status=ToDo.Status.CLOSED.value).count():
                     count += 1
             counts["project"]["section"] = {
                 "total": section_projects.count(),
@@ -1140,9 +1069,7 @@ class Post(GeoObject, CacheableMixin):
         counts["total_members"] = UserActivityLog.objects.filter(
             post=self, start_time__date=self.created.date(), network=self.network
         ).count()
-        counts["total_vote_count"] = self.choices.aggregate(sum_votes=Sum("votes"))[
-            "sum_votes"
-        ]
+        counts["total_vote_count"] = self.choices.aggregate(sum_votes=Sum("votes"))["sum_votes"]
         counts["rsvp_count"] = self.rsvps.count()
         counts["rsvp_maybe_count"] = self.rsvps.filter(attending=2).count()
         counts["rsvp_no_count"] = self.rsvps.filter(attending=0).count()
@@ -1172,19 +1099,13 @@ class PostAttachment(models.Model):
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     post = models.ForeignKey(Post, on_delete=models.CASCADE)
-    type = models.IntegerField(
-        default=AttachmentTypes.PHOTO, choices=AttachmentTypes.as_user_friendly()
-    )
+    type = models.IntegerField(default=AttachmentTypes.PHOTO, choices=AttachmentTypes.as_user_friendly())
     upload = models.ForeignKey(Upload, null=True, blank=True, on_delete=models.CASCADE)
     url = models.URLField(null=True, blank=True, max_length=500)
     # pdf = models.FileField(null=True, blank=True)
     preview = models.JSONField(null=True, blank=True)
-    location = models.ForeignKey(
-        "network_settings.Location", null=True, blank=True, on_delete=models.CASCADE
-    )
-    member = models.ForeignKey(
-        "networks.Member", null=True, blank=True, on_delete=models.SET_NULL
-    )
+    location = models.ForeignKey("network_settings.Location", null=True, blank=True, on_delete=models.CASCADE)
+    member = models.ForeignKey("networks.Member", null=True, blank=True, on_delete=models.SET_NULL)
 
     def __str__(self):
         return self.post.title if self.post.title else self.post.body
@@ -1236,15 +1157,18 @@ def update_socket(sender, instance, created, raw, **kwargs):
         }
     )
     # channel.exchange_declare(exchange=uri, exchange_type='direct')
-    channel.queue_declare(
-        queue="socketio-queue", durable=True, exclusive=False, auto_delete=False
-    )
+    channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
     channel.basic_publish(exchange="", routing_key="socketio-queue", body=body)
 
     connection.close()
 
     # Update post cache
     refresh_post_cache(instance)
+
+    if created:
+        from utils.webhooks import post_to_albato_web_hook
+
+        post_to_albato_web_hook.delay("post", str(instance.uid))
 
 
 def update_socket_post_delete(sender, instance, **kwargs):
@@ -1257,12 +1181,8 @@ def update_socket_post_delete(sender, instance, **kwargs):
     from generic.models import Comment
 
     InAppNotifications.objects.filter(content_uid=instance.uid).delete()
-    comment_uids = Comment.objects.filter(content_uid=instance.uid).values_list(
-        "uid", flat=True
-    )
-    InAppNotifications.objects.filter(
-        content_uid__in=[str(i) for i in comment_uids]
-    ).delete()
+    comment_uids = Comment.objects.filter(content_uid=instance.uid).values_list("uid", flat=True)
+    InAppNotifications.objects.filter(content_uid__in=[str(i) for i in comment_uids]).delete()
     Comment.objects.filter(content_uid=instance.uid).delete()
     FolderContents.objects.filter(content_uid=instance.uid).delete()
 
@@ -1280,9 +1200,7 @@ def update_socket_post_delete(sender, instance, **kwargs):
         }
     )
     # channel.exchange_declare(exchange=uri, exchange_type='direct')
-    channel.queue_declare(
-        queue="socketio-queue", durable=True, exclusive=False, auto_delete=False
-    )
+    channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
     channel.basic_publish(exchange="", routing_key="socketio-queue", body=body)
 
     connection.close()
@@ -1314,13 +1232,9 @@ def update_post_cache(sender, instance, **kwargs):
 
 post_save.connect(update_socket, sender=Post, dispatch_uid="update_socket_io")
 
-post_delete.connect(
-    update_socket_post_delete, sender=Post, dispatch_uid="update_socket_io_post_delete"
-)
+post_delete.connect(update_socket_post_delete, sender=Post, dispatch_uid="update_socket_io_post_delete")
 
-pre_delete.connect(
-    update_post_cache, sender=Post, dispatch_uid="update_cache_post_pre_delete"
-)
+pre_delete.connect(update_post_cache, sender=Post, dispatch_uid="update_cache_post_pre_delete")
 
 
 class Choice(models.Model):
@@ -1359,15 +1273,15 @@ def increment_vote(sender, instance, created, raw, **kwargs):
         instance.choice.votes = instance.choice.votes + 1
         instance.choice.save()
         post = instance.choice.post
-        post.summarized["total_vote_count"] = post.choices.aggregate(
-            sum_votes=Sum("votes")
-        )["sum_votes"]
+        post.summarized["total_vote_count"] = post.choices.aggregate(sum_votes=Sum("votes"))["sum_votes"]
         from posts.serializers import ChoiceSerializer
 
-        post.summarized["choices"] = ChoiceSerializer(
-            post.choices.all(), many=True
-        ).data
+        post.summarized["choices"] = ChoiceSerializer(post.choices.all(), many=True).data
         post.save()
+    if created:
+        from utils.webhooks import post_to_albato_web_hook
+
+        post_to_albato_web_hook.delay("post", str(instance.uid))
 
 
 def decrement_vote(sender, instance, using, **kwargs):
@@ -1375,14 +1289,10 @@ def decrement_vote(sender, instance, using, **kwargs):
         instance.choice.votes = instance.choice.votes - 1
         instance.choice.save()
         post = instance.choice.post
-        post.summarized["total_vote_count"] = post.choices.aggregate(
-            sum_votes=Sum("votes")
-        )["sum_votes"]
+        post.summarized["total_vote_count"] = post.choices.aggregate(sum_votes=Sum("votes"))["sum_votes"]
         from posts.serializers import ChoiceSerializer
 
-        post.summarized["choices"] = ChoiceSerializer(
-            post.choices.all(), many=True
-        ).data
+        post.summarized["choices"] = ChoiceSerializer(post.choices.all(), many=True).data
         post.save()
 
 

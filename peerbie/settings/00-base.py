@@ -624,3 +624,5 @@ EXCEPTION_URL_NAMES = [
 
 
 SLAVE_DB_NAME = "proxy_slave"
+
+ALBATO_WEBHOOK_URL = "https://h.albato.com/h/20043/IFDLNJda6KRDnaRYZGJIpw/"

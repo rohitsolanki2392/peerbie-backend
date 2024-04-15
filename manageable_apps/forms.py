@@ -1,19 +1,21 @@
 from django import forms
 from manageable_apps.models import (
     AppTemplate,
+    CustomAppAttachment,
     Management,
     CustomApp,
     TableItem,
     AppTemplateDepartment,
     AppTemplateIndustry,
 )
+from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.forms import SimpleArrayField, JSONField
 from django.core.exceptions import ValidationError
 from django.contrib.auth.models import User
 from django.utils import translation
 
 from uploads.fields import MultipleUploadField
-from uploads.models import Upload
+from uploads.models import Gallery, GalleryItem, Upload
 
 
 class ManagementForm(forms.Form):
@@ -123,11 +125,11 @@ class AppForm(forms.ModelForm):
     colour = forms.CharField(required=False)
     form_title = forms.CharField(required=False)
     status = forms.IntegerField(required=False)
+    industry = forms.CharField(required=True)
 
     class Meta:
         model = CustomApp
         exclude = ["uid"]
-
 
     def remove_empty_fields(self, cleaned_data):
         """
@@ -152,6 +154,14 @@ class AppForm(forms.ModelForm):
             data = Upload.objects.filter(uid=data).first()
         return data
 
+    def clean_industry(self):
+        data = self.cleaned_data["industry"]
+        current_language = translation.get_language()
+        if data:
+            with translation.override(current_language):
+                data = AppTemplateIndustry.objects.get_or_create(name=data)[0]
+        return data
+
     def clean(self):
         """
         Override.
@@ -172,6 +182,48 @@ class AppForm(forms.ModelForm):
         cleaned_data = self.remove_empty_fields(cleaned_data)
         return cleaned_data
 
+    def save_m2m(self, instance):
+        "This method needs to be called after the instance has been saved"
+        try:
+            images = self.data.getlist("images")
+        except:
+            images = self.data["images"]
+        # remove duplication without altering order
+        images = [x for i, x in enumerate(images) if x not in images[i + 1 :]]
+        # If there's nothing to do, ignore
+        if not images:
+            return
+
+        if len(images) == 1 and "," in images[0]:
+            images = images[0].split(",")
+        CustomAppAttachment.objects.filter(post=instance).delete()
+        instance.attachments.filter(type=CustomAppAttachment.AttachmentTypes.PHOTO.value).delete()
+        content_type = ContentType.objects.get_for_model(instance)
+        gallery, created = Gallery.objects.get_or_create(content_type=content_type, content_uid=instance.uid)
+
+        for id in images:
+            upload = Upload.objects.filter(uid=id)
+            if upload.count() == 1:
+                upload = Upload.objects.filter(uid=id)[0]
+            else:
+                if upload.filter(owner=instance.author).exists():
+                    upload = upload.filter(owner=instance.author)
+                if not upload:
+                    return
+                upload = upload[0]
+            instance.upload = upload
+            if not CustomAppAttachment.objects.filter(post=instance, upload=upload).exists():
+                photo = CustomAppAttachment(post=instance, upload=upload)
+                photo.type = CustomAppAttachment.AttachmentTypes.PHOTO.value
+                photo.save()
+                if not GalleryItem.objects.filter(
+                    gallery__content_uid=instance.content_uid,
+                    image__uid=upload.uid,
+                    image__owner=instance.author,
+                ).exists():
+                    gallery_item = GalleryItem(gallery=gallery, image=upload)
+                    gallery_item.save()
+
 
 class TableItemForm(forms.ModelForm):
     user = forms.CharField(required=False)
@@ -184,7 +236,6 @@ class TableItemForm(forms.ModelForm):
     class Meta:
         model = TableItem
         exclude = ["uid", "action"]
-
 
     def remove_empty_fields(self, cleaned_data):
         """

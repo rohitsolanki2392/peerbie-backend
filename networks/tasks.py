@@ -765,7 +765,7 @@ def refresh_post_feed_cache(network_id, member_id):
     )
     base_queryset = base_queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
 
-    queryset = base_queryset.filter(visible_users__contains=[self.user.id])
+    queryset = base_queryset.filter(visible_users__contains=[member.user.id])
     if member.member_role_id and member.member_role.role.slug == "external":
         queryset = queryset.exclude(welcome_post=True)
 
@@ -775,7 +775,7 @@ def refresh_post_feed_cache(network_id, member_id):
         queryset = queryset.select_related("network", "channel", "folder")
         queryset = (
             queryset.with_pinned_post(network.uid)
-            .filter(visible_users__contains=[self.user.id])
+            .filter(visible_users__contains=[member.user.id])
             .annotate_for_user(member.user)
             .order_by("-pinned", "-modified")
             .distinct()

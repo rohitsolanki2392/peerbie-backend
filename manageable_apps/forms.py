@@ -196,7 +196,7 @@ class AppForm(forms.ModelForm):
 
         if len(images) == 1 and "," in images[0]:
             images = images[0].split(",")
-        CustomAppAttachment.objects.filter(post=instance).delete()
+        CustomAppAttachment.objects.filter(app=instance).delete()
         instance.attachments.filter(type=CustomAppAttachment.AttachmentTypes.PHOTO.value).delete()
         content_type = ContentType.objects.get_for_model(instance)
         gallery, created = Gallery.objects.get_or_create(content_type=content_type, content_uid=instance.uid)
@@ -212,8 +212,8 @@ class AppForm(forms.ModelForm):
                     return
                 upload = upload[0]
             instance.upload = upload
-            if not CustomAppAttachment.objects.filter(post=instance, upload=upload).exists():
-                photo = CustomAppAttachment(post=instance, upload=upload)
+            if not CustomAppAttachment.objects.filter(app=instance, upload=upload).exists():
+                photo = CustomAppAttachment(app=instance, upload=upload)
                 photo.type = CustomAppAttachment.AttachmentTypes.PHOTO.value
                 photo.save()
                 if not GalleryItem.objects.filter(

@@ -182,7 +182,7 @@ class AppForm(forms.ModelForm):
         cleaned_data = self.remove_empty_fields(cleaned_data)
         return cleaned_data
 
-    def save_m2m(self, instance):
+    def save_m2m(self, instance, user):
         "This method needs to be called after the instance has been saved"
         try:
             images = self.data.getlist("images")
@@ -206,8 +206,8 @@ class AppForm(forms.ModelForm):
             if upload.count() == 1:
                 upload = Upload.objects.filter(uid=id)[0]
             else:
-                if upload.filter(owner=instance.user).exists():
-                    upload = upload.filter(owner=instance.user)
+                if upload.filter(owner=user).exists():
+                    upload = upload.filter(owner=user)
                 if not upload:
                     return
                 upload = upload[0]
@@ -219,7 +219,7 @@ class AppForm(forms.ModelForm):
                 if not GalleryItem.objects.filter(
                     gallery__content_uid=instance.content_uid,
                     image__uid=upload.uid,
-                    image__owner=instance.user,
+                    image__owner=user,
                 ).exists():
                     gallery_item = GalleryItem(gallery=gallery, image=upload)
                     gallery_item.save()

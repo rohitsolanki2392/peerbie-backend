@@ -88,7 +88,6 @@ class CustomApp(ManagementBase):
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     visible_users = ArrayField(models.IntegerField(), null=True, blank=True)
     history = HistoricalRecords()
-    # icon = models.CharField(max_length=50, null=True, blank=True)
     icon = models.ForeignKey(
         Upload,
         related_name="app_icon",
@@ -101,6 +100,14 @@ class CustomApp(ManagementBase):
     status = models.IntegerField(choices=Status.as_user_friendly(), default=Status.CREATED.value)
 
     attachments = models.ManyToManyField("CustomAppAttachment", related_name="attachments")
+
+    industry = models.ForeignKey(
+        "AppTemplateIndustry",
+        blank=True,
+        null=True,
+        related_name="app_industries",
+        on_delete=models.SET_NULL,
+    )
 
     def __str__(self):
         return f"APP > {self.title} [{self.network_id}]"
@@ -613,7 +620,7 @@ class AppTemplate(models.Model):
 
         self.workflow["operators"] = operators
 
-        return (actions, states, self.workflow, columns, self.icon, self.colour, self.form_title)
+        return (actions, states, self.workflow, columns, self.icon, self.colour, self.form_title, self.industry)
 
 
 class CustomAppAttachment(models.Model):

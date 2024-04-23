@@ -2436,10 +2436,10 @@ class ToDosDateFilterView(CountForDatesMixin):
             filter_conditions.append(Q(status=ToDo.Status.from_slug(status)))
 
         if "mytasks" in params:
-            filter_conditions.append(Q(user=self.user) | Q(assigned_user=self.user))
+            filter_conditions.append(Q(user=self.user) | Q(assignee=self.user))
         if 'myteam' in params:
             user_ids = Member.objects.filter(network=network, manager=member).values_list("user", flat=True)
-            filter_conditions.append(Q(user_id__in=user_ids) | Q(assigned_user_id__in=user_ids))
+            filter_conditions.append(Q(user_id__in=user_ids) | Q(assignee_id__in=user_ids))
 
         if "project" in params:
             project_uid = params.get("project")

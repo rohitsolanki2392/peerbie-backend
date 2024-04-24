@@ -2423,6 +2423,11 @@ class ToDosDateFilterView(CountForDatesMixin):
             raise ErrorPermissions()
         from_date, end_date = self.get_dates(request)
 
+        if isinstance(from_date, datetime):
+            from_date = from_date.date()
+        if isinstance(end_date, datetime):
+            end_date = end_date.date()
+
         network = get_object_or_404(Network, pk=network_uid)
         member = Member.objects.filter(user=self.user, network=network).first()
         if not member:

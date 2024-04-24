@@ -1812,7 +1812,10 @@ class ToDo(models.Model, CacheableMixin):
             settings = self.network.reminder_settings
             if type(settings) == str:
                 settings = ast.literal_eval(settings)
-            if (
+            if self.user.profile.timezone:
+                tz_info = Timezone.objects.filter(name=self.user.profile.timezone).first()
+                one_off = datetime.now(tz_info.as_pytz_timezone)
+            elif (
                 "time_zone" in settings
                 and Timezone.objects.filter(name=settings["time_zone"]).first()
             ):

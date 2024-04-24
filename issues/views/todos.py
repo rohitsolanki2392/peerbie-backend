@@ -2405,3 +2405,158 @@ class ToDoForTeamsListView(ToDoListView):
 
         queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)
+
+
+class ToDosDateFilterView(CountForDatesMixin):
+    """
+    Lists all the todos associated with the user.
+
+    url: alpha/networks/<network_uid>/todocounts/
+
+
+    """
+
+    serializer_class = ToDoSerializer
+
+    def get(self, request, network_uid):
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+        from_date, end_date = self.get_dates(request)
+
+        if isinstance(from_date, datetime):
+            from_date = from_date.date()
+        if isinstance(end_date, datetime):
+            end_date = end_date.date()
+
+        network = get_object_or_404(Network, pk=network_uid)
+        member = Member.objects.filter(user=self.user, network=network).first()
+        if not member:
+            raise ErrorPermissions()
+        params = self.request.GET
+
+        filter_conditions = [Q(network=network)]
+
+        if "status" in params:
+            status = params.get("status")
+            filter_conditions.append(Q(status=ToDo.Status.from_slug(status)))
+
+        if "mytasks" in params:
+            filter_conditions.append(Q(user=self.user) | Q(assignee=self.user))
+        if 'myteam' in params:
+            user_ids = Member.objects.filter(network=network, manager=member).values_list("user", flat=True)
+            filter_conditions.append(Q(user_id__in=user_ids) | Q(assignee_id__in=user_ids))
+
+        if "project" in params:
+            project_uid = params.get("project")
+            if not Project.objects.filter(uid=project_uid).exists():
+                raise ErrorBadRequest("invalid project uid")
+            filter_conditions.append(Q(project_id=project_uid))
+
+        tasks = ToDo.objects.filter(reduce(lambda a, b: a & b, filter_conditions))
+
+        daily_tasks = (
+            tasks.filter(
+                repeat_freequency__in=[
+                    ToDo.RepeatCycles.DAILY.value,
+                    ToDo.RepeatCycles.NONE.value,
+                ],
+                created__date__range=[from_date, end_date],
+            )
+            .annotate(date=TruncDay("created"))
+            .values("date")
+            .annotate(created_count=Count("uid"))
+            .order_by("-date")
+        )
+        one_off_tasks = (
+            tasks.filter(
+                repeat_freequency=ToDo.RepeatCycles.ONE_OFF.value,
+                one_off__date__range=[from_date, end_date],
+            )
+            .annotate(date=TruncDay("one_off"))
+            .values("date")
+            .annotate(created_count=Count("uid"))
+            .order_by("-date")
+        )
+
+        monthly_tasks = (
+            tasks.filter(
+                repeat_freequency=ToDo.RepeatCycles.MONTHLY.value,
+                open_date__month__in=[from_date.month, end_date.month],
+            )
+            .annotate(date=TruncDay("open_date"))
+            .values("date")
+            .annotate(created_count=Count("uid"))
+            .order_by("-date")
+        )
+        weekly_tasks = (
+            tasks.filter(
+                repeat_freequency=ToDo.RepeatCycles.WEEKLY.value,
+                open_date__year__in=[from_date.year, end_date.year],
+            )
+            .annotate(date=TruncDay("open_date"))
+            .values("date")
+            .annotate(created_count=Count("uid"))
+            .order_by("-date")
+        )
+
+        daily_tasks = list(daily_tasks)
+        daily_tasks.extend(list(one_off_tasks))
+
+        new_dict = {}
+        for item in daily_tasks:
+            if new_dict.get(item["date"]):
+                new_dict[item["date"]] = (
+                    new_dict.get(item["date"]) + item["created_count"]
+                )
+            else:
+                new_dict[item["date"]] = item["created_count"]
+        if weekly_tasks:
+            for task in weekly_tasks:
+                today = task["date"]
+                weekday = today.weekday()
+                start_delta = timedelta(days=weekday)
+                start_of_week = today - start_delta
+                end_of_week = start_of_week + timedelta(days=5)
+                if start_of_week.date() < from_date:
+                    start_of_week = from_date
+                if end_of_week.date() > end_date:
+                    end_of_week = end_date
+                if isinstance(end_of_week, datetime):
+                    end_of_week = end_of_week.date()
+                if isinstance(start_of_week, datetime):
+                    start_of_week = start_of_week.date()
+                for i in range((end_of_week - start_of_week).days):
+                    week_day = start_of_week + timedelta(days=i)
+                    if new_dict.get(week_day):
+                        new_dict[week_day] += 1
+                    else:
+                        new_dict[week_day] = 1
+        if monthly_tasks:
+            for task in monthly_tasks:
+                today = task["date"]
+                end_of_month = today + relativedelta(day=1, months=+1, days=-1)
+                start_of_month = today + relativedelta(day=1)
+                if start_of_month.date() < from_date:
+                    start_of_month = from_date
+                if end_of_month.date() > end_date:
+                    end_of_month = end_date
+                if isinstance(end_of_month, datetime):
+                    end_of_month = end_of_month.date()
+                if isinstance(start_of_month, datetime):
+                    start_of_month = start_of_month.date()
+                for i in range((end_of_month - start_of_month).days):
+                    week_day = start_of_month + timedelta(days=i)
+                    if new_dict.get(week_day):
+                        new_dict[week_day] += 1
+                    else:
+                        new_dict[week_day] = 1
+
+        return JsonResponse(
+            {
+                "data": [
+                    {"date": date, "created_count": count}
+                    for date, count in new_dict.items()
+                ]
+            },
+            status=200,
+        )

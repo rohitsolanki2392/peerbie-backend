@@ -95,7 +95,7 @@ from issues.views.customers import (
 )
 from payments.views.rewards import RewardTriggerDetailView, RewardTriggerListViewBase
 from users.views.sso import ImportUserView
-from issues.views.todos import ToDoCountsForStartDay, ZapToDosListView
+from issues.views.todos import ToDoCountsForStartDay, ZapToDosListView, ToDosDateFilterView
 from issues.views.issues import ZapIssuesListView
 
 from ..views.sso import (
@@ -521,11 +521,11 @@ urlpatterns = [
     #     AddAlbatoUserView.as_view(),
     #     name="add-user-to-albato",
     # ),
-    # path(
-    #     "<uuid:network_uid>/refresh-albato-user-token/",
-    #     RefreshAlbatoUserTokenView.as_view(),
-    #     name="refresh-albato-user-token",
-    # ),
+    path(
+        "<uuid:network_uid>/todocounts/",
+        ToDosDateFilterView.as_view(),
+        name="todo-counts-for-date",
+    ),
     path(
         "<uuid:network_uid>/get-albato-token/",
         GetAlbatoTokenView.as_view(),

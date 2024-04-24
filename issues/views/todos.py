@@ -2542,6 +2542,8 @@ class ToDosDateFilterView(CountForDatesMixin):
                     end_of_month = end_date
                 if isinstance(end_of_month, datetime):
                     end_of_month = end_of_month.date()
+                if isinstance(start_of_month, datetime):
+                    start_of_month = start_of_month.date()
                 for i in range((end_of_month - start_of_month).days):
                     week_day = start_of_month + timedelta(days=i)
                     if new_dict.get(week_day):

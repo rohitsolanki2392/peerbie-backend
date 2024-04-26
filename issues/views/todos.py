@@ -2428,6 +2428,12 @@ class ToDosDateFilterView(CountForDatesMixin):
         if isinstance(end_date, datetime):
             end_date = end_date.date()
 
+        dates_list = []
+        current_date = from_date
+        while current_date <= end_date:
+            dates_list.append(str(current_date))
+            current_date += timedelta(days=1)
+
         network = get_object_or_404(Network, pk=network_uid)
         member = Member.objects.filter(user=self.user, network=network).first()
         if not member:
@@ -2509,10 +2515,11 @@ class ToDosDateFilterView(CountForDatesMixin):
         new_dict = {}
         for item in daily_tasks:
             key = str(item["date"].date())
-            if key in new_dict:
-                new_dict[key] += item["created_count"]
-            else:
-                new_dict[key] = item["created_count"]
+            if key in dates_list:
+                if key in new_dict:
+                    new_dict[key] += item["created_count"]
+                else:
+                    new_dict[key] = item["created_count"]
         if weekly_tasks:
             for task in weekly_tasks:
                 today = task["date"]
@@ -2530,10 +2537,11 @@ class ToDosDateFilterView(CountForDatesMixin):
                     start_of_week = start_of_week.date()
                 for i in range((end_of_week - start_of_week).days):
                     week_day = str(start_of_week + timedelta(days=i))
-                    if new_dict.get(week_day):
-                        new_dict[week_day] += 1
-                    else:
-                        new_dict[week_day] = 1
+                    if week_day in dates_list:
+                        if new_dict.get(week_day):
+                            new_dict[week_day] += 1
+                        else:
+                            new_dict[week_day] = 1
         if monthly_tasks:
             for task in monthly_tasks:
                 today = task["date"]
@@ -2549,10 +2557,11 @@ class ToDosDateFilterView(CountForDatesMixin):
                     start_of_month = start_of_month.date()
                 for i in range((end_of_month - start_of_month).days):
                     week_day = str(start_of_month + timedelta(days=i))
-                    if new_dict.get(week_day):
-                        new_dict[week_day] += 1
-                    else:
-                        new_dict[week_day] = 1
+                    if week_day in dates_list:
+                        if new_dict.get(week_day):
+                            new_dict[week_day] += 1
+                        else:
+                            new_dict[week_day] = 1
 
         return JsonResponse(
             {

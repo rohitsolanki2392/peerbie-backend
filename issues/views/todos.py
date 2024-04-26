@@ -2440,8 +2440,12 @@ class ToDosDateFilterView(CountForDatesMixin):
             status = params.get("status")
             filter_conditions.append(Q(status=ToDo.Status.from_slug(status)))
 
-        if "mytasks" in params:
-            filter_conditions.append(Q(user=self.user) | Q(assignee=self.user))
+        if "assigned" in params:
+            filter_conditions.append(Q(assignee=self.user))
+        if 'assigned_to' in params:
+            filter_conditions.append(
+                Q(user=self.user) & ~Q(assignee=self.user) & Q(assignee__isnull=False)
+            )
         if 'myteam' in params:
             user_ids = Member.objects.filter(network=network, manager=member).values_list("user", flat=True)
             filter_conditions.append(Q(user_id__in=user_ids) | Q(assignee_id__in=user_ids))
@@ -2504,12 +2508,11 @@ class ToDosDateFilterView(CountForDatesMixin):
 
         new_dict = {}
         for item in daily_tasks:
-            if new_dict.get(item["date"]):
-                new_dict[item["date"]] = (
-                    new_dict.get(item["date"]) + item["created_count"]
-                )
+            key = str(item["date"].date())
+            if key in new_dict:
+                new_dict[key] += item["created_count"]
             else:
-                new_dict[item["date"]] = item["created_count"]
+                new_dict[key] = item["created_count"]
         if weekly_tasks:
             for task in weekly_tasks:
                 today = task["date"]
@@ -2526,7 +2529,7 @@ class ToDosDateFilterView(CountForDatesMixin):
                 if isinstance(start_of_week, datetime):
                     start_of_week = start_of_week.date()
                 for i in range((end_of_week - start_of_week).days):
-                    week_day = start_of_week + timedelta(days=i)
+                    week_day = str(start_of_week + timedelta(days=i))
                     if new_dict.get(week_day):
                         new_dict[week_day] += 1
                     else:
@@ -2545,7 +2548,7 @@ class ToDosDateFilterView(CountForDatesMixin):
                 if isinstance(start_of_month, datetime):
                     start_of_month = start_of_month.date()
                 for i in range((end_of_month - start_of_month).days):
-                    week_day = start_of_month + timedelta(days=i)
+                    week_day = str(start_of_month + timedelta(days=i))
                     if new_dict.get(week_day):
                         new_dict[week_day] += 1
                     else:

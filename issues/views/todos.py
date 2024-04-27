@@ -2428,6 +2428,12 @@ class ToDosDateFilterView(CountForDatesMixin):
         if isinstance(end_date, datetime):
             end_date = end_date.date()
 
+        dates_list = []
+        current_date = from_date
+        while current_date <= end_date:
+            dates_list.append(str(current_date))
+            current_date += timedelta(days=1)
+
         network = get_object_or_404(Network, pk=network_uid)
         member = Member.objects.filter(user=self.user, network=network).first()
         if not member:
@@ -2440,8 +2446,12 @@ class ToDosDateFilterView(CountForDatesMixin):
             status = params.get("status")
             filter_conditions.append(Q(status=ToDo.Status.from_slug(status)))
 
-        if "mytasks" in params:
-            filter_conditions.append(Q(user=self.user) | Q(assignee=self.user))
+        if "assigned" in params:
+            filter_conditions.append(Q(assignee=self.user))
+        if 'assigned_to' in params:
+            filter_conditions.append(
+                Q(user=self.user) & ~Q(assignee=self.user) & Q(assignee__isnull=False)
+            )
         if 'myteam' in params:
             user_ids = Member.objects.filter(network=network, manager=member).values_list("user", flat=True)
             filter_conditions.append(Q(user_id__in=user_ids) | Q(assignee_id__in=user_ids))
@@ -2504,12 +2514,12 @@ class ToDosDateFilterView(CountForDatesMixin):
 
         new_dict = {}
         for item in daily_tasks:
-            if new_dict.get(item["date"]):
-                new_dict[item["date"]] = (
-                    new_dict.get(item["date"]) + item["created_count"]
-                )
-            else:
-                new_dict[item["date"]] = item["created_count"]
+            key = str(item["date"].date())
+            if key in dates_list:
+                if key in new_dict:
+                    new_dict[key] += item["created_count"]
+                else:
+                    new_dict[key] = item["created_count"]
         if weekly_tasks:
             for task in weekly_tasks:
                 today = task["date"]
@@ -2526,11 +2536,12 @@ class ToDosDateFilterView(CountForDatesMixin):
                 if isinstance(start_of_week, datetime):
                     start_of_week = start_of_week.date()
                 for i in range((end_of_week - start_of_week).days):
-                    week_day = start_of_week + timedelta(days=i)
-                    if new_dict.get(week_day):
-                        new_dict[week_day] += 1
-                    else:
-                        new_dict[week_day] = 1
+                    week_day = str(start_of_week + timedelta(days=i))
+                    if week_day in dates_list:
+                        if new_dict.get(week_day):
+                            new_dict[week_day] += 1
+                        else:
+                            new_dict[week_day] = 1
         if monthly_tasks:
             for task in monthly_tasks:
                 today = task["date"]
@@ -2545,11 +2556,12 @@ class ToDosDateFilterView(CountForDatesMixin):
                 if isinstance(start_of_month, datetime):
                     start_of_month = start_of_month.date()
                 for i in range((end_of_month - start_of_month).days):
-                    week_day = start_of_month + timedelta(days=i)
-                    if new_dict.get(week_day):
-                        new_dict[week_day] += 1
-                    else:
-                        new_dict[week_day] = 1
+                    week_day = str(start_of_month + timedelta(days=i))
+                    if week_day in dates_list:
+                        if new_dict.get(week_day):
+                            new_dict[week_day] += 1
+                        else:
+                            new_dict[week_day] = 1
 
         return JsonResponse(
             {

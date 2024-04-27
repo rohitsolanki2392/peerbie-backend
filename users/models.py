@@ -30,6 +30,7 @@ from utils.datastructures import CustomEnum
 from utils.cache.utils import cached
 from uploads.models import Upload
 from geo.models import City, Address, Locale
+from utils.helpers import call_mailchimp
 
 
 # Constants
@@ -1089,6 +1090,20 @@ def send_email_verification(sender, instance, created, raw, **kwargs):
     """Send a verification email if users email is changed"""
     if created:
         changed_email = False
+        call_mailchimp(
+            {
+                "email_address": instance.email,
+                "status": "subscribed",
+                "merge_fields": {
+                    "FNAME": instance.first_name,
+                    "LNAME": instance.last_name,
+                    # "WORKSPACE": "Peerbie Workspace",
+                    # "TITLE": "Developer",
+                    # "DEPT": "IT",
+                    # "ULEVEL": "Member"
+                },
+            }
+        )
     else:
         user = User.objects.get(id=instance.id)
         changed_email = user.email != instance.email

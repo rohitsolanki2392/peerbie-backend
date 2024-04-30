@@ -1011,7 +1011,9 @@ def create_profile(sender, instance, created, raw, **kwargs):
     """Fleshes out the profile for the newly created user"""
     from users.tasks import create_user_identity_in_mongo
     from notifications.models import UserNotification
+    from utils.helpers import call_mailchimp
 
+    print(created, ">>>>>>>>>>>>>>>>>>>>>>>>>", instance.id)
     if created:
         if ContactInformation.objects.filter(
             Q(user_contact__user__isnull=True),
@@ -1052,6 +1054,21 @@ def create_profile(sender, instance, created, raw, **kwargs):
             EmailValidation.objects.filter(email=instance.username).delete()
         create_user_identity_in_mongo.delay(str(instance.id))
 
+        call_mailchimp(
+            {
+                "email_address": instance.email,
+                "status": "subscribed",
+                "merge_fields": {
+                    "FNAME": instance.first_name,
+                    "LNAME": instance.last_name,
+                    # "WORKSPACE": "Peerbie Workspace",
+                    # "TITLE": "Developer",
+                    # "DEPT": "IT",
+                    # "ULEVEL": "Member"
+                },
+            }
+        )
+
 
 def assign_to_group(sender, instance, created, raw, **kwargs):
     """Assigns every newly-created user to the Users group by default"""
@@ -1087,24 +1104,9 @@ def clean_mongo_entry(sender, instance, *args, **kwargs):
 
 def send_email_verification(sender, instance, created, raw, **kwargs):
     """Send a verification email if users email is changed"""
-    from utils.helpers import call_mailchimp
-    print(created, ">>>>>>>>>>>>>>>>>>>>>>>>>", instance.id)
+
     if created:
         changed_email = False
-        call_mailchimp(
-            {
-                "email_address": instance.email,
-                "status": "subscribed",
-                "merge_fields": {
-                    "FNAME": instance.first_name,
-                    "LNAME": instance.last_name,
-                    # "WORKSPACE": "Peerbie Workspace",
-                    # "TITLE": "Developer",
-                    # "DEPT": "IT",
-                    # "ULEVEL": "Member"
-                },
-            }
-        )
     else:
         user = User.objects.get(id=instance.id)
         changed_email = user.email != instance.email

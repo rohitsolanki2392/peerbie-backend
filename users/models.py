@@ -1088,7 +1088,7 @@ def clean_mongo_entry(sender, instance, *args, **kwargs):
 def send_email_verification(sender, instance, created, raw, **kwargs):
     """Send a verification email if users email is changed"""
     from utils.helpers import call_mailchimp
-
+    print(created, ">>>>>>>>>>>>>>>>>>>>>>>>>", instance.id)
     if created:
         changed_email = False
         call_mailchimp(

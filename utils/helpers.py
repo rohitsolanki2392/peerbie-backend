@@ -832,7 +832,7 @@ def call_mailchimp(data):
     """
     try:
         mailchimp = Client()
-        mailchimp.set_config({"api_key": settings.MAILCHIMP_API_KEY, "server": "peerbie"})
+        mailchimp.set_config({"api_key": settings.MAILCHIMP_API_KEY, "server": "us20"})
         list_id = "4e922a7a1c"
         response = mailchimp.lists.add_list_member(list_id, data)
         print(response.text)

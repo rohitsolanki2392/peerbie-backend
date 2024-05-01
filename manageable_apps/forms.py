@@ -182,7 +182,7 @@ class AppForm(forms.ModelForm):
         cleaned_data = self.remove_empty_fields(cleaned_data)
         return cleaned_data
 
-    def save_m2m(self, instance):
+    def save_m2m(self, instance, user):
         "This method needs to be called after the instance has been saved"
         try:
             images = self.data.getlist("images")
@@ -196,33 +196,57 @@ class AppForm(forms.ModelForm):
 
         if len(images) == 1 and "," in images[0]:
             images = images[0].split(",")
-        CustomAppAttachment.objects.filter(post=instance).delete()
+        CustomAppAttachment.objects.filter(app=instance).delete()
         instance.attachments.filter(type=CustomAppAttachment.AttachmentTypes.PHOTO.value).delete()
         content_type = ContentType.objects.get_for_model(instance)
         gallery, created = Gallery.objects.get_or_create(content_type=content_type, content_uid=instance.uid)
-
         for id in images:
             upload = Upload.objects.filter(uid=id)
             if upload.count() == 1:
                 upload = Upload.objects.filter(uid=id)[0]
             else:
-                if upload.filter(owner=instance.author).exists():
-                    upload = upload.filter(owner=instance.author)
+                if upload.filter(owner=user).exists():
+                    upload = upload.filter(owner=user)
                 if not upload:
                     return
                 upload = upload[0]
             instance.upload = upload
-            if not CustomAppAttachment.objects.filter(post=instance, upload=upload).exists():
-                photo = CustomAppAttachment(post=instance, upload=upload)
+            if not CustomAppAttachment.objects.filter(app=instance, upload=upload).exists():
+                photo = CustomAppAttachment(app=instance, upload=upload)
                 photo.type = CustomAppAttachment.AttachmentTypes.PHOTO.value
                 photo.save()
                 if not GalleryItem.objects.filter(
-                    gallery__content_uid=instance.content_uid,
+                    gallery__content_uid=instance.uid,
                     image__uid=upload.uid,
-                    image__owner=instance.author,
+                    image__owner=user,
                 ).exists():
                     gallery_item = GalleryItem(gallery=gallery, image=upload)
                     gallery_item.save()
+
+    def save_attachment(self, instance, attachment_type):
+        "This method needs to be called after the instance has been saved"
+        try:
+            attachments = self.data.getlist(attachment_type)
+        except:
+            attachments = self.data[attachment_type]
+        # remove duplication without altering order
+        attachments = [x for i, x in enumerate(attachments) if x not in attachments[i + 1 :]]
+        # If there's nothing to do, ignore
+        if not attachments:
+            return
+        CustomAppAttachment.objects.filter(app=instance).delete()
+
+        for id in attachments:
+            upload = Upload.objects.filter(uid=id)
+            if upload.exists():
+                upload = Upload.objects.filter(uid=id)[0]
+            else:
+                if upload.filter(owner=instance.user).exists():
+                    upload = upload.filter(owner=instance.user)
+                upload = upload[0]
+            attachment = CustomAppAttachment(app=instance, upload=upload)
+            attachment.type = CustomAppAttachment.AttachmentTypes.from_slug(attachment_type)
+            attachment.save()
 
 
 class TableItemForm(forms.ModelForm):

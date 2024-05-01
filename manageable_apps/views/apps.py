@@ -146,6 +146,8 @@ class AppsListView(BaseView):
             template = get_object_or_404(AppTemplate, pk=template_id)
 
         attachment_type = self.data.pop("attachment_type", None)
+        if not attachment_type:
+            attachment_type = self.data.pop("attachmentType", None)
 
         form = AppForm(self.data, initial={"network_id": network_uid})
         if form.is_valid():
@@ -181,9 +183,9 @@ class AppsListView(BaseView):
             network.save()
 
             image_saved = False
-            if self.data("images", None):
+            if self.data.get("images", None):
                 image_saved = True
-                form.save_m2m(app)
+                form.save_m2m(app, self.user)
 
             if attachment_type:
                 if (
@@ -191,8 +193,11 @@ class AppsListView(BaseView):
                     == CustomAppAttachment.AttachmentTypes.PHOTO.value
                 ):
                     if not image_saved:
-                        form.save_m2m(app)
-
+                        form.save_m2m(app, self.user)
+                else:
+                    form.save_attachment(app, attachment_type)
+            app.save()
+            app.delete_from_cache()
             serializer = AppSerializer(app)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         raise ErrorBadRequest(form.errors)
@@ -271,6 +276,8 @@ class AppDetailView(AppsListView):
             self.data["states"] = app.states
 
         attachment_type = self.data.pop("attachment_type", None)
+        if not attachment_type:
+            attachment_type = self.data.pop("attachmentType", None)
 
         form = AppForm(self.data, instance=app)
         if form.is_valid():
@@ -283,9 +290,9 @@ class AppDetailView(AppsListView):
                 update_table_items(str(updated_app.uid))
 
             image_saved = False
-            if self.data("images", None):
+            if self.data.get("images", None):
                 image_saved = True
-                form.save_m2m(app)
+                form.save_m2m(app, self.user)
 
             if attachment_type:
                 if (
@@ -293,8 +300,11 @@ class AppDetailView(AppsListView):
                     == CustomAppAttachment.AttachmentTypes.PHOTO.value
                 ):
                     if not image_saved:
-                        form.save_m2m(app)
-
+                        form.save_m2m(app, self.user)
+                else:
+                    form.save_attachment(app, attachment_type)
+            updated_app.save()
+            updated_app.delete_from_cache()
             serializer = AppSerializer(updated_app)
             return Response(serializer.data, status=status.HTTP_200_OK)
         raise ErrorBadRequest(form.errors)

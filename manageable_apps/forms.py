@@ -200,7 +200,6 @@ class AppForm(forms.ModelForm):
         instance.attachments.filter(type=CustomAppAttachment.AttachmentTypes.PHOTO.value).delete()
         content_type = ContentType.objects.get_for_model(instance)
         gallery, created = Gallery.objects.get_or_create(content_type=content_type, content_uid=instance.uid)
-
         for id in images:
             upload = Upload.objects.filter(uid=id)
             if upload.count() == 1:

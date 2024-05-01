@@ -197,6 +197,7 @@ class AppsListView(BaseView):
                 else:
                     form.save_attachment(app, attachment_type)
             app.save()
+            app.delete_from_cache()
             serializer = AppSerializer(app)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         raise ErrorBadRequest(form.errors)
@@ -302,7 +303,8 @@ class AppDetailView(AppsListView):
                         form.save_m2m(app, self.user)
                 else:
                     form.save_attachment(app, attachment_type)
-            app.save()
+            updated_app.save()
+            updated_app.delete_from_cache()
             serializer = AppSerializer(updated_app)
             return Response(serializer.data, status=status.HTTP_200_OK)
         raise ErrorBadRequest(form.errors)

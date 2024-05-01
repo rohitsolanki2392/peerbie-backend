@@ -13,6 +13,7 @@ from dateutil import parser
 from collections import OrderedDict
 from uuid import UUID
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.utils.translation import ugettext as _
 
@@ -37,6 +38,9 @@ from api.exceptions import ErrorPermissions, ErrorBadRequest
 
 from network_settings.models import MemberRole, GROUP_ROLES, FIELD_NAME_MAP
 
+# from mailchimp_marketing import Client
+
+
 logger = logging.getLogger("helpers")
 
 
@@ -59,9 +63,7 @@ def admin_url_for_object(object, wrap_in_tag=False):
     return result
 
 
-def get_privacy_filtered_results(
-    member, queryset, user, channel_uid=None, archived=False
-):
+def get_privacy_filtered_results(member, queryset, user, channel_uid=None, archived=False):
     if member:
         network = member.network_id
         if isinstance(queryset, FolderContentsQuerySet):
@@ -71,13 +73,9 @@ def get_privacy_filtered_results(
 
         if channel_uid:
             if archived:
-                channel = get_object_or_404(
-                    Channel.archived_objects.only("uid"), uid=channel_uid
-                )
+                channel = get_object_or_404(Channel.archived_objects.only("uid"), uid=channel_uid)
             else:
-                channel = get_object_or_404(
-                    Channel.objects.only("uid"), uid=channel_uid
-                )
+                channel = get_object_or_404(Channel.objects.only("uid"), uid=channel_uid)
             if not channel.access == Channel.AccessTypes.Open.value:
                 if not ChannelMember.objects.filter(
                     channel=channel,
@@ -97,9 +95,7 @@ def get_privacy_filtered_results(
                     member__user=member.user,
                     state=ChannelMember.States.Active.value,
                 ).values_list("channel_id", flat=True)
-                queryset = queryset.filter(
-                    Q(channel__isnull=True) | Q(channel_id__in=channel_uids)
-                )
+                queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
             else:
                 if member.role and member.role.slug != "external":
                     queryset = queryset.filter(channel__isnull=True)
@@ -137,11 +133,7 @@ def get_tokens_for_user(user):
     return {
         "refresh": str(refresh),
         "access": str(refresh.access_token),
-        "expires": str(
-            (datetime.now() + refresh.access_token.lifetime).strftime(
-                "%Y-%m-%d %H:%M:00+0000"
-            )
-        ),
+        "expires": str((datetime.now() + refresh.access_token.lifetime).strftime("%Y-%m-%d %H:%M:00+0000")),
     }
 
 
@@ -177,21 +169,13 @@ def update_role_details(member, role, data):
             if result[item]["model"] == "Member":
                 contents = [member]
             else:
-                content_type = ContentType.objects.get(
-                    model=result[item]["model"].lower()
-                )
+                content_type = ContentType.objects.get(model=result[item]["model"].lower())
                 if result[item]["model"] in ["Work", "Education"]:
-                    contents = content_type.get_all_objects_for_this_type(
-                        user=user, current=True, network=network
-                    )
+                    contents = content_type.get_all_objects_for_this_type(user=user, current=True, network=network)
                 elif result[item]["model"] == "Account":
-                    contents = content_type.get_all_objects_for_this_type(
-                        admin=user, network=network
-                    )
+                    contents = content_type.get_all_objects_for_this_type(admin=user, network=network)
                 else:
-                    contents = content_type.get_all_objects_for_this_type(
-                        user=user, network=network
-                    )
+                    contents = content_type.get_all_objects_for_this_type(user=user, network=network)
             if contents:
                 content = contents[0]
             else:
@@ -214,24 +198,15 @@ def update_role_details(member, role, data):
                         ).related_model.objects.filter(pk=converted_val)[0]
                     else:
                         if not getattr(content, field_dict["related_field"], None):
-                            if (
-                                content._meta.get_field(
-                                    field_dict["related_field"]
-                                ).related_model.__name__
-                                == "City"
-                            ):
+                            if content._meta.get_field(field_dict["related_field"]).related_model.__name__ == "City":
                                 if (
                                     content._meta.get_field(field_dict["related_field"])
-                                    .related_model.objects.filter(
-                                        uid=data.get(result[item]["key"])
-                                    )
+                                    .related_model.objects.filter(uid=data.get(result[item]["key"]))
                                     .exists()
                                 ):
                                     first_related_obj = content._meta.get_field(
                                         field_dict["related_field"]
-                                    ).related_model.objects.get(
-                                        uid=data.get(result[item]["key"])
-                                    )
+                                    ).related_model.objects.get(uid=data.get(result[item]["key"]))
                                 else:
                                     first_related_obj = None
                             else:
@@ -247,62 +222,40 @@ def update_role_details(member, role, data):
                                     first_related_obj.save()
                                 else:
                                     first_related_obj = (
-                                        content._meta.get_field(
-                                            field_dict["related_field"]
-                                        )
-                                        .related_model.objects.get(
-                                            uid=data.get(result[item]["key"])
-                                        )
+                                        content._meta.get_field(field_dict["related_field"])
+                                        .related_model.objects.get(uid=data.get(result[item]["key"]))
                                         .first()
                                     )
                         else:
-                            first_related_obj = getattr(
-                                content, field_dict["related_field"], None
-                            )
+                            first_related_obj = getattr(content, field_dict["related_field"], None)
 
                     if first_related_obj:
                         if not getattr(first_related_obj, field_dict["field"], None):
-                            setattr(
-                                first_related_obj, field_dict["field"], converted_val
-                            )
+                            setattr(first_related_obj, field_dict["field"], converted_val)
                             first_related_obj.save()
                         setattr(content, field_dict["related_field"], first_related_obj)
                 elif field_dict["level"] == 2:
                     # import ipdb; ipdb.set_trace()
                     if not getattr(content, field_dict["related_field"], None):
-                        first_related_obj = content._meta.get_field(
-                            field_dict["related_field"]
-                        ).related_model()
+                        first_related_obj = content._meta.get_field(field_dict["related_field"]).related_model()
                     else:
-                        first_related_obj = getattr(
-                            content, field_dict["related_field"], None
-                        )
+                        first_related_obj = getattr(content, field_dict["related_field"], None)
 
-                    if first_related_obj._meta.get_field(
-                        field_dict["field"]
-                    ).related_model:
+                    if first_related_obj._meta.get_field(field_dict["field"]).related_model:
                         if getattr(first_related_obj, field_dict["field"], None):
-                            second_related_obj = getattr(
-                                first_related_obj, field_dict["field"], None
-                            )
+                            second_related_obj = getattr(first_related_obj, field_dict["field"], None)
                         else:
                             try:
                                 second_related_obj = (
-                                    first_related_obj._meta.get_field(
-                                        field_dict["field"]
-                                    )
-                                    .related_model.objects.filter(
-                                        name__icontains=converted_val
-                                    )
+                                    first_related_obj._meta.get_field(field_dict["field"])
+                                    .related_model.objects.filter(name__icontains=converted_val)
                                     .first()
                                 )
                             except:
                                 if not validate_uuid4(converted_val):
-                                    second_related_obj = (
-                                        first_related_obj._meta.get_field(
-                                            field_dict["field"]
-                                        ).related_model()
-                                    )
+                                    second_related_obj = first_related_obj._meta.get_field(
+                                        field_dict["field"]
+                                    ).related_model()
                                     setattr(
                                         second_related_obj,
                                         field_dict["name"],
@@ -310,14 +263,9 @@ def update_role_details(member, role, data):
                                     )
                                     if isinstance(second_related_obj, Address):
                                         if not second_related_obj.source_id:
-                                            second_related_obj.source = (
-                                                GeoDataSource.objects.get(code="system")
-                                            )
+                                            second_related_obj.source = GeoDataSource.objects.get(code="system")
                                         if not second_related_obj.city_id:
-                                            if (
-                                                member.network.network_type == 3
-                                                and not member.network.city
-                                            ):
+                                            if member.network.network_type == 3 and not member.network.city:
                                                 Member.objects.filter(
                                                     network=member.network,
                                                     user=member.user,
@@ -329,9 +277,7 @@ def update_role_details(member, role, data):
                                                     )
                                                 )
                                             if member.network.city:
-                                                second_related_obj.city = (
-                                                    member.network.city
-                                                )
+                                                second_related_obj.city = member.network.city
                                     second_related_obj.save()
                                 else:
                                     setattr(
@@ -339,16 +285,10 @@ def update_role_details(member, role, data):
                                         field_dict["name"],
                                         data.get(result[item]["key"]),
                                     )
-                        if second_related_obj and not getattr(
-                            second_related_obj, field_dict["name"], None
-                        ):
-                            setattr(
-                                second_related_obj, field_dict["name"], converted_val
-                            )
+                        if second_related_obj and not getattr(second_related_obj, field_dict["name"], None):
+                            setattr(second_related_obj, field_dict["name"], converted_val)
                             second_related_obj.save()
-                        if field_dict["field"] == "city" and isinstance(
-                            second_related_obj, City
-                        ):
+                        if field_dict["field"] == "city" and isinstance(second_related_obj, City):
                             first_related_obj.city = second_related_obj
                         else:
                             setattr(
@@ -358,49 +298,33 @@ def update_role_details(member, role, data):
                             )
                     else:
                         if not validate_uuid4(converted_val):
-                            setattr(
-                                first_related_obj, field_dict["field"], converted_val
-                            )
+                            setattr(first_related_obj, field_dict["field"], converted_val)
                     if isinstance(first_related_obj, Address):
                         if not first_related_obj.source_id:
-                            first_related_obj.source = GeoDataSource.objects.get(
-                                code="system"
-                            )
+                            first_related_obj.source = GeoDataSource.objects.get(code="system")
                     first_related_obj.save()
                     setattr(content, field_dict["related_field"], first_related_obj)
 
                 elif field_dict["level"] == 3:
                     # import ipdb; ipdb.set_trace()
                     if not getattr(content, field_dict["related_field"], None):
-                        first_related_obj = content._meta.get_field(
-                            field_dict["related_field"]
-                        ).related_model()
+                        first_related_obj = content._meta.get_field(field_dict["related_field"]).related_model()
                     else:
-                        first_related_obj = getattr(
-                            content, field_dict["related_field"]
-                        )
-                    if first_related_obj._meta.get_field(
-                        field_dict["field"]
-                    ).related_model:
+                        first_related_obj = getattr(content, field_dict["related_field"])
+                    if first_related_obj._meta.get_field(field_dict["field"]).related_model:
                         if not getattr(first_related_obj, field_dict["field"], None):
-                            second_related_obj = first_related_obj._meta.get_field(
-                                field_dict["field"]
-                            ).related_model()
+                            second_related_obj = first_related_obj._meta.get_field(field_dict["field"]).related_model()
                         else:
-                            second_related_obj = getattr(
-                                first_related_obj, field_dict["field"]
-                            )
-                        if second_related_obj._meta.get_field(
-                            field_dict["name"]
-                        ).related_model:
+                            second_related_obj = getattr(first_related_obj, field_dict["field"])
+                        if second_related_obj._meta.get_field(field_dict["name"]).related_model:
                             if (
                                 second_related_obj._meta.get_field(field_dict["name"])
                                 .related_model.objects.filter(uid=converted_val)
                                 .exists()
                             ):
-                                obj = second_related_obj._meta.get_field(
-                                    field_dict["name"]
-                                ).related_model.objects.get(uid=converted_val)
+                                obj = second_related_obj._meta.get_field(field_dict["name"]).related_model.objects.get(
+                                    uid=converted_val
+                                )
                                 setattr(second_related_obj, field_dict["name"], obj)
                             else:
                                 pass
@@ -413,13 +337,9 @@ def update_role_details(member, role, data):
 
                         if isinstance(second_related_obj, Address):
                             if not second_related_obj.source_id:
-                                second_related_obj.source = GeoDataSource.objects.get(
-                                    code="system"
-                                )
+                                second_related_obj.source = GeoDataSource.objects.get(code="system")
                         second_related_obj.save()
-                        setattr(
-                            first_related_obj, field_dict["field"], second_related_obj
-                        )
+                        setattr(first_related_obj, field_dict["field"], second_related_obj)
                     else:
                         if not validate_uuid4(converted_val):
                             setattr(
@@ -431,16 +351,10 @@ def update_role_details(member, role, data):
                     setattr(content, field_dict["related_field"], first_related_obj)
 
             else:
-                if (
-                    result[item]["field"] in ["start", "end"]
-                    and result[item]["type"] == "year"
-                ):
+                if result[item]["field"] in ["start", "end"] and result[item]["type"] == "year":
                     date_formated = str(data.get(result[item]["key"]))
                     value = parser.parse(date_formated, fuzzy=True, tzinfos=["UTC"])
-                elif (
-                    result[item]["field"] in ["kid_age"]
-                    and result[item]["type"] == "month_year"
-                ):
+                elif result[item]["field"] in ["kid_age"] and result[item]["type"] == "month_year":
                     date_formated = str(data.get(result[item]["key"]))
                     value = parser.parse(date_formated, fuzzy=True, tzinfos=["UTC"])
                 else:
@@ -460,9 +374,7 @@ def update_role_details(member, role, data):
             member.member_role = member_role
             role_details = OrderedDict()
             role_details["role"] = role.slug
-            for item in member.member_role.role.summarized_for_user(
-                member.user, member
-            )["fields"]:
+            for item in member.member_role.role.summarized_for_user(member.user, member)["fields"]:
                 value = item["value"]
                 if isinstance(value, datetime):
                     value = value.year if value else None
@@ -478,9 +390,7 @@ def update_role_details(member, role, data):
 
 
 @task()
-def validate_assign_reward(
-    instance_id, instance_type, network_id, user_id, slug=None, member_id=None
-):
+def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug=None, member_id=None):
     from payments.models import RewardTrigger, Reward
     from generic.models import Comment, Invite, Like
     from issues.models import Issue, ToDo
@@ -598,14 +508,10 @@ def validate_assign_reward(
                         if instance.closed_date.date() <= instance.created.date():
                             extra_rewards = reward_trigger.quick_action_points
                     if instance.repeat_cycle == Issue.RepeatCycles.MONTHLY.value:
-                        if instance.closed_date.date() <= (
-                            instance.created.date() + timedelta(days=30)
-                        ):
+                        if instance.closed_date.date() <= (instance.created.date() + timedelta(days=30)):
                             extra_rewards = reward_trigger.quick_action_points
                     if instance.repeat_cycle == Issue.RepeatCycles.WEEKLY.value:
-                        if instance.closed_date.date() <= (
-                            instance.created.date() + timedelta(days=5)
-                        ):
+                        if instance.closed_date.date() <= (instance.created.date() + timedelta(days=5)):
                             extra_rewards = reward_trigger.quick_action_points
                 credit = Reward.assign_to_user(
                     user=user,
@@ -728,9 +634,7 @@ def populate_from_rewards():
             int(reward.reward_value)
         except:
             continue
-        daily_date = date(
-            day=reward.created.day, month=reward.created.month, year=reward.created.year
-        )
+        daily_date = date(day=reward.created.day, month=reward.created.month, year=reward.created.year)
         week_date = WeeklyPoints.get_week_starting_day(reward.created.date())
         month_date = MonthlyPoints.get_month_starting_day(reward.created)
         user = reward.user
@@ -745,9 +649,7 @@ def populate_from_rewards():
         monthly_points, created_monthly = MonthlyPoints.objects.get_or_create(
             user=user, member=member, network=network, date=month_date
         )
-        point_total, created_total = PointTotal.objects.get_or_create(
-            user=user, network=network
-        )
+        point_total, created_total = PointTotal.objects.get_or_create(user=user, network=network)
         if created_monthly:
             previous_monthly_points = (
                 MonthlyPoints.objects.filter(user=user, member=member, network=network)
@@ -756,9 +658,7 @@ def populate_from_rewards():
                 .first()
             )
 
-            monthly_points.starting_points = (
-                previous_monthly_points.total_point if previous_monthly_points else 0
-            )
+            monthly_points.starting_points = previous_monthly_points.total_point if previous_monthly_points else 0
         if created_weekly:
             # previous_weekday = WeeklyPoints.get_week_starting_day(week_date-timedelta(days=1))
             previous_weekly_points = (
@@ -768,9 +668,7 @@ def populate_from_rewards():
                 .first()
             )
 
-            weekly_points.starting_points = (
-                previous_weekly_points.total_point if previous_weekly_points else 0
-            )
+            weekly_points.starting_points = previous_weekly_points.total_point if previous_weekly_points else 0
         if created:
             previous_points = (
                 DailyPoints.objects.filter(user=user, member=member, network=network)
@@ -779,9 +677,7 @@ def populate_from_rewards():
                 .first()
             )
 
-            daily_points.starting_points = (
-                previous_points.total_point if previous_points else 0
-            )
+            daily_points.starting_points = previous_points.total_point if previous_points else 0
 
         daily_points.daily_points += int(reward.reward_value)
         weekly_points.weekly_points += int(reward.reward_value)
@@ -807,9 +703,7 @@ def get_privacy_settings_filtered_results(member, queryset, key="calendar"):
     non_privacy_members = queryset.filter(privacy_settings__isnull=True)
     managers = queryset.filter(privacy_settings__icontains="manager", manager=member)
     if member.privacy_settings:
-        privacy_filtered_members = queryset.filter(
-            member.privacy_settings_conditions(key=key)
-        )
+        privacy_filtered_members = queryset.filter(member.privacy_settings_conditions(key=key))
 
         return non_privacy_members | managers | privacy_filtered_members
     return non_privacy_members | managers
@@ -824,13 +718,10 @@ def get_privacy_filtered_member(content, archived=False):
         # # print(network)
         # queryset = Member.objects.filter(network=network, state=Member.States.Active.value)
         queryset = Member.objects.filter(network=network)
-        if (
-            content.channel_id
-            and Channel.objects.filter(uid=content.channel_id).exists()
-        ):
-            channel_member_uids = ChannelMember.objects.filter(
-                channel=content.channel
-            ).values_list("member_id", flat=True)
+        if content.channel_id and Channel.objects.filter(uid=content.channel_id).exists():
+            channel_member_uids = ChannelMember.objects.filter(channel=content.channel).values_list(
+                "member_id", flat=True
+            )
             queryset = queryset.filter(uid__in=channel_member_uids)
 
         if isinstance(content, Folder):
@@ -841,18 +732,14 @@ def get_privacy_filtered_member(content, archived=False):
         if content.content_privacy:
             values = []
             for i in range(len(content.content_privacy)):
-                for j in map(
-                    dict, itertools.combinations(content.content_privacy.items(), i + 1)
-                ):
+                for j in map(dict, itertools.combinations(content.content_privacy.items(), i + 1)):
                     values.append(j)
-            query = reduce(
-                lambda q, value: q | Q(role_details__contains=value), values, Q()
-            )
+            query = reduce(lambda q, value: q | Q(role_details__contains=value), values, Q())
             return queryset.filter(query)
         if content.channel:
-            channel_member_uids = ChannelMember.objects.filter(
-                channel=content.channel
-            ).values_list("member_id", flat=True)
+            channel_member_uids = ChannelMember.objects.filter(channel=content.channel).values_list(
+                "member_id", flat=True
+            )
             return queryset.filter(uid__in=channel_member_uids)
         return queryset.exclude(member_role__role__slug="external")
     return Member.objects.filter(uid=None)
@@ -867,9 +754,7 @@ def get_last_monday():
 def update_visible_users(content):
     if hasattr(content, "visible_users"):
         content.visible_users = []
-        user_ids = get_privacy_filtered_member(content).values_list(
-            "user_id", flat=True
-        )
+        user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
         user_ids = list(user_ids)
         user_ids.append(content.user.id)
         content.visible_users = user_ids
@@ -883,62 +768,73 @@ def update_visible_users_with_member_creation(member_uid, channel_uid):
     posts = get_privacy_filtered_results(member, posts, member.user, channel_uid)
 
     for content in posts:
-        user_ids = get_privacy_filtered_member(content).values_list(
-            "user_id", flat=True
-        )
+        user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
         content.visible_users.set(User.objects.filter(id__in=user_ids))
         posts.update(modified=F("created"))
 
     folders = Folder.objects.filter(network=network).exclude(visible_users=member.user)
     folders = get_privacy_filtered_results(member, folders, member.user, channel_uid)
     for content in folders:
-        user_ids = get_privacy_filtered_member(content).values_list(
-            "user_id", flat=True
-        )
+        user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
         content.visible_users.set(User.objects.filter(id__in=user_ids))
 
     issues = network.network_issue.exclude(visible_users=member.user)
     issues = get_privacy_filtered_results(member, issues, member.user, channel_uid)
     for content in issues:
-        user_ids = get_privacy_filtered_member(content).values_list(
-            "user_id", flat=True
-        )
+        user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
         content.visible_users.set(User.objects.filter(id__in=user_ids))
 
     products = network.network_products.exclude(visible_users=member.user)
     products = get_privacy_filtered_results(member, products, member.user, channel_uid)
     for content in products:
-        user_ids = get_privacy_filtered_member(content).values_list(
-            "user_id", flat=True
-        )
+        user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
         content.visible_users.set(User.objects.filter(id__in=user_ids))
 
     projects = network.network_project.exclude(visible_users=member.user)
     projects = get_privacy_filtered_results(member, projects, member.user, channel_uid)
     for content in projects:
-        user_ids = get_privacy_filtered_member(content).values_list(
-            "user_id", flat=True
-        )
+        user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
         content.visible_users.set(User.objects.filter(id__in=user_ids))
 
     todos = network.network_todo.exclude(visible_users=member.user)
     todos = get_privacy_filtered_results(member, todos, member.user, channel_uid)
     for content in todos:
-        user_ids = get_privacy_filtered_member(content).values_list(
-            "user_id", flat=True
-        )
+        user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
         content.visible_users.set(User.objects.filter(id__in=user_ids))
 
     customers = network.network_customer.exclude(visible_users=member.user)
-    customers = get_privacy_filtered_results(
-        member, customers, member.user, channel_uid
-    )
+    customers = get_privacy_filtered_results(member, customers, member.user, channel_uid)
     for content in customers:
-        user_ids = get_privacy_filtered_member(content).values_list(
-            "user_id", flat=True
-        )
+        user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
         content.visible_users.set(User.objects.filter(id__in=user_ids))
 
 
 def get_datetime_from_ts(ts):
     return datetime.utcfromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S+0000")
+
+
+# def call_mailchimp(data):
+#     """Add new users to mailchimp subscription
+#     Resuest body Eg:
+#     {
+#         "email_address": "user@example.com",
+#         "status": "subscribed",
+#         "merge_fields": {
+#             "FNAME": "John",
+#             "LNAME": "Doe",
+#             # "WORKSPACE": "Peerbie Workspace",
+#             # "TITLE": "Developer",
+#             # "DEPT": "IT",
+#             # "ULEVEL": "Member"
+#         }
+#     }
+
+#     """
+#     try:
+#         mailchimp = Client()
+#         mailchimp.set_config({"api_key": settings.MAILCHIMP_API_KEY, "server": "us20"})
+#         list_id = "4e922a7a1c"
+#         response = mailchimp.lists.add_list_member(list_id, data)
+#         print(response.text)
+#     except Exception as e:
+#         print("Error calling mailchip : ", e)

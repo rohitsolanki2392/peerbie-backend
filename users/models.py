@@ -1054,20 +1054,20 @@ def create_profile(sender, instance, created, raw, **kwargs):
             EmailValidation.objects.filter(email=instance.username).delete()
         create_user_identity_in_mongo.delay(str(instance.id))
 
-        call_mailchimp(
-            {
-                "email_address": instance.email,
-                "status": "subscribed",
-                "merge_fields": {
-                    "FNAME": instance.first_name,
-                    "LNAME": instance.last_name,
-                    # "WORKSPACE": "Peerbie Workspace",
-                    # "TITLE": "Developer",
-                    # "DEPT": "IT",
-                    # "ULEVEL": "Member"
-                },
-            }
-        )
+        # call_mailchimp(
+        #     {
+        #         "email_address": instance.email,
+        #         "status": "subscribed",
+        #         "merge_fields": {
+        #             "FNAME": instance.first_name,
+        #             "LNAME": instance.last_name,
+        #             # "WORKSPACE": "Peerbie Workspace",
+        #             # "TITLE": "Developer",
+        #             # "DEPT": "IT",
+        #             # "ULEVEL": "Member"
+        #         },
+        #     }
+        # )
 
 
 def assign_to_group(sender, instance, created, raw, **kwargs):

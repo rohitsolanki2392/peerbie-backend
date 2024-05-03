@@ -376,14 +376,14 @@ class Network(GeoObject, CacheableMixin):
             if date_time_object <= datetime.now():
                 return True
         return False
-    
+
     @property
     def integration_token(self):
         if self.integration_data:
             token = self.integration_data.get("sessionToken")
             return token
         return None
-    
+
     @property
     def default_reminder_settings(self):
         return {
@@ -2285,8 +2285,12 @@ def assign_welcome_tasks_new_member(sender, instance, created, raw, **kwargs):
 
     if created and instance.network:
         from posts.models import Post, Category
+        from network_settings.models import Department
+        from utils.helpers import call_mailchimp
 
+        ulevel = "Member"
         if instance.type == Member.Types.Admin.value or instance.network.admin == instance.user:
+            ulevel = "Admin"
             post = Post(
                 author=instance.user,
                 network=instance.network,
@@ -2337,6 +2341,25 @@ def assign_welcome_tasks_new_member(sender, instance, created, raw, **kwargs):
 
             instance.network.pinned_post = post
             post.save()
+
+        department = None
+        if instance.role_details and instance.role_details.get("department"):
+            department = Department.objects.filter(uid=instance.role_details.get("department")).name
+
+        call_mailchimp(
+            {
+                "email_address": instance.user.email,
+                "status": "subscribed",
+                "merge_fields": {
+                    "FNAME": instance.user.first_name,
+                    "LNAME": instance.user.last_name,
+                    "WORKSPACE": instance.network.name,
+                    "TITLE": instance.primary_role,
+                    "DEPT": department,
+                    "ULEVEL": ulevel,
+                },
+            }
+        )
 
         # if instance.type == Member.Types.Admin.value or instance.network.admin == instance.user:
         #     from issues.tasks import create_assign_admin_tasks

@@ -2344,7 +2344,7 @@ def assign_welcome_tasks_new_member(sender, instance, created, raw, **kwargs):
 
         department = None
         if instance.role_details and instance.role_details.get("department"):
-            department = Department.objects.filter(uid=instance.role_details.get("department")).name
+            department = Department.objects.filter(uid=instance.role_details.get("department")).first().name
 
         call_mailchimp(
             {

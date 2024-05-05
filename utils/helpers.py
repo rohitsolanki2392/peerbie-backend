@@ -778,6 +778,12 @@ def update_visible_users_with_member_creation(member_uid, channel_uid):
         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
         content.visible_users.set(User.objects.filter(id__in=user_ids))
 
+    todolists = ToDoList.objects.filter(network=network).exclude(visible_users=member.user)
+    todolists = get_privacy_filtered_results(member, todolists, member.user, channel_uid)
+    for content in todolists:
+        user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
+        content.visible_users.set(User.objects.filter(id__in=user_ids))
+
     issues = network.network_issue.exclude(visible_users=member.user)
     issues = get_privacy_filtered_results(member, issues, member.user, channel_uid)
     for content in issues:

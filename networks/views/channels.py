@@ -352,6 +352,8 @@ class ChannelDetailView(ChannelListView):
         for post in Post.objects.filter(channel=channel):
             post.choices.all().delete()
             post.delete()
+        ToDo.objects.filter(channel=channel).delete()
+        ToDoList.objects.filter(channel=channel).delete()
         InAppNotifications.objects.filter(channel=channel).delete()
         for channel_member in ChannelMember.objects.filter(channel=channel):
             member = channel_member.member

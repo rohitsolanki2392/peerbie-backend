@@ -2565,6 +2565,7 @@ class ToDosDateFilterView(CountForDatesMixin):
 
         return JsonResponse(
             {
+                "total_tasks": sum(new_dict.values()),
                 "data": [
                     {"date": date, "created_count": count}
                     for date, count in new_dict.items()

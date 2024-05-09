@@ -836,13 +836,13 @@ def call_mailchimp(data):
     }
 
     """
-    # try:
-    print("Calling mailchimp >>>>", data)
-    mailchimp = Client()
-    mailchimp.set_config({"api_key": settings.MAILCHIMP_API_KEY, "server": "us20"})
-    list_id = "4e922a7a1c"
-    response = mailchimp.lists.add_list_member(list_id, data)
-    print(response)
-    print("User Added: data >>>>")
-    # except Exception as e:
-    #     print("Error calling mailchip : ", e)
+    try:
+        print("Calling mailchimp >>>>", data)
+        mailchimp = Client()
+        mailchimp.set_config({"api_key": settings.MAILCHIMP_API_KEY, "server": "us20"})
+        list_id = "4e922a7a1c"
+        response = mailchimp.lists.add_list_member(list_id, data)
+        print(response)
+        print("User Added to Mailchimp")
+    except Exception as e:
+        print("Error calling mailchip : ", e)

@@ -1,4 +1,5 @@
 import json
+import time
 import logging
 import requests
 from random import randint
@@ -835,3 +836,42 @@ def update_visible_contents_of_channel(channel_id):
 
     for obj in Post.objects.filter(network=channel.network, channel=channel, created__gte=last_ninty_days):
         obj.save_visible_users()
+
+
+@task
+def add_member_to_mailchimp(member_id):
+    from utils.helpers import call_mailchimp
+    from network_settings.models import Department
+
+    member = Member.objects.get(uid=member_id)
+
+    # Wait to update the role and department
+    time.sleep(15)
+
+    ulevel = "Member"
+    if member.type == Member.Types.Admin.value or member.network.admin == member.user:
+        ulevel = "Admin"
+
+    department = ""
+    if member.role_details and member.role_details.get("department"):
+        department = Department.objects.filter(uid=member.role_details.get("department")).first().name
+    else:
+        time.sleep(15)
+        member.refresh_from_db()
+        if member.role_details and member.role_details.get("department"):
+            department = Department.objects.filter(uid=member.role_details.get("department")).first().name
+
+    call_mailchimp(
+        {
+            "email_address": member.user.email,
+            "status": "subscribed",
+            "merge_fields": {
+                "FNAME": member.user.first_name,
+                "LNAME": member.user.last_name,
+                "WORKSPACE": member.network.name,
+                "TITLE": member.primary_role if member.primary_role else "",
+                "DEPT": department,
+                "ULEVEL": ulevel,
+            },
+        }
+    )

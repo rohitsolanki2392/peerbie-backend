@@ -861,6 +861,14 @@ def add_member_to_mailchimp(member_id):
         if member.role_details and member.role_details.get("department"):
             department = Department.objects.filter(uid=member.role_details.get("department")).first().name
 
+    social_auth = member.user.social_auth.first()
+    social_reg_method = ""
+    if social_auth:
+        if "google" in social_auth.provider:
+            social_reg_method = "Google"
+        else:
+            social_reg_method = "Apple"
+
     call_mailchimp(
         {
             "email_address": member.user.email,
@@ -872,6 +880,10 @@ def add_member_to_mailchimp(member_id):
                 "TITLE": member.primary_role if member.primary_role else "",
                 "DEPT": department,
                 "ULEVEL": ulevel,
+                "USERID": str(member.user_id),
+                "LASTLOGIN": member.user.last_login if member.user.last_login else "",
+                "PLATFORM": member.user.profile.user_platform if member.user.profile.user_platform else "",
+                "METHOD": social_reg_method,
             },
         }
     )

@@ -202,7 +202,7 @@ class BaseView(generics.GenericAPIView):
 
         if (
             request.method == "POST"
-            and self.network
+            and self.network and self.network.network_type == 5
             and self.network.subscription_template
             and self.network.plan_quotas
         ):

@@ -995,7 +995,7 @@ class PostForNetworkView(PostListView):
 
     def get(self, request, network_uid):
         if not self.user.is_authenticated:
-            raise ErrorCredentials
+            raise ErrorCredentials()
 
         params = self.request.GET
         owner = params.get("owner", None)
@@ -1006,6 +1006,9 @@ class PostForNetworkView(PostListView):
 
         network = self.network
         member = self.member
+
+        if not member.member_role:
+            raise ErrorCredentials()
 
         # Get data from cache if there is no filters in the requests
         default_params = [

@@ -33,7 +33,7 @@ def post_to_albato_web_hook(content_type, content_uid):
         elif content_type == "post":
             object = PostSerializer(content, network=network).data
             event_type = "New Post"
-            if content.type == content.Types.EVENT.value:
+            if (content.type == content.Types.EVENT.value) or (content.type == content.Types.MEETING.value):
                 event_type = "New Event"
 
         try:

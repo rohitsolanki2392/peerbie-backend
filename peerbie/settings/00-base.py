@@ -627,5 +627,3 @@ EXCEPTION_URL_NAMES = [
 SLAVE_DB_NAME = "proxy_slave"
 
 ALBATO_WEBHOOK_URL = "https://h.albato.com/h/20043/IFDLNJda6KRDnaRYZGJIpw/"
-GDAL_LIBRARY_PATH = 'C:/OSGeo4W/bin/gdal308.dll'
-GEOS_LIBRARY_PATH='C:/OSGeo4W/bin/geos_c.dll'

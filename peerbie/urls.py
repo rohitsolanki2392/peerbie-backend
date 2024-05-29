@@ -34,7 +34,6 @@ from payments.views.payments import CouponVerifyView
 from users.views.custom_auth_helpers import CustomAuthorizationView, CustomTokenView
 from social_core.utils import setting_name
 
-from personal_ai.views import MemoryAPIView,MessageAPIView,UrlAPIView
 
 
 urlpatterns = [
@@ -121,9 +120,7 @@ urlpatterns = [
         GetToDoView.as_view(),
         name="get-todo-member",
     ),
-    path('api/memory/', MemoryAPIView.as_view(), name='memory-api'),
-    path('api/message/', MessageAPIView.as_view(), name='message-api'),
-    path('api/url_upload/',UrlAPIView.as_view(), name='url-api')
+    path('personal_ai/', include('personal_ai.urls')),
 ]
 
 

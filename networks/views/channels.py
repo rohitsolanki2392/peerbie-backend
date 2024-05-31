@@ -20,6 +20,8 @@ from generic.models import Invite
 from posts.models import Post
 from ..models import Network, Member, Channel, ChannelMember
 from ..forms import ChannelForm
+from issues.models import ToDo
+from folders.models import ToDoList
 
 # from users.models import ContactInformation, Tag
 from ..serializers import ChannelSerializer, ChannelMemberSerializer, MemberSerializer

@@ -1000,7 +1000,7 @@ class ToDoDetailView(ToDoListView):
             if not todo:
                 raise ErrorPermissions()
             serializer = ToDoSerializer(instance=todo).data
-            if "project" in serializer and todo.project:
+            if serializer.get("project") and todo.project:
                 serializer["project"][
                     "custom_privacy"
                 ] = todo.project.formatted_custom_privacy

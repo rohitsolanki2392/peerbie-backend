@@ -29,7 +29,7 @@ from networks.models import ChannelMember, Channel, Member
 from rest_framework_simplejwt.tokens import RefreshToken
 from folders.models import FolderContentsQuerySet
 from geo.models import Address, GeoDataSource, City
-from folders.models import Folder
+from folders.models import Folder, ToDoList
 from posts.models import Post
 
 # from issues.models import Issue, Customer, Project, Product

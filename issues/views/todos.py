@@ -1310,7 +1310,7 @@ class ToDoDetailView(ToDoListView):
                     ] = todo.title
                 if update_data:
                     send_project_update.delay(section.project.uid, update_data)
-
+        todo = ToDo.all_objects.get(uid=todo_uid)
         serializer = ToDoSerializer(instance=todo)
 
         return Response(serializer.data, status=status.HTTP_200_OK)

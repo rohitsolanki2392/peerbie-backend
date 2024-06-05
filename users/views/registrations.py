@@ -391,14 +391,14 @@ class RegistrationView(BaseView):
             "%Y-%m-%d %H:%M:00+0000"
         )
         lang = request.POST.get("l")
-        if email:
-            send_welcome_email.delay(
-                str(profile.user.id),
-                self.network.uid if self.network else None,
-                password,
-                country=None,
-                lang=lang,
-            )
+        # if email:
+        #     send_welcome_email.delay(
+        #         str(profile.user.id),
+        #         self.network.uid if self.network else None,
+        #         password,
+        #         country=None,
+        #         lang=lang,
+        #     )
 
         return Response(data)
 

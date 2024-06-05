@@ -167,6 +167,8 @@ class ProjectsListView(BaseView):
             channel = None
             data = self.data.copy()
             name = data.get("name")
+            if not name:
+                raise ErrorBadRequest("Name is required")
             if len(name) >= 100:
                 raise ErrorBadRequest("name cannot be greater than 100 characters")
             slug = slugify(name)

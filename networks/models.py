@@ -376,14 +376,14 @@ class Network(GeoObject, CacheableMixin):
             if date_time_object <= datetime.now():
                 return True
         return False
-    
+
     @property
     def integration_token(self):
         if self.integration_data:
             token = self.integration_data.get("sessionToken")
             return token
         return None
-    
+
     @property
     def default_reminder_settings(self):
         return {
@@ -2285,6 +2285,7 @@ def assign_welcome_tasks_new_member(sender, instance, created, raw, **kwargs):
 
     if created and instance.network:
         from posts.models import Post, Category
+        from networks.tasks import add_member_to_mailchimp
 
         if instance.type == Member.Types.Admin.value or instance.network.admin == instance.user:
             post = Post(
@@ -2337,6 +2338,8 @@ def assign_welcome_tasks_new_member(sender, instance, created, raw, **kwargs):
 
             instance.network.pinned_post = post
             post.save()
+
+        add_member_to_mailchimp.delay(str(instance.uid))
 
         # if instance.type == Member.Types.Admin.value or instance.network.admin == instance.user:
         #     from issues.tasks import create_assign_admin_tasks

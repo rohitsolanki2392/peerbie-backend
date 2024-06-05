@@ -20,6 +20,8 @@ from generic.models import Invite
 from posts.models import Post
 from ..models import Network, Member, Channel, ChannelMember
 from ..forms import ChannelForm
+from issues.models import ToDo
+from folders.models import ToDoList
 
 # from users.models import ContactInformation, Tag
 from ..serializers import ChannelSerializer, ChannelMemberSerializer, MemberSerializer
@@ -352,6 +354,8 @@ class ChannelDetailView(ChannelListView):
         for post in Post.objects.filter(channel=channel):
             post.choices.all().delete()
             post.delete()
+        ToDo.objects.filter(channel=channel).delete()
+        ToDoList.objects.filter(channel=channel).delete()
         InAppNotifications.objects.filter(channel=channel).delete()
         for channel_member in ChannelMember.objects.filter(channel=channel):
             member = channel_member.member

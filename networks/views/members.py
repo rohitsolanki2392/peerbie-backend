@@ -1368,15 +1368,15 @@ class MembershipVerification(GenericView):
             verified = True
             from networks.tasks import (
                 verify_member,
-                send_welcome_mail,
+                # send_welcome_mail,
                 mark_member_invited,
             )
 
             mark_member_invited.delay(member_uid)
-            if member and member.user and member.user.email:
-                lang = request.GET.get("l") or request.POST.get("l")
-                email = email or member.user.email
-                send_welcome_mail.delay(email, lang)
+            # if member and member.user and member.user.email:
+            #     lang = request.GET.get("l") or request.POST.get("l")
+            #     email = email or member.user.email
+            #     send_welcome_mail.delay(email, lang)
             verify_member.delay(member_uid)
             if agent.is_mobile:
                 url = member.network.app_url or settings.WEB_URL

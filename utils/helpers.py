@@ -822,6 +822,13 @@ def update_visible_users_with_member_creation(member_uid, channel_uid):
         content.visible_users = user_ids
         content.save()
 
+    apps = network.custom_customapp.exclude(visible_users=[member.user_id])
+    apps = get_privacy_filtered_results(member, apps, member.user, channel_uid)
+    for content in apps:
+        user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
+        content.visible_users = user_ids
+        content.save()
+
 
 def get_datetime_from_ts(ts):
     return datetime.utcfromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S+0000")

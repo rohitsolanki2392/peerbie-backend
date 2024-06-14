@@ -334,11 +334,11 @@ class ToDoListView(BaseView):
         if "date" in params:
             created_date = dparser.parse(params.get("date"), fuzzy=True).date()
             if assigned_conditions:
-                filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
+                reduced_filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
             elif filter_conditions:
-                filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
+                reduced_filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
             queryset = (
-                queryset.filter(filter_conditions)
+                queryset.filter(reduced_filter_conditions)
                 if filter_conditions
                 else queryset
             )
@@ -354,11 +354,11 @@ class ToDoListView(BaseView):
             start_date = today - timedelta(today.isoweekday())
             end_date = start_date + timedelta(days=7)
             if assigned_conditions:
-                filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
+                reduced_filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
             elif filter_conditions:
-                filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
+                reduced_filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
             queryset = (
-                queryset.filter(filter_conditions)
+                queryset.filter(reduced_filter_conditions)
                 if filter_conditions
                 else queryset
             )
@@ -374,11 +374,11 @@ class ToDoListView(BaseView):
             start_date = today + timedelta(7 - today.isoweekday())
             end_date = start_date + timedelta(days=7)
             if assigned_conditions:
-                filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
+                reduced_filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
             elif filter_conditions:
-                filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
+                reduced_filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
             queryset = (
-                queryset.filter(filter_conditions)
+                queryset.filter(reduced_filter_conditions)
                 if filter_conditions
                 else queryset
             )
@@ -393,11 +393,11 @@ class ToDoListView(BaseView):
             start_date = today.replace(day=1)
             end_date = today + relativedelta(day=1, months=+1, days=-1)
             if assigned_conditions:
-                filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
+                reduced_filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
             elif filter_conditions:
-                filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
+                reduced_filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
             queryset = (
-                queryset.filter(filter_conditions)
+                queryset.filter(reduced_filter_conditions)
                 if filter_conditions
                 else queryset
             )
@@ -411,12 +411,12 @@ class ToDoListView(BaseView):
             start_date = today.replace(day=1, month=1)
             end_date = start_date + relativedelta(years=1, days=-1)
             if assigned_conditions:
-                filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
+                reduced_filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
             elif filter_conditions:
-                filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
+                reduced_filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
 
             queryset = (
-                queryset.filter(filter_conditions)
+                queryset.filter(reduced_filter_conditions)
                 if filter_conditions
                 else queryset
             )
@@ -458,12 +458,12 @@ class ToDoListView(BaseView):
                 # queryset = queryset.filter(
                 #     closed_date__date__range=[start_of_month, end_of_month])
         if assigned_conditions:
-            filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
+            reduced_filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
         elif filter_conditions:
-            filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
+            reduced_filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
 
         queryset = (
-            queryset.filter(filter_conditions)
+            queryset.filter(reduced_filter_conditions)
             if filter_conditions
             else queryset
         )

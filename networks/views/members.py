@@ -499,7 +499,7 @@ class UserMembershipDetailView(BaseView):
         data = serializer.data
         member_role = {}
         if member.member_role:
-            member_role = member.get_member_role_info(member.user)
+            member_role = member.member_role.role.summarized_for_user(member.user, member)
         member_role["info"] = member.role_details
 
         data["member_role"] = member_role

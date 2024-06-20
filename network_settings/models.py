@@ -17,7 +17,7 @@ from django.contrib.postgres.fields import ArrayField
 from datetime import datetime, timedelta
 
 # from uuidfield import UUIDField
-# from django.utils import translation
+# from django.utils import translation as translate_locale
 from django.utils import translation
 from django.utils.translation import ugettext as _
 from django.db import models
@@ -2184,7 +2184,9 @@ class Role(models.Model, CacheableMixin):
     #     simplified = self.simplified
     #     return simplified
 
-    def summarized_for_user(self, user=None, member=None):
+    def summarized_for_user(self, user=None, member=None, lang=None):
+        if lang:
+            translate_locale.activate(lang)
         result = copy.deepcopy(GROUP_ROLES.get(self.slug, {}))
         response = []
         modified_date = {}

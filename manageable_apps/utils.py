@@ -84,10 +84,11 @@ class WorkFlow:
 
         for i in workflow["links"].keys():
             link = workflow["links"][i]
-            g.add_edge(
-                workflow_operators.index(link.get("fromOperator")),
-                workflow_operators.index(link.get("toOperator")),
-            )
+            if link.get("fromOperator") in workflow_operators and link.get("toOperator") in workflow_operators:
+                g.add_edge(
+                    workflow_operators.index(link.get("fromOperator")),
+                    workflow_operators.index(link.get("toOperator")),
+                )
 
         sequences = g.topological_sort()
 

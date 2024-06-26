@@ -620,6 +620,7 @@ EXCEPTION_URL_NAMES = [
     "get-networks-engagements",
     "networks-departments",
     "user-networks-root",
+    "list-members"
 ]
 
 

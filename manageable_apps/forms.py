@@ -182,7 +182,7 @@ class AppForm(forms.ModelForm):
         cleaned_data = self.remove_empty_fields(cleaned_data)
         return cleaned_data
 
-    def save_m2m(self, instance, user):
+    def save_m2m_relations(self, instance, user):
         "This method needs to be called after the instance has been saved"
         try:
             images = self.data.getlist("images")

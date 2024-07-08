@@ -302,6 +302,7 @@ class UserDetailView(BaseView):
 
         last_name = self.data.get("last_name", None)
         first_name = self.data.get("first_name", None)
+        cover_image_uid = self.data.get("cover_image", None)
 
         profile = user.profile
         contact = profile.contact
@@ -338,6 +339,8 @@ class UserDetailView(BaseView):
             profile.phone_number = self.data.get("phone_number")
         if self.data.get("gender"):
             profile.gender = self.data.get("gender")
+        if cover_image_uid and Upload.objects.filter(uid=cover_image_uid).exists():
+            profile.cover_image = Upload.objects.get(uid=cover_image_uid)
         if partnerstack:
             profile.source = Profile.Sources.PARTNERSTACK.value
         elif (

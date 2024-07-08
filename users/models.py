@@ -500,6 +500,13 @@ class Profile(models.Model, CacheableMixin):
 
     # Used to store albato informations
     integration_data = models.JSONField(null=True, blank=True)
+    cover_image = models.ForeignKey(
+        Upload,
+        null=True,
+        blank=True,
+        related_name="profile_cover_image",
+        on_delete=models.SET_NULL,
+    )
 
     # def __str__(self):
     #     return "Profile for: %s" % self.user.username

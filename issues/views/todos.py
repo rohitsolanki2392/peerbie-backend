@@ -666,7 +666,7 @@ class ToDoListView(BaseView):
                     todo.priority = ToDo.PriorityType.NONE.value
                 if "number_of_opens" in data and data["number_of_opens"].isdigit():
                     todo.number_of_opens = data.get("number_of_opens")
-                todo.saved_from = "issues/views/todos/ln:436"
+                todo.saved_from = "issues/views/todos/ln:669"
                 todo.save()
                 image_saved = False
                 if data.get("images", None):
@@ -730,7 +730,7 @@ class ToDoListView(BaseView):
                 if valid_assigned_users:
                     assigned_user = valid_assigned_users.pop()
                     todo.assignee = assigned_user
-                    todo.saved_from = "issues/views/todos/ln:483"
+                    todo.saved_from = "issues/views/todos/ln:733"
                     todo.save()
                     if todo.assignee != self.user:
                         inappnotification_type = InAppNotificationType.objects.get(
@@ -755,7 +755,7 @@ class ToDoListView(BaseView):
                     user_id=self.user.id,
                     network_id=todo.network_id,
                 )
-                todo.saved_from = "issues/views/todos/ln:497"
+                todo.saved_from = "issues/views/todos/ln:758"
                 todo.save()
 
                 for assigned_user in valid_assigned_users:
@@ -764,7 +764,7 @@ class ToDoListView(BaseView):
                     new_todo.assignee = assigned_user
                     new_todo.save()
                     new_todo.share_url = generate_branch_io_share_url(new_todo)
-                    new_todo.saved_from = "issues/views/todos/ln:506"
+                    new_todo.saved_from = "issues/views/todos/ln:767"
                     new_todo.save()
                     multiple_todos_uids.append(new_todo.uid)
                     image_saved = False
@@ -1448,6 +1448,7 @@ class ToDoForUserListView(ToDoListView):
 
         linked_issue = linked_post = None
         assigned_users = []
+        set_assigned_user = False
         if self.user.is_authenticated:
             data = self.data.copy()
             images = data.getlist("images", [])
@@ -1477,6 +1478,7 @@ class ToDoForUserListView(ToDoListView):
                 assigned_users = data.getlist("assigned_user")
             except:
                 assigned_users = data.get("assigned_user", None)
+            form_assigned_users = assigned_users
             if isinstance(assigned_users, str):
                 assigned_users = assigned_users.split(",")
             if len(assigned_users) == 1:
@@ -1517,7 +1519,7 @@ class ToDoForUserListView(ToDoListView):
                         User.objects.filter(profile__uid=uname).first()
                     )
 
-            data["assigned_user"] = None
+            # data["assigned_user"] = None
             custom_privacy = data.get("custom_privacy", None)
             if (
                 data.get("network")
@@ -1593,7 +1595,8 @@ class ToDoForUserListView(ToDoListView):
                     )
                     todo.content_uid = parent_content_uid
                     todo.type = ToDo.Types.SUB_TASK.value
-                todo.saved_from = "issues/views/todos/ln:1171"
+                todo.form_data = form_assigned_users
+                todo.saved_from = "issues/views/todos/ln:1599"
                 todo.save()
                 image_saved = False
                 if data.get("images", None):
@@ -1657,7 +1660,7 @@ class ToDoForUserListView(ToDoListView):
                 if valid_assigned_users:
                     assigned_user = valid_assigned_users.pop()
                     todo.assignee = assigned_user
-                    todo.saved_from = "issues/views/todos/ln:1218"
+                    todo.saved_from = "issues/views/todos/ln:1663"
                     todo.save()
                     if todo.assignee != self.user:
                         inappnotification_type = InAppNotificationType.objects.get(
@@ -1666,6 +1669,11 @@ class ToDoForUserListView(ToDoListView):
                         todo.create_inappnotifications(
                             self.user, inappnotification_type
                         )
+                else:
+                    if not todo.assignee:
+                        todo.assignee = todo.user
+                        todo.saved_from = "issues/views/todos/ln:1675"
+                        todo.save()
 
                 todo.share_url = generate_branch_io_share_url(todo)
                 member_id = self.member.uid if self.member else None
@@ -1677,8 +1685,6 @@ class ToDoForUserListView(ToDoListView):
                     user_id=self.user.id,
                     network_id=todo.network_id,
                 )
-                todo.saved_from = "issues/views/todos/ln:1229"
-                todo.save()
 
                 for assigned_user in valid_assigned_users:
                     new_todo = todo
@@ -1686,7 +1692,7 @@ class ToDoForUserListView(ToDoListView):
                     new_todo.assignee = assigned_user
                     new_todo.save()
                     new_todo.share_url = generate_branch_io_share_url(new_todo)
-                    new_todo.saved_from = "issues/views/todos/ln:1238"
+                    new_todo.saved_from = "issues/views/todos/ln:1695"
                     new_todo.save()
                     multiple_todos_uids.append(new_todo.uid)
                     image_saved = False
@@ -2155,7 +2161,7 @@ class ToDoSubTasksOrderView(BaseView):
                     sub_task = ToDo.sub_tasks.get(uid=item["uid"])
                     if sub_task.content == todo:
                         sub_task.order = int(item["order"])
-                        sub_task.saved_from = "networks/views/networks/ln:310"
+                        sub_task.saved_from = "networks/views/networks/ln:2164"
                         sub_task.save()
         return Response(status=status.HTTP_200_OK)
 

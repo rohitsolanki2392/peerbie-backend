@@ -60,6 +60,7 @@ from users.tasks import create_user_identity_in_mongo, verify_email
 from devices.tasks import update_device_badge_count
 from geoip2.errors import AddressNotFoundError
 from payments.models import CouponCode
+from uploads.models import Upload
 
 
 class NoUnderscoreBeforeNumberCamelCaseJSONParser(CamelCaseJSONParser):

@@ -338,7 +338,6 @@ class Project_planAPIView(APIView):
         memory_api_view = MemoryAPIView()
         return memory_api_view.send_to_memory_api(json.dumps(payload))
 
-
 class Task_planAPIView(APIView):
     permission_classes = (IsAuthenticated,)
 
@@ -530,7 +529,6 @@ class CombinedTeamDataView(APIView):
         message_api_view = MessageAPIView()
         return message_api_view.send_request(payload)
 
-
 class CombinedProjectDataView(APIView):
     permission_classes = (IsAuthenticated,)
 
@@ -684,7 +682,7 @@ class CombinedProjectDataView(APIView):
     def send_message(self, payload):
         message_api_view = MessageAPIView()
         return message_api_view.send_request(payload)
-    
+
 class CombinedEmployeeDataView(APIView):
     permission_classes = (IsAuthenticated,)
 
@@ -809,7 +807,6 @@ class CombinedEmployeeDataView(APIView):
         message_api_view = MessageAPIView()
         return message_api_view.send_request(payload)
     
-
 class SuggestProjectTask(APIView):
     permission_classes = (IsAuthenticated,)
 

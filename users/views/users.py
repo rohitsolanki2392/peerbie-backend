@@ -955,10 +955,10 @@ class CurrentUserView(BaseView):
             "%Y-%m-%d %H:%M:00+0000"
         )
         return Response(data)
-
+import json
 
 class AuthTokenObtainPairView(TokenObtainPairView):
-    serializer_class = AuthTokenObtainPairSerializer
+    # serializer_class = AuthTokenObtainPairSerializer
 
     def post(self, request, *args, **kwargs):
         data = request.POST.copy()
@@ -969,143 +969,145 @@ class AuthTokenObtainPairView(TokenObtainPairView):
             raise ErrorBadRequest(_("Invalid username."))
         if user and not user.check_password(password):
             raise ErrorBadRequest(_("Invalid password."))
+        print("result ke uperrrrrrrrrrrrrrrrrrr")
         result = super().post(request, *args, **kwargs)
+        print("result-----------------------------------------------",result)
         if user:
             update_last_login(None, user)
             device_token = request.POST.get("device_token") or request.POST.get(
                 "deviceToken"
             )
-            if not device_token:
-                # print("login-alert", user.username)
-                from user_agents import parse
+            # if not device_token:
+            #     print("login-alert", user.username)
+            #     from user_agents import parse
 
-                agent = parse(request.META.get("HTTP_USER_AGENT", ""))
-                if not agent.is_pc:
-                    device_name = "{0}-{1}({2})".format(
-                        agent.device.brand, agent.device.model, agent.os.family
-                    )
-                else:
-                    device_name = "{0}-{1}({2})".format(
-                        agent.browser.family,
-                        agent.browser.version_string,
-                        agent.os.family,
-                    )
+            #     agent = parse(request.META.get("HTTP_USER_AGENT", ""))
+            #     if not agent.is_pc:
+            #         device_name = "{0}-{1}({2})".format(
+            #             agent.device.brand, agent.device.model, agent.os.family
+            #         )
+            #     else:
+            #         device_name = "{0}-{1}({2})".format(
+            #             agent.browser.family,
+            #             agent.browser.version_string,
+            #             agent.os.family,
+            #         )
 
-                near_params = data.get("near")
-                try:
-                    from django.contrib.gis.geos import Point
+            #     near_params = data.get("near")
+            #     try:
+            #         from django.contrib.gis.geos import Point
 
-                    lst = near_params.strip().split(",")
-                    lat, lon = (float(lst[0]), float(lst[1]))
-                    point = Point(lon, lat)
-                except:
-                    point = None
-                    lat = lon = None
+            #         lst = near_params.strip().split(",")
+            #         lat, lon = (float(lst[0]), float(lst[1]))
+            #         point = Point(lon, lat)
+            #     except:
+            #         point = None
+            #         lat = lon = None
 
-                from django.contrib.gis.measure import D
+            #     from django.contrib.gis.measure import D
 
-                city = city_name = None
-                if point:
-                    city = City.objects.filter(
-                        point__distance_lte=(point, D(m=500))
-                    ).first()
-                if city:
-                    city_name = city.name
-                    city_name = (
-                        city_name + ", {0}".format(city.country.name)
-                        if city.country
-                        else city_name
-                    )
-                if not (lat and lon) and not city_name:
-                    import requests
+            #     city = city_name = None
+            #     if point:
+            #         city = City.objects.filter(
+            #             point__distance_lte=(point, D(m=500))
+            #         ).first()
+            #     if city:
+            #         city_name = city.name
+            #         city_name = (
+            #             city_name + ", {0}".format(city.country.name)
+            #             if city.country
+            #             else city_name
+            #         )
+            #     if not (lat and lon) and not city_name:
+            #         import requests
 
-                    client_ip_address = (
-                        request.META.get("HTTP_X_FORWARDED_FOR")
-                        or request.META["REMOTE_ADDR"]
-                    )
-                    from django.contrib.gis.geoip2 import GeoIP2
+            #         client_ip_address = (
+            #             request.META.get("HTTP_X_FORWARDED_FOR")
+            #             or request.META["REMOTE_ADDR"]
+            #         )
+            #         from django.contrib.gis.geoip2 import GeoIP2
 
-                    g = GeoIP2()
-                    try:
-                        city_data = g.city(client_ip_address)
-                        city_name = city_data.get("city")
-                        lat = city_data.get("latitude")
-                        lon = city_data.get("longitude")
-                    except AddressNotFoundError:
-                        url = "https://ipapi.co/{0}/json/".format("client_ip_address")
-                        try:
-                            response = requests.get(url)
-                            if response.status_code == 200:
-                                city_name = response.json().get("city")
-                        except:
-                            pass
-                if not city_name and (lat and lon):
-                    import requests
+            #         g = GeoIP2()
+            #         try:
+            #             city_data = g.city(client_ip_address)
+            #             city_name = city_data.get("city")
+            #             lat = city_data.get("latitude")
+            #             lon = city_data.get("longitude")
+            #         except AddressNotFoundError:
+            #             url = "https://ipapi.co/{0}/json/".format("client_ip_address")
+            #             try:
+            #                 response = requests.get(url)
+            #                 if response.status_code == 200:
+            #                     city_name = response.json().get("city")
+            #             except:
+            #                 pass
+            #     if not city_name and (lat and lon):
+            #         import requests
 
-                    ip_location_url = "http://api.geonames.org/findNearbyPlaceNameJSON?lat={0}&lng={1}&username={2}".format(
-                        lat, lon, settings.GEONAMES_USERNAME
-                    )
-                    response = requests.get(ip_location_url)
-                    city_data = response.json().get("geonames")
-                    if city_data:
-                        country_name = city_data[0].get("countryName")
-                        city_name = city_data[0].get("name") or city_data[0].get(
-                            "toponymName"
-                        )
-                        city_name = city_name + ", " + country_name
-                    else:
-                        import overpy
+            #         ip_location_url = "http://api.geonames.org/findNearbyPlaceNameJSON?lat={0}&lng={1}&username={2}".format(
+            #             lat, lon, settings.GEONAMES_USERNAME
+            #         )
+            #         response = requests.get(ip_location_url)
+            #         city_data = response.json().get("geonames")
+            #         if city_data:
+            #             country_name = city_data[0].get("countryName")
+            #             city_name = city_data[0].get("name") or city_data[0].get(
+            #                 "toponymName"
+            #             )
+            #             city_name = city_name + ", " + country_name
+            #         else:
+            #             import overpy
 
-                        api = overpy.Overpass()
-                        response = api.query(
-                            """
-                            [out:json];
-                            node['place'](around:1000,{0}, {1});
-                            out;
-                            """.format(
-                                lat, lon
-                            )
-                        )
-                        if response.nodes:
-                            city_name = response.nodes[0].tags.get("name")
-                from django.contrib.sites.models import Site
+            #             api = overpy.Overpass()
+            #             response = api.query(
+            #                 """
+            #                 [out:json];
+            #                 node['place'](around:1000,{0}, {1});
+            #                 out;
+            #                 """.format(
+            #                     lat, lon
+            #                 )
+            #             )
+            #             if response.nodes:
+            #                 city_name = response.nodes[0].tags.get("name")
+            #     from django.contrib.sites.models import Site
 
-                if user.profile.country and user.profile.country.default_locale:
-                    country = user.profile.country
-                    language = country.default_locale
-                    if language:
-                        translation.activate(language.code)
-                elif user.profile.language:
-                    language = user.profile.language.code
-                    translation.activate(language)
-                from devices.tasks import login_alert_email
+            #     if user.profile.country and user.profile.country.default_locale:
+            #         country = user.profile.country
+            #         language = country.default_locale
+            #         if language:
+            #             translation.activate(language.code)
+            #     elif user.profile.language:
+            #         language = user.profile.language.code
+            #         translation.activate(language)
+            #     from devices.tasks import login_alert_email
 
-                site = Site.objects.all()[0]
-                base_url = site.domain
-                context = {
-                    "password_reset_url": "{0}{1}".format(
-                        base_url, reverse("auth_password_reset")
-                    ),
-                    "subject": _("Security alert"),
-                    "footer": _(
-                        "You received this email to let you know about important changes to your PeerBie account."
-                    ),
-                    "activity": _("Reset my password"),
-                    "username": user.username,
-                    "device": device_name,
-                    "time": datetime.utcnow().strftime("%Y-%m-%d %H:%M"),
-                    "location": city_name or "",
-                    "message_title": _("New device signed in to"),
-                    "message": _(
-                        "Your Peerbie Account was just signed in to from a new device."
-                    )
-                    + _("You're getting this email to make sure it was you."),
-                }
+            #     site = Site.objects.all()[0]
+            #     base_url = site.domain
+            #     context = {
+            #         "password_reset_url": "{0}{1}".format(
+            #             base_url, reverse("auth_password_reset")
+            #         ),
+            #         "subject": _("Security alert"),
+            #         "footer": _(
+            #             "You received this email to let you know about important changes to your PeerBie account."
+            #         ),
+            #         "activity": _("Reset my password"),
+            #         "username": user.username,
+            #         "device": device_name,
+            #         "time": datetime.utcnow().strftime("%Y-%m-%d %H:%M"),
+            #         "location": city_name or "",
+            #         "message_title": _("New device signed in to"),
+            #         "message": _(
+            #             "Your Peerbie Account was just signed in to from a new device."
+            #         )
+            #         + _("You're getting this email to make sure it was you."),
+            #     }
 
-                login_alert_email.delay(context, user.email)
-                udid = uuid4().hex
-                result.data["device_token"] = udid
-                translation.activate("en")
+                # login_alert_email.delay(context, user.email)
+                # udid = uuid4().hex
+                # result.data["device_token"] = udid
+                # translation.activate("en")
         return result
 
 

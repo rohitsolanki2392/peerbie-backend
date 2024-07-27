@@ -955,8 +955,7 @@ class CurrentUserView(BaseView):
             "%Y-%m-%d %H:%M:00+0000"
         )
         return Response(data)
-import json
-
+        
 class AuthTokenObtainPairView(TokenObtainPairView):
     # serializer_class = AuthTokenObtainPairSerializer
 

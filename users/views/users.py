@@ -957,7 +957,7 @@ class CurrentUserView(BaseView):
         return Response(data)
         
 class AuthTokenObtainPairView(TokenObtainPairView):
-    # serializer_class = AuthTokenObtainPairSerializer
+    serializer_class = AuthTokenObtainPairSerializer
 
     def post(self, request, *args, **kwargs):
         data = request.POST.copy()
@@ -968,9 +968,7 @@ class AuthTokenObtainPairView(TokenObtainPairView):
             raise ErrorBadRequest(_("Invalid username."))
         if user and not user.check_password(password):
             raise ErrorBadRequest(_("Invalid password."))
-        print("result ke uperrrrrrrrrrrrrrrrrrr")
         result = super().post(request, *args, **kwargs)
-        print("result-----------------------------------------------",result)
         if user:
             update_last_login(None, user)
             device_token = request.POST.get("device_token") or request.POST.get(

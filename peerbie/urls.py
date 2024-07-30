@@ -35,7 +35,6 @@ from users.views.custom_auth_helpers import CustomAuthorizationView, CustomToken
 from social_core.utils import setting_name
 
 
-
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("staff/", staff_admin.urls),
@@ -120,7 +119,6 @@ urlpatterns = [
         GetToDoView.as_view(),
         name="get-todo-member",
     ),
-    path('personal_ai/', include('personal_ai.urls')),
 ]
 
 

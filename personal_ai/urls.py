@@ -8,7 +8,6 @@ urlpatterns = [
     path('summarize_text/',SummarizeAPIView.as_view(),name = 'summarize-api'),
     path('better_text/',Better_textAPIView.as_view(),name='better-api'),
     path('write_post/',Write_postAPIView.as_view(),name='write_post-api')
-   
 ]
 
     

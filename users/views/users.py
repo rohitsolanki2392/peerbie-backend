@@ -959,8 +959,7 @@ class CurrentUserView(BaseView):
             "%Y-%m-%d %H:%M:00+0000"
         )
         return Response(data)
-
-
+        
 class AuthTokenObtainPairView(TokenObtainPairView):
     serializer_class = AuthTokenObtainPairSerializer
 
@@ -980,7 +979,7 @@ class AuthTokenObtainPairView(TokenObtainPairView):
                 "deviceToken"
             )
             if not device_token:
-                # print("login-alert", user.username)
+                print("login-alert", user.username)
                 from user_agents import parse
 
                 agent = parse(request.META.get("HTTP_USER_AGENT", ""))

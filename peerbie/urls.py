@@ -1,5 +1,6 @@
 """peerbie URL Configuration
 """
+
 from django.contrib import admin
 from django.conf import settings
 from django.conf.urls.static import static
@@ -33,7 +34,6 @@ from django.urls import re_path
 from payments.views.payments import CouponVerifyView
 from users.views.custom_auth_helpers import CustomAuthorizationView, CustomTokenView
 from social_core.utils import setting_name
-
 
 
 urlpatterns = [
@@ -120,7 +120,6 @@ urlpatterns = [
         GetToDoView.as_view(),
         name="get-todo-member",
     ),
-    path('personal_ai/', include('personal_ai.urls')),
 ]
 
 

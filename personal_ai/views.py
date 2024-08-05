@@ -21,7 +21,7 @@ UU_API_URL = settings.UU_API_URL
 
 class APIViewMixin:
 
-    def send_to_api(self, url, payload):
+    def send_request(self, url, payload):
         """Send data to the Memory API endpoint."""
         headers = {"Content-Type": "application/json", "x-api-key": API_KEY}
         response = requests.post(url, headers=headers, data=payload)
@@ -30,7 +30,7 @@ class APIViewMixin:
     def memory_store(self, payload):
         memory_api_view = MemoryAPIView()
         json_payload = json.dumps(payload)
-        return memory_api_view.send_to_api(json_payload)
+        return memory_api_view.send_request(json_payload)
 
     def send_message(self, payload):
         message_api_view = MessageAPIView()
@@ -126,7 +126,7 @@ class UrlAPIView(APIView, APIViewMixin):
     def post(self, request):
         try:
             payload = json.loads(request.body)
-            response = self.send_to_api(UU_API_URL, payload)
+            response = self.send_request(UU_API_URL, payload)
             return Response(response.json(), status=response.status_code)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)

@@ -23,18 +23,19 @@ class APIViewMixin:
 
     def send_request(self, url, payload):
         """Send data to the Memory API endpoint."""
+        print(payload, ">>>>>>>>>>>>>")
+        payload = json.dumps(payload)
         headers = {"Content-Type": "application/json", "x-api-key": API_KEY}
         response = requests.post(url, headers=headers, data=payload)
         return response
 
     def memory_store(self, payload):
         memory_api_view = MemoryAPIView()
-        json_payload = json.dumps(payload)
-        return memory_api_view.send_request(json_payload)
+        return memory_api_view.send_request(MM_API_URL, payload)
 
     def send_message(self, payload):
         message_api_view = MessageAPIView()
-        return message_api_view.send_request(payload)
+        return message_api_view.send_request(MS_API_URL, payload)
 
 
 class MemoryAPIView(APIView, APIViewMixin):
@@ -45,8 +46,8 @@ class MemoryAPIView(APIView, APIViewMixin):
         try:
             file = request.FILES.get("file")
             file_text = self.extract_text_from_file(file)
-            payload = json.dumps({"Text": file_text}) if file_text else json.dumps(json.loads(request.body))
-            response = self.send_to_api(MM_API_URL, payload)
+            payload = {"Text": file_text} if file_text else json.loads(request.body)
+            response = self.send_request(MM_API_URL, payload)
             return Response(response.json(), status=response.status_code)
         except Exception as e:
             return Response(

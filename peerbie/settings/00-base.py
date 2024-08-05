@@ -62,7 +62,7 @@ INSTALLED_APPS = [
     "oauth2_provider",
     "rest_framework_swagger",
     "simple_history",
-    "personal_ai"
+    "personal_ai",
 ]
 
 MIDDLEWARE = [
@@ -156,11 +156,9 @@ SIMPLE_JWT = {
 
 
 SWAGGER_SETTINGS = {
-    "SECURITY_DEFINITIONS": {
-        "api_key": {"type": "apiKey", "in": "header", "name": "Authorization"}
-    },
-    'LOGIN_URL': '/accounts/login/', 
-    'LOGOUT_URL': '/accounts/logout/'
+    "SECURITY_DEFINITIONS": {"api_key": {"type": "apiKey", "in": "header", "name": "Authorization"}},
+    "LOGIN_URL": "/accounts/login/",
+    "LOGOUT_URL": "/accounts/logout/",
 }
 
 
@@ -630,7 +628,7 @@ ALBATO_WEBHOOK_URL = "https://h.albato.com/h/20043/IFDLNJda6KRDnaRYZGJIpw/"
 
 # Personal ai API Credentials
 
-API_KEY = "Write the Personal AI access API_KEY"
+PERSONAL_AI_API_KEY = "_mkAt1oXFmCzd4JdayQpAuUkksuvErS2"
 MM_API_URL = "https://api.personal.ai/v1/memory"
 AIMS_API_URL = "https://api.personal.ai/v1/message"
 MS_API_URL = "https://api-enterprise.personal.ai/v1/message"

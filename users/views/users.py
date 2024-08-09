@@ -495,12 +495,13 @@ class UserDetailView(BaseView):
         )
 
     def delete(self, request, username):
+        from payments.models import Reward
         profile = get_object_or_404(Profile, uid=username)
         user = profile.user
         if not self.user == user:
             raise ErrorPermissions()
-        for member in Member.objects.filter(user=user):
-            member.delete()
+        Member.objects.filter(user=user).delete()
+        Reward.objects.filter(user=user).delete()
         user.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 

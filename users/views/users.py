@@ -499,6 +499,8 @@ class UserDetailView(BaseView):
         user = profile.user
         if not self.user == user:
             raise ErrorPermissions()
+        for member in Member.objects.filter(user=user):
+            member.delete()
         user.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 

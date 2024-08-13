@@ -3160,6 +3160,9 @@ def update_todo_socket(sender, instance, created, raw, **kwargs):
     import pika
     from django.conf import settings
 
+    if not created and (datetime.now() - instance.modified).total_seconds() > 120:
+        return
+
     # Start the connection
     parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
     connection = pika.BlockingConnection(parameters)

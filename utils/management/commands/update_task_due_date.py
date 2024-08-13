@@ -39,22 +39,26 @@ class Command(BaseCommand):
 
         get_lock("update_task_due_date")
 
+        todos = []
         for todo in ToDo.objects.filter(
             status=ToDo.Status.OPEN.value,
             created__gte=datetime.now() - timedelta(days=100),
         ):
             todo.update_due_time
 
-            post_save.disconnect(
-                update_todo_report_and_counts,
-                sender=ToDo,
-                dispatch_uid="update_todo_report_and_counts",
-            )
+            # post_save.disconnect(
+            #     update_todo_report_and_counts,
+            #     sender=ToDo,
+            #     dispatch_uid="update_todo_report_and_counts",
+            # )
             todo.saved_from = "update_task_due_date"
-            todo.save()
-            print(todo.uid, todo.due_time)
-            post_save.connect(
-                update_todo_report_and_counts,
-                sender=ToDo,
-                dispatch_uid="update_todo_report_and_counts",
-            )
+            todos.append(todo)
+            # todo.save()
+            # print(todo.uid, todo.due_time)
+            # post_save.connect(
+            #     update_todo_report_and_counts,
+            #     sender=ToDo,
+            #     dispatch_uid="update_todo_report_and_counts",
+            # )
+
+        ToDo.objects.bulk_update(todos, ["due_time", "saved_from"], batch_size=100)

@@ -4411,9 +4411,9 @@ class NetworkInvite(BaseView):
             "user": self.user.profile.get_full_name
         }
 
-        from_email = "no-reply@peerbie.com"
+        from_email = settings.DEFAULT_FROM_EMAIL
         message = _(
-            "Hey, I am inviting you to %(network_name)s to collaborate in Peerbie. Here is the invitation link %(invite_url)s"
+            "Hey, I am inviting you to %(network_name)s to collaborate. Here is the invitation link %(invite_url)s"
         ) % {
             "network_name": network.name,
             "invite_url": network.share_url,

@@ -64,10 +64,9 @@ RECORD_LOCATION_DISTANCE = getattr(settings, "DEVICE_RECORD_LOCATION_DISTANCE_M"
 @task
 def login_alert_email(content, email):
     subject = content.get("subject")
-    from_email = "no-reply@peerbie.com"
 
     message = get_template("email/login_alert.html").render(content)
-    msg = EmailMessage(subject, message, to=[email], from_email=from_email)
+    msg = EmailMessage(subject, message, to=[email], from_email=settings.DEFAULT_FROM_EMAIL)
     with open(finders.find("img/date.png"), "rb") as f:
         time_icon = f.read()
         time_icon = MIMEImage(time_icon)

@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from networks.models import Member
 from payments.models import NetworkCurrentPlan
 from django.core.mail import send_mail
+from django.conf import settings
 
 from users.tasks import payment_reminder_email, account_deletion_reminder_email
 
@@ -147,7 +148,7 @@ class Command(BaseCommand):
                 len(expired),
             ),
             subject_string,
-            "no-reply@peerbie.com",
+            settings.DEFAULT_FROM_EMAIL,
             ["semih@peerbie.com ", "sales@peerbie.com", "peerbie@googlegroups.com"],
             fail_silently=True,
         )

@@ -1236,8 +1236,8 @@ class MembershipReVerification(BaseView):
                         ),
                         "peerbie_url": peerbie_url,
                         "verification_link": verify_link,
-                        "footer": _("Sent by Peerbie app %(email)s ")
-                        % {"email": "hello@peerbie.com"},
+                        "footer": _("Sent by %(network)s app %(email)s ")
+                        % {"network": member.network.formatted_name, "email": settings.DEFAULT_FROM_EMAIL},
                     }
                     membership_verification_email.delay(
                         context, email, str(member.network_id)

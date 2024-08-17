@@ -1004,6 +1004,23 @@ GROUP_ROLES = {
                     "valueLabel": None,
                 },
             ),
+            (
+                "workplace_today",
+                {
+                    "model": "Member",
+                    "name": _("Workplace Today"),
+                    "field": "workplace_today",
+                    "key": "workplace_today",
+                    "type": "text",
+                    "filterable": True,
+                    "visible": True,
+                    "mandatory": True,
+                    "value": None,
+                    "simple": True,
+                    "CP": True,
+                    "valueLabel": None,
+                },
+            ),
         ]
     ),
     "community-member": OrderedDict(

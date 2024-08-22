@@ -2511,6 +2511,7 @@ class ActiveMembersListView(BaseView):
         if workplace_today:
             member.workplace_today = workplace_today
             member.save()
+            member.delete_from_cache()
         data = ast.literal_eval(data)
         if no_task_uids:
             no_task_uids = ast.literal_eval(no_task_uids)

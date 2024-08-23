@@ -3,6 +3,7 @@ from datetime import datetime
 from celery.decorators import task
 from django.core.mail import EmailMessage, send_mail
 from django.template.loader import get_template
+from django.conf import settings
 
 from payments.partnerstack_helpers import PartnerStack
 
@@ -20,7 +21,7 @@ def send_sales_mail(
     amount,
 ):
 
-    from_email = "no-reply@peerbie.com"
+    from_email = settings.DEFAULT_FROM_EMAIL
     to_email = "sales@peerbie.com"
 
     template_name = "email/email_template.html"
@@ -50,7 +51,7 @@ def send_sales_mail(
 
 @task
 def send_invoice_email(data):
-    from_email = "no-reply@peerbie.com"
+    from_email = settings.DEFAULT_FROM_EMAIL
     template_name = "email/email_template.html"
     invoice_type = data.get("type")
     data = data.get("data") or data
@@ -193,7 +194,7 @@ def send_request_dump_email(
     if "127.0.0.1" in host or "localhost" in host:
         print("Disabling for ", host)
         return False
-    from_email = "no-reply@peerbie.com"
+    from_email = settings.DEFAULT_FROM_EMAIL
     send_mail(
         subject,
         body,
@@ -205,7 +206,7 @@ def send_request_dump_email(
 
 @task
 def send_manual_payment_receipt(plan_id, interval, seats, amount_paid, invoice_number):
-    from_email = "no-reply@peerbie.com"
+    from_email = settings.DEFAULT_FROM_EMAIL
     template_name = "email/email_template.html"
     from payments.models import NetworkCurrentPlan
 

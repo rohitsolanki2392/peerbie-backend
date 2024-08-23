@@ -3,6 +3,7 @@ import logging
 
 from django.core.management.base import BaseCommand
 from datetime import datetime, timedelta
+from django.conf import settings
 
 from generic.models import Invite
 from networks.models import Member
@@ -45,7 +46,7 @@ class Command(BaseCommand):
         send_mail(
             "Promo emails report {0}".format(datetime.now().strftime("%d %B %Y")),
             actions,
-            "no-reply@peerbie.com",
+            settings.DEFAULT_FROM_EMAIL,
             ["sudheerkdty@gmail.com"],
             fail_silently=True,
         )

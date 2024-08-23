@@ -6,6 +6,7 @@ from django.core.mail import EmailMessage
 from django.core.management.base import BaseCommand
 
 from payments.models import CouponCode
+from django.conf import settings
 
 
 class Command(BaseCommand):
@@ -30,7 +31,7 @@ class Command(BaseCommand):
         email = EmailMessage(
             "AppSumo coupon codes",
             "AppSumo csv codes has been attached in email.",
-            "no-reply@peerbie.com",
+            settings.DEFAULT_FROM_EMAIL,
             ["kishorekdty@gmail.com"],
         )
         email.attach("file.csv", csvfile.getvalue(), "text/csv")

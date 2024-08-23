@@ -370,7 +370,7 @@ class Command(BaseCommand):
         send_mail(
             "Promo emails report {0}".format(datetime.now().strftime("%d %B %Y")),
             actions,
-            "no-reply@peerbie.com",
+            settings.DEFAULT_FROM_EMAIL,
             ["sudheerkdty@gmail.com"],
             fail_silently=True,
         )

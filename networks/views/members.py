@@ -663,6 +663,9 @@ class UserMembershipDetailView(BaseView):
             member.bio_line = self.data.get("bio_line")
         if self.data.get("apps_used"):
             member.apps_used = self.data.get("apps_used")
+        workplace_today = self.data.get("workplace_today", None)
+        if workplace_today:
+            member.workplace_today = workplace_today
         if self.data.get("visibility"):
             visibility = self.data.get("visibility")
             if visibility in [True, 1, "1", "True", "true"]:
@@ -1236,8 +1239,8 @@ class MembershipReVerification(BaseView):
                         ),
                         "peerbie_url": peerbie_url,
                         "verification_link": verify_link,
-                        "footer": _("Sent by Peerbie app %(email)s ")
-                        % {"email": "hello@peerbie.com"},
+                        "footer": _("Sent by %(network)s app %(email)s ")
+                        % {"network": member.network.formatted_name, "email": settings.DEFAULT_FROM_EMAIL},
                     }
                     membership_verification_email.delay(
                         context, email, str(member.network_id)

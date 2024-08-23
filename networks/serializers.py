@@ -243,6 +243,7 @@ class MemberListSerializer(BaseModelSerializer):
             # 'account_notification_count': obj.account_notification_count,
             "privacy_settings": obj.privacy_settings,
             "apps_used": obj.apps_used,
+            "workplace_today": obj.workplace_today
         }
 
     def get_role_slug(self, obj):
@@ -323,6 +324,7 @@ class MemberSerializer(BaseModelSerializer):
             "privacy_settings": obj.privacy_settings,
             "apps_used": obj.apps_used,
             "is_manager": self.get_manager(obj),
+            "workplace_today": obj.workplace_today,
         }
 
     def get_muted(self, obj):
@@ -363,6 +365,7 @@ class MemberSerializer(BaseModelSerializer):
 class MemberBaseSerializer(BaseModelSerializer):
     def _summarized(self, obj):
         data = self._simplified(obj)
+        data["workplace_today"] = obj.workplace_today
         return data
 
     @cached(version=3)
@@ -377,6 +380,7 @@ class MemberBaseSerializer(BaseModelSerializer):
                 "availability_status": obj.availability_status,
                 "paid": obj.paid,
                 "privacy_settings": obj.privacy_settings,
+                "workplace_today": obj.workplace_today
             }
         )
         return data

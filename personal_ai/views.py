@@ -22,7 +22,7 @@ from users.serializers import ActivityLogSerializer
 from generic.models import Like, Comment
 
 
-API_KEY = settings.PERSONAL_AI_API_KEY
+API_KEY = settings.API_KEY
 MM_API_URL = settings.MM_API_URL
 MS_API_URL = settings.MS_API_URL
 AIMS_API_URL = settings.AIMS_API_URL

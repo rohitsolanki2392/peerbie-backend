@@ -341,6 +341,7 @@ class TableItem(ManagementBase):
     state = models.JSONField(null=True, blank=True)
     actions = models.JSONField(null=True, blank=True)
     history = HistoricalRecords()
+    archive = models.BooleanField(default=False)
 
     def __str__(self):
         return f"Table Item : APP > {self.app.title} > State : { self.state['state'] if self.state else None}"

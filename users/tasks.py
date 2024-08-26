@@ -275,7 +275,7 @@ def delete_user_info_from_mongo(user_id, network_id=None):
 def send_no_activity_email(content, email, index):
     subject = content.get("subject")
     template = content.get("template")
-    from_email = "no-reply@peerbie.com"
+    from_email = settings.DEFAULT_FROM_EMAIL
 
     message = get_template(template).render(content)
     # image_name_index = index + 1 if index <= 3 else index + 2  # to skip 5
@@ -293,7 +293,7 @@ def send_no_activity_email(content, email, index):
 def send_onboard_activity_email(content, email):
     subject = content.get("subject")
     template = content.get("template")
-    from_email = "no-reply@peerbie.com"
+    from_email = settings.DEFAULT_FROM_EMAIL
     message = content.get("message")
 
     # image_name_index = index + 1 if index <= 3 else index + 2  # to skip 5
@@ -313,7 +313,7 @@ def unsubscribe_email(email):
 
 @task
 def payment_reminder_email(email, network, language="tr"):
-    from_email = "no-reply@peerbie.com"
+    from_email = settings.DEFAULT_FROM_EMAIL
 
     template_name = "email/subscription_reminder.html"
     subject = f"{network} için deneme sürenizin bitmesine 3 gün kaldı!"
@@ -330,7 +330,7 @@ def payment_reminder_email(email, network, language="tr"):
 @task
 def account_deletion_reminder_email(email, network, language="tr"):
     """To remind users with networks whose plan expired 85 days ago."""
-    from_email = "no-reply@peerbie.com"
+    from_email = settings.DEFAULT_FROM_EMAIL
     template_name = "email/account_deletion.html"
     subject = f"{network} hesabınız 5 gün içinde silinecek!"
     if language == "en":
@@ -382,7 +382,7 @@ def update_visible_user_count(data):
 @task
 def send_email_re_verify_mail(username, email, language="tr", network_uid=""):
 
-    from_email = "no-reply@peerbie.com"
+    from_email = settings.DEFAULT_FROM_EMAIL
     user = User.objects.filter(username=username).first()
     token_generator = PasswordResetTokenGenerator()
     current_site = Site.objects.all()[0]
@@ -453,7 +453,7 @@ def verify_email(user_id):
 # @task
 def send_verification_email(context, email):
     try:
-        from_email = "no-reply@peerbie.com"
+        from_email = settings.DEFAULT_FROM_EMAIL
 
         message = get_template("email/email_otp.html").render(context)
         msg = EmailMessage(

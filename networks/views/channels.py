@@ -239,8 +239,8 @@ class ChannelListView(BaseView):
                 member.uid, channel_uid=channel.uid
             )
             Post.create_channel_post(channel)
-            # inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
-            # channel_member.create_inappnotifications(inappnotification_type, user=self.user)
+            inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
+            channel_member.create_inappnotifications(inappnotification_type, user=self.user)
             channel = Channel.all_objects.filter(uid=channel.uid).annotate_for_user(
                 self.user
             )[0]

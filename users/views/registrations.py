@@ -509,7 +509,7 @@ class PreSignUpView(BaseView):
                 "peerbie_url": peerbie_url,
                 "verification_link": verify_link,
                 "footer": _("Sent by Peerbie app %(email)s ")
-                % {"email": "hello@peerbie.com"},
+                % {"email": settings.DEFAULT_FROM_EMAIL},
             }
 
             from_email = "no-reply@peerbie.com"

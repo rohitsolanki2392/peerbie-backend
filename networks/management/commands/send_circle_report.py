@@ -9,6 +9,7 @@ from networks.tasks import send_active_users_mail
 from posts.models import Post
 from django.core.mail import EmailMessage
 from django.template.loader import get_template
+from django.conf import settings
 
 
 class Command(BaseCommand):
@@ -203,7 +204,6 @@ class Command(BaseCommand):
         print(data)
 
         email_subject = data.get("subject")
-        from_email = "no-reply@peerbie.com"
         to_list = ["semih@peerbie.com ", "sales@peerbie.com"]
         send_active_users_mail(
             active_users_list,
@@ -212,7 +212,7 @@ class Command(BaseCommand):
             bcc=["peerbie@googlegroups.com"],
         )
         message = get_template("email/daily_report_email.html").render(data)
-        msg = EmailMessage(email_subject, message, to=to_list, from_email=from_email)
+        msg = EmailMessage(email_subject, message, to=to_list, from_email=settings.DEFAULT_FROM_EMAIL)
         msg.content_subtype = "html"
         msg.send()
         # time = timezone.now().strftime('%Y-%m-%d:%T%p')

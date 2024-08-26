@@ -23,7 +23,6 @@ class APIViewMixin:
 
     def send_request(self, url, payload):
         """Send data to the Memory API endpoint."""
-        print(payload, ">>>>>>>>>>>>>")
         payload = json.dumps(payload)
         headers = {"Content-Type": "application/json", "x-api-key": API_KEY}
         response = requests.post(url, headers=headers, data=payload)

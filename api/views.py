@@ -297,7 +297,13 @@ class BaseView(generics.GenericAPIView):
             user = self.user if self.user and self.user.is_authenticated else None
             Logger.log(self, user=user)
         except:
-            user = None
+            try:
+                if request.user:
+                    user = request.user
+                    Logger.log(self, user=user)
+            except:
+                pass
+
 
         return super(BaseView, self).finalize_response(
             request, response, *args, **kwargs

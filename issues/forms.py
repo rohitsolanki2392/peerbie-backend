@@ -1092,7 +1092,7 @@ class ToDoForm(forms.Form):
     )
     estimate = forms.FloatField(required=False, initial=0, min_value=0)
     version_number = forms.FloatField(required=False, initial=0)
-    assigned_user = forms.CharField(required=False)
+    # assigned_user = forms.CharField(required=False)
     repeat_cycle = forms.ChoiceField(
         choices=ToDo.RepeatCycles.as_user_friendly_slugs(),
         initial=ToDo.RepeatCycles.DAILY.value,
@@ -1119,7 +1119,7 @@ class ToDoForm(forms.Form):
         "repeat_cycle": "repeat_cycle",
         "version_number": "version_number",
         "network": "network",
-        "assignee": "assigned_user",
+        # "assignee": "assigned_user",
         "one_off": "one_off",
         "project": "project",
         "estimated_time": "estimated_time",
@@ -1327,18 +1327,18 @@ class ToDoForm(forms.Form):
                 return network
         return None
 
-    def clean_assigned_user(self):
-        """Sets the network from a uid sent by the app"""
-        assignee = self.cleaned_data.get("assigned_user", None)
-
-        if assignee:
-            if not User.objects.filter(profile__uid=assignee).exists():
-                raise forms.ValidationError(_("Invalid Assigned User"))
-            else:
-                assignee = User.objects.filter(profile__uid=assignee).first()
-                self.cleaned_data["assigned_user"] = assignee
-                return assignee
-        return None
+    # def clean_assigned_user(self):
+    #     """Sets the network from a uid sent by the app"""
+    #     assignee = self.cleaned_data.get("assigned_user", None)
+    #
+    #     if assignee:
+    #         if not User.objects.filter(profile__uid=assignee).exists():
+    #             raise forms.ValidationError(_("Invalid Assigned User"))
+    #         else:
+    #             assignee = User.objects.filter(profile__uid=assignee).first()
+    #             self.cleaned_data["assigned_user"] = assignee
+    #             return assignee
+    #     return None
 
     def save(self):
 

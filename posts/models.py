@@ -1140,8 +1140,9 @@ def update_socket(sender, instance, created, raw, **kwargs):
     """https://danidee10.github.io/2018/01/13/realtime-django-5.html"""
 
     import pika
-    from posts import feed_generator
-    from networks.models import Member
+
+    if not created and (datetime.now() - instance.modified).total_seconds() > 120:
+        return
 
     # Start the connection
     parameters = pika.URLParameters(settings.CELERY_BROKER_URL)

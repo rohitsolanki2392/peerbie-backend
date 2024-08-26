@@ -26,6 +26,7 @@ from api.exceptions import (
 )
 from api.views import BaseView
 
+from issues.views.todos import ToDoForUserListView
 from manageable_apps.models import CustomApp, TableItem
 from manageable_apps.forms import TableItemForm
 from manageable_apps.serializers import (
@@ -115,8 +116,9 @@ class TableItemsListView(BaseView):
         sort_by = self.data.get("sort_by", None)
         select_key = self.data.get("select_key", None)
         select_value = self.data.get("select_value", None)
+        archive = self.data.get("archive", False)
 
-        queryset = TableItem.objects.filter(app=app, network=network).order_by("-created")
+        queryset = TableItem.objects.filter(app=app, network=network).filter(archive=archive).order_by("-created")
         if query:
             queryset = queryset.filter(
                 Q(data__icontains=query) | Q(action__icontains=query) | Q(state__icontains=query)
@@ -291,8 +293,13 @@ class TableItemDetailView(TableItemsListView):
         next_action = None
         next_state = None
         generate_comment = False
+        trigger_action = False
+        selected_state_action_list = None
         if "state" in self.data:
+            selected_state_action_list = self.data["state"].get("action", [])
             generate_comment = True
+            if selected_state_action_list:
+                trigger_action = True
             for action in self.data["actions"]:
                 if action["opid"].split("~:~1")[0].replace("|", " ") == self.data["state"]["state"]:
                     next_action = action
@@ -329,11 +336,44 @@ class TableItemDetailView(TableItemsListView):
         table_item.delete_from_cache()
         table_item = TableItem.objects.get(uid=item_uid)
         serializer = TableItemSerializer(table_item)
-        if table_item.action and "assignedUser" in table_item.action and table_item.action["assignedUser"]:
-            user = User.objects.filter(profile__uid=table_item.action["assignedUser"]["username"]).first()
-            inappnotification_type = InAppNotificationType.objects.filter(slug="new-table-item").first()
-            if inappnotification_type:
-                table_item.create_inappnotifications(user, inappnotification_type)
+        if trigger_action:
+            if "delete" in selected_state_action_list:
+                selected_state_action_list = ["delete"]
+
+            user = None
+            username = None
+            if table_item.action and "assignedUser" in table_item.action and table_item.action["assignedUser"]:
+                username = table_item.action["assignedUser"]["username"]
+                user = User.objects.filter(profile__uid=table_item.action["assignedUser"]["username"]).first()
+
+            for action in selected_state_action_list:
+                if action == "notification" and user:
+                    inappnotification_type = InAppNotificationType.objects.filter(slug="new-table-item").first()
+                    if inappnotification_type:
+                        table_item.create_inappnotifications(user, inappnotification_type)
+                if action == "create-task":
+                    todo_create_view = ToDoForUserListView()
+                    todo_create_view.user = self.user
+                    todo_create_view.data = {
+                        "title": table_item.app.title,
+                        "description": f"""{table_item.app.title}: {_(
+                        "You have a pending action: ")} {table_item.action['name']}""",
+                        "category": "todo",
+                        "collection_post": "true",
+                        "priority": "p2",
+                        "type": "todo",
+                        "assigned_user": username,
+                        "state": "active",
+                        "shareable": "true",
+                        "network": network.uid,
+                    }
+                    todo_create_view.post(request, username)
+                if action == "delete":
+                    table_item.delete()
+                if action == "archive":
+                    table_item.archive = True
+                    table_item.save()
+
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, network_uid, app_uid, item_uid):

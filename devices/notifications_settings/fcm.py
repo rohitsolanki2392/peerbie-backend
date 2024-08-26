@@ -50,8 +50,8 @@ class FCM(NotificationServiceBase):
             elif isinstance(network, object):
                 network = str(network.uid)
             self._network = network
-            # if network in FCM_KEYS:
-            #     self.fcm = FCMNotification(api_key=FCM_KEYS[network])
+            if network in FCM_KEYS:
+                self.fcm = FCMNotification(api_key=FCM_KEYS[network])
             # else:
             #     if self.network and self.network.get_sub_type:
             #         if self.network.get_sub_type.lower() in FCM_KEYS:

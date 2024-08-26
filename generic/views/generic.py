@@ -471,6 +471,10 @@ class GenericDetailView(BaseView):
         gen = get_object_or_404(self.generic_class, pk=pk)
 
         if isinstance(gen.content, Post):
+            post = gen.content
+            if gen == post.last_comment:
+                post.last_comment = None
+                post.save()
             gen.content.delete_from_cache()
             refresh_post_cache(gen.content)  # refresh user post feed
         if hasattr(gen, "post") and gen.post:

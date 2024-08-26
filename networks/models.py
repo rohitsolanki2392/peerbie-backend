@@ -1057,6 +1057,7 @@ class Member(models.Model, CacheableMixin):
 
     zapier = models.ForeignKey(RefreshToken, null=True, blank=True, on_delete=models.SET_NULL)
     apps_used = models.CharField(max_length=250, null=True, blank=True)
+    workplace_today = models.CharField(max_length=100, null=True, blank=True)
 
     @property
     def my_relations(self):

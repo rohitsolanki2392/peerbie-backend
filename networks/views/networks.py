@@ -2500,6 +2500,7 @@ class ActiveMembersListView(BaseView):
         member_id = member.uid
         tasks_uids = []
         total_worked_hours = timedelta(seconds=0)
+        workplace_today = self.data.get("workplace_today", None)
         start_time = None
         total_task_hours = 0
         data = self.data.get("data")
@@ -2507,6 +2508,10 @@ class ActiveMembersListView(BaseView):
         end_time = None
         if not data:
             raise ErrorBadRequest("Invalid request")
+        if workplace_today:
+            member.workplace_today = workplace_today
+            member.save()
+            member.delete_from_cache()
         data = ast.literal_eval(data)
         if no_task_uids:
             no_task_uids = ast.literal_eval(no_task_uids)
@@ -4411,9 +4416,9 @@ class NetworkInvite(BaseView):
             "user": self.user.profile.get_full_name
         }
 
-        from_email = "no-reply@peerbie.com"
+        from_email = settings.DEFAULT_FROM_EMAIL
         message = _(
-            "Hey, I am inviting you to %(network_name)s to collaborate in Peerbie. Here is the invitation link %(invite_url)s"
+            "Hey, I am inviting you to %(network_name)s to collaborate. Here is the invitation link %(invite_url)s"
         ) % {
             "network_name": network.name,
             "invite_url": network.share_url,

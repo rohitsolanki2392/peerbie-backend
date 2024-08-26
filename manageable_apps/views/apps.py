@@ -292,7 +292,7 @@ class AppDetailView(AppsListView):
             image_saved = False
             if self.data.get("images", None):
                 image_saved = True
-                form.save_m2m_relations(app, self.user)
+                form.save_m2m_relations(updated_app, self.user)
 
             if attachment_type:
                 if (
@@ -300,7 +300,7 @@ class AppDetailView(AppsListView):
                     == CustomAppAttachment.AttachmentTypes.PHOTO.value
                 ):
                     if not image_saved:
-                        form.save_m2m_relations(app, self.user)
+                        form.save_m2m_relations(updated_app, self.user)
                 else:
                     form.save_attachment(app, attachment_type)
             updated_app.save()

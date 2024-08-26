@@ -8,6 +8,7 @@ import logging
 import requests
 
 from users.models import PartnerStackProfile, Profile
+from django.conf import settings
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +57,7 @@ class PartnerStack:
             "POST", self.url, json=payload, headers=self.headers
         )
         print(response.content)
-        from_email = "no-reply@peerbie.com"
+        from_email = settings.DEFAULT_FROM_EMAIL
         body = f"Payload {payload}\n Response\n status {response.status_code} \n{response.content}"
         from django.core.mail import send_mail
 

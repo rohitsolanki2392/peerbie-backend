@@ -282,6 +282,7 @@ class ToDoSerializer(BaseModelSerializer):
                 ).count(),
                 "closed_sub_tasks_uids": self.get_closed_subtasks(obj),
                 "post_uid": obj.post_uid,
+                "assigned_user": self.assigned_user(obj),
             }
         )
         return data
@@ -314,7 +315,6 @@ class ToDoSerializer(BaseModelSerializer):
             "status": obj.status_label,
             "closed_date": obj.closed_date,
             "share_url": obj.share_url,
-            "assigned_user": obj.assigned_user,
             "author": obj.author,
             "priority": obj.priority_label,
             # 'channel': obj.get_channel,
@@ -346,6 +346,11 @@ class ToDoSerializer(BaseModelSerializer):
                 obj.mentioned_users.all(), many=True, network=obj.network
             ).data
             return users
+        return None
+
+    def assigned_user(self, obj):
+        if obj.assignee:
+            return UserSerializer(obj.assignee, network=obj.network).data
         return None
 
 

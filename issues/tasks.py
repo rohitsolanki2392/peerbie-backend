@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 
 from celery.task import task
-
+from django.conf import settings
 # from django.contrib.auth.models import User
 from django.core.mail import EmailMessage
 from django.template.loader import get_template
@@ -61,12 +61,11 @@ def send_project_update(project_uid, update_data):
                 lang = "tr"
             if lang:
                 translation.activate(lang)
-    from_email = "no-reply@peerbie.com"
     template_name = "email/project_update.html"
     subject = _("%(project_name)s updates") % {"project_name": project.name}
 
     message = get_template(template_name).render(data)
-    msg = EmailMessage(subject, message, to=to_email, from_email=from_email)
+    msg = EmailMessage(subject, message, to=to_email, from_email=settings.DEFAULT_FROM_EMAIL)
     msg.content_subtype = "html"
     msg.send()
     translation.deactivate()

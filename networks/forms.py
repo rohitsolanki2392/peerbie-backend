@@ -757,6 +757,7 @@ class RoleAdminForm(forms.ModelForm):
     primary_role = forms.ChoiceField(required=False)
     default_content_privacy = forms.ChoiceField(required=False)
     manager = forms.CharField(required=False, widget=forms.HiddenInput())
+    # workplace_today = forms.CharField(required=False, widget=forms.HiddenInput())
     default_role = forms.BooleanField()
 
     class Meta:

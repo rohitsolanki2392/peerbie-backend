@@ -769,7 +769,7 @@ def update_visible_users_with_member_creation(member_uid, channel_uid):
 
     for content in posts:
         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
-        content.visible_users = user_ids
+        content.visible_users = list(user_ids)
         content.save()
         posts.update(modified=F("created"))
 
@@ -777,49 +777,56 @@ def update_visible_users_with_member_creation(member_uid, channel_uid):
     folders = get_privacy_filtered_results(member, folders, member.user, channel_uid)
     for content in folders:
         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
-        content.visible_users = user_ids
+        content.visible_users = list(user_ids)
         content.save()
 
     todolists = ToDoList.objects.filter(network=network).exclude(visible_users=[member.user_id])
     todolists = get_privacy_filtered_results(member, todolists, member.user, channel_uid)
     for content in todolists:
         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
-        content.visible_users = user_ids
+        content.visible_users = list(user_ids)
         content.save()
 
     issues = network.network_issue.exclude(visible_users=[member.user_id])
     issues = get_privacy_filtered_results(member, issues, member.user, channel_uid)
     for content in issues:
         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
-        content.visible_users = user_ids
+        content.visible_users = list(user_ids)
         content.save()
 
     products = network.network_products.exclude(visible_users=[member.user_id])
     products = get_privacy_filtered_results(member, products, member.user, channel_uid)
     for content in products:
         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
-        content.visible_users = user_ids
+        content.visible_users = list(user_ids)
         content.save()
 
     projects = network.network_project.exclude(visible_users=[member.user_id])
     projects = get_privacy_filtered_results(member, projects, member.user, channel_uid)
     for content in projects:
         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
-        content.visible_users = user_ids
+        content.visible_users = list(user_ids)
         content.save()
 
     todos = network.network_todo.exclude(visible_users=[member.user_id])
     todos = get_privacy_filtered_results(member, todos, member.user, channel_uid)
     for content in todos:
         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
-        content.visible_users = user_ids
+        content.visible_users = list(user_ids)
         content.save()
 
     customers = network.network_customer.exclude(visible_users=[member.user_id])
     customers = get_privacy_filtered_results(member, customers, member.user, channel_uid)
     for content in customers:
         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
-        content.visible_users = user_ids
+        content.visible_users = list(user_ids)
+        content.save()
+
+    apps = network.custom_customapp.exclude(visible_users=[member.user_id])
+    apps = get_privacy_filtered_results(member, apps, member.user, channel_uid)
+    for content in apps:
+        user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
+        content.visible_users = list(user_ids)
         content.save()
 
 

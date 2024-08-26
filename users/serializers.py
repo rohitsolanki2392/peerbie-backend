@@ -119,6 +119,7 @@ class ProfileSerializer(BaseModelSerializer):
             "is_admin": obj.user.network_admin.all().exists(),
             "integration_data": obj.integration_data,
             "integration_enabled": self.get_integration_enabled(obj),
+            "cover_image": self.get_cover_image(obj)
         }
         membership = self.get_membership(obj)
         if membership:
@@ -127,6 +128,9 @@ class ProfileSerializer(BaseModelSerializer):
 
     def _simplified(self, obj):
         return self._summarized(obj)
+
+    def get_cover_image(self, obj):
+        return UploadSerializer(obj.cover_image).data if obj.cover_image else None
 
     def get_images(self, obj):
         return [UploadSerializer(obj.images.all()[0]).data] if obj.images.exists() else None

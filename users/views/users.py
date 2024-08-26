@@ -60,6 +60,7 @@ from users.tasks import create_user_identity_in_mongo, verify_email
 from devices.tasks import update_device_badge_count
 from geoip2.errors import AddressNotFoundError
 from payments.models import CouponCode
+from uploads.models import Upload
 
 
 class NoUnderscoreBeforeNumberCamelCaseJSONParser(CamelCaseJSONParser):
@@ -302,6 +303,7 @@ class UserDetailView(BaseView):
 
         last_name = self.data.get("last_name", None)
         first_name = self.data.get("first_name", None)
+        cover_image_uid = self.data.get("cover_image", None)
 
         profile = user.profile
         contact = profile.contact
@@ -338,6 +340,8 @@ class UserDetailView(BaseView):
             profile.phone_number = self.data.get("phone_number")
         if self.data.get("gender"):
             profile.gender = self.data.get("gender")
+        if cover_image_uid and Upload.objects.filter(uid=cover_image_uid).exists():
+            profile.cover_image = Upload.objects.get(uid=cover_image_uid)
         if partnerstack:
             profile.source = Profile.Sources.PARTNERSTACK.value
         elif (
@@ -491,10 +495,13 @@ class UserDetailView(BaseView):
         )
 
     def delete(self, request, username):
+        from payments.models import Reward
         profile = get_object_or_404(Profile, uid=username)
         user = profile.user
         if not self.user == user:
             raise ErrorPermissions()
+        Member.objects.filter(user=user).delete()
+        Reward.objects.filter(user=user).delete()
         user.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -955,7 +962,8 @@ class CurrentUserView(BaseView):
             "%Y-%m-%d %H:%M:00+0000"
         )
         return Response(data)
-        
+
+
 class AuthTokenObtainPairView(TokenObtainPairView):
     serializer_class = AuthTokenObtainPairSerializer
 
@@ -975,7 +983,7 @@ class AuthTokenObtainPairView(TokenObtainPairView):
                 "deviceToken"
             )
             if not device_token:
-                print("login-alert", user.username)
+                # print("login-alert", user.username)
                 from user_agents import parse
 
                 agent = parse(request.META.get("HTTP_USER_AGENT", ""))

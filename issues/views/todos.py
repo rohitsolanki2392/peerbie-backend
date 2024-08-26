@@ -17,6 +17,7 @@ from django.db.models import DateField, F, Value, Q
 from dateutil.relativedelta import relativedelta
 from django.db.models.aggregates import Count
 from rest_framework.permissions import AllowAny
+
 # from decimal import Decimal
 
 # from dateutil.relativedelta import relativedelta
@@ -209,22 +210,14 @@ class ToDoListView(BaseView):
                 visible_users__contains=[self.user.id],
             )
 
-            projects = Project.active_objects.filter(
-                network__pk=network, visible_users__contains=[self.user.id]
-            )
-            queryset = queryset.filter(
-                Q(project__isnull=True) | Q(project__in=projects) | Q(user=self.user)
-            )
+            projects = Project.active_objects.filter(network__pk=network, visible_users__contains=[self.user.id])
+            queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects) | Q(user=self.user))
         else:
-            queryset = ToDo.objects.filter(
-                folder=todolist, visible_users__contains=[self.user.id]
-            )
+            queryset = ToDo.objects.filter(folder=todolist, visible_users__contains=[self.user.id])
 
         queryset = (
             self.filter_results(queryset)
-            .select_related(
-                "assignee", "folder", "user", "user__profile", "channel", "network"
-            )
+            .select_related("assignee", "folder", "user", "user__profile", "channel", "network")
             .prefetch_related("user__profile__image", "assignee__profile__image")
         )
 
@@ -255,9 +248,7 @@ class ToDoListView(BaseView):
             query = params.get("query", "")
 
             filter_conditions.append(
-                Q(title__icontains=query)
-                | Q(description__icontains=query)
-                | Q(tags__name__icontains=query)
+                Q(title__icontains=query) | Q(description__icontains=query) | Q(tags__name__icontains=query)
             )
 
         if params.get("active_filter", ""):
@@ -271,9 +262,7 @@ class ToDoListView(BaseView):
                 )
             )
         if params.get("assigned_to", ""):
-            filter_conditions.append(
-                Q(user=self.user) & ~Q(assignee=self.user) & Q(assignee__isnull=False)
-            )
+            filter_conditions.append(Q(user=self.user) & ~Q(assignee=self.user) & Q(assignee__isnull=False))
 
         channel = params.get("channel", None)
         if channel:
@@ -287,14 +276,10 @@ class ToDoListView(BaseView):
             )
         if "past" in params:
             today = date.today()
-            filter_conditions.append(
-                Q(status=ToDo.Status.OPEN.value) & Q(to_time__date__lt=today)
-            )
+            filter_conditions.append(Q(status=ToDo.Status.OPEN.value) & Q(to_time__date__lt=today))
         if "upcoming" in params:
             today = date.today()
-            filter_conditions.append(
-                Q(status=ToDo.Status.OPEN.value) & Q(to_time__date__gt=today)
-            )
+            filter_conditions.append(Q(status=ToDo.Status.OPEN.value) & Q(to_time__date__gt=today))
 
         if "open" in params:
             filter_conditions.append(
@@ -323,9 +308,7 @@ class ToDoListView(BaseView):
             filter_conditions.append(Q(project__slug=params.get("project")))
 
         if "assigned_user" in params:
-            filter_conditions.append(
-                Q(assignee__profile__uid=params.get("assigned_user"))
-            )
+            filter_conditions.append(Q(assignee__profile__uid=params.get("assigned_user")))
 
         if "status" in params:
             status = params.get("status")
@@ -334,14 +317,10 @@ class ToDoListView(BaseView):
         if "date" in params:
             created_date = dparser.parse(params.get("date"), fuzzy=True).date()
             if assigned_conditions:
-                filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
+                reduced_filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
             elif filter_conditions:
-                filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
-            queryset = (
-                queryset.filter(filter_conditions)
-                if filter_conditions
-                else queryset
-            )
+                reduced_filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
+            queryset = queryset.filter(reduced_filter_conditions) if filter_conditions else queryset
             queryset = queryset.filter(
                 Q(from_time__date__lte=created_date, to_time__date__gte=created_date)
                 | Q(in_progress_date__date=created_date)
@@ -354,14 +333,10 @@ class ToDoListView(BaseView):
             start_date = today - timedelta(today.isoweekday())
             end_date = start_date + timedelta(days=7)
             if assigned_conditions:
-                filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
+                reduced_filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
             elif filter_conditions:
-                filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
-            queryset = (
-                queryset.filter(filter_conditions)
-                if filter_conditions
-                else queryset
-            )
+                reduced_filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
+            queryset = queryset.filter(reduced_filter_conditions) if filter_conditions else queryset
             queryset = queryset.filter(
                 Q(from_time__date__gte=start_date, to_time__date__lte=end_date)
                 | Q(in_progress_date__date__range=[start_date, end_date])
@@ -374,14 +349,10 @@ class ToDoListView(BaseView):
             start_date = today + timedelta(7 - today.isoweekday())
             end_date = start_date + timedelta(days=7)
             if assigned_conditions:
-                filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
+                reduced_filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
             elif filter_conditions:
-                filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
-            queryset = (
-                queryset.filter(filter_conditions)
-                if filter_conditions
-                else queryset
-            )
+                reduced_filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
+            queryset = queryset.filter(reduced_filter_conditions) if filter_conditions else queryset
             queryset = queryset.filter(
                 Q(from_time__date__gte=start_date, to_time__date__lte=end_date)
                 | Q(in_progress_date__date__range=[start_date, end_date])
@@ -393,14 +364,10 @@ class ToDoListView(BaseView):
             start_date = today.replace(day=1)
             end_date = today + relativedelta(day=1, months=+1, days=-1)
             if assigned_conditions:
-                filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
+                reduced_filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
             elif filter_conditions:
-                filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
-            queryset = (
-                queryset.filter(filter_conditions)
-                if filter_conditions
-                else queryset
-            )
+                reduced_filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
+            queryset = queryset.filter(reduced_filter_conditions) if filter_conditions else queryset
             queryset = queryset.filter(
                 Q(from_time__date__gte=start_date, to_time__date__lte=end_date)
                 | Q(in_progress_date__date__range=[start_date, end_date])
@@ -411,15 +378,11 @@ class ToDoListView(BaseView):
             start_date = today.replace(day=1, month=1)
             end_date = start_date + relativedelta(years=1, days=-1)
             if assigned_conditions:
-                filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
+                reduced_filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
             elif filter_conditions:
-                filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
+                reduced_filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
 
-            queryset = (
-                queryset.filter(filter_conditions)
-                if filter_conditions
-                else queryset
-            )
+            queryset = queryset.filter(reduced_filter_conditions) if filter_conditions else queryset
             queryset = queryset.filter(
                 Q(from_time__date__gte=start_date, to_time__date__lte=end_date)
                 | Q(in_progress_date__date__range=[start_date, end_date])
@@ -443,30 +406,22 @@ class ToDoListView(BaseView):
                 start_delta = timedelta(days=weekday, weeks=1)
                 start_of_week = today - start_delta
                 end_of_week = start_of_week + timedelta(days=5)
-                filter_conditions.append(
-                    Q(closed_date__date__range=[start_of_week, end_of_week])
-                )
+                filter_conditions.append(Q(closed_date__date__range=[start_of_week, end_of_week]))
                 # queryset = queryset.filter(
                 #     closed_date__date__range=[start_of_week, end_of_week])
             elif closed == "Last Month":
                 today = date.today()
                 end_of_month = today - timedelta(days=today.day)
                 start_of_month = end_of_month.replace(day=1)
-                filter_conditions.append(
-                    Q(closed_date__date__range=[start_of_month, end_of_month])
-                )
+                filter_conditions.append(Q(closed_date__date__range=[start_of_month, end_of_month]))
                 # queryset = queryset.filter(
                 #     closed_date__date__range=[start_of_month, end_of_month])
         if assigned_conditions:
-            filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
+            reduced_filter_conditions = reduce(lambda a, b: a & b, [assigned_conditions] + filter_conditions)
         elif filter_conditions:
-            filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
+            reduced_filter_conditions = reduce(lambda a, b: a & b, filter_conditions)
 
-        queryset = (
-            queryset.filter(filter_conditions)
-            if filter_conditions
-            else queryset
-        )
+        queryset = queryset.filter(reduced_filter_conditions) if filter_conditions else queryset
 
         if "reminder" in params:
             uids = Reminder.objects.filter(
@@ -516,10 +471,7 @@ class ToDoListView(BaseView):
             data = self.data.copy()
             parent_content_type = data.get("parent_content_type", None)
             parent_content_uid = data.get("parent_content_uid", None)
-            if (
-                parent_content_type
-                and not ContentType.objects.filter(model=parent_content_type).exists()
-            ):
+            if parent_content_type and not ContentType.objects.filter(model=parent_content_type).exists():
                 raise ErrorBadRequest("Invalid parent_content_type sent")
 
             images = []
@@ -545,76 +497,46 @@ class ToDoListView(BaseView):
                 assigned_users = assigned_users.split(",")
             if len(assigned_users) == 1:
                 assigned_users = assigned_users[0].split(",")
-            if (
-                "content_type" in data
-                and data.get("content_type") not in valid_content_types
-            ):
-                raise ErrorBadRequest(
-                    "Invalid content_type, only post and issue allowed now."
-                )
+            if "content_type" in data and data.get("content_type") not in valid_content_types:
+                raise ErrorBadRequest("Invalid content_type, only post and issue allowed now.")
             if data.get("content_type") and not data.get("content_uid"):
                 raise ErrorBadRequest("content_uid should be sent")
             if data.get("content_type") == "post":
                 if not Post.objects.filter(uid=data.get("content_uid")).exists():
                     raise ErrorBadRequest("Invalid content_type, content_uid pairs")
                 else:
-                    linked_post = Post.objects.filter(
-                        uid=data.get("content_uid")
-                    ).first()
+                    linked_post = Post.objects.filter(uid=data.get("content_uid")).first()
             if data.get("content_type") == "issue":
                 if not Issue.objects.filter(uid=data.get("content_uid")).exists():
                     raise ErrorBadRequest("Invalid content_type, content_uid pairs")
                 else:
-                    linked_issue = Issue.objects.filter(
-                        uid=data.get("content_uid")
-                    ).first()
+                    linked_issue = Issue.objects.filter(uid=data.get("content_uid")).first()
             if data.get("content_type") == "customer":
                 if not Customer.objects.filter(uid=data.get("content_uid")).exists():
                     raise ErrorBadRequest("Invalid content_type, content_uid pairs")
                 else:
-                    customer = Customer.objects.filter(
-                        uid=data.get("content_uid")
-                    ).first()
+                    customer = Customer.objects.filter(uid=data.get("content_uid")).first()
 
             valid_assigned_users = []
             for username in assigned_users:
                 username = username.strip()
                 if not Profile.objects.filter(uid=username).exists():
-                    raise ErrorBadRequest(
-                        "Invalid username %s in assigned_user" % username
-                    )
+                    raise ErrorBadRequest("Invalid username %s in assigned_user" % username)
                 else:
-                    valid_assigned_users.append(
-                        User.objects.filter(profile__uid=username).first()
-                    )
+                    valid_assigned_users.append(User.objects.filter(profile__uid=username).first())
 
             data["assigned_user"] = None
             custom_privacy = data.get("custom_privacy", None)
-            if (
-                data.get("network")
-                and not Network.objects.filter(uid=data.get("network")).first()
-            ):
+            if data.get("network") and not Network.objects.filter(uid=data.get("network")).first():
                 raise ErrorBadRequest("Invalid Network")
 
             form = ToDoForm(data)
             attachment_type = data.get("attachment_type", None)
 
-            if (
-                "location" in data
-                and not NetworkLocation.objects.filter(
-                    uid=data.get("location")
-                ).exists()
-            ):
-                raise ErrorBadRequest(
-                    _("'%s' is not a valid location") % data.get("location")
-                )
-            if (
-                "member" in data
-                and not Member.objects.filter(uid=data.get("member")).exists()
-            ):
-                raise ErrorBadRequest(
-                    _("'%s' is not a valid member uid") % data.get("member")
-                )
+            if "location" in data and not NetworkLocation.objects.filter(uid=data.get("location")).exists():
+                raise ErrorBadRequest(_("'%s' is not a valid location") % data.get("location"))
+            if "member" in data and not Member.objects.filter(uid=data.get("member")).exists():
+                raise ErrorBadRequest(_("'%s' is not a valid member uid") % data.get("member"))
             if attachment_type:
                 if Attachment.AttachmentTypes.from_slug(
                     attachment_type
@@ -622,9 +544,7 @@ class ToDoListView(BaseView):
                     raise ErrorBadRequest("url should be specified")
                 elif Attachment.AttachmentTypes.from_slug(
                     attachment_type
-                ) == Attachment.AttachmentTypes.LOCATION.value and not data.get(
-                    "location"
-                ):
+                ) == Attachment.AttachmentTypes.LOCATION.value and not data.get("location"):
                     raise ErrorBadRequest("location should be specified")
                 elif Attachment.AttachmentTypes.from_slug(
                     attachment_type
@@ -646,9 +566,7 @@ class ToDoListView(BaseView):
                 else:
                     todo.repeat_time = None
                 if parent_content_type and parent_content_uid:
-                    todo.content_type = ContentType.objects.get(
-                        model=parent_content_type
-                    )
+                    todo.content_type = ContentType.objects.get(model=parent_content_type)
                     todo.content_uid = parent_content_uid
                     todo.type = ToDo.Types.SUB_TASK.value
 
@@ -666,7 +584,7 @@ class ToDoListView(BaseView):
                     todo.priority = ToDo.PriorityType.NONE.value
                 if "number_of_opens" in data and data["number_of_opens"].isdigit():
                     todo.number_of_opens = data.get("number_of_opens")
-                todo.saved_from = "issues/views/todos/ln:436"
+                todo.saved_from = "issues/views/todos/ln:669"
                 todo.save()
                 image_saved = False
                 if data.get("images", None):
@@ -674,16 +592,10 @@ class ToDoListView(BaseView):
                     form.save_m2m(todo)
 
                 if attachment_type:
-                    if (
-                        Attachment.AttachmentTypes.from_slug(attachment_type)
-                        == Attachment.AttachmentTypes.PHOTO.value
-                    ):
+                    if Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.PHOTO.value:
                         if not image_saved:
                             form.save_m2m(todo)
-                    elif (
-                        Attachment.AttachmentTypes.from_slug(attachment_type)
-                        == Attachment.AttachmentTypes.URL.value
-                    ):
+                    elif Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.URL.value:
                         form.save_url(todo)
                     elif (
                         Attachment.AttachmentTypes.from_slug(attachment_type)
@@ -706,21 +618,14 @@ class ToDoListView(BaseView):
                 if "hashtags" in data:
                     for hashtag in data["hashtags"].split(","):
                         if hashtag.strip():
-                            hashtag = HashTag.objects.get_or_create(
-                                name=hashtag.strip(), network=todo.network
-                            )[0]
+                            hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=todo.network)[0]
                             if hashtag not in todo.tags.all():
                                 todo.tags.add(hashtag)
 
                 if "mentioned_users" in data:
                     for mentioned_user in data.get("mentioned_users").split(","):
                         mentioned_user = mentioned_user.strip()
-                        if (
-                            mentioned_user
-                            and User.objects.filter(
-                                profile__uid=mentioned_user
-                            ).exists()
-                        ):
+                        if mentioned_user and User.objects.filter(profile__uid=mentioned_user).exists():
                             user = User.objects.get(profile__uid=mentioned_user)
                             if user not in todo.mentioned_users.all():
                                 todo.mentioned_users.add(user)
@@ -730,18 +635,12 @@ class ToDoListView(BaseView):
                 if valid_assigned_users:
                     assigned_user = valid_assigned_users.pop()
                     todo.assignee = assigned_user
-                    todo.saved_from = "issues/views/todos/ln:483"
+                    todo.saved_from = "issues/views/todos/ln:733"
                     todo.save()
                     if todo.assignee != self.user:
-                        inappnotification_type = InAppNotificationType.objects.get(
-                            slug="todo-assigned"
-                        )
-                        todo.create_inappnotifications(
-                            self.user, inappnotification_type
-                        )
-                    foldercontent = FolderContents(
-                        folder=todolist, content=todo, user=assigned_user
-                    )
+                        inappnotification_type = InAppNotificationType.objects.get(slug="todo-assigned")
+                        todo.create_inappnotifications(self.user, inappnotification_type)
+                    foldercontent = FolderContents(folder=todolist, content=todo, user=assigned_user)
                     foldercontent.save()
 
                 todo.share_url = generate_branch_io_share_url(todo)
@@ -755,7 +654,7 @@ class ToDoListView(BaseView):
                     user_id=self.user.id,
                     network_id=todo.network_id,
                 )
-                todo.saved_from = "issues/views/todos/ln:497"
+                todo.saved_from = "issues/views/todos/ln:758"
                 todo.save()
 
                 for assigned_user in valid_assigned_users:
@@ -764,7 +663,7 @@ class ToDoListView(BaseView):
                     new_todo.assignee = assigned_user
                     new_todo.save()
                     new_todo.share_url = generate_branch_io_share_url(new_todo)
-                    new_todo.saved_from = "issues/views/todos/ln:506"
+                    new_todo.saved_from = "issues/views/todos/ln:767"
                     new_todo.save()
                     multiple_todos_uids.append(new_todo.uid)
                     image_saved = False
@@ -797,18 +696,12 @@ class ToDoListView(BaseView):
                             form.save_member(new_todo)
                         else:
                             form.save_attachment(new_todo, attachment_type)
-                    foldercontent = FolderContents(
-                        folder=todolist, content=new_todo, user=assigned_user
-                    )
+                    foldercontent = FolderContents(folder=todolist, content=new_todo, user=assigned_user)
                     foldercontent.save()
 
                     if new_todo.assignee != self.user:
-                        inappnotification_type = InAppNotificationType.objects.get(
-                            slug="todo-assigned"
-                        )
-                        new_todo.create_inappnotifications(
-                            self.user, inappnotification_type
-                        )
+                        inappnotification_type = InAppNotificationType.objects.get(slug="todo-assigned")
+                        new_todo.create_inappnotifications(self.user, inappnotification_type)
                     multiple_todos.append(new_todo)
                 if todolist and todolist.post:
                     post = todolist.post
@@ -825,29 +718,21 @@ class ToDoListView(BaseView):
                 todolist.delete_from_cache()
                 todo.delete_from_cache()
 
-                inappnotification_type = InAppNotificationType.objects.get(
-                    slug="new-todo"
-                )
+                inappnotification_type = InAppNotificationType.objects.get(slug="new-todo")
                 for p in multiple_todos:
                     if todolist.visible:
                         if not p.assignee:
-                            p.create_inappnotifications(
-                                self.user, inappnotification_type
-                            )
+                            p.create_inappnotifications(self.user, inappnotification_type)
                 serializer = ToDoSerializer(instance=todo)
                 response = serializer.data
                 from users.models import ZapierSubscription
 
-                if ZapierSubscription.objects.filter(
-                    user_id__in=todo.visible_users, network=todo.network
-                ).exists():
+                if ZapierSubscription.objects.filter(user_id__in=todo.visible_users, network=todo.network).exists():
                     ZapierSubscription.fetch_push_to_zapier(todo, serializer)
                 response["multiple_todos"] = multiple_todos_uids
                 if not network.plan_quotas:
                     network.plan_quotas = {}
-                network.plan_quotas["number_of_todos"] = ToDo.all_objects.filter(
-                    network=network
-                ).count()
+                network.plan_quotas["number_of_todos"] = ToDo.all_objects.filter(network=network).count()
                 network.save()
                 return Response(response, status=status.HTTP_201_CREATED)
             else:
@@ -993,21 +878,17 @@ class ToDoDetailView(ToDoListView):
             # if todo.user == self.user:
             #     serializer = ToDoSerializer(instance=todo)
             #     return Response(serializer.data, status=status.HTTP_200_OK)
-            queryset = ToDo.all_objects.filter(
-                uid=todo_uid, visible_users__contains=[self.user.id]
-            ).annotate_for_user(self.user)
+            queryset = ToDo.all_objects.filter(uid=todo_uid, visible_users__contains=[self.user.id]).annotate_for_user(
+                self.user
+            )
             todo = queryset.first()
             if not todo:
                 raise ErrorPermissions()
             serializer = ToDoSerializer(instance=todo).data
             if serializer.get("project") and todo.project:
-                serializer["project"][
-                    "custom_privacy"
-                ] = todo.project.formatted_custom_privacy
+                serializer["project"]["custom_privacy"] = todo.project.formatted_custom_privacy
                 serializer["project"]["content_privacy"] = todo.project.content_privacy
-                serializer["project"]["channel"] = (
-                    todo.project.channel.simplified if todo.project.channel else None
-                )
+                serializer["project"]["channel"] = todo.project.channel.simplified if todo.project.channel else None
                 serializer["comment_count"] = todo.comments.count()
             if todo.content:
                 serializer["parent_todo_uid"] = todo.content_uid
@@ -1033,10 +914,7 @@ class ToDoDetailView(ToDoListView):
 
         parent_content_type = data.get("parent_content_type", None)
         parent_content_uid = data.get("parent_content_uid", None)
-        if (
-            parent_content_type
-            and not ContentType.objects.filter(model=parent_content_type).exists()
-        ):
+        if parent_content_type and not ContentType.objects.filter(model=parent_content_type).exists():
             raise ErrorBadRequest("Invalid parent_content_type sent")
 
         if data.get("url"):
@@ -1085,23 +963,11 @@ class ToDoDetailView(ToDoListView):
             if not User.objects.filter(profile__uid=data.get("assigned_user")).exists():
                 raise ErrorBadRequest("Invalid assignedUser")
             else:
-                assigned_user = User.objects.filter(
-                    profile__uid=data.get("assigned_user")
-                ).first()
-        if (
-            "location" in data
-            and not NetworkLocation.objects.filter(uid=data.get("location")).exists()
-        ):
-            raise ErrorBadRequest(
-                _("'%s' is not a valid location") % data.get("location")
-            )
-        if (
-            "member" in data
-            and not Member.objects.filter(uid=data.get("member")).exists()
-        ):
-            raise ErrorBadRequest(
-                _("'%s' is not a valid member uid") % data.get("member")
-            )
+                assigned_user = User.objects.filter(profile__uid=data.get("assigned_user")).first()
+        if "location" in data and not NetworkLocation.objects.filter(uid=data.get("location")).exists():
+            raise ErrorBadRequest(_("'%s' is not a valid location") % data.get("location"))
+        if "member" in data and not Member.objects.filter(uid=data.get("member")).exists():
+            raise ErrorBadRequest(_("'%s' is not a valid member uid") % data.get("member"))
         if attachment_type:
             if Attachment.AttachmentTypes.from_slug(
                 attachment_type
@@ -1186,10 +1052,7 @@ class ToDoDetailView(ToDoListView):
             todo.set_one_off
         else:
             todo.repeat_time = None
-        if (
-            not data.get("estimated_time")
-            and not todo.status == ToDo.Status.CLOSED.value
-        ):
+        if not data.get("estimated_time") and not todo.status == ToDo.Status.CLOSED.value:
             # fix estimated time gets none while closing task
             todo.estimated_time = None
         if not data.get("start_time"):
@@ -1227,18 +1090,13 @@ class ToDoDetailView(ToDoListView):
         if "hashtags" in data:
             for hashtag in data["hashtags"].split(","):
                 if hashtag.strip():
-                    hashtag = HashTag.objects.get_or_create(
-                        name=hashtag.strip(), network=todo.network
-                    )[0]
+                    hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=todo.network)[0]
                     if hashtag not in todo.tags.all():
                         todo.tags.add(hashtag)
         if "mentioned_users" in data:
             for mentioned_user in data.get("mentioned_users").split(","):
                 mentioned_user = mentioned_user.strip()
-                if (
-                    mentioned_user
-                    and User.objects.filter(profile__uid=mentioned_user).exists()
-                ):
+                if mentioned_user and User.objects.filter(profile__uid=mentioned_user).exists():
                     user = User.objects.get(profile__uid=mentioned_user)
                     if user not in todo.mentioned_users.all():
                         todo.mentioned_users.add(user)
@@ -1254,38 +1112,21 @@ class ToDoDetailView(ToDoListView):
             form.save_m2m(todo)
 
         if attachment_type:
-            if (
-                Attachment.AttachmentTypes.from_slug(attachment_type)
-                == Attachment.AttachmentTypes.PHOTO.value
-            ):
+            if Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.PHOTO.value:
                 if not image_saved:
                     form.save_m2m(todo)
-            elif (
-                Attachment.AttachmentTypes.from_slug(attachment_type)
-                == Attachment.AttachmentTypes.URL.value
-            ):
+            elif Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.URL.value:
                 form.save_url(todo)
-            elif (
-                Attachment.AttachmentTypes.from_slug(attachment_type)
-                == Attachment.AttachmentTypes.LOCATION.value
-            ):
+            elif Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.LOCATION.value:
                 form.save_location(todo)
-            elif (
-                Attachment.AttachmentTypes.from_slug(attachment_type)
-                == Attachment.AttachmentTypes.MEMBER.value
-            ):
+            elif Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.MEMBER.value:
                 form.save_member(todo)
             else:
                 form.save_attachment(todo, attachment_type)
-        update_todo_relations.delay(
-            todo_uid, image_saved, attachment_type, str(member.uid)
-        )
+        update_todo_relations.delay(todo_uid, image_saved, attachment_type, str(member.uid))
         todo.delete_from_cache()
 
-        if (
-            todo_status == "closed"
-            and SectionAttachments.objects.filter(todo=todo).exists()
-        ):
+        if todo_status == "closed" and SectionAttachments.objects.filter(todo=todo).exists():
             section = SectionAttachments.objects.filter(todo=todo).first().section
             if section.project:
                 todo_uids = (
@@ -1295,9 +1136,7 @@ class ToDoDetailView(ToDoListView):
                 )
                 if (
                     len(todo_uids)
-                    == ToDo.all_objects.filter(
-                        uid__in=todo_uids, status=ToDo.Status.CLOSED.value
-                    ).count()
+                    == ToDo.all_objects.filter(uid__in=todo_uids, status=ToDo.Status.CLOSED.value).count()
                 ):
                     Post.create_project_post(section.project, section, len(todo_uids))
                 update_data = {}
@@ -1345,9 +1184,7 @@ class ToDoDetailView(ToDoListView):
                 network=todo.network,
             ).delete()
         if request.GET.get("delete_future"):
-            ToDo.objects.filter(
-                title=todo.title, user=todo.user, network=todo.network
-            ).delete()
+            ToDo.objects.filter(title=todo.title, user=todo.user, network=todo.network).delete()
         try:
             from payments.models import Reward
 
@@ -1424,9 +1261,7 @@ class ToDoForUserListView(ToDoListView):
         queryset = self.filter_results(queryset=queryset)
 
         if "assigned" in params:
-            sub_tasks = ToDo.sub_tasks.filter(
-                assignee=self.user, network=network, created__gte=three_months
-            )
+            sub_tasks = ToDo.sub_tasks.filter(assignee=self.user, network=network, created__gte=three_months)
             sub_tasks = self.filter_results(queryset=sub_tasks)
             parent_uids = sub_tasks.values_list("content_uid", flat=True)
             uids = chain(parent_uids, queryset.values_list("uid", flat=True))
@@ -1448,17 +1283,19 @@ class ToDoForUserListView(ToDoListView):
 
         linked_issue = linked_post = None
         assigned_users = []
+        set_assigned_user = False
         if self.user.is_authenticated:
             data = self.data.copy()
-            images = data.getlist("images", [])
+            print(data, ">>>>>>>>>>>>>>>>>>>>>>>")
+            try:
+                images = data.getlist("images", [])
+            except:
+                images = []
             parent = data.get("parent", None)
 
             parent_content_type = data.get("parent_content_type", None)
             parent_content_uid = data.get("parent_content_uid", None)
-            if (
-                parent_content_type
-                and not ContentType.objects.filter(model=parent_content_type).exists()
-            ):
+            if parent_content_type and not ContentType.objects.filter(model=parent_content_type).exists():
                 raise ErrorBadRequest("Invalid parent_content_type sent")
 
             if parent:
@@ -1477,73 +1314,46 @@ class ToDoForUserListView(ToDoListView):
                 assigned_users = data.getlist("assigned_user")
             except:
                 assigned_users = data.get("assigned_user", None)
+            form_assigned_users = assigned_users
             if isinstance(assigned_users, str):
                 assigned_users = assigned_users.split(",")
             if len(assigned_users) == 1:
                 assigned_users = assigned_users[0].split(",")
-            if (
-                "content_type" in data
-                and data.get("content_type") not in valid_content_types
-            ):
-                raise ErrorBadRequest(
-                    "Invalid content_type, only post and issue allowed now."
-                )
+            if "content_type" in data and data.get("content_type") not in valid_content_types:
+                raise ErrorBadRequest("Invalid content_type, only post and issue allowed now.")
             if data.get("content_type") and not data.get("content_uid"):
                 raise ErrorBadRequest("content_uid should be sent")
             if data.get("content_type") == "post":
                 if not Post.objects.filter(uid=data.get("content_uid")).exists():
                     raise ErrorBadRequest("Invalid content_type, content_uid pairs")
                 else:
-                    linked_post = Post.objects.filter(
-                        uid=data.get("content_uid")
-                    ).first()
+                    linked_post = Post.objects.filter(uid=data.get("content_uid")).first()
             if data.get("content_type") == "issue":
                 if not Issue.objects.filter(uid=data.get("content_uid")).exists():
                     raise ErrorBadRequest("Invalid content_type, content_uid pairs")
                 else:
-                    linked_issue = Issue.objects.filter(
-                        uid=data.get("content_uid")
-                    ).first()
+                    linked_issue = Issue.objects.filter(uid=data.get("content_uid")).first()
 
             valid_assigned_users = []
             for uname in assigned_users:
                 uname = uname.strip()
                 if not User.objects.filter(profile__uid=uname).exists():
-                    raise ErrorBadRequest(
-                        "Invalid username %s in assigned_user" % uname
-                    )
+                    raise ErrorBadRequest("Invalid username %s in assigned_user" % uname)
                 else:
-                    valid_assigned_users.append(
-                        User.objects.filter(profile__uid=uname).first()
-                    )
+                    valid_assigned_users.append(User.objects.filter(profile__uid=uname).first())
 
-            data["assigned_user"] = None
+            # data["assigned_user"] = None
             custom_privacy = data.get("custom_privacy", None)
-            if (
-                data.get("network")
-                and not Network.objects.filter(uid=data.get("network")).first()
-            ):
+            if data.get("network") and not Network.objects.filter(uid=data.get("network")).first():
                 raise ErrorBadRequest("Invalid Network")
 
             form = ToDoForm(data)
             attachment_type = data.get("attachment_type", None)
 
-            if (
-                "location" in data
-                and not NetworkLocation.objects.filter(
-                    uid=data.get("location")
-                ).exists()
-            ):
-                raise ErrorBadRequest(
-                    _("'%s' is not a valid location") % data.get("location")
-                )
-            if (
-                "member" in data
-                and not Member.objects.filter(uid=data.get("member")).exists()
-            ):
-                raise ErrorBadRequest(
-                    _("'%s' is not a valid member uid") % data.get("member")
-                )
+            if "location" in data and not NetworkLocation.objects.filter(uid=data.get("location")).exists():
+                raise ErrorBadRequest(_("'%s' is not a valid location") % data.get("location"))
+            if "member" in data and not Member.objects.filter(uid=data.get("member")).exists():
+                raise ErrorBadRequest(_("'%s' is not a valid member uid") % data.get("member"))
             if attachment_type:
                 if Attachment.AttachmentTypes.from_slug(
                     attachment_type
@@ -1551,9 +1361,7 @@ class ToDoForUserListView(ToDoListView):
                     raise ErrorBadRequest("url should be specified")
                 elif Attachment.AttachmentTypes.from_slug(
                     attachment_type
-                ) == Attachment.AttachmentTypes.LOCATION.value and not data.get(
-                    "location"
-                ):
+                ) == Attachment.AttachmentTypes.LOCATION.value and not data.get("location"):
                     raise ErrorBadRequest("location should be specified")
                 elif Attachment.AttachmentTypes.from_slug(
                     attachment_type
@@ -1588,12 +1396,11 @@ class ToDoForUserListView(ToDoListView):
                 if "number_of_opens" in data and data["number_of_opens"].isdigit():
                     todo.number_of_opens = data.get("number_of_opens")
                 if parent_content_type and parent_content_uid:
-                    todo.content_type = ContentType.objects.get(
-                        model=parent_content_type
-                    )
+                    todo.content_type = ContentType.objects.get(model=parent_content_type)
                     todo.content_uid = parent_content_uid
                     todo.type = ToDo.Types.SUB_TASK.value
-                todo.saved_from = "issues/views/todos/ln:1171"
+                todo.form_data = form_assigned_users
+                todo.saved_from = "issues/views/todos/ln:1599"
                 todo.save()
                 image_saved = False
                 if data.get("images", None):
@@ -1601,16 +1408,10 @@ class ToDoForUserListView(ToDoListView):
                     form.save_m2m(todo)
 
                 if attachment_type:
-                    if (
-                        Attachment.AttachmentTypes.from_slug(attachment_type)
-                        == Attachment.AttachmentTypes.PHOTO.value
-                    ):
+                    if Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.PHOTO.value:
                         if not image_saved:
                             form.save_m2m(todo)
-                    elif (
-                        Attachment.AttachmentTypes.from_slug(attachment_type)
-                        == Attachment.AttachmentTypes.URL.value
-                    ):
+                    elif Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.URL.value:
                         form.save_url(todo)
                     elif (
                         Attachment.AttachmentTypes.from_slug(attachment_type)
@@ -1633,21 +1434,14 @@ class ToDoForUserListView(ToDoListView):
                 if "hashtags" in data:
                     for hashtag in data["hashtags"].split(","):
                         if hashtag.strip():
-                            hashtag = HashTag.objects.get_or_create(
-                                name=hashtag.strip(), network=todo.network
-                            )[0]
+                            hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=todo.network)[0]
                             if hashtag not in todo.tags.all():
                                 todo.tags.add(hashtag)
 
                 if "mentioned_users" in data:
                     for mentioned_user in data.get("mentioned_users").split(","):
                         mentioned_user = mentioned_user.strip()
-                        if (
-                            mentioned_user
-                            and User.objects.filter(
-                                profile__uid=mentioned_user
-                            ).exists()
-                        ):
+                        if mentioned_user and User.objects.filter(profile__uid=mentioned_user).exists():
                             user = User.objects.get(profile__uid=mentioned_user)
                             if user not in todo.mentioned_users.all():
                                 todo.mentioned_users.add(user)
@@ -1657,15 +1451,16 @@ class ToDoForUserListView(ToDoListView):
                 if valid_assigned_users:
                     assigned_user = valid_assigned_users.pop()
                     todo.assignee = assigned_user
-                    todo.saved_from = "issues/views/todos/ln:1218"
+                    todo.saved_from = "issues/views/todos/ln:1663"
                     todo.save()
                     if todo.assignee != self.user:
-                        inappnotification_type = InAppNotificationType.objects.get(
-                            slug="todo-assigned"
-                        )
-                        todo.create_inappnotifications(
-                            self.user, inappnotification_type
-                        )
+                        inappnotification_type = InAppNotificationType.objects.get(slug="todo-assigned")
+                        todo.create_inappnotifications(self.user, inappnotification_type)
+                else:
+                    if not todo.assignee:
+                        todo.assignee = todo.user
+                        todo.saved_from = "issues/views/todos/ln:1675"
+                        todo.save()
 
                 todo.share_url = generate_branch_io_share_url(todo)
                 member_id = self.member.uid if self.member else None
@@ -1677,8 +1472,6 @@ class ToDoForUserListView(ToDoListView):
                     user_id=self.user.id,
                     network_id=todo.network_id,
                 )
-                todo.saved_from = "issues/views/todos/ln:1229"
-                todo.save()
 
                 for assigned_user in valid_assigned_users:
                     new_todo = todo
@@ -1686,7 +1479,7 @@ class ToDoForUserListView(ToDoListView):
                     new_todo.assignee = assigned_user
                     new_todo.save()
                     new_todo.share_url = generate_branch_io_share_url(new_todo)
-                    new_todo.saved_from = "issues/views/todos/ln:1238"
+                    new_todo.saved_from = "issues/views/todos/ln:1695"
                     new_todo.save()
                     multiple_todos_uids.append(new_todo.uid)
                     image_saved = False
@@ -1721,12 +1514,8 @@ class ToDoForUserListView(ToDoListView):
                             form.save_attachment(new_todo, attachment_type)
 
                     if new_todo.assignee != self.user:
-                        inappnotification_type = InAppNotificationType.objects.get(
-                            slug="todo-assigned"
-                        )
-                        new_todo.create_inappnotifications(
-                            self.user, inappnotification_type
-                        )
+                        inappnotification_type = InAppNotificationType.objects.get(slug="todo-assigned")
+                        new_todo.create_inappnotifications(self.user, inappnotification_type)
                     multiple_todos.append(new_todo)
 
                 if todo.project:
@@ -1734,9 +1523,7 @@ class ToDoForUserListView(ToDoListView):
                     for post in todo.project.post_set.all():
                         post.delete_from_cache()
 
-                inappnotification_type = InAppNotificationType.objects.get(
-                    slug="new-todo"
-                )
+                inappnotification_type = InAppNotificationType.objects.get(slug="new-todo")
                 for p in multiple_todos:
                     if not p.assignee:
                         p.create_inappnotifications(self.user, inappnotification_type)
@@ -1745,15 +1532,11 @@ class ToDoForUserListView(ToDoListView):
                 response["multiple_todos"] = multiple_todos_uids
                 from users.models import ZapierSubscription
 
-                if ZapierSubscription.objects.filter(
-                    user_id__in=todo.visible_users, network=todo.network
-                ).exists():
+                if ZapierSubscription.objects.filter(user_id__in=todo.visible_users, network=todo.network).exists():
                     ZapierSubscription.fetch_push_to_zapier(todo, serializer.data)
                 if not network.plan_quotas:
                     network.plan_quotas = {}
-                network.plan_quotas["number_of_todos"] = ToDo.all_objects.filter(
-                    network=network
-                ).count()
+                network.plan_quotas["number_of_todos"] = ToDo.all_objects.filter(network=network).count()
                 network.save()
                 return Response(response, status=status.HTTP_201_CREATED)
             else:
@@ -1863,9 +1646,7 @@ class ToDoCountForDatesView(CountForDatesMixin):
         new_dict = {}
         for item in daily_tasks:
             if new_dict.get(item["date"]):
-                new_dict[item["date"]] = (
-                    new_dict.get(item["date"]) + item["created_count"]
-                )
+                new_dict[item["date"]] = new_dict.get(item["date"]) + item["created_count"]
             else:
                 new_dict[item["date"]] = item["created_count"]
         if weekly_tasks:
@@ -1906,12 +1687,7 @@ class ToDoCountForDatesView(CountForDatesMixin):
                         new_dict[week_day] = 1
 
         return JsonResponse(
-            {
-                "data": [
-                    {"date": date, "created_count": count}
-                    for date, count in new_dict.items()
-                ]
-            },
+            {"data": [{"date": date, "created_count": count} for date, count in new_dict.items()]},
             status=200,
         )
 
@@ -1939,9 +1715,7 @@ class ProjectToDoCountForDatesView(CountForDatesMixin):
         try:
             issue_status = ToDo.Status.from_slug(issue_status)
         except KeyError:
-            raise ErrorBadRequest(
-                "Status must be in {0}".format(",".join(ToDo.Status.as_slugs()))
-            )
+            raise ErrorBadRequest("Status must be in {0}".format(",".join(ToDo.Status.as_slugs())))
         from_date, end_date = self.get_dates(request)
         tasks = ToDo.objects.filter(project=project, status=issue_status)
         daily_tasks = (
@@ -2003,9 +1777,7 @@ class ProjectToDoCountForDatesView(CountForDatesMixin):
                         )
         elif one_off_tasks:
             for otask in one_off_tasks:
-                extra_lists.append(
-                    {"date": otask["date"], "created_count": otask["created_count"]}
-                )
+                extra_lists.append({"date": otask["date"], "created_count": otask["created_count"]})
 
         daily_tasks = list(daily_tasks)
         daily_tasks.extend(extra_lists)
@@ -2067,16 +1839,14 @@ class ToDoSubTasksView(ToDoListView, BaseView):
         )
         if request.GET.get("remove_section_tasks"):
             sections = Section.objects.filter(todo=todo)
-            section_sub_tasks_uids = SectionAttachments.objects.filter(
-                section__in=sections
-            ).values_list("todo_id", flat=True)
+            section_sub_tasks_uids = SectionAttachments.objects.filter(section__in=sections).values_list(
+                "todo_id", flat=True
+            )
             queryset = queryset.exclude(uid__in=section_sub_tasks_uids)
         # queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = (
             self.filter_results(queryset)
-            .select_related(
-                "assignee", "folder", "user", "user__profile", "channel", "network"
-            )
+            .select_related("assignee", "folder", "user", "user__profile", "channel", "network")
             .prefetch_related("user__profile__image", "assignee__profile__image")
         )
         queryset = queryset.annotate_for_user(self.user)
@@ -2095,18 +1865,14 @@ class SectionToDosListView(ToDoListView):
         # items = ['assigned_user', 'status', 'assigned']
 
         todo_uids = (
-            SectionAttachments.objects.filter(section=section)
-            .order_by("order")
-            .values_list("todo_id", flat=True)
+            SectionAttachments.objects.filter(section=section).order_by("order").values_list("todo_id", flat=True)
         )
         queryset = ToDo.all_objects.filter(uid__in=todo_uids)
         queryset = self.filter_results(queryset=queryset)
 
         if not any(x for x in params.keys() if x.startswith("sort")):
             queryset = [
-                ToDo.all_objects.filter(uid=i.todo_id)
-                .annotate_for_user(self.user)
-                .first()
+                ToDo.all_objects.filter(uid=i.todo_id).annotate_for_user(self.user).first()
                 for i in SectionAttachments.objects.filter(
                     section=section, todo_id__in=queryset.values_list("uid", flat=True)
                 ).order_by("order")
@@ -2155,7 +1921,7 @@ class ToDoSubTasksOrderView(BaseView):
                     sub_task = ToDo.sub_tasks.get(uid=item["uid"])
                     if sub_task.content == todo:
                         sub_task.order = int(item["order"])
-                        sub_task.saved_from = "networks/views/networks/ln:310"
+                        sub_task.saved_from = "networks/views/networks/ln:2164"
                         sub_task.save()
         return Response(status=status.HTTP_200_OK)
 
@@ -2182,9 +1948,7 @@ class ToDoDuplicateView(BaseView):
             sub_task.reset
             sub_task.save()
             sub_task_uids.append(sub_task.uid)
-            for sa in SectionAttachments.objects.filter(
-                section__todo=todo, todo_id=old_sub_task_id
-            ):
+            for sa in SectionAttachments.objects.filter(section__todo=todo, todo_id=old_sub_task_id):
                 if sa.section_id in section_uid_maps:
                     sa.section_id = section_uid_maps[sa.section_id]
                     sa.todo = sub_task
@@ -2202,9 +1966,7 @@ class ToDoDuplicateView(BaseView):
             attachment.todo = todo
             attachment.save()
         todo = ToDo.all_objects.get(uid=todo.uid)
-        ToDo.sub_tasks.filter(content_uid=todo_uid, uid__in=sub_task_uids).update(
-            content_uid=todo.uid
-        )
+        ToDo.sub_tasks.filter(content_uid=todo_uid, uid__in=sub_task_uids).update(content_uid=todo.uid)
         Section.objects.filter(uid__in=section_uid_maps.values()).update(todo=todo)
 
         serializer = ToDoSerializer(instance=todo)
@@ -2229,9 +1991,7 @@ class ToDoCountsForStartDay(BaseView):
                 ToDo.Status.PAUSED.value,
             ]
         )
-        current_tasks = queryset.filter(
-            from_time__date__lte=date.today(), to_time__date__gte=date.today()
-        ).count()
+        current_tasks = queryset.filter(from_time__date__lte=date.today(), to_time__date__gte=date.today()).count()
         past_tasks = queryset.filter(to_time__date__lt=date.today()).count()
         future_tasks = queryset.filter(from_time__date__gt=date.today()).count()
         todolists = {}
@@ -2251,9 +2011,7 @@ class ToDoCountsForStartDay(BaseView):
                 "today": current_tasks,
                 "future": future_tasks,
                 "todolists": todolists,
-                "closed": all_todos.filter(
-                    status=ToDo.Status.CLOSED.value, closed_date__date=date.today()
-                ).count(),
+                "closed": all_todos.filter(status=ToDo.Status.CLOSED.value, closed_date__date=date.today()).count(),
             }
         )
 
@@ -2305,7 +2063,9 @@ class ZapToDosListView(BaseView):
         }
         if todo:
             data = ToDoSerializer(todo, network=network).data
-        return Response({"eventType": "New ToDo", "object": data, "network": network_uid}, status=status.HTTP_201_CREATED)
+        return Response(
+            {"eventType": "New ToDo", "object": data, "network": network_uid}, status=status.HTTP_201_CREATED
+        )
 
 
 class ToDoSubTasksReOrderView(BaseView):
@@ -2353,9 +2113,7 @@ class ToDoSubTasksReOrderView(BaseView):
             from_order = source_task.order
             to_order = target_task.order
 
-        for task in ToDo.sub_tasks.filter(
-            parent=todo, order__gte=from_order, order__lte=to_order
-        ):
+        for task in ToDo.sub_tasks.filter(parent=todo, order__gte=from_order, order__lte=to_order):
             if increment:
                 task.order += 1
             else:
@@ -2385,9 +2143,7 @@ class ToDoForTeamsListView(ToDoListView):
         query = params.get("query", "")
         if query and len(query) < 3:
             return self.paginate(ToDo.objects.none())
-        user_ids = Member.objects.filter(
-            network=member.network, manager=member
-        ).values_list("user_id", flat=True)
+        user_ids = Member.objects.filter(network=member.network, manager=member).values_list("user_id", flat=True)
         users = User.objects.filter(id__in=user_ids)
 
         # todolists = None
@@ -2417,9 +2173,7 @@ class ToDoForTeamsListView(ToDoListView):
         queryset = self.filter_results(queryset=queryset)
 
         if "assigned" in params:
-            sub_tasks = ToDo.sub_tasks.filter(
-                assignee__in=users, network=network, created__gte=three_months
-            )
+            sub_tasks = ToDo.sub_tasks.filter(assignee__in=users, network=network, created__gte=three_months)
             sub_tasks = self.filter_results(queryset=sub_tasks)
             parent_uids = sub_tasks.values_list("content_uid", flat=True)
             uids = chain(parent_uids, queryset.values_list("uid", flat=True))
@@ -2477,11 +2231,9 @@ class ToDosDateFilterView(CountForDatesMixin):
             assigned_conditions = [Q(assignee=self.user)]
             assigned_conditions.append(Q(assignee=None, user=self.user))
             assigned_conditions = reduce(lambda a, b: a | b, assigned_conditions)
-        if 'assigned_to' in params:
-            filter_conditions.append(
-                Q(user=self.user) & ~Q(assignee=self.user) & Q(assignee__isnull=False)
-            )
-        if 'myteam' in params:
+        if "assigned_to" in params:
+            filter_conditions.append(Q(user=self.user) & ~Q(assignee=self.user) & Q(assignee__isnull=False))
+        if "myteam" in params:
             user_ids = Member.objects.filter(network=network, manager=member).values_list("user", flat=True)
             filter_conditions.append(Q(user_id__in=user_ids) | Q(assignee_id__in=user_ids))
 
@@ -2599,10 +2351,7 @@ class ToDosDateFilterView(CountForDatesMixin):
         return JsonResponse(
             {
                 "total_tasks": sum(new_dict.values()),
-                "data": [
-                    {"date": date, "created_count": count}
-                    for date, count in new_dict.items()
-                ]
+                "data": [{"date": date, "created_count": count} for date, count in new_dict.items()],
             },
             status=200,
         )

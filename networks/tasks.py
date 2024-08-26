@@ -69,22 +69,20 @@ logger = logging.getLogger("networks.tasks")
 @task
 def membership_verification_email(context, email, network_uid):
     # subject = "Membership, email verification"
-    from_email = "no-reply@peerbie.com"
 
     message = get_template("email/email_verification.html").render(context)
     if str(network_uid) == "9405571b-8df0-4ea6-80cf-5a4ff294874b":
         message = get_template("email/bucep_email_verification.html").render(context)
-    msg = EmailMessage(context.get("subject"), message, to=[email], from_email=from_email)
+    msg = EmailMessage(context.get("subject"), message, to=[email], from_email=settings.DEFAULT_FROM_EMAIL)
     msg.content_subtype = "html"
     msg.send()
 
 
 @task
 def membership_invite_email(context, email):
-    from_email = "no-reply@peerbie.com"
 
     message = get_template("email/membership_invite_email.html").render(context)
-    msg = EmailMessage(context.get("subject"), message, to=[email], from_email=from_email)
+    msg = EmailMessage(context.get("subject"), message, to=[email], from_email=settings.DEFAULT_FROM_EMAIL)
     msg.content_subtype = "html"
     msg.send()
 
@@ -194,8 +192,6 @@ def update_notification_last_read(member_uid=None, user_id=None):
 @task
 def send_welcome_mail(email, language="tr"):
 
-    from_email = "no-reply@peerbie.com"
-
     template_name = "email/email_template.html"
     subject = "PeerBie MyWork’eHoşgeldin!"
     image1 = "https://media.peerbie.com/static/img/welcome_mail_1.png"
@@ -219,7 +215,7 @@ def send_welcome_mail(email, language="tr"):
         "image2": image2,
     }
     message = get_template(template_name).render(data)
-    msg = EmailMessage(subject, message, to=[email], from_email=from_email)
+    msg = EmailMessage(subject, message, to=[email], from_email=settings.DEFAULT_FROM_EMAIL)
     msg.content_subtype = "html"
     msg.send()
 
@@ -227,7 +223,6 @@ def send_welcome_mail(email, language="tr"):
 @task
 def send_new_network_mail(network_name, admin_name, admin_phone, admin_email):
 
-    from_email = "no-reply@peerbie.com"
     to_email = ["sales@peerbie.com"]
 
     template_name = "email/email_template.html"
@@ -245,13 +240,12 @@ def send_new_network_mail(network_name, admin_name, admin_phone, admin_email):
     data = {"en": True, "title_message": subject, "message_body1": message}
 
     message = get_template(template_name).render(data)
-    msg = EmailMessage(subject, message, to=to_email, from_email=from_email)
+    msg = EmailMessage(subject, message, to=to_email, from_email=settings.DEFAULT_FROM_EMAIL)
     msg.content_subtype = "html"
     msg.send()
 
 
 def send_active_users_mail(member_queryset, to_email, subject, bcc=[]):
-    from_email = "no-reply@peerbie.com"
     template_name = "email/active_users.html"
     members = member_queryset.values(
         "network_id",
@@ -263,7 +257,7 @@ def send_active_users_mail(member_queryset, to_email, subject, bcc=[]):
     subject = "Active users {}".format(subject)
     data = {"members": members, "title_message": subject}
     message = get_template(template_name).render(data)
-    msg = EmailMessage(subject, message, to=to_email, from_email=from_email, bcc=bcc)
+    msg = EmailMessage(subject, message, to=to_email, from_email=settings.DEFAULT_FROM_EMAIL, bcc=bcc)
     msg.content_subtype = "html"
     msg.send()
 
@@ -574,7 +568,7 @@ def create_membership(user, network, member_count, invite):
         "verification_link": verify_link,
         "expiry_in_hours": expiry_in_hours,
         "network_name": network.formatted_name,
-        "footer": _("Sent by Peerbie MyWork %(email)s ") % {"email": "hello@peerbie.com"},
+        "footer": _("Sent by %(network)s MyWork %(email)s ") % {"network":network.formatted_name, "email": settings.DEFAULT_FROM_EMAIL},
     }
 
     if NetworkRole.objects.filter(
@@ -689,7 +683,7 @@ def send_reminder_invite_email(member):
         "verification_link": verify_link,
         "expiry_in_hours": expiry_in_hours,
         "network_name": network.formatted_name,
-        "footer": _("Sent by Peerbie MyWork %(email)s ") % {"email": "hello@peerbie.com"},
+        "footer": _("Sent by %(network)s MyWork %(email)s ") % {"network":network.formatted_name, "email": settings.DEFAULT_FROM_EMAIL},
     }
     membership_invite_email.delay(context, email)
 
@@ -721,7 +715,7 @@ def send_task_reminder_mail(member_id, to_email=None):
                 lang = "tr"
             if lang:
                 translation.activate(lang)
-    from_email = "no-reply@peerbie.com"
+    from_email = settings.DEFAULT_FROM_EMAIL
     template_name = "email/task_reminder.html"
     subject = _("Hi %(username)s, did you forget to start your day?") % {"username": member.user.get_full_name()}
     # subject = '{0}, did you forget to start your day?'.format(member.user.get_full_name())

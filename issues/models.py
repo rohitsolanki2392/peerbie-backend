@@ -1587,6 +1587,7 @@ class ToDo(models.Model, CacheableMixin):
     )
     from_time = models.DateTimeField(null=True, blank=True)
     to_time = models.DateTimeField(null=True, blank=True)
+    form_data = models.TextField(null=True, blank=True)
 
     class Meta:
         indexes = [models.Index(fields=["network"])]
@@ -3158,6 +3159,9 @@ def update_todo_socket(sender, instance, created, raw, **kwargs):
 
     import pika
     from django.conf import settings
+
+    if not created and (datetime.now() - instance.modified).total_seconds() > 120:
+        return
 
     # Start the connection
     parameters = pika.URLParameters(settings.CELERY_BROKER_URL)

@@ -62,10 +62,7 @@ INSTALLED_APPS = [
     "oauth2_provider",
     "rest_framework_swagger",
     "simple_history",
-<<<<<<< HEAD
     "personal_ai",
-=======
->>>>>>> master
 ]
 
 MIDDLEWARE = [
@@ -622,7 +619,7 @@ EXCEPTION_URL_NAMES = [
     "get-networks-engagements",
     "networks-departments",
     "user-networks-root",
-    "list-members"
+    "list-members",
 ]
 
 

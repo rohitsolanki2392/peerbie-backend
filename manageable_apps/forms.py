@@ -125,7 +125,7 @@ class AppForm(forms.ModelForm):
     colour = forms.CharField(required=False)
     form_title = forms.CharField(required=False)
     status = forms.IntegerField(required=False)
-    industry = forms.CharField(required=True)
+    industry = forms.CharField(required=False)
 
     class Meta:
         model = CustomApp

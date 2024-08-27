@@ -92,9 +92,7 @@ class InAppNotificationsQuerySet(QuerySet):
         if not string:
             return self
 
-        return self.annotate(search=SearchVector("title", "body")).filter(
-            Q(search=SearchQuery(string))
-        )
+        return self.annotate(search=SearchVector("title", "body")).filter(Q(search=SearchQuery(string)))
 
 
 class InAppNotifications(gismodels.Model, CacheableMixin):
@@ -110,9 +108,7 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
     objects = models.Manager.from_queryset(InAppNotificationsQuerySet)()
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     created = gismodels.DateTimeField(auto_now_add=True)
-    state = gismodels.PositiveSmallIntegerField(
-        choices=States.as_user_friendly(), default=1
-    )
+    state = gismodels.PositiveSmallIntegerField(choices=States.as_user_friendly(), default=1)
     title = gismodels.CharField(max_length=100)
     body = gismodels.TextField(max_length=250)
     follow_url = gismodels.CharField(max_length=100, null=True, blank=True)
@@ -128,9 +124,7 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
     )
 
     # user relationship
-    user = gismodels.ForeignKey(
-        User, related_name="messages", null=True, blank=True, on_delete=models.CASCADE
-    )
+    user = gismodels.ForeignKey(User, related_name="messages", null=True, blank=True, on_delete=models.CASCADE)
 
     # merchant relationship
     account = gismodels.ForeignKey(
@@ -161,9 +155,7 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
     point = gismodels.PointField(null=True, blank=True)
 
     # content relationship
-    content_type = gismodels.ForeignKey(
-        ContentType, null=True, blank=True, on_delete=models.CASCADE
-    )
+    content_type = gismodels.ForeignKey(ContentType, null=True, blank=True, on_delete=models.CASCADE)
     content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
 
     content = GenericForeignKey("content_type", "content_uid")
@@ -217,9 +209,7 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
 
         if isinstance(self.content, Post):
             return self.content
-        elif getattr(self.content, "content", None) and isinstance(
-            self.content.content, Post
-        ):
+        elif getattr(self.content, "content", None) and isinstance(self.content.content, Post):
             return self.content.content
         elif getattr(self.content, "post", None):
             return self.content.post
@@ -248,19 +238,11 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
     @cached
     def get_parent_type(self):
         parent_type = None
-        if getattr(
-            self.content, "content", None
-        ) and self.content.content_type.model in ["issue", "todo"]:
+        if getattr(self.content, "content", None) and self.content.content_type.model in ["issue", "todo"]:
             parent_type = self.content.content.type_label.capitalize()
-        elif (
-            getattr(self.content, "content", None)
-            and self.content.content_type.model == "customer"
-        ):
+        elif getattr(self.content, "content", None) and self.content.content_type.model == "customer":
             parent_type = "Customer"
-        elif (
-            getattr(self.content, "content", None)
-            and self.content.content_type.model == "post"
-        ):
+        elif getattr(self.content, "content", None) and self.content.content_type.model == "post":
             parent_type = "Post"
         return parent_type
 
@@ -268,14 +250,9 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
     @cached
     def get_parent_type_uid(self):
         parent_uid = None
-        if getattr(
-            self.content, "content", None
-        ) and self.content.content_type.model in ["issue", "todo", "customer"]:
+        if getattr(self.content, "content", None) and self.content.content_type.model in ["issue", "todo", "customer"]:
             parent_uid = str(self.content.content_uid)
-        elif (
-            getattr(self.content, "content", None)
-            and self.content.content_type.model == "post"
-        ):
+        elif getattr(self.content, "content", None) and self.content.content_type.model == "post":
             parent_uid = str(self.content.content_uid)
         return parent_uid
 
@@ -405,14 +382,9 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
                 "data": str(self.content.content_uid),
             }
         elif self.inappnotification_type.slug == "new-follower":
-            if (
-                self.network_id
-                and Member.objects.filter(network=self.network, user=self.user).exists()
-            ):
+            if self.network_id and Member.objects.filter(network=self.network, user=self.user).exists():
                 membership_uid = (
-                    Member.objects.filter(network=self.network, user=self.user)
-                    .values("uid")
-                    .first()["uid"]
+                    Member.objects.filter(network=self.network, user=self.user).values("uid").first()["uid"]
                 )
                 follow_url = FOLLOW_URL % {
                     "intent": "memberships",
@@ -464,9 +436,7 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
                 point = user.devices.filter(city__isnull=False)[0].city.point
             else:
                 if Record.objects.filter(device=user.devices.all()[0]).exists():
-                    last_record = Record.objects.filter(
-                        device__in=user.devices.all()
-                    ).order_by("-created")[0]
+                    last_record = Record.objects.filter(device__in=user.devices.all()).order_by("-created")[0]
                     point = last_record.point
         return point
 
@@ -594,9 +564,7 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
                     post_body = self.content.content.title
                 else:
                     post_body = self.content.content.body
-            body = _(
-                "<b>%(user)s</b> made a comment: (%(post)s) <b>%(comment)s</b>"
-            ) % {
+            body = _("<b>%(user)s</b> made a comment: (%(post)s) <b>%(comment)s</b>") % {
                 "user": self.safe_user_name,
                 "post": encode_html(self.content.content.title or post_body),
                 "comment": encode_html(self.content.text),
@@ -687,9 +655,7 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
             }
 
         elif self.inappnotification_type.slug == "new-event":
-            body = _(
-                "<b>%(user)s</b> is inviting you to an event: <b>%(event)s</b>"
-            ) % {
+            body = _("<b>%(user)s</b> is inviting you to an event: <b>%(event)s</b>") % {
                 "user": self.safe_user_name,
                 "event": encode_html(self.content.title or self.content.body),
             }
@@ -704,9 +670,9 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
         #     body = _('<b>%(user)s</b> joined. Welcome him!') % {'user': self.safe_user_name}
 
         elif self.inappnotification_type.slug == "new-channel-member":
-            body = _(
-                "You are approved to %(channel)s channel. Click here to get started!"
-            ) % {"channel": encode_html(self.channel.name)}
+            body = _("You are approved to %(channel)s channel. Click here to get started!") % {
+                "channel": encode_html(self.channel.name)
+            }
 
         elif self.inappnotification_type.slug == "new-channel-member-by-admin":
             body = _("You are added to %(channel)s channel by <b>%(admin)s</b>") % {
@@ -723,13 +689,9 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
 
         elif self.inappnotification_type.slug == "network-request":
             if self.channel:
-                body = _("<b>%(network)s</b> requested") % {
-                    "network": encode_html(self.channel.name)
-                }
+                body = _("<b>%(network)s</b> requested") % {"network": encode_html(self.channel.name)}
             else:
-                body = _("<b>%(network)s</b> requested") % {
-                    "network": encode_html(self.content.name)
-                }
+                body = _("<b>%(network)s</b> requested") % {"network": encode_html(self.content.name)}
 
         # elif self.inappnotification_type.slug == 'network-activated':
         #     if self.channel:
@@ -747,9 +709,7 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
             #             'user': self.safe_user_name, 'offer': encode_html(self.content.title or self.content.body)}
             try:
                 if self.content.price_high is None or self.content.price_high == 0:
-                    body = _(
-                        "<b>%(user)s</b> is giving away stuff: <b>%(offer)s</b>"
-                    ) % {
+                    body = _("<b>%(user)s</b> is giving away stuff: <b>%(offer)s</b>") % {
                         "user": self.safe_user_name,
                         "offer": encode_html(self.content.title or self.content.body),
                     }
@@ -799,13 +759,11 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
 
         elif self.inappnotification_type.slug == "network-activated":
             if self.channel:
-                body = _(
-                    "<b> %(network)s </b> is activated, please follow the join link."
-                ) % {"network": self.channel}
+                body = _("<b> %(network)s </b> is activated, please follow the join link.") % {"network": self.channel}
             else:
-                body = _(
-                    "<b> %(network)s </b> is activated, please follow the join link."
-                ) % {"network": self.network.formatted_name}
+                body = _("<b> %(network)s </b> is activated, please follow the join link.") % {
+                    "network": self.network.formatted_name
+                }
 
         elif self.inappnotification_type.slug == "new-network-member":
             if self.channel:
@@ -821,25 +779,22 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
 
         elif self.inappnotification_type.slug == "member-termination":
             if self.channel:
-                body = _("Your membership is terminated from <b> %(network)s</b>") % {
-                    "network": self.channel.name
-                }
+                body = _("Your membership is terminated from <b> %(network)s</b>") % {"network": self.channel.name}
             else:
                 body = _("Your membership is terminated from <b> %(network)s</b>") % {
                     "network": self.network.formatted_name
                 }
 
         elif self.inappnotification_type.slug == "new-member-request":
-            body = _(
-                "<b>%(user)s</b> wants to join <b> %(network)s</b>. Please enable request"
-            ) % {
+            body = _("<b>%(user)s</b> wants to join <b> %(network)s</b>. Please enable request") % {
                 "user": self.get_safe_user_name(self.content.user),
                 "network": self.network.formatted_name,
             }
         elif self.inappnotification_type.slug == "new-channel-member-request":
-            body = _(
-                "<b>%(user)s</b> wants to join <b> %(network)s</b>. Please enable request"
-            ) % {"user": self.safe_user_name, "network": self.channel.name}
+            body = _("<b>%(user)s</b> wants to join <b> %(network)s</b>. Please enable request") % {
+                "user": self.safe_user_name,
+                "network": self.channel.name,
+            }
 
         elif self.inappnotification_type.slug == "new-points":
             body = _("You earned %(reward)s because <b>%(reason)s</b>") % {
@@ -875,14 +830,10 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
                 "folder": encode_html(self.content.name),
             }
         elif self.inappnotification_type.slug == "folder-content-added":
-            body = _(
-                "<b>%(user)s</b> added to collection: (%(folder)s) <b>%(post)s</b>"
-            ) % {
+            body = _("<b>%(user)s</b> added to collection: (%(folder)s) <b>%(post)s</b>") % {
                 "user": self.safe_user_name,
                 "folder": encode_html(self.content.folder.name),
-                "post": encode_html(
-                    self.content.content.title or self.content.content.body
-                ),
+                "post": encode_html(self.content.content.title or self.content.content.body),
             }
         elif self.inappnotification_type.slug == "folder-content-removed":
             body = _("<b>%(user)s</b> removed from collection: (%(folder)s)") % {
@@ -923,9 +874,7 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
             elif self.content.status == Issue.Status.IN_PROGRESS.value:
                 body = _("Work Got Started %(post)s") % {"post": post}
         elif self.inappnotification_type.slug == "new-reminder":
-            title = encode_html(
-                self.content.title or (self.content.description or self.content.body)
-            )
+            title = encode_html(self.content.title or (self.content.description or self.content.body))
             body = _("Reminder about %(title)s") % {"title": title}
         elif self.inappnotification_type.slug == "new-todo":
             body = _("<b>%(user)s</b> added a new todo %(todo)s") % {
@@ -969,9 +918,9 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
             }
         elif self.inappnotification_type.slug == "end-day":
             if self.content and self.content.all_tasks_uids:
-                elapsed_time = ToDo.all_objects.filter(
-                    uid__in=self.content.all_tasks_uids
-                ).aggregate(Sum("elapsed_time"))["elapsed_time__sum"]
+                elapsed_time = ToDo.all_objects.filter(uid__in=self.content.all_tasks_uids).aggregate(
+                    Sum("elapsed_time")
+                )["elapsed_time__sum"]
             else:
                 elapsed_time = 0
             body = _(
@@ -989,18 +938,15 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
                 "body": self.content.description,
             }
         elif self.inappnotification_type.slug == "project-status-update":
-            body = _(
-                "<b>%(project)s</b> status updated to %(status)s by <b>%(user)s</b>"
-            ) % {
+            body = _("<b>%(project)s</b> status updated to %(status)s by <b>%(user)s</b>") % {
                 "user": self.safe_user_name,
                 "project": encode_html(self.content.name),
                 "status": self.content.Status.to_slug(self.content.status),
             }
         elif self.inappnotification_type.slug == "new-table-item":
-            body = _("<b>%(title)s</b> updated to %(app)s by <b>%(user)s</b>") % {
-                "user": self.safe_user_name,
-                "title": encode_html(self.content.get_item_name),
-                "app": self.content.app.title,
+            body = _("<b>%(title)s</b>: You have a pending action: <b>%(action)s</b>") % {
+                "title": encode_html(self.content.app.title),
+                "action": self.content.action["name"],
             }
         return body
 
@@ -1027,16 +973,10 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
         return user.profile.get_full_name
 
     def clean(self):
-        if (
-            not self.content_type.model_class()
-            .objects.filter(uid=self.content_uid)
-            .exists()
-        ):
+        if not self.content_type.model_class().objects.filter(uid=self.content_uid).exists():
             from django.core.exceptions import ValidationError
 
-            raise ValidationError(
-                _("ContentUid does not exist for the given content type.")
-            )
+            raise ValidationError(_("ContentUid does not exist for the given content type."))
 
     @property
     @cached
@@ -1084,81 +1024,51 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
 
             if getattr(self.content, "content", None):
                 if not self.content_privacy:
-                    self.content_privacy = getattr(
-                        self.content.content, "content_privacy", None
-                    )
+                    self.content_privacy = getattr(self.content.content, "content_privacy", None)
                 if not self.role_details:
-                    self.role_details = getattr(
-                        self.content.content, "role_details", None
-                    )
+                    self.role_details = getattr(self.content.content, "role_details", None)
                 if not self.custom_privacy:
-                    self.custom_privacy = getattr(
-                        self.content.content, "custom_privacy", None
-                    )
+                    self.custom_privacy = getattr(self.content.content, "custom_privacy", None)
                 if not self.channel:
                     self.channel = getattr(self.content.content, "channel", None)
             if getattr(self.content, "post", None):
                 if not self.content_privacy:
-                    self.content_privacy = getattr(
-                        self.content.post, "content_privacy", None
-                    )
+                    self.content_privacy = getattr(self.content.post, "content_privacy", None)
                 if not self.role_details:
                     self.role_details = getattr(self.content.post, "role_details", None)
                 if not self.custom_privacy:
-                    self.custom_privacy = getattr(
-                        self.content.post, "custom_privacy", None
-                    )
+                    self.custom_privacy = getattr(self.content.post, "custom_privacy", None)
                 if not self.channel:
                     self.channel = getattr(self.content.post, "channel", None)
             if getattr(self.content, "folder", None):
                 if not self.content_privacy:
-                    self.content_privacy = getattr(
-                        self.content.folder, "content_privacy", None
-                    )
+                    self.content_privacy = getattr(self.content.folder, "content_privacy", None)
                 if not self.role_details:
-                    self.role_details = getattr(
-                        self.content.folder, "role_details", None
-                    )
+                    self.role_details = getattr(self.content.folder, "role_details", None)
                 if not self.custom_privacy:
-                    self.custom_privacy = getattr(
-                        self.content.folder, "custom_privacy", None
-                    )
+                    self.custom_privacy = getattr(self.content.folder, "custom_privacy", None)
                 if not self.channel:
                     self.channel = getattr(self.content.folder, "channel", None)
             if getattr(self.content, "product", None):
                 if not self.content_privacy:
-                    self.content_privacy = getattr(
-                        self.content.product, "content_privacy", None
-                    )
+                    self.content_privacy = getattr(self.content.product, "content_privacy", None)
                 if not self.role_details:
-                    self.role_details = getattr(
-                        self.content.product, "role_details", None
-                    )
+                    self.role_details = getattr(self.content.product, "role_details", None)
                 if not self.custom_privacy:
-                    self.custom_privacy = getattr(
-                        self.content.product, "custom_privacy", None
-                    )
+                    self.custom_privacy = getattr(self.content.product, "custom_privacy", None)
                 if not self.channel:
                     self.channel = getattr(self.content.product, "channel", None)
             if getattr(self.content, "project", None):
                 if not self.content_privacy:
-                    self.content_privacy = getattr(
-                        self.content.project, "content_privacy", None
-                    )
+                    self.content_privacy = getattr(self.content.project, "content_privacy", None)
                 if not self.role_details:
-                    self.role_details = getattr(
-                        self.content.project, "role_details", None
-                    )
+                    self.role_details = getattr(self.content.project, "role_details", None)
                 if not self.custom_privacy:
-                    self.custom_privacy = getattr(
-                        self.content.project, "custom_privacy", None
-                    )
+                    self.custom_privacy = getattr(self.content.project, "custom_privacy", None)
                 if not self.channel:
                     self.channel = getattr(self.content.project, "channel", None)
             if Member.objects.filter(network=self.network, user=self.user).exists():
-                member = Member.objects.filter(
-                    network=self.network, user=self.user
-                ).first()
+                member = Member.objects.filter(network=self.network, user=self.user).first()
                 if member.role and member.role.slug == "external":
                     self.external_notification = True
                 if not self.role_details:
@@ -1206,34 +1116,20 @@ class UserNotification(models.Model):
         NONE = 2
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user = models.ForeignKey(
-        User, related_name="user_notification", on_delete=models.CASCADE
-    )
-    network = models.ForeignKey(
-        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
-    )
-    contact = models.ForeignKey(
-        "users.ContactInformation", null=True, blank=True, on_delete=models.CASCADE
-    )
+    user = models.ForeignKey(User, related_name="user_notification", on_delete=models.CASCADE)
+    network = models.ForeignKey("networks.Network", null=True, blank=True, on_delete=models.CASCADE)
+    contact = models.ForeignKey("users.ContactInformation", null=True, blank=True, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
-    mute_period = models.PositiveSmallIntegerField(
-        null=True, blank=True, choices=MutePeriod.as_user_friendly()
-    )
+    mute_period = models.PositiveSmallIntegerField(null=True, blank=True, choices=MutePeriod.as_user_friendly())
     mute_from = models.DateTimeField(null=True, blank=True)
     mute_to = models.DateTimeField(null=True, blank=True)
     mute = models.BooleanField(default=False)
     daily_digest = models.BooleanField(default=False)
-    muted_user = models.ForeignKey(
-        User, related_name="muted_user", null=True, blank=True, on_delete=models.CASCADE
-    )
-    content_type = models.ForeignKey(
-        ContentType, blank=True, null=True, on_delete=models.CASCADE
-    )
+    muted_user = models.ForeignKey(User, related_name="muted_user", null=True, blank=True, on_delete=models.CASCADE)
+    content_type = models.ForeignKey(ContentType, blank=True, null=True, on_delete=models.CASCADE)
     content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
     content = GenericForeignKey("content_type", "content_uid")
-    notification_method = ArrayField(
-        models.CharField(max_length=50), null=True, blank=True
-    )
+    notification_method = ArrayField(models.CharField(max_length=50), null=True, blank=True)
     notification_type = models.PositiveSmallIntegerField(
         default=0, null=True, blank=True, choices=NotificationType.as_user_friendly()
     )
@@ -1257,20 +1153,14 @@ class UserNotification(models.Model):
         elif self.mute_period == self.MutePeriod.TODAY.value:
             return today.date() == self.mute_from.date()
         elif self.mute_period == self.MutePeriod.THIS_WEEK.value:
-            return today.date() <= self.mute_from.date() + timedelta(
-                days=(6 - self.mute_from.date().weekday())
-            )
+            return today.date() <= self.mute_from.date() + timedelta(days=(6 - self.mute_from.date().weekday()))
 
     # def __str__(self):
     #     return self.user.username
 
     @property
     def get_notification_type(self):
-        return (
-            self.NotificationType.to_slug(self.notification_type)
-            if self.notification_type
-            else None
-        )
+        return self.NotificationType.to_slug(self.notification_type) if self.notification_type else None
 
     @property
     def get_content_serializer(self):
@@ -1293,14 +1183,10 @@ class UserNetworkNotificationSetting(models.Model):
         NONE = 2
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user = models.ForeignKey(
-        User, related_name="user_network_notifications", on_delete=models.CASCADE
-    )
+    user = models.ForeignKey(User, related_name="user_network_notifications", on_delete=models.CASCADE)
     network = models.ForeignKey("networks.Network", on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
-    mute_period = models.PositiveSmallIntegerField(
-        null=True, blank=True, choices=MutePeriod.as_user_friendly()
-    )
+    mute_period = models.PositiveSmallIntegerField(null=True, blank=True, choices=MutePeriod.as_user_friendly())
     mute_from = models.DateTimeField(null=True, blank=True)
     notification_type = models.PositiveSmallIntegerField(
         default=0, null=True, blank=True, choices=NotificationType.as_user_friendly()
@@ -1322,23 +1208,15 @@ class UserNetworkNotificationSetting(models.Model):
         elif self.mute_period == self.MutePeriod.TODAY.value:
             return today.date() == self.mute_from.date()
         elif self.mute_period == self.MutePeriod.THIS_WEEK.value:
-            return today.date() <= self.mute_from.date() + timedelta(
-                days=(6 - self.mute_from.date().weekday())
-            )
+            return today.date() <= self.mute_from.date() + timedelta(days=(6 - self.mute_from.date().weekday()))
 
 
 class UserContentNotification(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user = models.ForeignKey(
-        User, related_name="user_content_notifications", on_delete=models.CASCADE
-    )
-    network = models.ForeignKey(
-        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
-    )
+    user = models.ForeignKey(User, related_name="user_content_notifications", on_delete=models.CASCADE)
+    network = models.ForeignKey("networks.Network", null=True, blank=True, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
-    content_type = models.ForeignKey(
-        ContentType, blank=True, null=True, on_delete=models.CASCADE
-    )
+    content_type = models.ForeignKey(ContentType, blank=True, null=True, on_delete=models.CASCADE)
     content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
     content = GenericForeignKey("content_type", "content_uid")
 
@@ -1363,12 +1241,8 @@ class UserContentNotification(models.Model):
 
 class InAppNotificationReport(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    device = models.ForeignKey(
-        "devices.Device", related_name="report_device", on_delete=models.CASCADE
-    )
-    notification = models.ForeignKey(
-        InAppNotifications, related_name="report_notification", on_delete=models.CASCADE
-    )
+    device = models.ForeignKey("devices.Device", related_name="report_device", on_delete=models.CASCADE)
+    notification = models.ForeignKey(InAppNotifications, related_name="report_notification", on_delete=models.CASCADE)
     message_id = models.CharField(null=True, blank=True, max_length=50)
     status_message = models.CharField(null=True, blank=True, max_length=50)
     multicast_id = models.CharField(null=True, blank=True, max_length=500)
@@ -1376,9 +1250,7 @@ class InAppNotificationReport(models.Model):
     def __str__(self):
         return "%(notification)s - %(user)s" % {
             "notification": self.notification.title,
-            "user": self.device.user.get_full_name()
-            if self.device and self.device.user
-            else None,
+            "user": self.device.user.get_full_name() if self.device and self.device.user else None,
         }
 
 
@@ -1387,12 +1259,8 @@ class UsersInAppNotification(models.Model):
     For keeping relation between notification and user for easy quering of Inappnotifictions
     """
 
-    user = models.ForeignKey(
-        User, related_name="notification_data", on_delete=models.CASCADE
-    )
-    notification = models.ForeignKey(
-        InAppNotifications, related_name="user_notifications", on_delete=models.CASCADE
-    )
+    user = models.ForeignKey(User, related_name="notification_data", on_delete=models.CASCADE)
+    notification = models.ForeignKey(InAppNotifications, related_name="user_notifications", on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -1428,9 +1296,7 @@ def create_notifications(sender, instance, created, raw, **kwargs):
                 "networkId": str(instance.network_id),
             }
         )
-        channel.queue_declare(
-            queue="socketio-queue", durable=True, exclusive=False, auto_delete=False
-        )
+        channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
         channel.basic_publish(exchange="", routing_key="socketio-queue", body=body)
 
         connection.close()

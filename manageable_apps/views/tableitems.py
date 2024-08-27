@@ -116,7 +116,7 @@ class TableItemsListView(BaseView):
         sort_by = self.data.get("sort_by", None)
         select_key = self.data.get("select_key", None)
         select_value = self.data.get("select_value", None)
-        archive = self.data.get("archive", False)
+        archive = True if self.data.get("archive") == "true" else False
 
         queryset = TableItem.objects.filter(app=app, network=network).filter(archive=archive).order_by("-created")
         if query:

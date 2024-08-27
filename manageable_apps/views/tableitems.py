@@ -114,7 +114,7 @@ class TableItemsListView(BaseView):
         state = self.data.get("state", None)
         assigned = self.data.get("assigned", None)
         sort_by = self.data.get("sort_by", None)
-        archive = self.data.get("archive", False)
+        archive = True if self.data.get("archive") == "true" else False
 
         select_key = self.data.get("select_key", None)
         select_value = self.data.get("select_value", None)

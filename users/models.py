@@ -1020,7 +1020,6 @@ def create_profile(sender, instance, created, raw, **kwargs):
     from notifications.models import UserNotification
     from utils.helpers import call_mailchimp
 
-    print(created, ">>>>>>>>>>>>>>>>>>>>>>>>>", instance.id)
     if created:
         if ContactInformation.objects.filter(
             Q(user_contact__user__isnull=True),
@@ -1048,6 +1047,9 @@ def create_profile(sender, instance, created, raw, **kwargs):
 
         profile = Profile(user=instance, contact=contact)
         profile.save()
+
+        create_user_identity_in_mongo.delay(str(instance.id))
+
         mute = UserNotification(
             user=instance,
             notification_type=UserNotification.NotificationType.ALL.value,
@@ -1059,7 +1061,6 @@ def create_profile(sender, instance, created, raw, **kwargs):
             profile.email_verified = True
             profile.save()
             EmailValidation.objects.filter(email=instance.username).delete()
-        create_user_identity_in_mongo.delay(str(instance.id))
 
         # call_mailchimp(
         #     {

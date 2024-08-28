@@ -235,12 +235,18 @@ def create_user_identity_in_mongo(user, insert=True):
         "networks": networks,
     }
 
+    try:
+        if not insert:
+            db_user = db.users.find_one({"username": str(profile.uid)})
+            if not db_user:
+                insert = True
+    except:
+        pass
+
     if insert:
         resp = db.users.insert(user_data)
     else:
-        resp = db.users.find_one_and_update(
-            {"username": str(profile.uid)}, {"$set": user_data}, upsert=True
-        )
+        resp = db.users.find_one_and_update({"username": str(profile.uid)}, {"$set": user_data}, upsert=True)
     return resp
 
 

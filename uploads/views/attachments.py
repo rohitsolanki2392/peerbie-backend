@@ -136,14 +136,14 @@ class AttachmentListView(CommonConfigurationMixin, BaseView):
 
         # Check number of attachments
         attachments = self.get_attachments(content)
-        if attachments.count() >= self.maximum:
-            if self.maximum == attachments.count() == 1:
-                attachments.remove(self.get_attachments(content).all()[0])
-            else:
-                return Response(
-                    data=_("Maximum number of attachments exceeded"),
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
+        # if attachments.count() >= self.maximum:
+        #     if self.maximum == attachments.count() == 1:
+        #         attachments.remove(self.get_attachments(content).all()[0])
+        #     else:
+        #         return Response(
+        #             data=_("Maximum number of attachments exceeded"),
+        #             status=status.HTTP_400_BAD_REQUEST,
+        #         )
 
         # Process form
         form = UploadForm(request.POST, request.FILES)

@@ -17,6 +17,7 @@ from uploads.serializers import UploadSerializer
 from ..forms import UploadForm
 from ..models import Upload
 
+from users.tasks import create_user_identity_in_mongo
 #
 # Exceptions raised by this module
 #
@@ -102,8 +103,10 @@ class CommonConfigurationMixin(object):
         # Ignore the attachment if it's not already there
         if content.__class__.__name__ == "Profile":
             # content.images = []
+            content.image = upload
             content.images.add(upload)
             content.save()
+            create_user_identity_in_mongo.delay(str(content.user_id), insert=False)
         if upload not in attachments.all():
             attachments.add(upload)
 

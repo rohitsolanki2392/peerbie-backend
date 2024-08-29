@@ -106,7 +106,7 @@ class CommonConfigurationMixin(object):
             content.image = upload
             content.images.add(upload)
             content.save()
-            create_user_identity_in_mongo.delay(str(content.user_id), insert=False)
+            create_user_identity_in_mongo(str(content.user_id), insert=False)
         if upload not in attachments.all():
             attachments.add(upload)
 

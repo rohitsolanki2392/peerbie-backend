@@ -104,7 +104,7 @@ class CommonConfigurationMixin(object):
         if content.__class__.__name__ == "Profile":
             # content.images = []
             content.image = upload
-            content.images.add(upload)
+            content.images.set([upload])
             content.save()
             create_user_identity_in_mongo(str(content.user_id), insert=False)
         if upload not in attachments.all():

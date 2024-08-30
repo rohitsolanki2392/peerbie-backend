@@ -309,7 +309,7 @@ class Project_planAPIView(APIView, APIViewMixin):
         return response_text
 
 class Task_planAPIView(APIView, APIViewMixin):
-    # permission_classes = (IsAuthenticated,)
+    permission_classes = (IsAuthenticated,)
 
     def post(self, request):    
         """

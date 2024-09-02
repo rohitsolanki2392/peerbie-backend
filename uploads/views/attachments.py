@@ -17,6 +17,7 @@ from uploads.serializers import UploadSerializer
 from ..forms import UploadForm
 from ..models import Upload
 
+from users.tasks import create_user_identity_in_mongo
 #
 # Exceptions raised by this module
 #
@@ -102,8 +103,10 @@ class CommonConfigurationMixin(object):
         # Ignore the attachment if it's not already there
         if content.__class__.__name__ == "Profile":
             # content.images = []
-            content.images.add(upload)
+            content.image = upload
+            content.images.set([upload])
             content.save()
+            create_user_identity_in_mongo(str(content.user_id), insert=False)
         if upload not in attachments.all():
             attachments.add(upload)
 
@@ -136,14 +139,14 @@ class AttachmentListView(CommonConfigurationMixin, BaseView):
 
         # Check number of attachments
         attachments = self.get_attachments(content)
-        if attachments.count() >= self.maximum:
-            if self.maximum == attachments.count() == 1:
-                attachments.remove(self.get_attachments(content).all()[0])
-            else:
-                return Response(
-                    data=_("Maximum number of attachments exceeded"),
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
+        # if attachments.count() >= self.maximum:
+        #     if self.maximum == attachments.count() == 1:
+        #         attachments.remove(self.get_attachments(content).all()[0])
+        #     else:
+        #         return Response(
+        #             data=_("Maximum number of attachments exceeded"),
+        #             status=status.HTTP_400_BAD_REQUEST,
+        #         )
 
         # Process form
         form = UploadForm(request.POST, request.FILES)

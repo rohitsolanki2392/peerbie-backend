@@ -22,6 +22,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.contrib.contenttypes.models import ContentType
 from django.db.models.expressions import F
+from django.utils import translation
 
 # from django_extensions import logging
 # from generic.models import Like, Comment
@@ -149,6 +150,9 @@ def validate_uuid4(uuid_string):
 
 def update_role_details(member, role, data):
     # Save related contents here..
+    lang = data.get("l", None)
+    if lang:
+        translation.activate(lang)
     user = member.user
     network = member.network
     if member.member_role:
@@ -386,6 +390,8 @@ def update_role_details(member, role, data):
             member.role_details = role_details
             member.save()
             member.network.delete_from_cache()
+    if lang:
+        translation.deactivate()
     return member
 
 

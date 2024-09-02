@@ -235,9 +235,6 @@ class AppDetailView(AppsListView):
             raise ErrorCredentials()
 
         network = get_object_or_404(Network, pk=network_uid)
-        member = Member.objects.filter(network=network, user=self.user).first()
-        if not member:
-            raise ErrorPermissions()
 
         app = CustomApp.objects.filter(
             uid=app_uid,
@@ -245,13 +242,19 @@ class AppDetailView(AppsListView):
             visible_users__contains=[self.user.id],
         ).first()
 
+        # Check if user is either super admin or admin role
+        if not (
+            Member.objects.filter(network=network, type=Member.Types.Admin.value, user=self.user).exists()
+            or network.admin == self.user
+            or app.user == self.user
+        ):
+            raise ErrorPermissions()
+
         if not app:
             raise ErrorNotFound()
 
         self.app_allowed_for_update(app)
 
-        if app.user != self.user:
-            raise ErrorPermissions()
         self.data = json.loads(request.body.decode("utf-8"))
 
         if "title" not in self.data:
@@ -314,9 +317,6 @@ class AppDetailView(AppsListView):
             raise ErrorCredentials()
 
         network = get_object_or_404(Network, pk=network_uid)
-        member = Member.objects.filter(network=network, user=self.user).first()
-        if not member:
-            raise ErrorPermissions()
 
         try:
             app = CustomApp.objects.get(
@@ -327,13 +327,18 @@ class AppDetailView(AppsListView):
         except CustomApp.DoesNotExist:
             return Response(status=status.HTTP_404_NOT_FOUND)
 
+        # Check if user is either super admin or admin role
+        if not (
+            Member.objects.filter(network=network, type=Member.Types.Admin.value, user=self.user).exists()
+            or network.admin == self.user
+            or app.user == self.user
+        ):
+            raise ErrorPermissions()
+
         if "status" in self.data:
             app.status = CustomApp.Status.from_slug(self.data["status"])
             app.save()
             app.delete_from_cache()
-
-        # else:
-        #     self.app_allowed_for_update(app)
 
         return Response(status=status.HTTP_200_OK)
 
@@ -342,16 +347,18 @@ class AppDetailView(AppsListView):
             raise ErrorCredentials()
 
         network = get_object_or_404(Network, pk=network_uid)
-        member = Member.objects.filter(network=network, user=self.user).first()
-        if not member:
-            raise ErrorPermissions()
 
         app = CustomApp.objects.filter(uid=app_uid, network=network).first()
+
+        if not (
+            Member.objects.filter(network=network, type=Member.Types.Admin.value, user=self.user).exists()
+            or network.admin == self.user
+            or app.user == self.user
+        ):
+            raise ErrorPermissions()
+
         if not app:
             raise ErrorNotFound()
-
-        if app.user != self.user:
-            raise ErrorPermissions()
 
         app.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -365,9 +372,7 @@ class AppStatusView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
         network = get_object_or_404(Network, pk=network_uid)
-        member = Member.objects.filter(network=network, user=self.user).first()
-        if not member:
-            raise ErrorPermissions()
+
         app = CustomApp.objects.filter(
             uid=app_uid,
             network=network,
@@ -375,8 +380,15 @@ class AppStatusView(BaseView):
         ).first()
         if not app:
             raise ErrorPermissions()
-        if app.user != self.user:
+
+        # Check if user is either super admin or admin role
+        if not (
+            Member.objects.filter(network=network, type=Member.Types.Admin.value, user=self.user).exists()
+            or network.admin == self.user
+            or app.user == self.user
+        ):
             raise ErrorPermissions()
+
         app_status = self.data.get("status")
         if app_status not in CustomApp.Status.as_slugs():
             raise ErrorBadRequest("invalid status")
@@ -439,7 +451,7 @@ class AppDetailViewForSharedForm(AppsListView):
 
     def get(self, request, app_uid):
 
-        origin_url = request.META.get("HTTP_REFERER", "")
+        # origin_url = request.META.get("HTTP_REFERER", "")
 
         # if not any(url for url in ['dev.peerbie.com', 'my.peerbie.com'] if url in origin_url):
         #     raise ErrorPermissions()

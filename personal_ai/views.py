@@ -157,7 +157,7 @@ class SummarizeAPIView(APIView, APIViewMixin):
                 response = self.memory_store(payload)
             else:
                 payload["Text"] = (
-                    "Summarize the following text concisely, focusing on key points. Provide only the summary without any additional comments or introductory statements:"
+                    "Please provide a brief, focused summary of the following text in a single paragraph. Concentrate on the most essential ideas and key points, omitting any unnecessary details. Do not include any introductory statements or additional comments. Aim for a concise yet comprehensive overview that captures the core message of the original text:"
                     + payload["Text"]
                 )
                 response = self.send_message(payload)

@@ -327,14 +327,14 @@ class FCM(NotificationServiceBase):
         except Exception as e:
             print("Notification Exception")
             print(e)
-            msg = EmailMessage(
-                "Notification Exception",
-                str(e),
-                to=["kishorekdty@gmail.com"],
-                from_email=None,
-            )
-            msg.content_subtype = "html"
-            msg.send()
+            # msg = EmailMessage(
+            #     "Notification Exception",
+            #     str(e),
+            #     to=["kishorekdty@gmail.com"],
+            #     from_email=None,
+            # )
+            # msg.content_subtype = "html"
+            # msg.send()
             pass
         return False
 

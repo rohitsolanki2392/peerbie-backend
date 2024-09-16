@@ -563,10 +563,8 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
     def get(self, request, network_uid, member_uid):
         try:
             # Get membership details
-            membership_detail_view = MembershipDetailView()
-            membership_detail_view.request = request
-            membership_detail_view.user = request.user
-            member_details = membership_detail_view.get(request, network_uid, member_uid)
+            member = Member.objects.get(network_id=network_uid, uid=member_uid)
+            member_details = MemberSerializer(member)
 
             # Get member activities
             member = get_object_or_404(Member, pk=member_uid)

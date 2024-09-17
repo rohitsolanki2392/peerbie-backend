@@ -70,8 +70,8 @@ class FCMNotification(object):
 
     def request_headers(self):
         return {
-            "Content-Type": self.CONTENT_TYPE,
-            "Authorization": "Bearer " + self._FCM_API_KEY,
+            "Authorization": f"Bearer {self._FCM_API_KEY}",
+            "Content-Type": "application/json"
         }
 
     def json_dumps(self, data):

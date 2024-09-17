@@ -47,7 +47,7 @@ class InternalPackageError(FCMError):
 class FCMNotification(object):
 
     CONTENT_TYPE = "application/json"
-    FCM_END_POINT = "https://fcm.googleapis.com/fcm/send"
+    FCM_END_POINT = "https://fcm.googleapis.com/v1/projects/peerbie-89383/messages:send"
     # FCM only allows up to 1000 reg ids per bulk message.
     FCM_MAX_RECIPIENTS = 1000
 
@@ -71,7 +71,7 @@ class FCMNotification(object):
     def request_headers(self):
         return {
             "Content-Type": self.CONTENT_TYPE,
-            "Authorization": "key=" + self._FCM_API_KEY,
+            "Authorization": "Bearer " + self._FCM_API_KEY,
         }
 
     def json_dumps(self, data):

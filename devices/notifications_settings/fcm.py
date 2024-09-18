@@ -34,7 +34,7 @@ BULLETIN_RADIUS = D(mi=settings.DEFAULT_MAX_RADIUS_MI).m
 FCM_KEYS = getattr(settings, "FCM_KEYS", {})
 
 credentials = service_account.Credentials.from_service_account_file(
-    os.getenv('GOOGLE_APPLICATION_CREDENTIALS'),
+    "/home/peerbie/peerbie-89383-firebase-adminsdk-v4r6c-2ffac980bf.json",
     scopes=["https://www.googleapis.com/auth/firebase.messaging"]
 )
 

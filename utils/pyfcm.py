@@ -399,7 +399,7 @@ class FCMNotification(object):
             dry_run=dry_run,
             data_message=data_message,
             click_action=click_action,
-            badge=badge,
+            badge=str(badge),
             color=color,
             tag=tag,
             body_loc_key=body_loc_key,

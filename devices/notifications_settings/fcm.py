@@ -22,6 +22,8 @@ from notifications.models import (
 from django.core.mail import EmailMessage
 
 import logging
+import os
+from google.oauth2 import service_account
 
 debug = logging.getLogger("debug.notifications")
 
@@ -31,13 +33,23 @@ MERCHANT_URL_SCHEMA = "otsdsmerch://%(intent)s/%(data)s"
 BULLETIN_RADIUS = D(mi=settings.DEFAULT_MAX_RADIUS_MI).m
 FCM_KEYS = getattr(settings, "FCM_KEYS", {})
 
+credentials = service_account.Credentials.from_service_account_file(
+    os.getenv('GOOGLE_APPLICATION_CREDENTIALS'),
+    scopes=["https://www.googleapis.com/auth/firebase.messaging"]
+)
+
+def get_bearer_token():
+    if not credentials.valid or credentials.expired:  # Check if token is invalid or expired
+        credentials.refresh(Request())  # Automatically refresh the token
+    return credentials.token
+
 
 class FCM(NotificationServiceBase):
     """Google Cloud Messaging notification service for Android devices"""
 
     def __init__(self, *args, **kwargs):
         """Initialize the notification service"""
-        self.fcm = FCMNotification(api_key=DEVICES_FCM_KEY)
+        self.fcm = FCMNotification(api_key=get_bearer_token())
         self._network = None
         self.user = None
         self.content = None
@@ -50,8 +62,8 @@ class FCM(NotificationServiceBase):
             elif isinstance(network, object):
                 network = str(network.uid)
             self._network = network
-            if network in FCM_KEYS:
-                self.fcm = FCMNotification(api_key=FCM_KEYS[network])
+            # if network in FCM_KEYS:
+            #     self.fcm = FCMNotification(api_key=FCM_KEYS[network])
             # else:
             #     if self.network and self.network.get_sub_type:
             #         if self.network.get_sub_type.lower() in FCM_KEYS:
@@ -212,20 +224,20 @@ class FCM(NotificationServiceBase):
             intent = "contacts/"
         intent = intent + data["conversation_id"]
         intent = intent.replace("//", "/")
+        badge_count = self.device.badge_count + 1
         payload = {
             "url": URL_SCHEMA
             % {"intent": intent, "data": str(data["conversation_id"])},
             "message_title": title,
             "message_body": body,
             "conversation_id": str(data["conversation_id"]),
-            "metadata": data["metadata"],
             "network_id": self._network,
             "conversationName": data["conversation_name"] or data["name"],
             "name": data["name"],
             "username": data["username"],
             "image": data["profile_pic"],
             "category": "message",
-            "badge": self.device.badge_count + 1,
+            "badge": str(badge_count),
         }
 
         # custom = {'dsp': {'nav': URL_SCHEMA % {'intent': intent}}}

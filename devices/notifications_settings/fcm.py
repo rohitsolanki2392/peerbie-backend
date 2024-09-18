@@ -24,6 +24,7 @@ from django.core.mail import EmailMessage
 import logging
 import os
 from google.oauth2 import service_account
+from google.auth.transport.requests import Request
 
 debug = logging.getLogger("debug.notifications")
 

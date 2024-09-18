@@ -338,7 +338,7 @@ class FCMNotification(object):
             elif response.status_code == 400:
                 raise InternalPackageError(response.text)
             else:
-                raise FCMServerError("FCM server is temporarily unavailable")
+                raise FCMServerError(json.dumps(response.json()))
         return response_dict
 
     def notify_single_device(

@@ -370,6 +370,14 @@ class OnDemandNotification(models.Model):
     def __str__(self):
         return self.title
 
+    @property
+    def notification_payload(self):
+        return {
+            "title": self.title,
+            "body": self.body,
+            "url": self.url
+        }
+
     def save(self, *args, **kwargs):
         for field in [
             i.name

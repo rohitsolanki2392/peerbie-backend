@@ -1095,6 +1095,125 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
         self.uid = uuid.uuid4() if not self.uid else self.uid
         super(InAppNotifications, self).save(*args, **kwargs)
 
+    def prepare_notification_payload(self):
+        """Prepare payload for an offer purchase"""
+        URL_SCHEMA = "otspeerbie://%(intent)s/%(data)s"
+
+        # collapse_key = content.follow_url.replace('/', '_') if content.follow_url else ''
+        collapse_key = None
+        body = BeautifulSoup(self.generate_body()).text
+        title = self.network.formatted_name if self.network else "Contacts"
+        if self.network:
+            intent = "networks/%s" % str(self.network.uid)
+        else:
+            intent = "contacts/"
+        intent = intent + self.follow_url if self.follow_url else ""
+        intent = intent.replace("//", "/")
+        member_id = (
+            self.get_content_property("member_id") or self.content_uid
+            if isinstance(self.content, Member)
+            else None
+        )
+        category = self.content.__class__.__name__.lower()
+        if isinstance(self.content, Post):
+            category = Post.Types.to_slug(self.content.type)
+        elif "like" in self.inappnotification_type.slug:
+            category = "like"
+        elif "member-request" in self.inappnotification_type.slug:
+            category = self.inappnotification_type.slug
+
+        payload = {
+            "url": URL_SCHEMA % {"intent": intent, "data": str(content.uid)},
+            "message_title": title,
+            "message_body": body,
+            "uid": str(self.uid),
+            "network_id": self.network_id,
+            "type": self.network.get_network_type if self.network else None,
+            "category": category,
+            "channel_id": self.get_content_property("channel_id")
+            or self.get_content_property("channel_id"),
+            "location_id": self.get_content_property("location_id"),
+            "post_id": self.get_content_property("post_uid"),
+            "member_id": str(member_id) if member_id else None,
+            "collection_id": self.collection_id,
+            "username": self.user.username,
+            "slug": self.inappnotification_type.slug,
+        }
+        if getattr(self, "content", None):
+            payload["contentType"] = self.content.__class__.__name__
+            payload["contentUid"] = str(self.content.pk)
+
+            if self.content_type.model == "issue":
+                payload["contentType"] = (
+                    "ToDo"
+                    if ToDo.objects.filter(uid=self.content_uid).exists()
+                    else "Issue"
+                )
+                payload["contentUid"] = str(self.content_uid)
+            if self.content_type.model == "folder":
+                payload["contentType"] = (
+                    "ToDoList"
+                    if ToDoList.objects.filter(uid=self.content_uid).exists()
+                    else "Folder"
+                )
+                payload["contentUid"] = str(self.content_uid)
+
+            if self.content_type.model == "useractivitylog":
+                payload["contentType"] = "Post"
+                payload["contentUid"] = str(self.content.post_id)
+
+            if self.content.__class__.__name__ == "Comment":
+                if getattr(self.content, "content", None) and isinstance(
+                    self.content.content, Post
+                ):
+                    payload["contentType"] = "Post"
+                    payload["contentUid"] = str(self.content.content_uid)
+                    payload["comment_id"] = str(self.content_uid)
+                elif (
+                    getattr(self.content, "content", None)
+                    and self.content.content_type.model == "issue"
+                ):
+                    payload["contentType"] = (
+                        "ToDo"
+                        if ToDo.objects.filter(uid=self.content.content_uid).exists()
+                        else "Issue"
+                    )
+                    payload["contentUid"] = str(self.content.content_uid)
+                    payload["comment_id"] = str(self.content_uid)
+                elif (
+                    getattr(self.content, "content", None)
+                    and self.content.content_type.model == "folder"
+                ):
+
+                    payload["contentType"] = (
+                        "ToDoList"
+                        if ToDoList.objects.filter(
+                            uid=self.content.content_uid
+                        ).exists()
+                        else "Folder"
+                    )
+                    payload["contentUid"] = str(self.content.content_uid)
+                    payload["comment_id"] = str(self.content_uid)
+                payload["parentCommentUid"] = (
+                    str(self.content.get_parent().uid)
+                    if getattr(self.content, "get_parent", None)
+                    else None
+                )
+            if self.inappnotification_type.slug in [
+                "forgot-end-day",
+                "forgot-start-day",
+            ]:
+                payload["contentType"] = "StatusUpdate"
+            if self.inappnotification_type.slug in [
+                "pending-tasks-complete",
+                "create-todo-tasks",
+                "congrats-end-day",
+            ]:
+                payload["contentType"] = "TaskUpdate"
+            payload["slug"] = self.inappnotification_type.slug
+
+        return payload
+
 
 class UserNotification(models.Model):
     class MutePeriod(CustomEnum):

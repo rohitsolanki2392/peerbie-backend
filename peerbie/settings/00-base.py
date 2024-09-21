@@ -627,3 +627,5 @@ EXCEPTION_URL_NAMES = [
 SLAVE_DB_NAME = "proxy_slave"
 
 ALBATO_WEBHOOK_URL = "https://h.albato.com/h/20043/IFDLNJda6KRDnaRYZGJIpw/"
+
+FCM_SERVER_KEY_PATH = "/home/peerbie/peerbie-89383-firebase-adminsdk-v4r6c-2ffac980bf.json"

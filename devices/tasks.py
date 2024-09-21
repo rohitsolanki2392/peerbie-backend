@@ -57,6 +57,8 @@ from utils.constants import BONUS_REWARD_SLUG
 from utils.helpers import get_privacy_filtered_results
 from users.models import Profile
 
+from devices.notifications_settings.fcm_new import send_batch_data_messages
+
 logger = logging.getLogger("celery.tasks.device_tasks")
 RECORD_LOCATION_DISTANCE = getattr(settings, "DEVICE_RECORD_LOCATION_DISTANCE_M", 100)
 
@@ -97,16 +99,18 @@ def send_ondemand_notification(user_id, ondemand_noti_uid, network, user=None):
 
     device_user = User.objects.get(id=user_id)
     ondemand_notification = OnDemandNotification.objects.get(uid=ondemand_noti_uid)
-    count = 0
-    for device in device_user.devices.filter(
+    devices = device_user.devices.filter(
         Q(network_id=network) | Q(network__isnull=True)
-    ):
-        logger.info("Sending ondemand notification to device:%s", str(device))
+    )
 
-        # send notification to the device selected by admin
-        device.send_ondemand_notification(ondemand_notification, network, user=user)
-        count += 1
-    ondemand_notification.targetedDevices = count
+    android_device_tokens = list(
+        devices.filter(os=Device.OperatingSystems.ANDROID.value).values_list("token", flat=True))
+    ios_device_tokens = list(devices.filter(os=Device.OperatingSystems.IOS.value).values_list("token", flat=True))
+    web_device_tokens = list(devices.filter(os=Device.OperatingSystems.DESKTOP.value).values_list("token", flat=True))
+    devices = {"android": android_device_tokens, "ios": ios_device_tokens, "web": web_device_tokens}
+    send_batch_data_messages(devices, ondemand_notification.notification_payload)
+
+    ondemand_notification.targetedDevices = devices.count()
     ondemand_notification.save()
 
 
@@ -137,9 +141,6 @@ def send_notifications(content):
             user = content.content.to_user
         else:
             user = content.user
-        # if UserNotification.objects.filter(user=user, mute=True).exclude(
-        #         notification_method__icontains='phone').exists():
-        #     phone_notifications = False
         if content.inappnotification_type.slug == "new-channel-member-request":
             user = content.channel.moderator
         if content.inappnotification_type.slug == "new-member-request":
@@ -190,33 +191,30 @@ def send_notifications(content):
 
         log_notification(user, content)
 
-        # Unblock me
-
-        # if network and UserNotification.objects.filter(user=user, network=network).exists():
-        #     user_mute_setting = UserNotification.objects.filter(user=user, network=network).first()
-        #     if user_mute_setting and user_mute_setting.is_muted:
-        #         send_notification = False
-        #         return False
-
-        # if not network and UserNotification.objects.filter(
-        #         user=user, contact=user.profile.contact).exists():
-        #     user_mute_setting = UserNotification.objects.filter(
-        #         user=user, contact=user.profile.contact).first()
-        #     if user_mute_setting and user_mute_setting.is_muted:
-        #         send_notification = False
-        #         return False
-        # -----------------------
         if send_notification and phone_notifications:
             # for device in user.devices.filter(Q(network=network) | Q(network__isnull=True)):
-            for device in user.devices.filter(network=network):
-                device.send_notification(content)
+            devices = user.devices.filter(network=network)
+            android_device_tokens = list(devices.filter(os=Device.OperatingSystems.ANDROID.value).values_list("token", flat=True))
+            ios_device_tokens = list(devices.filter(os=Device.OperatingSystems.IOS.value).values_list("token", flat=True))
+            web_device_tokens = list(devices.filter(os=Device.OperatingSystems.DESKTOP.value).values_list("token", flat=True))
+            data = content.prepare_notification_payload()
+            devices = {"android": android_device_tokens, "ios": ios_device_tokens, "web": web_device_tokens}
+            send_batch_data_messages(devices, data)
 
         if content.inappnotification_type.slug == "comment-mention":
             for user in content.content.mentioned_users.all():
                 log_notification(user, content)
                 if send_notification and phone_notifications:
-                    for device in user.devices.filter(network=network):
-                        device.send_notification(content)
+                    devices = user.devices.filter(network=network)
+                    android_device_tokens = list(
+                        devices.filter(os=Device.OperatingSystems.ANDROID.value).values_list("token", flat=True))
+                    ios_device_tokens = list(
+                        devices.filter(os=Device.OperatingSystems.IOS.value).values_list("token", flat=True))
+                    web_device_tokens = list(
+                        devices.filter(os=Device.OperatingSystems.DESKTOP.value).values_list("token", flat=True))
+                    data = content.prepare_notification_payload()
+                    devices = {"android": android_device_tokens, "ios": ios_device_tokens, "web": web_device_tokens}
+                    send_batch_data_messages(devices, data)
         if (
             content.inappnotification_type.slug == "classified-sold"
             or content.inappnotification_type.slug == "classfied-removed"
@@ -228,8 +226,16 @@ def send_notifications(content):
                 user = f.user
                 log_notification(user, content)
                 if send_notification and phone_notifications:
-                    for device in user.devices.filter(network=network):
-                        device.send_notification(content)
+                    devices = user.devices.filter(network=network)
+                    android_device_tokens = list(
+                        devices.filter(os=Device.OperatingSystems.ANDROID.value).values_list("token", flat=True))
+                    ios_device_tokens = list(
+                        devices.filter(os=Device.OperatingSystems.IOS.value).values_list("token", flat=True))
+                    web_device_tokens = list(
+                        devices.filter(os=Device.OperatingSystems.DESKTOP.value).values_list("token", flat=True))
+                    data = content.prepare_notification_payload()
+                    devices = {"android": android_device_tokens, "ios": ios_device_tokens, "web": web_device_tokens}
+                    send_batch_data_messages(devices, data)
     else:
         if network:
             if hasattr(content, "visible_users"):
@@ -267,6 +273,7 @@ def send_notifications(content):
                         )
                     else:
                         members = Member.objects.none()
+            users = []
             for member in members.exclude(user=content.user):
                 send_notification = True
                 if (
@@ -303,32 +310,8 @@ def send_notifications(content):
                 ):
                     send_notification = False
                     continue
-
-                # Unblock me
-                # # Check if a mute exists for a user
-                # user_notification = UserNotification.objects.filter(network=network, user=member.user).first()
-                # if user_notification and user_notification.is_muted:
-                #     send_notification = False
-                #     continue
-                # # Check if a mute exists for a network
-                # user_network_notification_setting = UserNetworkNotificationSetting.objects.filter(
-                #     network=network, user=member.user).first()
-                # if user_network_notification_setting and user_network_notification_setting.is_muted:
-                #     send_notification = False
-                #     continue
-
-                # Unblock me
-                # Check if a mute exists for a content
-                # user_content_notification = UserContentNotification.objects.filter(network=network,
-                #                                                                    user=member.user).first()
-
                 if isinstance(content.content, Comment):
                     comment = content.content
-                    # Check if the comment is from a post that user muted
-                    # if user_content_notification:
-                    #     if user_content_notification.content_uid == comment.content_uid:
-                    #         send_notification = False
-                    #         continue
 
                     if (
                         comment.mentioned_users.exists()
@@ -337,21 +320,6 @@ def send_notifications(content):
                         send_notification = False
                     if comment.parent and member.user == comment.parent.user:
                         send_notification = False
-
-                # Unblock me
-                # if network and UserNetworkNotificationSetting.objects.filter(
-                #         user=member.user, network=network).exists():
-                #     mute_setting = UserNetworkNotificationSetting.objects.filter(
-                #         user=member.user, network=network).first()
-                #     if mute_setting and mute_setting.is_muted:
-                #         send_notification = False
-
-                # content_notification_setting = UserContentNotification.objects.filter(
-                #     user=member.user, network=network, content_uid=content.content_uid).first()
-                # if content_notification_setting:
-                #     send_notification = False
-                # -----------
-
                 if isinstance(
                     content.content,
                     (
@@ -386,10 +354,18 @@ def send_notifications(content):
                     pass
 
                 if send_notification:
+                    users.append(member.user)
 
-                    # for device in member.user.devices.filter(Q(network=network) | Q(network__isnull=True)):
-                    for device in member.user.devices.filter(network=network):
-                        device.send_notification(content)
+            devices = Device.objects.filter(network=network, user__in=users)
+            android_device_tokens = list(
+                devices.filter(os=Device.OperatingSystems.ANDROID.value).values_list("token", flat=True))
+            ios_device_tokens = list(
+                devices.filter(os=Device.OperatingSystems.IOS.value).values_list("token", flat=True))
+            web_device_tokens = list(
+                devices.filter(os=Device.OperatingSystems.DESKTOP.value).values_list("token", flat=True))
+            data = content.prepare_notification_payload()
+            devices = {"android": android_device_tokens, "ios": ios_device_tokens, "web": web_device_tokens}
+            send_batch_data_messages(devices, data)
         else:
             for contact in content.user.contactinformation_set.all():
                 if not contact.user:
@@ -402,29 +378,31 @@ def send_notifications(content):
                     and contact.user.id not in content.custom_privacy
                 ):
                     continue
-                # --------------- Unblock me -------
-                # if UserNotification.objects.filter(user=contact.user, contact=contact, mute=True).exists():
-                #     continue
-
-                # ----------------
-                # if UserNotification.objects.filter(
-                #         user=contact.user, muted_user=content.user, mute=True).exists():
-                #     continue
-                # if UserNotification.objects.filter(
-                #         user=contact.user, content_uid=content.uid, mute=True).exists():
-                #     continue
                 if contact.user:
-                    for device in contact.user.devices.filter(network=network):
-                        device.send_notification(content)
+                    devices = contact.user.devices.filter(network=network)
+                    android_device_tokens = list(
+                        devices.filter(os=Device.OperatingSystems.ANDROID.value).values_list("token", flat=True))
+                    ios_device_tokens = list(
+                        devices.filter(os=Device.OperatingSystems.IOS.value).values_list("token", flat=True))
+                    web_device_tokens = list(
+                        devices.filter(os=Device.OperatingSystems.DESKTOP.value).values_list("token", flat=True))
+                    data = content.prepare_notification_payload()
+                    devices = {"android": android_device_tokens, "ios": ios_device_tokens, "web": web_device_tokens}
+                    send_batch_data_messages(devices, data)
     return
 
 
 @task
 def send_reminders(content):
     content = InAppNotifications.objects.get(uid=content)
-    user = content.user
-    for device in user.devices.filter(network=content.network):
-        device.send_notification(content)
+    devices = user.devices.filter(network=content.network)
+    android_device_tokens = list(
+        devices.filter(os=Device.OperatingSystems.ANDROID.value).values_list("token", flat=True))
+    ios_device_tokens = list(devices.filter(os=Device.OperatingSystems.IOS.value).values_list("token", flat=True))
+    web_device_tokens = list(devices.filter(os=Device.OperatingSystems.DESKTOP.value).values_list("token", flat=True))
+    data = content.prepare_notification_payload()
+    devices = {"android": android_device_tokens, "ios": ios_device_tokens, "web": web_device_tokens}
+    send_batch_data_messages(devices, data)
 
 
 @task
@@ -443,53 +421,58 @@ def send_layer_notification(username, conversation_id, message_type, message):
         sender = db.users.find_one({"_id": ObjectId(last_message["sender"])})
         sender = Profile.objects.get(uid=sender["username"]).user
 
-    # participants = conversation['participants']
-
     conversation_name = conversation["conversationName"]
     network_id = conversation["networkId"]
-    metadata = {"network_id": network_id, "conversationName": conversation_name}
 
     if network_id and network_id != "contacts":
         network = Network.objects.get(uid=network_id)
     else:
         network = None
 
+    title = self.network.formatted_name if self.network else "Contacts"
+    if message:
+        body = "%s: %s" % (sender.profile.get_full_name, message)
+    else:
+        body = "%s sent you a %s" % (sender.profile.get_full_name, message_type)
+
+    if self.network:
+        intent = "networks/%s" % str(network_id)
+    else:
+        intent = "contacts/"
+    intent = intent + conversation_id
+    intent = intent.replace("//", "/")
     data = {
+        "url": URL_SCHEMA
+               % {"intent": intent, "data": str(conversation_id)},
+        "message_title": title,
+        "message_body": body,
+        "conversation_id": str(conversation_id),
+        "network_id": self._network,
+        "conversationName": conversation_name or sender.profile.get_full_name,
         "name": sender.profile.get_full_name,
         "username": str(sender.profile.uid),
-        "conversation_id": conversation_id,
-        "network": network,
-        "conversation_name": conversation_name,
-        "metadata": metadata,
-        "message_type": message_type,
-        "message": message,
-        "sender": sender,
-        "profile_pic": sender.profile.image.url if sender.profile.image else None,
+        "image": sender.profile.image.url if sender.profile.image else None,
+        "category": "message",
     }
+
+
     uids = db.users.find({"_id": {"$in": conversation["participants"]}}).distinct(
         "username"
     )
 
     if str(sender.profile.uid) in uids:
         uids.remove(str(sender.profile.uid))
+    users = User.objects.filter(profile__uid__in=uids)
+    devices = Device.objects.filter(user__in=users).filter(
+            Q(network=network) | Q(network__isnull=True))
+    android_device_tokens = list(
+        devices.filter(os=Device.OperatingSystems.ANDROID.value).values_list("token", flat=True))
+    ios_device_tokens = list(devices.filter(os=Device.OperatingSystems.IOS.value).values_list("token", flat=True))
+    web_device_tokens = list(devices.filter(os=Device.OperatingSystems.DESKTOP.value).values_list("token", flat=True))
 
-    for profile in Profile.objects.filter(uid__in=uids):
-        # if (
-        #     network
-        #     and UserNotification.objects.filter(
-        #         user=profile.user, network=network
-        #     ).exists()
-        # ):
-        #     user_mute_setting = UserNotification.objects.filter(
-        #         user=profile.user, network=network
-        #     ).first()
-        #     if user_mute_setting and user_mute_setting.is_muted:
-        #         continue
+    devices = {"android": android_device_tokens, "ios": ios_device_tokens, "web": web_device_tokens}
+    send_batch_data_messages(devices, data)
 
-        for device in profile.user.devices.filter(
-            Q(network=network) | Q(network__isnull=True)
-        ).distinct():
-            device.send_layer_notification(data)
 
 
 @task

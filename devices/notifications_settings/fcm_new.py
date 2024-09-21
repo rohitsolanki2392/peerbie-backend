@@ -3,12 +3,15 @@ from firebase_admin import credentials, messaging
 from django.conf import settings
 
 # Initialize the Firebase Admin SDK
-cred = credentials.Certificate(settings.FCM_SERVER_KEY_PATH)
-firebase_admin.initialize_app(cred)
+try:
+    cred = credentials.Certificate(settings.FCM_SERVER_KEY_PATH)
+    firebase_admin.initialize_app(cred)
+except Exception as e:
+    print(f"Error initializing Firebase Admin SDK: {e}")
 
 
 def send_batch_data_messages(devices, data):
-    messages = []
+    data = {key: value if value is not None else 'null' for key, value in data.items()}
 
     for platform in devices:
         tokens = devices[platform]
@@ -54,11 +57,14 @@ def send_batch_data_messages(devices, data):
         else:
             raise ValueError(f"Unknown platform: {platform}")
 
-    response = messaging.send_all(messages)
-    print(f'Successfully sent messages: {response.success_count}')
-    print(f'Failed messages: {response.failure_count}')
-    for resp in response.responses:
-        if resp.success:
-            print('Successfully sent message:', resp.message_id)
-        else:
-            print('Failed to send message:', resp.exception)
+        try:
+            response = messaging.send_all(messages)
+            print(f'Successfully sent messages: {response.success_count}')
+            print(f'Failed messages: {response.failure_count}')
+            for resp in response.responses:
+                if resp.success:
+                    print('Successfully sent message:', resp.message_id)
+                else:
+                    print('Failed to send message:', resp.exception)
+        except Exception as e:
+            print(f"Error sending messages: {e}")

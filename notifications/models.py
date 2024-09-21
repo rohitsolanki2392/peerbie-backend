@@ -9,6 +9,7 @@ import uuid
 import html
 from html.parser import HTMLParser
 from datetime import datetime, timedelta
+from bs4 import BeautifulSoup
 
 # from cache.utils import cached
 # from django.db.models import Q
@@ -1096,6 +1097,8 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
         super(InAppNotifications, self).save(*args, **kwargs)
 
     def prepare_notification_payload(self):
+        from networks.models import Member
+        from posts.models import Post
         """Prepare payload for an offer purchase"""
         URL_SCHEMA = "otspeerbie://%(intent)s/%(data)s"
 
@@ -1123,11 +1126,11 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
             category = self.inappnotification_type.slug
 
         payload = {
-            "url": URL_SCHEMA % {"intent": intent, "data": str(content.uid)},
+            "url": URL_SCHEMA % {"intent": intent, "data": str(self.uid)},
             "message_title": title,
             "message_body": body,
             "uid": str(self.uid),
-            "network_id": self.network_id,
+            "network_id": str(self.network_id),
             "type": self.network.get_network_type if self.network else None,
             "category": category,
             "channel_id": self.get_content_property("channel_id")

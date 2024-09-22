@@ -57,7 +57,7 @@ from utils.constants import BONUS_REWARD_SLUG
 from utils.helpers import get_privacy_filtered_results
 from users.models import Profile
 
-from devices.notifications_settings.fcm_new import send_batch_data_messages
+from devices.notifications_settings.fcm_new import send_individual_message
 
 logger = logging.getLogger("celery.tasks.device_tasks")
 RECORD_LOCATION_DISTANCE = getattr(settings, "DEVICE_RECORD_LOCATION_DISTANCE_M", 100)
@@ -102,13 +102,8 @@ def send_ondemand_notification(user_id, ondemand_noti_uid, network, user=None):
     devices = device_user.devices.filter(
         Q(network_id=network) | Q(network__isnull=True)
     )
-
-    android_device_tokens = list(
-        devices.filter(os=Device.OperatingSystems.ANDROID.value).values_list("token", flat=True))
-    ios_device_tokens = list(devices.filter(os=Device.OperatingSystems.IOS.value).values_list("token", flat=True))
-    web_device_tokens = list(devices.filter(os=Device.OperatingSystems.DESKTOP.value).values_list("token", flat=True))
-    devices = {"android": android_device_tokens, "ios": ios_device_tokens, "web": web_device_tokens}
-    send_batch_data_messages(devices, ondemand_notification.notification_payload)
+    for device in devices:
+        send_individual_message(device, ondemand_notification.notification_payload)
 
     ondemand_notification.targetedDevices = devices.count()
     ondemand_notification.save()
@@ -194,27 +189,18 @@ def send_notifications(content):
         if send_notification and phone_notifications:
             # for device in user.devices.filter(Q(network=network) | Q(network__isnull=True)):
             devices = user.devices.filter(network=network)
-            android_device_tokens = list(devices.filter(os=Device.OperatingSystems.ANDROID.value).values_list("token", flat=True))
-            ios_device_tokens = list(devices.filter(os=Device.OperatingSystems.IOS.value).values_list("token", flat=True))
-            web_device_tokens = list(devices.filter(os=Device.OperatingSystems.DESKTOP.value).values_list("token", flat=True))
             data = content.prepare_notification_payload()
-            devices = {"android": android_device_tokens, "ios": ios_device_tokens, "web": web_device_tokens}
-            send_batch_data_messages(devices, data)
+            for device in devices:
+                send_individual_message(device, data)
 
         if content.inappnotification_type.slug == "comment-mention":
             for user in content.content.mentioned_users.all():
                 log_notification(user, content)
                 if send_notification and phone_notifications:
                     devices = user.devices.filter(network=network)
-                    android_device_tokens = list(
-                        devices.filter(os=Device.OperatingSystems.ANDROID.value).values_list("token", flat=True))
-                    ios_device_tokens = list(
-                        devices.filter(os=Device.OperatingSystems.IOS.value).values_list("token", flat=True))
-                    web_device_tokens = list(
-                        devices.filter(os=Device.OperatingSystems.DESKTOP.value).values_list("token", flat=True))
                     data = content.prepare_notification_payload()
-                    devices = {"android": android_device_tokens, "ios": ios_device_tokens, "web": web_device_tokens}
-                    send_batch_data_messages(devices, data)
+                    for device in devices:
+                        send_individual_message(device, data)
         if (
             content.inappnotification_type.slug == "classified-sold"
             or content.inappnotification_type.slug == "classfied-removed"
@@ -227,15 +213,9 @@ def send_notifications(content):
                 log_notification(user, content)
                 if send_notification and phone_notifications:
                     devices = user.devices.filter(network=network)
-                    android_device_tokens = list(
-                        devices.filter(os=Device.OperatingSystems.ANDROID.value).values_list("token", flat=True))
-                    ios_device_tokens = list(
-                        devices.filter(os=Device.OperatingSystems.IOS.value).values_list("token", flat=True))
-                    web_device_tokens = list(
-                        devices.filter(os=Device.OperatingSystems.DESKTOP.value).values_list("token", flat=True))
                     data = content.prepare_notification_payload()
-                    devices = {"android": android_device_tokens, "ios": ios_device_tokens, "web": web_device_tokens}
-                    send_batch_data_messages(devices, data)
+                    for device in devices:
+                        send_individual_message(device, data)
     else:
         if network:
             if hasattr(content, "visible_users"):
@@ -357,15 +337,9 @@ def send_notifications(content):
                     users.append(member.user)
 
             devices = Device.objects.filter(network=network, user__in=users)
-            android_device_tokens = list(
-                devices.filter(os=Device.OperatingSystems.ANDROID.value).values_list("token", flat=True))
-            ios_device_tokens = list(
-                devices.filter(os=Device.OperatingSystems.IOS.value).values_list("token", flat=True))
-            web_device_tokens = list(
-                devices.filter(os=Device.OperatingSystems.DESKTOP.value).values_list("token", flat=True))
             data = content.prepare_notification_payload()
-            devices = {"android": android_device_tokens, "ios": ios_device_tokens, "web": web_device_tokens}
-            send_batch_data_messages(devices, data)
+            for device in devices:
+                send_individual_message(device, data)
         else:
             for contact in content.user.contactinformation_set.all():
                 if not contact.user:
@@ -380,15 +354,9 @@ def send_notifications(content):
                     continue
                 if contact.user:
                     devices = contact.user.devices.filter(network=network)
-                    android_device_tokens = list(
-                        devices.filter(os=Device.OperatingSystems.ANDROID.value).values_list("token", flat=True))
-                    ios_device_tokens = list(
-                        devices.filter(os=Device.OperatingSystems.IOS.value).values_list("token", flat=True))
-                    web_device_tokens = list(
-                        devices.filter(os=Device.OperatingSystems.DESKTOP.value).values_list("token", flat=True))
                     data = content.prepare_notification_payload()
-                    devices = {"android": android_device_tokens, "ios": ios_device_tokens, "web": web_device_tokens}
-                    send_batch_data_messages(devices, data)
+                    for device in devices:
+                        send_individual_message(device, data)
     return
 
 
@@ -396,13 +364,9 @@ def send_notifications(content):
 def send_reminders(content):
     content = InAppNotifications.objects.get(uid=content)
     devices = user.devices.filter(network=content.network)
-    android_device_tokens = list(
-        devices.filter(os=Device.OperatingSystems.ANDROID.value).values_list("token", flat=True))
-    ios_device_tokens = list(devices.filter(os=Device.OperatingSystems.IOS.value).values_list("token", flat=True))
-    web_device_tokens = list(devices.filter(os=Device.OperatingSystems.DESKTOP.value).values_list("token", flat=True))
     data = content.prepare_notification_payload()
-    devices = {"android": android_device_tokens, "ios": ios_device_tokens, "web": web_device_tokens}
-    send_batch_data_messages(devices, data)
+    for device in devices:
+        send_individual_message(device, data)
 
 
 @task
@@ -465,13 +429,8 @@ def send_layer_notification(username, conversation_id, message_type, message):
     users = User.objects.filter(profile__uid__in=uids)
     devices = Device.objects.filter(user__in=users).filter(
             Q(network=network) | Q(network__isnull=True))
-    android_device_tokens = list(
-        devices.filter(os=Device.OperatingSystems.ANDROID.value).values_list("token", flat=True))
-    ios_device_tokens = list(devices.filter(os=Device.OperatingSystems.IOS.value).values_list("token", flat=True))
-    web_device_tokens = list(devices.filter(os=Device.OperatingSystems.DESKTOP.value).values_list("token", flat=True))
-
-    devices = {"android": android_device_tokens, "ios": ios_device_tokens, "web": web_device_tokens}
-    send_batch_data_messages(devices, data)
+    for device in devices:
+        send_individual_message(device, data)
 
 
 

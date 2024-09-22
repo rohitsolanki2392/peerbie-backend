@@ -5,20 +5,21 @@ from django.conf import settings
 # Initialize the Firebase Admin SDK
 try:
     cred = credentials.Certificate(settings.FCM_SERVER_KEY_PATH)
-    firebase_admin.initialize_app(cred)
+    firebase_admin.initialize_app(cred, name='default')
 except Exception as e:
     print(f"Error initializing Firebase Admin SDK: {e}")
 
 
 def send_batch_data_messages(devices, data):
     data = {key: value if value is not None else 'null' for key, value in data.items()}
+    notification = messaging.Notification(title=data["message_title"], body=data["message_body"])
 
     for platform in devices:
         tokens = devices[platform]
         if platform == 'android':
             messages = [
                 messaging.Message(
-                    data=data,
+                    notification=notification,
                     token=token,
                     android=messaging.AndroidConfig(
                         priority='high',
@@ -28,12 +29,16 @@ def send_batch_data_messages(devices, data):
         elif platform == 'ios':
             messages = [
                 messaging.Message(
-                    data=data,
+                    notification=notification,
                     token=token,
                     apns=messaging.APNSConfig(
                         headers={'apns-priority': '10'},
                         payload=messaging.APNSPayload(
                             aps=messaging.Aps(
+                                alert=messaging.ApsAlert(
+                                    title=data["message_title"],
+                                    body=data["message_body"],
+                                ),
                                 content_available=True,
                                 badge=1,
                                 sound='default',
@@ -46,10 +51,14 @@ def send_batch_data_messages(devices, data):
         elif platform == 'web':
             messages = [
                 messaging.Message(
-                    data=data,
+                    notification=notification,
                     token=token,
                     webpush=messaging.WebpushConfig(
                         headers={'Urgency': 'high'},
+                        notification=messaging.WebpushNotification(
+                            title=data["message_title"],
+                            body=data["message_body"],
+                        ),
                         data=data
                     )
                 ) for token in tokens

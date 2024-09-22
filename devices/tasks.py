@@ -386,23 +386,21 @@ def send_layer_notification(username, conversation_id, message_type, message):
         sender = Profile.objects.get(uid=sender["username"]).user
 
     conversation_name = conversation["conversationName"]
-    network_id = conversation["networkId"]
+    network_id = conversation.get("networkId", "")
 
     if network_id and network_id != "contacts":
         network = Network.objects.get(uid=network_id)
+        intent = "networks/%s" % str(network_id)
     else:
         network = None
+        intent = "contacts/"
 
-    title = self.network.formatted_name if self.network else "Contacts"
+    title = network.formatted_name if network else "Contacts"
     if message:
         body = "%s: %s" % (sender.profile.get_full_name, message)
     else:
         body = "%s sent you a %s" % (sender.profile.get_full_name, message_type)
 
-    if self.network:
-        intent = "networks/%s" % str(network_id)
-    else:
-        intent = "contacts/"
     intent = intent + conversation_id
     intent = intent.replace("//", "/")
     data = {
@@ -411,7 +409,7 @@ def send_layer_notification(username, conversation_id, message_type, message):
         "message_title": title,
         "message_body": body,
         "conversation_id": str(conversation_id),
-        "network_id": self._network,
+        "network_id": str(network_id),
         "conversationName": conversation_name or sender.profile.get_full_name,
         "name": sender.profile.get_full_name,
         "username": str(sender.profile.uid),

@@ -14,11 +14,12 @@ except Exception as e:
     print(f"Error initializing Firebase Admin SDK: {e}")
 
 def send_individual_message(device, data):
-    platform = device.os
+    print ("-------", data)
+    platform = device.OperatingSystems.to_slug(device.os)
     token = device.token
     notification = messaging.Notification(title=data.get("message_title"), body=data.get("message_body"))
 
-    if platform == 0:
+    if platform == 'android':
         message = messaging.Message(
             notification=notification,
             token=token,
@@ -26,7 +27,7 @@ def send_individual_message(device, data):
                 priority='high',
             )
         )
-    elif platform == 1:
+    elif platform == 'ios':
         message = messaging.Message(
             notification=notification,
             token=token,
@@ -39,14 +40,14 @@ def send_individual_message(device, data):
                             body=data.get("message_body"),
                         ),
                         content_available=True,
-                        badge=1,
+                        badge=device.badge_count,
                         sound='default',
                     ),
                     custom_data=data
                 ),
             )
         )
-    elif platform == 2:
+    elif platform == 'desktop':
         message = messaging.Message(
             notification=notification,
             token=token,
@@ -66,5 +67,7 @@ def send_individual_message(device, data):
     try:
         response = messaging.send(message)
         print(f'Successfully sent message: {response}')
+        device.badge_count += 1
+        device.save()
     except Exception as e:
         print(f"Error sending message to {platform}: {e}")

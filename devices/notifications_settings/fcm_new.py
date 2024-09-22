@@ -2,24 +2,27 @@ import firebase_admin
 from firebase_admin import credentials, messaging
 from django.conf import settings
 
-# Initialize the Firebase Admin SDK
-if not firebase_admin._apps:
-    try:
+# Initialize the Firebase Admin SDK only once
+try:
+    if not firebase_admin._apps:
         cred = credentials.Certificate(settings.FCM_SERVER_KEY_PATH)
-        firebase_admin.initialize_app(cred, name='default')
+        firebase_admin.initialize_app(cred)
         print("Firebase Admin SDK initialized successfully.")
-    except Exception as e:
-        print(f"Error initializing Firebase Admin SDK: {e}")
-else:
-    print("Firebase Admin SDK is already initialized.")
-
+    else:
+        print("Firebase Admin SDK is already initialized.")
+except Exception as e:
+    print(f"Error initializing Firebase Admin SDK: {e}")
 
 def send_batch_data_messages(devices, data):
+    # Replace None values in data with 'null'
     data = {key: value if value is not None else 'null' for key, value in data.items()}
-    notification = messaging.Notification(title=data["message_title"], body=data["message_body"])
+    notification = messaging.Notification(title=data.get("message_title"), body=data.get("message_body"))
 
+    # Prepare and send messages
     for platform in devices:
         tokens = devices[platform]
+        print(f"Sending messages to {platform} platform with {len(tokens)} tokens.")
+
         if platform == 'android':
             messages = [
                 messaging.Message(
@@ -40,8 +43,8 @@ def send_batch_data_messages(devices, data):
                         payload=messaging.APNSPayload(
                             aps=messaging.Aps(
                                 alert=messaging.ApsAlert(
-                                    title=data["message_title"],
-                                    body=data["message_body"],
+                                    title=data.get("message_title"),
+                                    body=data.get("message_body"),
                                 ),
                                 content_available=True,
                                 badge=1,
@@ -60,16 +63,18 @@ def send_batch_data_messages(devices, data):
                     webpush=messaging.WebpushConfig(
                         headers={'Urgency': 'high'},
                         notification=messaging.WebpushNotification(
-                            title=data["message_title"],
-                            body=data["message_body"],
+                            title=data.get("message_title"),
+                            body=data.get("message_body"),
                         ),
                         data=data
                     )
                 ) for token in tokens
             ]
         else:
-            raise ValueError(f"Unknown platform: {platform}")
+            print(f"Unknown platform: {platform}")
+            continue
 
+        # Send batch messages
         try:
             response = messaging.send_all(messages)
             print(f'Successfully sent messages: {response.success_count}')
@@ -80,4 +85,4 @@ def send_batch_data_messages(devices, data):
                 else:
                     print('Failed to send message:', resp.exception)
         except Exception as e:
-            print(f"Error sending messages: {e}")
+            print(f"Error sending messages to {platform} platform: {e}")

@@ -14,6 +14,7 @@ except Exception as e:
     print(f"Error initializing Firebase Admin SDK: {e}")
 
 def send_individual_message(device, data):
+    data = {key: value if value is not None else 'null' for key, value in data.items()}
     print ("-------", data)
     platform = device.OperatingSystems.to_slug(device.os)
     token = device.token

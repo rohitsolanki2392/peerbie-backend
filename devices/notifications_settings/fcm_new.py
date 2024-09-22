@@ -3,11 +3,15 @@ from firebase_admin import credentials, messaging
 from django.conf import settings
 
 # Initialize the Firebase Admin SDK
-try:
-    cred = credentials.Certificate(settings.FCM_SERVER_KEY_PATH)
-    firebase_admin.initialize_app(cred, name='default')
-except Exception as e:
-    print(f"Error initializing Firebase Admin SDK: {e}")
+if not firebase_admin._apps:
+    try:
+        cred = credentials.Certificate(settings.FCM_SERVER_KEY_PATH)
+        firebase_admin.initialize_app(cred, name='default')
+        print("Firebase Admin SDK initialized successfully.")
+    except Exception as e:
+        print(f"Error initializing Firebase Admin SDK: {e}")
+else:
+    print("Firebase Admin SDK is already initialized.")
 
 
 def send_batch_data_messages(devices, data):

@@ -1,9 +1,6 @@
 import json
-import docx
-import markdown
 import requests
 
-from PyPDF2 import PdfReader
 from django.conf import settings
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -20,6 +17,12 @@ from posts.models import Post
 from users.models import ActivityLog
 from users.serializers import ActivityLogSerializer
 from generic.models import Like, Comment
+from posts.serializers import PostSerializer
+from django.contrib.contenttypes.models import ContentType
+from .models import Conversation, Message
+from django.contrib.auth.models import User
+from rest_framework.generics import ListAPIView
+from users.models import Profile
 
 
 API_KEY = settings.PERSONAL_AI_API_KEY
@@ -27,6 +30,9 @@ MM_API_URL = settings.MM_API_URL
 MS_API_URL = settings.MS_API_URL
 AIMS_API_URL = settings.AIMS_API_URL
 UU_API_URL = settings.UU_API_URL
+UF_API_URL = settings.UF_API_URL
+AC_API_URL = settings.AC_API_URL
+AG_API_URL = settings.AG_API_URL
 
 
 class APIViewMixin:
@@ -49,52 +55,18 @@ class APIViewMixin:
 
 class MemoryAPIView(APIView, APIViewMixin):
     permission_classes = (IsAuthenticated,)
-    """ API endpoint to process files and extract text to be stored in memory. """
+    """API endpoint to store text in memory."""
 
     def post(self, request):
         try:
-            file = request.FILES.get("file")
-            file_text = self.extract_text_from_file(file)
-            payload = {"Text": file_text} if file_text else json.loads(request.body)
+            payload = json.loads(request.body)
             response = self.send_request(MM_API_URL, payload)
             return Response(response.json(), status=response.status_code)
         except Exception as e:
             return Response(
-                {"error": "A file (PDF, DOCX, MD, or TXT) or 'Text' field is required"},
+                {"error": "'Text' field is required"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-
-    def extract_text_from_file(self, file):
-        """Extract text from a file (PDF, DOCX, MD, or TXT)."""
-        if not file:
-            return None
-
-        file_extension = file.name.split(".")[-1].lower()
-        if file_extension == "pdf":
-            pdf_text = ""
-            with file as pdf_file:
-                pdf_reader = PdfReader(pdf_file)
-                for page in pdf_reader.pages:
-                    pdf_text += page.extract_text()
-            return pdf_text
-
-        elif file_extension == "docx":
-            doc = docx.Document(file)
-            docx_text = ""
-            for para in doc.paragraphs:
-                docx_text += para.text + "\n"
-            return docx_text
-
-        elif file_extension == "md":
-            md_text = file.read().decode("utf-8")
-            html_text = markdown.markdown(md_text)
-            return html_text
-
-        elif file_extension == "txt":
-            txt_text = file.read().decode("utf-8")
-            return txt_text
-        else:
-            return None
 
 
 class MessageAPIView(APIView, APIViewMixin):
@@ -220,7 +192,7 @@ class Project_planAPIView(APIView, APIViewMixin):
 
     def post(self, request):
         """
-        API endpoint to send a Write Post.
+        API endpoint to send a Write Project plan.
         """
         try:
             payload = json.loads(request.body)
@@ -247,14 +219,14 @@ class Project_planAPIView(APIView, APIViewMixin):
         project_name = payload.get("Project_name", "Unnamed Project")
         objective = payload.get("Objective", "No objective provided")
         due_date = payload.get("Due_date", "No Due_date provided")
-        stockeholders = payload.get("stockeholders", "No stakeholder provided")
+        Stakeholders = payload.get("Stakeholders", "No stakeholder provided")
 
         response_text = (
             f"Please create a project plan with the following details and don't create the key-point of this informtion :\n"
             f"Name: {project_name}\n"
             f"Objective: {objective}\n"
             f"Due Date: {due_date}\n"
-            f"stockeholders: {stockeholders}\n"
+            f"Stockeholders: {Stakeholders}\n"
             """
             Please provide a comprehensive project plan that includes:
             1. Project Name (Update Project name based on the given name)
@@ -309,7 +281,7 @@ class Task_planAPIView(APIView, APIViewMixin):
 
     def post(self, request):
         """
-        API endpoint to send a Write Post.
+        API endpoint to send a Write Task plan.
         """
         try:
             payload = json.loads(request.body)
@@ -557,6 +529,9 @@ class CombinedTeamDataView(APIView, APIViewMixin):
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+from networks.serializers import MemberSerializer
+
+
 class CombinedEmployeeDataView(APIView, APIViewMixin):
     permission_classes = (IsAuthenticated,)
 
@@ -762,3 +737,221 @@ class SummarizeProjectDataView(APIView, APIViewMixin):
             return Response({"original_response": response.json()}, status=response.status_code)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class Createcommentai(APIView, APIViewMixin):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, post_uid):
+        try:
+            comment = request.data.get("comment")
+            username = request.data.get("user_name")
+            if not comment:
+                return Response({"error": "comment field is required"}, status=status.HTTP_400_BAD_REQUEST)
+            post = get_object_or_404(Post, uid=post_uid)
+
+            serializer = PostSerializer(post)
+
+            content_type = ContentType.objects.get_for_model(Post)
+            comments = Comment.objects.filter(
+                content_type=content_type, content_uid=post.uid, parent__isnull=True
+            ).values("comment")
+
+            combined_data = {
+                "Post": serializer.data,
+                "Comment": list(comments),
+            }
+            analysis_project = f"""
+                You are {username} AI digital twin. Your task is to reply to posts and comments where Hulisi is tagged. Follow these steps:
+
+                Please firslty Analyze this {combined_data} infomations, which contains the post title and body, along and comment containing comments (current and previous).
+                Generate an appropriate response to this {comment} comment based on the post and previous comment data.
+                Provide only the direct comment reply, without any introductions or explanations.
+                Guidelines:
+                Respond as if you are {username} without explicitly mentioning his name.
+                Avoid decisive answers. Provide informative responses instead.
+                If asked, identify yourself as {username} digital twin.
+                Keep responses concise and to the point.
+                Do not include phrases like "Thank you for bringing this up," "Understood," "I am {username}'s digital twin," or similar introductory statements.
+                Respond directly to the comment without any additional context or explanations.
+
+                Example Input Comment:
+                Mike L. (SEO Specialist): Hulusi Is it possible to trim these text inside the board view. In web such long texts can be afforded but in app we don't have that much luxury to include long texts, icons and values. Text may get break in these cases. So I suggest to use short text in this case.
+                Example Output Comment:
+                Valid point about app layout constraints. We'll explore trimming options like ellipsis or character limits to improve readability. I'll discuss this with the team. What's your preferred text length for the app view?
+                Please Use this prompt and create the response on based on this prompt only.
+                """
+
+            payload = {"Text": analysis_project, "DomainName": "peerbieinfo36-mpyucv"}
+            response = self.send_message(payload)
+            result = {
+                "original_response": response.json(),
+            }
+
+            return Response(result, status=response.status_code)
+        except Post.DoesNotExist:
+            return Response({"error": "Post not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class SaveConversationView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        username = request.data.get("username")
+        conversation_id = request.data.get("conversation_id")
+        messages = request.data.get("messages")
+
+        try:
+            profile = get_object_or_404(Profile, uid=username)
+            user = profile.user_id
+
+            if conversation_id:
+                conversation = get_object_or_404(Conversation, conversation_id=conversation_id, user_id=user)
+            else:
+                conversation = Conversation.objects.create(user_id=user, username=username)
+
+            for msg in messages:
+                if not Message.objects.filter(
+                    conversation=conversation, role=msg["role"], content=msg["content"]
+                ).exists():
+                    Message.objects.create(conversation=conversation, role=msg["role"], content=msg["content"])
+
+            return Response(
+                {"message": "Conversation updated successfully", "conversation_id": str(conversation.conversation_id)},
+                status=status.HTTP_201_CREATED,
+            )
+
+        except Profile.DoesNotExist:
+            return Response({"error": "Profile not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class LastConversationsView(ListAPIView):
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        username = self.kwargs["username"]
+        try:
+            profile = get_object_or_404(Profile, uid=username)
+            user = profile.user_id
+
+            return Conversation.objects.filter(user=user).order_by("-created_at")[:3]
+        except User.DoesNotExist:
+            return None
+
+    def list(self, request, *args, **kwargs):
+        try:
+            queryset = self.get_queryset()
+            if queryset is None:
+                return Response({"error": "User not found"}, status=status.HTTP_404_NOT_FOUND)
+
+            data = []
+            for conversation in queryset:
+                last_message = conversation.messages.order_by("-timestamp").first()
+                data.append(
+                    {
+                        "conversation_id": str(conversation.conversation_id),
+                        "last_message": last_message.content if last_message else "",
+                    }
+                )
+
+            return Response(data, status=status.HTTP_200_OK)
+        except Exception:
+            return Response({"error": "Conversations Not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class GetConversationByIdView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, conversation_id, *args, **kwargs):
+        try:
+            conversation = Conversation.objects.get(conversation_id=conversation_id)
+
+            messages = Message.objects.filter(conversation=conversation).order_by("timestamp")
+
+            message_data = [{"role": msg.role, "content": msg.content} for msg in messages]
+
+            data = {
+                "conversation_id": str(conversation.conversation_id),
+                "username": conversation.username,
+                "messages": message_data,
+            }
+
+            return Response(data, status=status.HTTP_200_OK)
+
+        except Conversation.DoesNotExist:
+            return Response({"error": "Conversation not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class UploadFileMemory(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+    """API endpoint to store the file in he personal ai memory stack"""
+
+    def post(self, request):
+        try:
+            files = request.FILES.get("file")
+            payload = request.data.get("message_request")
+            response = self.send_to_memory_api(files, payload)
+            return Response(response.json(), status=response.status_code)
+        except Exception as e:
+            return Response(
+                {"error": "'File and Message_request' field is required"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    def send_to_memory_api(self, files, payload):
+        url = UF_API_URL
+        headers = {"x-api-key": API_KEY}
+        data = {"message_request": payload}
+        files = {"file": (files.name, files, files.content_type)}
+        response = requests.post(url, headers=headers, data=data, files=files)
+        return response
+
+
+class AskChatGpt(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request):
+        """
+        Ask ChatGpt API endpoint to send messages askchatgpt/.
+        """
+        try:
+            payload = json.loads(request.body)
+            response = self.send_request(AC_API_URL, payload)
+            return Response(response.json(), status=response.status_code)
+        except Exception as e:
+            return Response(
+                {"error": "Please Enter the Text in the field"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+
+class AskGoogle(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request):
+        """
+        AskGoogle API endpoint 'askgoogle/' to send messages.
+        """
+        try:
+            payload = json.loads(request.body)
+
+            if not payload:
+                return Response({"error": "Please enter the text to ask Google."}, status=status.HTTP_400_BAD_REQUEST)
+
+            response = self.send_request(AG_API_URL, payload)
+
+            if response.status_code == 200:
+                return Response(response.json(), status=response.status_code)
+            else:
+                return Response(response.json(), status=response.status_code)
+
+        except json.JSONDecodeError:
+            return Response({"error": "Invalid JSON format."}, status=status.HTTP_400_BAD_REQUEST)
+        except requests.exceptions.RequestException as e:
+            return Response(
+                {"error": "Failed to connect to the AI API.", "details": str(e)}, status=status.HTTP_502_BAD_GATEWAY
+            )
+        except Exception as e:
+            return Response(
+                {"error": "An unexpected error occurred.", "details": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )

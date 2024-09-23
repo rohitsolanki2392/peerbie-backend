@@ -1,6 +1,7 @@
 from django.urls import path
 from .views import (
     MemoryAPIView,
+    UploadFileMemory,
     MessageAPIView,
     AIMessageAPIView,
     UrlAPIView,
@@ -13,7 +14,13 @@ from .views import (
     CombinedTeamDataView,
     CombinedEmployeeDataView,
     SuggestProjectTask,
-    SummarizeProjectDataView
+    SummarizeProjectDataView,
+    Createcommentai,
+    SaveConversationView,
+    LastConversationsView,
+    GetConversationByIdView,
+    AskChatGpt,
+    AskGoogle
 )
 
 urlpatterns = [
@@ -30,6 +37,14 @@ urlpatterns = [
     path('channels/<channel_uid>/team_analysis/',CombinedTeamDataView.as_view(), name = 'team_analysis-data'),
     path('networks/<str:network_uid>/members/<str:member_uid>/member_analysis/',CombinedEmployeeDataView.as_view(), name = 'member_analysis-data'),
     path('project/<project_uid>/suggest_projecttask/',SuggestProjectTask.as_view(), name = 'Projecttask_suggest-data'),
-    path('project/<project_uid>/summarize_project/',SummarizeProjectDataView.as_view(), name = 'Summarize_project')
-
+    path('project/<project_uid>/summarize_project/',SummarizeProjectDataView.as_view(), name = 'Summarize_project'),
+    path('posts/<post_uid>/create_comment/',Createcommentai.as_view(), name = 'Create_comment'),
+    path('save_conversation/', SaveConversationView.as_view(), name='save-conversation'),
+    path('username/<str:username>/last_conversations/', LastConversationsView.as_view(), name='last-conversations'),
+    path('conversation/<str:conversation_id>/', GetConversationByIdView.as_view(), name='get-conversation'),
+    #create 3 new APIs
+    path('askchatgpt/', AskChatGpt.as_view(), name='askchatgpt-api'),
+    path('askgoogle/', AskGoogle.as_view(), name='askgoogle-api'),
+    path("upload_file/", UploadFileMemory.as_view(), name="upload-file")
 ]
+

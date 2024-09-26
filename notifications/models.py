@@ -1,5 +1,7 @@
 from __future__ import unicode_literals
 from django.utils.translation import ugettext as _
+from django.utils import translation
+
 
 # import pytz
 import json
@@ -1096,11 +1098,16 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
         self.uid = uuid.uuid4() if not self.uid else self.uid
         super(InAppNotifications, self).save(*args, **kwargs)
 
-    def prepare_notification_payload(self):
+    def prepare_notification_payload(self, device):
         from networks.models import Member
         from posts.models import Post
         """Prepare payload for an offer purchase"""
         URL_SCHEMA = "otspeerbie://%(intent)s/%(data)s"
+        try:
+            locale = device.user.profile.get_default_locale
+            translation.activate(locale)
+        except Exception as e:
+            print("Locale Exception-----------", e)
 
         # collapse_key = content.follow_url.replace('/', '_') if content.follow_url else ''
         collapse_key = None

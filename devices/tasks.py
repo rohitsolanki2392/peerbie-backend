@@ -189,8 +189,8 @@ def send_notifications(content):
         if send_notification and phone_notifications:
             # for device in user.devices.filter(Q(network=network) | Q(network__isnull=True)):
             devices = user.devices.filter(network=network)
-            data = content.prepare_notification_payload()
             for device in devices:
+                data = content.prepare_notification_payload(device)
                 send_individual_message(device, data)
 
         if content.inappnotification_type.slug == "comment-mention":
@@ -198,8 +198,8 @@ def send_notifications(content):
                 log_notification(user, content)
                 if send_notification and phone_notifications:
                     devices = user.devices.filter(network=network)
-                    data = content.prepare_notification_payload()
                     for device in devices:
+                        data = content.prepare_notification_payload(device)
                         send_individual_message(device, data)
         if (
             content.inappnotification_type.slug == "classified-sold"
@@ -213,8 +213,8 @@ def send_notifications(content):
                 log_notification(user, content)
                 if send_notification and phone_notifications:
                     devices = user.devices.filter(network=network)
-                    data = content.prepare_notification_payload()
                     for device in devices:
+                        data = content.prepare_notification_payload(device)
                         send_individual_message(device, data)
     else:
         if network:
@@ -337,8 +337,8 @@ def send_notifications(content):
                     users.append(member.user)
 
             devices = Device.objects.filter(network=network, user__in=users)
-            data = content.prepare_notification_payload()
             for device in devices:
+                data = content.prepare_notification_payload(device)
                 send_individual_message(device, data)
         else:
             for contact in content.user.contactinformation_set.all():
@@ -354,8 +354,8 @@ def send_notifications(content):
                     continue
                 if contact.user:
                     devices = contact.user.devices.filter(network=network)
-                    data = content.prepare_notification_payload()
                     for device in devices:
+                        data = content.prepare_notification_payload(device)
                         send_individual_message(device, data)
     return
 
@@ -364,8 +364,8 @@ def send_notifications(content):
 def send_reminders(content):
     content = InAppNotifications.objects.get(uid=content)
     devices = user.devices.filter(network=content.network)
-    data = content.prepare_notification_payload()
     for device in devices:
+        data = content.prepare_notification_payload(device)
         send_individual_message(device, data)
 
 

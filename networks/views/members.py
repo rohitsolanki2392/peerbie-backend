@@ -504,15 +504,8 @@ class UserMembershipDetailView(BaseView):
 
         data["member_role"] = member_role
 
-        activities = UserActivityLog.objects.filter(user=member.user, network=network)
-        start_days = activities.filter(start_time__date=date.today()).only("pk").count()
-        end_days = activities.filter(end_time__date=date.today()).only("pk").count()
-        end_day = start_day = False
-        if start_days > end_days:
-            start_day = True
-
-        data["start_day"] = start_day
-        data["end_day"] = end_day
+        data["start_day"] = member.has_started_day
+        data["end_day"] = member.has_ended_day
 
         data["followingCount"] = Relationship.objects.filter(
             network=network,

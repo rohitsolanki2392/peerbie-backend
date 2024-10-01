@@ -69,7 +69,7 @@ class MemoryAPIView(APIView, APIViewMixin):
         except Exception as e:
             return Response(
                 {"error": "'Text' field is required"},
-                status=status.HTTP_400_BAD_REQUEST,
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
         
 
@@ -311,8 +311,8 @@ class Project_planAPIView(APIView, APIViewMixin):
         Generate new section name based on the previous project plan section response {payload.get('Re_generate_section')} Form based on previous project plan response'. Return only the new name without any additional text."""
         return response_text
     def Re_generate_task(self, payload):
-        response_text = f"""Update the Project task based on the previous Projec plan response. 
-        Generate new section task based on the previous project plan response {payload.get('Re_generate_task')} Form based on previous project plan response'. Return only the new name without any additional text."""
+        response_text = f"""Update the onlyProject task name based on the previous Projec plan response. 
+        Generate new task based on the previous project plan response {payload.get('Re_generate_task')} Form based on previous project plan response'. Return only the new name without any additional text."""
         return response_text
 
 
@@ -334,7 +334,7 @@ class Task_planAPIView(APIView, APIViewMixin):
                 response_text = self.generate_description(payload)
                 payload['Text'] = response_text
                 response = self.send_message(payload)
-            elif 'Re_generate_sub_tas' in payload:
+            elif 'Re_generate_subtask' in payload:
                 response_text = self.generate_sub_task(payload)
                 payload['Text'] = response_text
                 response = self.send_message(payload)
@@ -384,7 +384,7 @@ class Task_planAPIView(APIView, APIViewMixin):
         return response_text
     def generate_sub_task(self, payload):
         response_text = f"""Update the Sub-task based on the previous task plan response.
-        Details:  Generate new sub-tasks based on the previous task plan response: {payload.get('Task_sub_task', '')}, 
+        Details:  Generate new sub-tasks based on the previous task plan response: {payload.get('Re_generate_subtask', '')}, 
         Please create new sub-tasks with the same numbering format (e.g., 1, 2, 3, etc.) without repeating any existing tasks. Provide only the new sub-tasks—no additional information or comments.
         """
         return response_text

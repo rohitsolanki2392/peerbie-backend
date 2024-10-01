@@ -2784,10 +2784,16 @@ class ActiveMembersListView(BaseView):
             instance=member, network=network, user=self.user
         )
         response = serializer.data
+        response["start_day"] = False
+        response["end_day"] = False
         if end_time:
             response["total_hours"] = (
                 end_time - user_log.start_time
             ).total_seconds() // 3600
+            response["end_day"] = True
+        else:
+            response["start_day"] = True
+
 
         if self.data.get("end"):
             action_type = "end-day"

@@ -366,6 +366,9 @@ class MemberBaseSerializer(BaseModelSerializer):
     def _summarized(self, obj):
         data = self._simplified(obj)
         data["workplace_today"] = obj.workplace_today
+        data["start_day"] = obj.has_started_day
+        data["end_day"] = obj.has_ended_day
+
         return data
 
     @cached(version=3)

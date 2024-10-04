@@ -23,6 +23,8 @@ from .models import Conversation, Message
 from django.contrib.auth.models import User
 from rest_framework.generics import ListAPIView
 from users.models import Profile
+from networks.serializers import MemberSerializer
+from datetime import datetime
 
 
 API_KEY = settings.PERSONAL_AI_API_KEY
@@ -65,7 +67,7 @@ class MemoryAPIView(APIView, APIViewMixin):
         except Exception as e:
             return Response(
                 {"error": "'Text' field is required"},
-                status=status.HTTP_400_BAD_REQUEST,
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
 
@@ -82,6 +84,12 @@ class MessageAPIView(APIView, APIViewMixin):
             return Response(response.json(), status=response.status_code)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except json.JSONDecodeError as e:
+            return Response({"error": "Invalid JSON in response"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except requests.exceptions.RequestException as e:
+            return Response(
+                {"error": f"Error while making request to AIMS API: {str(e)}"}, status=status.HTTP_502_BAD_GATEWAY
+            )
 
 
 class AIMessageAPIView(APIView, APIViewMixin):
@@ -97,6 +105,12 @@ class AIMessageAPIView(APIView, APIViewMixin):
             return Response(response.json(), status=response.status_code)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except json.JSONDecodeError as e:
+            return Response({"error": "Invalid JSON in response"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except requests.exceptions.RequestException as e:
+            return Response(
+                {"error": f"Error while making request to AIMS API: {str(e)}"}, status=status.HTTP_502_BAD_GATEWAY
+            )
 
 
 class UrlAPIView(APIView, APIViewMixin):
@@ -135,6 +149,8 @@ class SummarizeAPIView(APIView, APIViewMixin):
                 response = self.send_message(payload)
 
             return Response(response.json(), status=response.status_code)
+        except json.JSONDecodeError:
+            return Response({"error": "Invalid JSON format."}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -159,6 +175,8 @@ class BetterTextAPIView(APIView, APIViewMixin):
                 response = self.send_message(payload)
 
             return Response(response.json(), status=response.status_code)
+        except json.JSONDecodeError:
+            return Response({"error": "Invalid JSON format."}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -183,6 +201,8 @@ class WritePostAPIView(APIView, APIViewMixin):
                 response = self.send_message(payload)
 
             return Response(response.json(), status=response.status_code)
+        except json.JSONDecodeError:
+            return Response({"error": "Invalid JSON format."}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -197,25 +217,34 @@ class Project_planAPIView(APIView, APIViewMixin):
         try:
             payload = json.loads(request.body)
             payload["DomainName"] = "peerbieinfo36-mpyucv"
-            if "Re_generate" in payload:
-                response_text = self.re_generate(payload)
+            current_date = datetime.now().strftime("%Y-%m-%d")
+            if "Re_generate_name" in payload:
+                response_text = self.Re_generate_name(payload)
+                payload["Text"] = response_text
+                response = self.send_message(payload)
+            elif "Re_generate_section" in payload:
+                response_text = self.Re_generate_section(payload)
+                payload["Text"] = response_text
+                response = self.send_message(payload)
+            elif "Re_generate_task" in payload:
+                response_text = self.Re_generate_task(payload)
                 payload["Text"] = response_text
                 response = self.send_message(payload)
             else:
-                response_text = self.create_project_request_text(payload)
+                response_text = self.create_project_request_text(payload, current_date)
                 payload["Text"] = response_text
                 response = self.send_message(payload)
-            memory_payload = {"Text": json.dumps(response.json())}
-            self.memory_store(memory_payload)
 
-            return Response({"original_response": response.json()}, status=response.status_code)
+            return Response(
+                {"original_response": response.json(), "current_date": current_date}, status=response.status_code
+            )
 
         except json.JSONDecodeError:
             return Response({"error": "Invalid JSON provided."}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-    def create_project_request_text(self, payload):
+    def create_project_request_text(self, payload, current_date):
         project_name = payload.get("Project_name", "Unnamed Project")
         objective = payload.get("Objective", "No objective provided")
         due_date = payload.get("Due_date", "No Due_date provided")
@@ -227,11 +256,12 @@ class Project_planAPIView(APIView, APIViewMixin):
             f"Objective: {objective}\n"
             f"Due Date: {due_date}\n"
             f"Stockeholders: {Stakeholders}\n"
+            f"Current Date: {current_date}\n"
             """
             Please provide a comprehensive project plan that includes:
             1. Project Name (Update Project name based on the given name)
             2. Project Assignee (Assignee is the active user)
-            3. Project Due Date
+            3. Due Date (Always calculate the due date from today's date based on the duration entered by the user (e.g., 1 month or 2.5 months from today day).Please Not return the random dates.)
             4. Sections or Tasks (with subtasks if applicable)
             For each task or section, include:
             - Description
@@ -271,8 +301,19 @@ class Project_planAPIView(APIView, APIViewMixin):
         )
         return response_text
 
-    def re_generate(self, payload):
-        response_text = f"Generate a new, unique name different from '{payload.get('Re_generate')} Form based on previous response'. Return only the new name without any additional text."
+    def Re_generate_name(self, payload):
+        response_text = f"""Update the Project name based on the previous Projec plan response.
+        Generate new Project name based on the previous project plan response:{payload.get('Re_generate_name')} Form based on previous project plan response'. Return only the new name without any additional text."""
+        return response_text
+
+    def Re_generate_section(self, payload):
+        response_text = f"""Update the Project section based on the previous Projec plan response.
+        Generate new section name based on the previous project plan section response {payload.get('Re_generate_section')} Form based on previous project plan response'. Return only the new name without any additional text."""
+        return response_text
+
+    def Re_generate_task(self, payload):
+        response_text = f"""Update the onlyProject task name based on the previous Projec plan response. 
+        Generate new task based on the previous project plan response {payload.get('Re_generate_task')} Form based on previous project plan response'. Return only the new name without any additional text."""
         return response_text
 
 
@@ -286,15 +327,15 @@ class Task_planAPIView(APIView, APIViewMixin):
         try:
             payload = json.loads(request.body)
             payload["DomainName"] = "peerbieinfo36-mpyucv"
-            if "Re_generate" in payload:
-                response_text = self.re_generate(payload)
+            if "Re_generate_name" in payload:
+                response_text = self.re_generate_name(payload)
                 payload["Text"] = response_text
                 response = self.send_message(payload)
-            elif "Task_description" in payload:
+            elif "Re_generate_description" in payload:
                 response_text = self.generate_description(payload)
                 payload["Text"] = response_text
                 response = self.send_message(payload)
-            elif "Task_sub_task" in payload:
+            elif "Re_generate_subtask" in payload:
                 response_text = self.generate_sub_task(payload)
                 payload["Text"] = response_text
                 response = self.send_message(payload)
@@ -327,39 +368,25 @@ class Task_planAPIView(APIView, APIViewMixin):
 
         return response_text
 
-    def re_generate(self, payload):
-        response_text = f"""Analyze and regenerate the following input:
-
-        Task Name: {payload.get('Task_name', '')}
-        Objective: {payload.get('Objective', '')}
-        Re_generate: {payload.get('Re_generate', '')}
-
-        Instructions:
-        1. Analyze the 'Re_generate' field to determine if it contains a task name, objective, or sub-tasks.
-        2. Using the provided Task Name, Objective, and your analysis of the Re_generate:
-        - If the Re_generate is a task name: Generate a new, unique task name that aligns with the objective.
-        - If the Re_generate is an objective: Rewrite the objective to be more specific or approach it from a different angle.
-        - If the Re_generate contains sub-tasks: Create new, unique sub-tasks that support the main task and objective.
-           a. Count the number of sub-tasks in the original Re_generate.
-           b. Create the same number of new, unique sub-tasks that support the main task and objective.
-           c. Ensure the structure and format of the regenerated sub-tasks match the original.
-        3. Ensure the regenerated content is relevant to the project context and aligns with the task name and objective.
-        4. Return only the regenerated Re_generate text without any explanations or additional comments.
-        5. The output must maintain the same structure and number of items as the original Re_generate Text.
-        Regenerated Text:
+    def re_generate_name(self, payload):
+        response_text = f"""Update the task name based on the previous task plan response.
+        Details: Re_generate_name {payload.get('Re_generate_name', '')}
+        Please provide a new task name based on the previous response and dont send me the other unwanted informations.
         """
         return response_text
 
     def generate_description(self, payload):
-        response_text = f"""Please generate a concise and clear description based on the following
-        Task_Name: {payload.get('Task_description', '')} and Do not include any additional information, comments, or extraneous details. Only the description is needed
+        response_text = f"""Update the Description based on the previous task plan response.
+        Details: generate_description {payload.get('Task_description', '')} 
+        Please provide a new Description based on the previous response and dont send me same descripation and other unwanted informations.
+        Do not include any additional information, comments, or extraneous details. Only the description is needed.
         """
         return response_text
 
     def generate_sub_task(self, payload):
-        response_text = f"""Please generate a concise and clear sub_task based on the following
-        Task_Name: {payload.get('Task_sub_task', '')}, 
-        Task Description: {payload.get('Objective', '')}. Create the 2-5 subtask based on this given infomation and Do not include any additional information, any comments, or extraneous details. Only send the Subtask is needed
+        response_text = f"""Update the Sub-task based on the previous task plan response.
+        Details:  Generate new sub-tasks based on the previous task plan response: {payload.get('Re_generate_subtask', '')}, 
+        Please create new sub-tasks with the same numbering format (e.g., 1, 2, 3, etc.) without repeating any existing tasks. Provide only the new sub-tasks—no additional information or comments.
         """
         return response_text
 
@@ -527,9 +554,6 @@ class CombinedTeamDataView(APIView, APIViewMixin):
             return Response({"original_response": response.json()}, status=response.status_code)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
-from networks.serializers import MemberSerializer
 
 
 class CombinedEmployeeDataView(APIView, APIViewMixin):

@@ -2506,6 +2506,13 @@ class ActiveMembersListView(BaseView):
         data = self.data.get("data")
         no_task_uids = self.data.get("no_task_uid", None)
         end_time = None
+        if self.data.get("end"):
+            member.end_day = True
+            member.start_day = False
+        else:
+            member.end_day = False
+            member.start_day = True
+        member.save()
         if not data:
             raise ErrorBadRequest("Invalid request")
         if workplace_today:

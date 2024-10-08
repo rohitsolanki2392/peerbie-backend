@@ -2801,7 +2801,6 @@ class ActiveMembersListView(BaseView):
         else:
             response["start_day"] = True
 
-
         if self.data.get("end"):
             action_type = "end-day"
             inappnotification_type = InAppNotificationType.objects.get(slug="end-day")

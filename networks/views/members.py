@@ -516,8 +516,8 @@ class UserMembershipDetailView(BaseView):
 
         data["member_role"] = member_role
 
-        data["start_day"] = member.has_started_day
-        data["end_day"] = member.has_ended_day
+        data["start_day"] = member.start_day
+        data["end_day"] = member.end_day
 
         data["followingCount"] = Relationship.objects.filter(
             network=network,

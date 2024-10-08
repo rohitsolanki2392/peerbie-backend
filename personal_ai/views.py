@@ -559,11 +559,10 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
     def get(self, request, network_uid, member_uid):
         try :
              # Get membership details
-            member = Member.objects.get(network_id=network_uid, uid=member_uid)
+            member = get_object_or_404(Member, network_id=network_uid, uid=member_uid)
             member_details = MemberSerializer(member)
         
             # Get member activities
-            member = get_object_or_404(Member, pk=member_uid)
             activity_detail_view = ActivityLog.objects.filter(member=member)
             activity_data = ActivityLogSerializer(activity_detail_view, many=True).data
 
@@ -580,20 +579,20 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                         visible_users__contains=[request.user.id]
                     ).annotate_for_user(request.user)
             
+            project_serializer = ProjectSerializer(projects, many=True)
             project_ids = projects.values_list('uid', flat=True)
-            combined_projects = []
-            for project, uid in zip(projects, project_ids):
-                combined_projects.append({
-                    'project': project,
-                    'uid': uid
-                })
+
+            # Get task details
             tasks = ToDo.objects.filter(project_id__in=project_ids)
-            task_details = tasks.values('uid','title', 'created','priority','due_time','one_off','in_progress_date','number_of_opens','open_date','estimated_time','project_id','development_time','status')
-            
+            task_details = tasks.values(
+                'uid', 'title', 'created', 'priority', 'due_time', 'one_off',
+                'in_progress_date', 'number_of_opens', 'open_date', 'estimated_time',
+                'project_id', 'development_time', 'status'
+            )
             combined_response = {
                 "membership_details": member_details.data,
                 "activity_log": activity_data,
-                "Project Names": combined_projects,
+                "Project Names": project_serializer.data,
                 "Task_details" : task_details,
                 "post_count" : post_count,
                 "like_count" : like_count,
@@ -660,8 +659,11 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 "DomainName" :"peerbieinfo36-mpyucv"
             }
             response = self.send_message(payload)
+            if response.status_code == 200:
+                return Response({"original_response": response.json()}, status=status.HTTP_200_OK)
+            else:
+                return Response({"error": "Failed to get a valid response from the external service"}, status=response.status_code)
 
-            return Response({"original_response": response.json()}, status=response.status_code)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         

@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     "oauth2_provider",
     "rest_framework_swagger",
     "simple_history",
+    "personal_ai",
 ]
 
 MIDDLEWARE = [

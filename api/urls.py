@@ -93,9 +93,7 @@ urlpatterns = [
     path("posts/", include("posts.urls")),
     path("folders/", include("folders.urls")),
     path("hashtags/", include("hashtags.urls")),
-    path(
-        "invites/<uuid:invite_uid>/", InviteDetailView.as_view(), name="invites-detail"
-    ),
+    path("invites/<uuid:invite_uid>/", InviteDetailView.as_view(), name="invites-detail"),
     path(
         "comments/<uuid:content_pk>/likes/",
         LikeForCommentListView.as_view(),
@@ -297,9 +295,7 @@ urlpatterns = [
         AppDetailViewForSharedForm.as_view(),
         name="shared-form-get-app",
     ),
-    path(
-        "templates/", CustomFlowTemplateListView.as_view(), name="custom-template-list"
-    ),
+    path("templates/", CustomFlowTemplateListView.as_view(), name="custom-template-list"),
     path(
         "templates/<uuid:template_uid>/",
         CustomFlowTemplateDetialView.as_view(),
@@ -315,4 +311,5 @@ urlpatterns = [
         CustomFlowTemplateGetIndustryListView.as_view(),
         name="custom-template-industry-list",
     ),
+    path("ai/", include("personal_ai.urls")),
 ]

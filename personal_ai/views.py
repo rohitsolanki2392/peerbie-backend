@@ -1,0 +1,984 @@
+import json
+import requests
+
+from django.conf import settings
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
+from django.shortcuts import get_object_or_404
+from issues.models import Project, ToDo
+from generic.models import Section
+from issues.serializers import ProjectSerializer, ToDoSerializer
+from generic.serializers import SectionSerializer
+from networks.views.channels import ChannelDetailView, ChannelMemberListView
+from networks.views.members import Member, MembershipDetailView
+from posts.models import Post
+from users.models import ActivityLog
+from users.serializers import ActivityLogSerializer
+from generic.models import Like, Comment
+from posts.serializers import PostSerializer
+from django.contrib.contenttypes.models import ContentType
+from .models import Conversation, Message
+from django.contrib.auth.models import User
+from rest_framework.generics import ListAPIView
+from users.models import Profile
+from networks.serializers import MemberSerializer
+from datetime import datetime
+
+
+API_KEY = settings.API_KEY
+MM_API_URL = settings.MM_API_URL
+MS_API_URL = settings.MS_API_URL
+AIMS_API_URL = settings.AIMS_API_URL
+UU_API_URL = settings.UU_API_URL
+UF_API_URL = settings.UF_API_URL
+AC_API_URL = settings.AC_API_URL
+AG_API_URL = settings.AG_API_URL
+
+
+class APIViewMixin:
+
+    def send_request(self, url, payload):
+        """Send data to the Memory API endpoint."""
+        payload = json.dumps(payload)
+        headers = {"Content-Type": "application/json", "x-api-key": API_KEY}
+        response = requests.post(url, headers=headers, data=payload)
+        return response
+
+    def memory_store(self, payload):
+        memory_api_view = MemoryAPIView()
+        return memory_api_view.send_request(MM_API_URL, payload)
+
+    def send_message(self, payload):
+        message_api_view = MessageAPIView()
+        return message_api_view.send_request(MS_API_URL, payload)
+
+
+class MemoryAPIView(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+    """API endpoint to store text in memory."""
+
+    def post(self, request):
+        try:
+            payload = json.loads(request.body)
+            response = self.send_request(MM_API_URL, payload)
+            return Response(response.json(), status=response.status_code)
+        except Exception as e:
+            return Response(
+                {"error": "'Text' field is required"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+
+class MessageAPIView(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request):
+        """
+        API endpoint to send messages.
+        """
+        try:
+            payload = json.loads(request.body)
+            response = self.send_request(MS_API_URL, payload)
+            return Response(response.json(), status=response.status_code)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except json.JSONDecodeError as e:
+            return Response({"error": "Invalid JSON in response"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except requests.exceptions.RequestException as e:
+            return Response(
+                {"error": f"Error while making request to AIMS API: {str(e)}"}, status=status.HTTP_502_BAD_GATEWAY
+            )
+
+
+class AIMessageAPIView(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request):
+        """
+        API endpoint to send messages.
+        """
+        try:
+            payload = json.loads(request.body)
+            response = self.send_request(AIMS_API_URL, payload)
+            return Response(response.json(), status=response.status_code)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except json.JSONDecodeError as e:
+            return Response({"error": "Invalid JSON in response"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except requests.exceptions.RequestException as e:
+            return Response(
+                {"error": f"Error while making request to AIMS API: {str(e)}"}, status=status.HTTP_502_BAD_GATEWAY
+            )
+
+
+class UrlAPIView(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+    """
+        API endpoint to upload the URL.
+    """
+
+    def post(self, request):
+        try:
+            payload = json.loads(request.body)
+            response = self.send_request(UU_API_URL, payload)
+            return Response(response.json(), status=response.status_code)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class SummarizeAPIView(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request):
+        """
+        API endpoint to send Summarize [Text,store=True].
+        """
+        try:
+            payload = json.loads(request.body)
+            payload["DomainName"] = "peerbieinfo36-mpyucv"
+
+            if payload.get("store", False):
+                response = self.memory_store(payload)
+            else:
+                payload["Text"] = (
+                    "Please provide a brief, focused summary of the following text in a single paragraph. Concentrate on the most essential ideas and key points, omitting any unnecessary details. Do not include any introductory statements or additional comments. Aim for a concise yet comprehensive overview that captures the core message of the original text:"
+                    + payload["Text"]
+                )
+                response = self.send_message(payload)
+
+            return Response(response.json(), status=response.status_code)
+        except json.JSONDecodeError:
+            return Response({"error": "Invalid JSON format."}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class BetterTextAPIView(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request):
+        """
+        API endpoint to send Better_text [Text,store=True].
+        """
+        try:
+            payload = json.loads(request.body)
+            payload["DomainName"] = "peerbieinfo36-mpyucv"
+            if payload.get("store", False):
+                response = self.memory_store(payload)
+            else:
+                payload["Text"] = (
+                    "Please better this text, focusing on grammar, clarity, and conciseness. Do not add any additional comments or introductory statements. Provide only the improved text: "
+                    + payload["Text"]
+                )
+                response = self.send_message(payload)
+
+            return Response(response.json(), status=response.status_code)
+        except json.JSONDecodeError:
+            return Response({"error": "Invalid JSON format."}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class WritePostAPIView(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request):
+        """
+        API endpoint to send Write Post.
+        """
+        try:
+            payload = json.loads(request.body)
+            payload["DomainName"] = "peerbieinfo36-mpyucv"
+            if payload.get("store", False):
+                response = self.memory_store(payload)
+            else:
+                payload["Text"] = (
+                    "Generate a brief description suitable for a post on the following topic. Focus solely on the topic, providing relevant information and key points. Do not include any introductory statements, questions, or concluding remarks: "
+                    + payload["Text"]
+                )
+                response = self.send_message(payload)
+
+            return Response(response.json(), status=response.status_code)
+        except json.JSONDecodeError:
+            return Response({"error": "Invalid JSON format."}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class Project_planAPIView(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request):
+        """
+        API endpoint to send a Write Project plan.
+        """
+        try:
+            payload = json.loads(request.body)
+            payload["DomainName"] = "peerbieinfo36-mpyucv"
+            current_date = datetime.now().strftime("%Y-%m-%d")
+            if "Re_generate_name" in payload:
+                response_text = self.Re_generate_name(payload)
+                payload["Text"] = response_text
+                response = self.send_message(payload)
+            elif "Re_generate_section" in payload:
+                response_text = self.Re_generate_section(payload)
+                payload["Text"] = response_text
+                response = self.send_message(payload)
+            elif "Re_generate_task" in payload:
+                response_text = self.Re_generate_task(payload)
+                payload["Text"] = response_text
+                response = self.send_message(payload)
+            else:
+                response_text = self.create_project_request_text(payload, current_date)
+                payload["Text"] = response_text
+                response = self.send_message(payload)
+
+            return Response(
+                {"original_response": response.json(), "current_date": current_date}, status=response.status_code
+            )
+
+        except json.JSONDecodeError:
+            return Response({"error": "Invalid JSON provided."}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+    def create_project_request_text(self, payload, current_date):
+        project_name = payload.get("Project_name", "Unnamed Project")
+        objective = payload.get("Objective", "No objective provided")
+        due_date = payload.get("Due_date", "No Due_date provided")
+        Stakeholders = payload.get("Stakeholders", "No stakeholder provided")
+
+        response_text = (
+            f"Please create a project plan with the following details and don't create the key-point of this informtion :\n"
+            f"Name: {project_name}\n"
+            f"Objective: {objective}\n"
+            f"Due Date: {due_date}\n"
+            f"Stockeholders: {Stakeholders}\n"
+            f"Current Date: {current_date}\n"
+            """
+            Please provide a comprehensive project plan that includes:
+            1. Project Name (Update Project name based on the given name)
+            2. Project Assignee (Assignee is the active user)
+            3. Due Date (Always calculate the due date from today's date based on the duration entered by the user (e.g., 1 month or 2.5 months from today day).Please Not return the random dates.)
+            4. Sections or Tasks (with subtasks if applicable)
+            For each task or section, include:
+            - Description
+            - Estimated duration
+            - Dependencies (if any)
+            - Responsible team member(s)
+            Please format the output in a clear, easy-to-read structure.
+            For Example :
+            Project Plan:
+            Project Update Name: Website Redesign Progress
+            Project Assignee: John Doe (Project Manager)
+            Project Due Date: September 30, 2024
+            Sections and Tasks:
+            Section Name: Initial Planning
+            Due Date: July 15, 2024
+            Assignee: John Doe
+            Tasks \n:
+            Task: Organize Kickoff Meeting
+            Due Date: July 10, 2024
+            Assignee: John Doe
+            Task: Define Project Scope and Objectives
+            Due Date: July 15, 2024
+            Assignee: John Doe
+            Section Name: User Research and Analysis
+            Due Date: July 31, 2024
+            Assignee: Emily Davis
+            Tasks \n:
+            Task: Conduct User Surveys
+            Due Date: July 20, 2024
+            Assignee: Emily Davis
+            Task: Analyze Survey Data
+            Due Date: July 31, 2024
+            Assignee: Emily Davis
+            
+            Note:- Do not include any additional information, any comments, or extraneous details. Only send the Project plan is needed
+            """
+        )
+        return response_text
+
+    def Re_generate_name(self, payload):
+        response_text = f"""Update the Project name based on the previous Projec plan response.
+        Generate new Project name based on the previous project plan response:{payload.get('Re_generate_name')} Form based on previous project plan response'. Return only the new name without any additional text."""
+        return response_text
+
+    def Re_generate_section(self, payload):
+        response_text = f"""Update the Project section based on the previous Projec plan response.
+        Generate new section name based on the previous project plan section response {payload.get('Re_generate_section')} Form based on previous project plan response'. Return only the new name without any additional text."""
+        return response_text
+
+    def Re_generate_task(self, payload):
+        response_text = f"""Update the onlyProject task name based on the previous Projec plan response. 
+        Generate new task based on the previous project plan response {payload.get('Re_generate_task')} Form based on previous project plan response'. Return only the new name without any additional text."""
+        return response_text
+
+
+class Task_planAPIView(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request):
+        """
+        API endpoint to send a Write Task plan.
+        """
+        try:
+            payload = json.loads(request.body)
+            payload["DomainName"] = "peerbieinfo36-mpyucv"
+            if "Re_generate_name" in payload:
+                response_text = self.re_generate_name(payload)
+                payload["Text"] = response_text
+                response = self.send_message(payload)
+            elif "Re_generate_description" in payload:
+                response_text = self.generate_description(payload)
+                payload["Text"] = response_text
+                response = self.send_message(payload)
+            elif "Re_generate_subtask" in payload:
+                response_text = self.generate_sub_task(payload)
+                payload["Text"] = response_text
+                response = self.send_message(payload)
+            else:
+                response_text = self.create_task_request_text(payload)
+                payload["Text"] = response_text
+                response = self.send_message(payload)
+
+            return Response({"original_response": response.json()}, status=response.status_code)
+
+        except json.JSONDecodeError:
+            return Response({"error": "Invalid JSON provided."}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+    def create_task_request_text(self, payload):
+        task_name = payload.get("Task_name", "Unnamed Task")
+        objective = payload.get("Objective", "No objective provided")
+        response_text = (
+            f"Create a task plan using these details:\n"
+            f"Task name: {task_name}\n"
+            f"Objective: {objective}\n"
+            "Provide only:\n"
+            "- Updated task name (if needed)\n"
+            "- Concise task description\n"
+            "- 2-5 critical, high-impact subtasks\n"
+            "Ensure all elements align with the objective."
+            "-concisenessand do not add any additional comments or introductory statements "
+        )
+
+        return response_text
+
+    def re_generate_name(self, payload):
+        response_text = f"""Update the task name based on the previous task plan response.
+        Details: Re_generate_name {payload.get('Re_generate_name', '')}
+        Please provide a new task name based on the previous response and dont send me the other unwanted informations.
+        """
+        return response_text
+
+    def generate_description(self, payload):
+        response_text = f"""Update the Description based on the previous task plan response.
+        Details: generate_description {payload.get('Task_description', '')} 
+        Please provide a new Description based on the previous response and dont send me same descripation and other unwanted informations.
+        Do not include any additional information, comments, or extraneous details. Only the description is needed.
+        """
+        return response_text
+
+    def generate_sub_task(self, payload):
+        response_text = f"""Update the Sub-task based on the previous task plan response.
+        Details:  Generate new sub-tasks based on the previous task plan response: {payload.get('Re_generate_subtask', '')}, 
+        Please create new sub-tasks with the same numbering format (e.g., 1, 2, 3, etc.) without repeating any existing tasks. Provide only the new sub-tasks—no additional information or comments.
+        """
+        return response_text
+
+
+class CombinedProjectDataView(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request, project_uid):
+        try:
+            project = get_object_or_404(
+                Project.objects.filter(uid=project_uid, visible_users__contains=[request.user.id]).annotate_for_user(
+                    request.user
+                )
+            )
+
+            sections = Section.objects.filter(project=project)
+            todo = ToDo.objects.filter(project=project)
+
+            project_data = ProjectSerializer(project, user=request.user).data
+            sections_data = SectionSerializer(sections, many=True, user=request.user).data
+            todos_data = ToDoSerializer(todo, many=True).data
+
+            # Combine all data
+            combined_data = {"project": project_data, "sections": sections_data, "todos": todos_data}
+            analysis_project = """
+            Based on the provided project data (given as a JSON response), please perform the following tasks:
+            1. Create a comprehensive project overview in paragraph form. Include:
+            - Project name
+            - Username
+            - Due date
+            - Estimated time
+            - Actual time
+            - Team members (with roles if available)
+            - Project description or objectives
+            - List of all tasks with their status
+            - Any other relevant information
+            2. Extract and summarize 5-6 key points from the project data, focusing on:
+            - Project planning and management
+            - Team dynamics and collaboration
+            - Challenges faced and solutions implemented
+            - Notable achievements or milestones
+            - Resource allocation and utilization
+            3. Provide a clear, easy-to-read project plan that includes:
+            - Project Name
+            - Project Assignee (the active user)
+            - Project Due Date
+            - Sections or Tasks (with subtasks if applicable)
+            For each task or section, include:
+            - Description
+            - Estimated duration
+            - Dependencies (if any)
+            - Responsible team member(s)
+            Format the project plan as follows:
+            Project Plan:
+            Project Name: [Name]
+            Project Assignee: [Name] ([Role])
+            Project Due Date: [Date]
+            Sections and Tasks:
+            [Section Name]
+            - Assignee: [Name]
+            - Tasks:
+                - [Task Name]
+                - Due Date: [Date]
+                - Assignee: [Name]
+
+            [Repeat for each section and task]
+
+            Important notes:
+            - Present information clearly for both technical and non-technical users.
+            - Use complete sentences and avoid technical jargon unless necessary.
+            - If any requested information is not available, clearly state so.
+            - Provide only the requested information without additional comments or explanations.
+            """
+            analysis_project += str(combined_data)
+            payload = {"Text": analysis_project, "DomainName": "peerbieinfo36-mpyucv"}
+            response = self.send_message(payload)
+            return Response({"original_response": response.json()}, status=response.status_code)
+
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class CombinedTeamDataView(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request, channel_uid):
+        try:
+            channel_detail_view = ChannelDetailView()
+            channel_detail_view.user = request.user
+            channel_detail_response = channel_detail_view.get(request, channel_uid)
+            channel_details = channel_detail_response.data
+            # List of fields to remove
+            fields_to_remove = [
+                "images",
+                "user_ids",
+                "membership",
+                "state",
+                "moderator",
+                "networkUid",
+                "network",
+                "uid",
+                "postCount",
+                "requestCount",
+                "shareUrl",
+            ]
+            # Remove specified fields
+            for field in fields_to_remove:
+                channel_details.pop(field, None)
+            if "moderator" in channel_details and isinstance(channel_details["moderator"], dict):
+                channel_details["moderator"].pop("images", None)
+
+            channel_member_list_view = ChannelMemberListView()
+            channel_member_list_view.request = request
+            channel_member_list_view.user = request.user
+            channel_members_response = channel_member_list_view.get(request, channel_uid=channel_uid)
+            modified_members = channel_members_response.data.get("objects", [])
+            for member in modified_members:
+                member.pop("member_role", None)
+                if "user" in member and "images" in member["user"]:
+                    member["user"].pop("images", None)
+
+            combined_data = {
+                "channel_details": channel_detail_response.data,
+                "channel_members": {
+                    "count": channel_members_response.data.get("count"),
+                    "next": channel_members_response.data.get("next"),
+                    "previous": channel_members_response.data.get("previous"),
+                    "offset": channel_members_response.data.get("offset"),
+                    "objects": modified_members,
+                },
+            }
+
+            analysis_Team = """
+            Based on the provided Team data (given as a JSON response), please perform the following tasks:
+
+            1. Create a comprehensive Team overview in paragraph form. This overview should include:
+            - Team name 
+            - Team purpose or main objective
+            - Team members (list all members with their roles and responsibilities)
+            - Team structure and hierarchy (if available)
+            - Team's primary challenges and goals
+
+            2. Extract and summarize 5-6 key points from the Team data, focusing on:
+            - Team composition and expertise
+            - Team planning and management strategies
+            - Team dynamics and collaboration methods
+            - Key achievements or milestones
+            - Areas for improvement or growth
+
+            Guidelines:
+            - Present all information in clear, concise language suitable for both technical and non-technical readers.
+            - Use complete sentences and avoid jargon unless absolutely necessary.
+            - Before listing the key points, state: "The following key points are extracted and summarized from the provided Team data:"
+            - If any requested information is not available in the team data, clearly indicate its absence.
+            - Avoid using phrases like "Sure," "Certainly," or "Here's the information you requested." Instead, begin directly with the content.
+            - Focus solely on providing the requested analysis without any additional commentary.
+            Please analyze the following JSON response containing Team details and create a comprehensive overview of the Team:
+
+            Team data:
+            """ + str(
+                combined_data
+            )
+            payload = {"Text": analysis_Team, "DomainName": "peerbieinfo36-mpyucv"}
+            response = self.send_message(payload)
+            return Response({"original_response": response.json()}, status=response.status_code)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class CombinedEmployeeDataView(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request, network_uid, member_uid):
+        try:
+            # Get membership details
+            member = get_object_or_404(Member, network_id=network_uid, uid=member_uid)
+            member_details = MemberSerializer(member)
+
+            # Get member activities
+            activity_detail_view = ActivityLog.objects.filter(member=member)
+            activity_data = ActivityLogSerializer(activity_detail_view, many=True).data
+
+            # Get post details
+            posts = Post.objects.filter(member=member)
+            post_count = posts.count()
+            post_ids = posts.values_list("uid", flat=True)
+            like_count = Like.objects.filter(post_id__in=post_ids).count()
+            comment_count = Comment.objects.filter(post_id__in=post_ids).count()
+
+            # Get project and task details
+            projects = Project.objects.filter(
+                network_id=network_uid, visible_users__contains=[request.user.id]
+            ).annotate_for_user(request.user)
+
+            project_serializer = ProjectSerializer(projects, many=True)
+            project_ids = projects.values_list("uid", flat=True)
+
+            # Get task details
+            tasks = ToDo.objects.filter(project_id__in=project_ids)
+            task_details = tasks.values(
+                "uid",
+                "title",
+                "created",
+                "priority",
+                "due_time",
+                "one_off",
+                "in_progress_date",
+                "number_of_opens",
+                "open_date",
+                "estimated_time",
+                "project_id",
+                "development_time",
+                "status",
+            )
+            combined_response = {
+                "membership_details": member_details.data,
+                "activity_log": activity_data,
+                "Project Names": project_serializer.data,
+                "Task_details": task_details,
+                "post_count": post_count,
+                "like_count": like_count,
+                "comment_count": comment_count,
+            }
+            analysis_team = """
+                To evaluate the employee's performance, please analyze the following JSON data and provide a summary of key details-
+                Title:
+                Department:
+                Daily Working Hours Throughout the Week(Only Monday,Tuesday,etc not send the dates):
+                Weekly Task Change:
+                - Average Number of Tasks Started Each Day:
+                - Average Number of Tasks Completed Each Day:
+                - Daily Average Task Difference:
+                Tasks Worked on During the Week(Only Monday,Tuesday,etc) and Time Spent (including on-time or overdue status):
+                Please filter the Project and task information in this json and create the all Projects overviews
+                For all project:
+                Example like this 
+                Project Mercury:
+                - Total Tasks: 20
+                - Planning: 5 tasks
+                - Execution: 10 tasks
+                - Closing: 5 tasks
+                - Tasks Assigned to Employee: 10 tasks
+                - Completed: 7 tasks
+                Tasks
+                - Client Kickoff Meeting Preparation: Due 01/01/2024, Priority: High (Completed)
+                - Team Stand-up Meeting: Due 02/01/2024, Priority: Medium (Completed)
+                - Develop Project Charter: Due 03/01/2024, Priority: High (Completed)
+                - Internal Project Review Meeting: Due 04/01/2024, Priority: Medium (Completed)
+                - Review and Approve Deliverables: Due 05/01/2024, Priority: High (Completed)
+                - Project Plan Development: Due 06/01/2024, Priority: High (Completed)
+                - Define Project Milestones: Due 07/01/2024, Priority: High (Completed)
+                - *Overdue: 2 tasks
+                    - Resource Allocation Planning: Due 08/01/2024, Priority: Medium (Overdue)
+                    - Risk Mitigation Planning: Due 09/01/2024, Priority: High (Overdue)
+                - On-time: 1 task
+                    - Stakeholder Communication Planning:** Due 10/01/2024, Priority: Medium (On-time)
+                - Tasks Assigned to Others: 10 tasks
+                - Completed: 8 tasks
+                - Overdue: 1 task
+                - On-time: 1 task
+                - Overall Project Progress: 75% (please full-fill all this requirement)
+
+                Number of Overdue Tasks:
+                Number of Posts Shared on the App:
+                Engagement Metrics for Posts (Not send in the decimal):
+                - Average Likes per Post:
+                - Average Comments per Post:
+                Messaging Activity with Team Members:
+                - Average Message Exchanges per Week:
+                Important notes:
+                - Include only information present in the JSON data.
+                - Do not invent or assume any details not explicitly provided.
+                - Omit any fields that are empty or undefined in the data.
+                - Present the data in a clear, structured format.
+                - For tasks, include due date and priority level when available.
+
+                After providing this information, I'll offer a brief analysis of the employee's performance based on the data presented.
+                Provide only the requested information without any additional comments or introductory statements:
+                """ + str(
+                combined_response
+            )
+            payload = {"Text": analysis_team, "DomainName": "peerbieinfo36-mpyucv"}
+            response = self.send_message(payload)
+            if response.status_code == 200:
+                return Response({"original_response": response.json()}, status=status.HTTP_200_OK)
+            else:
+                return Response(
+                    {"error": "Failed to get a valid response from the external service"}, status=response.status_code
+                )
+
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class SuggestProjectTask(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request, project_uid):
+        try:
+            project = get_object_or_404(
+                Project.objects.filter(uid=project_uid, visible_users__contains=[request.user.id]).annotate_for_user(
+                    request.user
+                )
+            )
+
+            project_data = ProjectSerializer(project, user=request.user).data
+
+            analysis_project = """
+            Create new tasks based on the project information provided. Do not use any tasks that are already defined in the project. 
+            For each new task, include the task name and due date. 
+            Please ensure that the tasks are relevant and accurately reflect the project data.
+            Task Name:
+            Due Date:            
+            Provide only the Task details without any additional comments or introductory statements:
+
+            Project Information:
+            """ + str(
+                project_data
+            )
+            payload = {"Text": analysis_project, "DomainName": "peerbieinfo36-mpyucv"}
+            response = self.send_message(payload)
+            return Response({"original_response": response.json()}, status=response.status_code)
+
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class SummarizeProjectDataView(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request, project_uid):
+        try:
+            project = get_object_or_404(
+                Project.objects.filter(uid=project_uid, visible_users__contains=[request.user.id]).annotate_for_user(
+                    request.user
+                )
+            )
+            sections = Section.objects.filter(project=project)
+            todo = ToDo.objects.filter(project=project)
+            task_details = todo.values(
+                "uid",
+                "title",
+                "created",
+                "priority",
+                "due_time",
+                "one_off",
+                "in_progress_date",
+                "number_of_opens",
+                "open_date",
+                "estimated_time",
+                "project_id",
+                "development_time",
+                "status",
+            )
+            project_data = ProjectSerializer(project, user=request.user).data
+            sections_data = SectionSerializer(sections, many=True, user=request.user).data
+            # Combine all data
+            combined_data = {"project": project_data, "sections": sections_data, "task": task_details}
+            analysis_project = """
+                Please summarize the following project details (Project, Section, and Task information), focusing on key points for each level.
+                Use the full names of information rather than generic labels (e.g., use the actual task name instead of "Task 1", "Task 2", etc.). 
+                This applies to all information provided.
+                Keep in mind that the audience is non-technical, so please summarize the project details in clear, accessible language.
+                Provide only the summary without any additional comments or introductory statements.
+                Organize the summary as follows:
+                1. Project overview
+                2. Key sections
+                3. Important tasks within each section
+                noted : PLease summarize this all infomation
+                """ + str(
+                combined_data
+            )
+            payload = {"Text": analysis_project, "DomainName": "peerbieinfo36-mpyucv"}
+            response = self.send_message(payload)
+            return Response({"original_response": response.json()}, status=response.status_code)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class Createcommentai(APIView, APIViewMixin):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, post_uid):
+        try:
+            comment = request.data.get("comment")
+            username = request.data.get("user_name")
+            if not comment:
+                return Response({"error": "comment field is required"}, status=status.HTTP_400_BAD_REQUEST)
+            post = get_object_or_404(Post, uid=post_uid)
+
+            serializer = PostSerializer(post)
+
+            content_type = ContentType.objects.get_for_model(Post)
+            comments = Comment.objects.filter(
+                content_type=content_type, content_uid=post.uid, parent__isnull=True
+            ).values("comment")
+
+            combined_data = {
+                "Post": serializer.data,
+                "Comment": list(comments),
+            }
+            analysis_project = f"""
+                You are {username} AI digital twin. Your task is to reply to posts and comments where Hulisi is tagged. Follow these steps:
+
+                Please firslty Analyze this {combined_data} infomations, which contains the post title and body, along and comment containing comments (current and previous).
+                Generate an appropriate response to this {comment} comment based on the post and previous comment data.
+                Provide only the direct comment reply, without any introductions or explanations.
+                Guidelines:
+                Respond as if you are {username} without explicitly mentioning his name.
+                Avoid decisive answers. Provide informative responses instead.
+                If asked, identify yourself as {username} digital twin.
+                Keep responses concise and to the point.
+                Do not include phrases like "Thank you for bringing this up," "Understood," "I am {username}'s digital twin," or similar introductory statements.
+                Respond directly to the comment without any additional context or explanations.
+
+                Example Input Comment:
+                Mike L. (SEO Specialist): Hulusi Is it possible to trim these text inside the board view. In web such long texts can be afforded but in app we don't have that much luxury to include long texts, icons and values. Text may get break in these cases. So I suggest to use short text in this case.
+                Example Output Comment:
+                Valid point about app layout constraints. We'll explore trimming options like ellipsis or character limits to improve readability. I'll discuss this with the team. What's your preferred text length for the app view?
+                Please Use this prompt and create the response on based on this prompt only.
+                """
+
+            payload = {"Text": analysis_project, "DomainName": "peerbieinfo36-mpyucv"}
+            response = self.send_message(payload)
+            result = {
+                "original_response": response.json(),
+            }
+
+            return Response(result, status=response.status_code)
+        except Post.DoesNotExist:
+            return Response({"error": "Post not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class SaveConversationView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        username = request.data.get("username")
+        conversation_id = request.data.get("conversation_id")
+        messages = request.data.get("messages")
+
+        try:
+            profile = get_object_or_404(Profile, uid=username)
+            user = profile.user_id
+
+            if conversation_id:
+                conversation = get_object_or_404(Conversation, conversation_id=conversation_id, user_id=user)
+            else:
+                conversation = Conversation.objects.create(user_id=user, username=username)
+
+            for msg in messages:
+                if not Message.objects.filter(
+                    conversation=conversation, role=msg["role"], content=msg["content"]
+                ).exists():
+                    Message.objects.create(conversation=conversation, role=msg["role"], content=msg["content"])
+
+            return Response(
+                {"message": "Conversation updated successfully", "conversation_id": str(conversation.conversation_id)},
+                status=status.HTTP_201_CREATED,
+            )
+
+        except Profile.DoesNotExist:
+            return Response({"error": "Profile not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class LastConversationsView(ListAPIView):
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        username = self.kwargs["username"]
+        try:
+            profile = get_object_or_404(Profile, uid=username)
+            user = profile.user_id
+
+            return Conversation.objects.filter(user=user).order_by("-created_at")[:3]
+        except User.DoesNotExist:
+            return None
+
+    def list(self, request, *args, **kwargs):
+        try:
+            queryset = self.get_queryset()
+            if queryset is None:
+                return Response({"error": "User not found"}, status=status.HTTP_404_NOT_FOUND)
+
+            data = []
+            for conversation in queryset:
+                last_message = conversation.messages.order_by("-timestamp").first()
+                data.append(
+                    {
+                        "conversation_id": str(conversation.conversation_id),
+                        "last_message": last_message.content if last_message else "",
+                    }
+                )
+
+            return Response(data, status=status.HTTP_200_OK)
+        except Exception:
+            return Response({"error": "Conversations Not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class GetConversationByIdView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, conversation_id, *args, **kwargs):
+        try:
+            conversation = Conversation.objects.get(conversation_id=conversation_id)
+
+            messages = Message.objects.filter(conversation=conversation).order_by("timestamp")
+
+            message_data = [{"role": msg.role, "content": msg.content} for msg in messages]
+
+            data = {
+                "conversation_id": str(conversation.conversation_id),
+                "username": conversation.username,
+                "messages": message_data,
+            }
+
+            return Response(data, status=status.HTTP_200_OK)
+
+        except Conversation.DoesNotExist:
+            return Response({"error": "Conversation not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class UploadFileMemory(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+    """API endpoint to store the file in he personal ai memory stack"""
+
+    def post(self, request):
+        try:
+            files = request.FILES.get("file")
+            payload = request.data.get("message_request")
+            response = self.send_to_memory_api(files, payload)
+            return Response(response.json(), status=response.status_code)
+        except Exception as e:
+            return Response(
+                {"error": "'File and Message_request' field is required"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    def send_to_memory_api(self, files, payload):
+        url = UF_API_URL
+        headers = {"x-api-key": API_KEY}
+        data = {"message_request": payload}
+        files = {"file": (files.name, files, files.content_type)}
+        response = requests.post(url, headers=headers, data=data, files=files)
+        return response
+
+
+class AskChatGpt(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request):
+        """
+        Ask ChatGpt API endpoint to send messages askchatgpt/.
+        """
+        try:
+            payload = json.loads(request.body)
+            response = self.send_request(AC_API_URL, payload)
+            return Response(response.json(), status=response.status_code)
+        except Exception as e:
+            return Response(
+                {"error": "Please Enter the Text in the field"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+
+class AskGoogle(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request):
+        """
+        AskGoogle API endpoint 'askgoogle/' to send messages.
+        """
+        try:
+            payload = json.loads(request.body)
+
+            if not payload:
+                return Response({"error": "Please enter the text to ask Google."}, status=status.HTTP_400_BAD_REQUEST)
+
+            response = self.send_request(AG_API_URL, payload)
+
+            if response.status_code == 200:
+                return Response(response.json(), status=response.status_code)
+            else:
+                return Response(response.json(), status=response.status_code)
+
+        except json.JSONDecodeError:
+            return Response({"error": "Invalid JSON format."}, status=status.HTTP_400_BAD_REQUEST)
+        except requests.exceptions.RequestException as e:
+            return Response(
+                {"error": "Failed to connect to the AI API.", "details": str(e)}, status=status.HTTP_502_BAD_GATEWAY
+            )
+        except Exception as e:
+            return Response(
+                {"error": "An unexpected error occurred.", "details": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )

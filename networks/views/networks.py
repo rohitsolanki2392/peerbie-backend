@@ -674,21 +674,8 @@ class NetworkDetailView(BaseView):
                     else {},
                 }
 
-                activities = UserActivityLog.objects.filter(
-                    user=self.user, network=network
-                )
-                start_days = (
-                    activities.filter(start_time__date=date.today()).only("pk").count()
-                )
-                end_days = (
-                    activities.filter(end_time__date=date.today()).only("pk").count()
-                )
-                end_day = start_day = False
-                if start_days > end_days:
-                    start_day = True
-
-                result["membership"]["start_day"] = start_day
-                result["membership"]["end_day"] = end_day
+                result["membership"]["start_day"] = member.start_day
+                result["membership"]["end_day"] = member.end_day
 
                 if member.member_role_id:
                     result["membership"]["memberRole"] = member.get_member_role_info(
@@ -3867,9 +3854,7 @@ class UserDailyMessageListView(BaseView):
 
         body = {}
         if user_time == 6:
-            start_day = UserActivityLog.objects.filter(
-                user=user, network=network, start_time__date=today
-            ).exists()
+            start_day = member.start_day
             if todays_open_tasks and not start_day:
                 message = _("Good Morning %(user)s! Forgot to start your day?") % {
                     "user": profile.get_full_name
@@ -3913,10 +3898,7 @@ class UserDailyMessageListView(BaseView):
                 }
             return JsonResponse({"data": body}, status=200)
         elif user_time == 14:
-            start_day = UserActivityLog.objects.filter(
-                user=user, network=network, start_time__date=today
-            ).exists()
-            if start_day and not member.done_end_day:
+            if member.start_day and not member.end_day:
                 if not ToDo.objects.filter(
                     user=user, network=network, closed_date__date=today
                 ).exists():
@@ -3951,7 +3933,7 @@ class UserDailyMessageListView(BaseView):
                     }
                 return JsonResponse({"data": body}, status=200)
         elif user_time == 18:
-            if not member.done_end_day:
+            if not member.end_day:
                 if ToDo.objects.filter(
                     user=user, network=network, closed_date__date=today
                 ).exists():
@@ -4032,7 +4014,7 @@ class UserDailyMessageListView(BaseView):
             return JsonResponse({"data": body}, status=200)
         # Upcoming tasks ends
 
-        if not member.done_end_day:
+        if not member.end_day:
             if (
                 user_time == 10
                 and member.manager_id

@@ -303,15 +303,15 @@ class Project_planAPIView(APIView, APIViewMixin):
         return response_text
     
     def Re_generate_name(self, payload):
-        response_text = f"""Update the Project name based on the previous Projec plan response.
+        response_text = f"""Update the Project name based on the previous Project plan response.
         Generate new Project name based on the previous project plan response:{payload.get('Re_generate_name')} Form based on previous project plan response'. Return only the new name without any additional text."""
         return response_text
     def Re_generate_section(self, payload):
-        response_text = f"""Update the Project section based on the previous Projec plan response.
+        response_text = f"""Update the Project section based on the previous Project plan response.
         Generate new section name based on the previous project plan section response {payload.get('Re_generate_section')} Form based on previous project plan response'. Return only the new name without any additional text."""
         return response_text
     def Re_generate_task(self, payload):
-        response_text = f"""Update the onlyProject task name based on the previous Projec plan response. 
+        response_text = f"""Update the only Project task name based on the previous Project plan response. 
         Generate new task based on the previous project plan response {payload.get('Re_generate_task')} Form based on previous project plan response'. Return only the new name without any additional text."""
         return response_text
 
@@ -363,7 +363,7 @@ class Task_planAPIView(APIView, APIViewMixin):
             "- Concise task description\n"
             "- 2-5 critical, high-impact subtasks\n"
             "Ensure all elements align with the objective."
-            "-concisenessand do not add any additional comments or introductory statements "
+            "-conciseness and do not add any additional comments or introductory statements "
             )
 
         return response_text
@@ -462,9 +462,13 @@ class CombinedProjectDataView(APIView,APIViewMixin):
             - Provide only the requested information without additional comments or explanations.
             """
             analysis_project += str(combined_data)
+
+            payload = json.loads(request.body)
+            session_id = payload.get('SessionId', None)
             payload = {
                 "Text": analysis_project,
-                "DomainName" : "peerbieinfo36-mpyucv"
+                "DomainName": "peerbieinfo36-mpyucv",
+                "SessionId" : session_id
             }
             response = self.send_message(payload)
             return Response({
@@ -543,9 +547,13 @@ class CombinedTeamDataView(APIView,APIViewMixin):
 
             Team data:
             """ + str(combined_data)
+
+            payload = json.loads(request.body)
+            session_id = payload.get('SessionId', None)
             payload = {
                 "Text": analysis_Team,
-                "DomainName" : "peerbieinfo36-mpyucv"
+                "DomainName" : "peerbieinfo36-mpyucv",
+                "SessionId" : session_id
             }
             response = self.send_message(payload)
             return Response({"original_response": response.json()}, status=response.status_code)
@@ -654,9 +662,13 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 After providing this information, I'll offer a brief analysis of the employee's performance based on the data presented.
                 Provide only the requested information without any additional comments or introductory statements:
                 """ + str(combined_response)
+            
+            payload = json.loads(request.body)
+            session_id = payload.get('SessionId', None)
             payload = {
                 "Text": analysis_team,
-                "DomainName" :"peerbieinfo36-mpyucv"
+                "DomainName" :"peerbieinfo36-mpyucv",
+                "SessionId" : session_id
             }
             response = self.send_message(payload)
             if response.status_code == 200:

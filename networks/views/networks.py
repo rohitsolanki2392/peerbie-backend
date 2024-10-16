@@ -2944,12 +2944,12 @@ class UserStartDayTasks(BaseView):
         for user_log in UserActivityLog.objects.filter(
             network=network,
             end_time__isnull=True,
-            start_time__date=datetime.now().date(),
+            start_time__date=member.member_localized_time.date(),
             user=self.user,
         ):
             if user_log.tasks_uids:
                 tasks_uids.extend(user_log.tasks_uids)
-        if not tasks_uids:
+        if not member.start_day:
             raise ErrorBadRequest("User has not started day")
         queryset = ToDo.all_objects.filter(
             network=network, open_date__lte=datetime.now()

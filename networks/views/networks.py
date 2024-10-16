@@ -2940,6 +2940,7 @@ class UserStartDayTasks(BaseView):
         network = get_object_or_404(Network, pk=network_uid)
         if not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
+        member = Member.objects.get(user=self.user, network=network)
         tasks_uids = []
         for user_log in UserActivityLog.objects.filter(
             network=network,

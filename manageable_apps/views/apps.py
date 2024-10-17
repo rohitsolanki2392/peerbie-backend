@@ -38,6 +38,8 @@ from manageable_apps.serializers import (
 from manageable_apps.tasks import update_table_items
 from manageable_apps.utils import WorkFlow
 from networks.models import Network, Member
+from utils.views.branchio import generate_branch_io_share_url
+
 
 loger = logging.getLogger("commands")
 
@@ -176,6 +178,8 @@ class AppsListView(BaseView):
                 app.form_title = form_title
                 app.industry = industry
 
+            app.share_url = generate_branch_io_share_url(app)
+
             app.save()
             if not network.plan_quotas:
                 network.plan_quotas = {}
@@ -306,6 +310,10 @@ class AppDetailView(AppsListView):
                         form.save_m2m_relations(updated_app, self.user)
                 else:
                     form.save_attachment(app, attachment_type)
+
+            if not updated_app.share_url:
+                updated_app.share_url = generate_branch_io_share_url(updated_app)
+
             updated_app.save()
             updated_app.delete_from_cache()
             serializer = AppSerializer(updated_app)
@@ -337,6 +345,8 @@ class AppDetailView(AppsListView):
 
         if "status" in self.data:
             app.status = CustomApp.Status.from_slug(self.data["status"])
+            if not app.share_url:
+                app.share_url = generate_branch_io_share_url(app)
             app.save()
             app.delete_from_cache()
 

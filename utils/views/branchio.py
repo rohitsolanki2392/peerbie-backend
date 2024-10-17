@@ -4,6 +4,7 @@ from folders.models import Folder
 from posts.models import Post, PostAttachment
 from networks.models import Channel, Network
 from issues.models import Issue, Attachment, ToDo, Customer
+from manageable_apps.models import CustomApp, TableItem, CustomAppAttachment
 
 
 def generate_branch_io_share_url(content):
@@ -82,6 +83,24 @@ def generate_branch_io_share_url(content):
         # desktop_url = "https://my.peerbie.com/network/customers?id=%s" % content_uid
         description = content.description
         upload = Attachment.objects.filter(customer=content, type=Attachment.AttachmentTypes.PHOTO.value).first()
+        image_url = upload.url if upload else None
+
+    if isinstance(content, CustomApp):
+        canonical_identifier = "apps/%s" % content_uid
+        name = content.title
+        description = "Custom Flow App"
+        upload = CustomAppAttachment.objects.filter(
+            app=content, type=CustomAppAttachment.AttachmentTypes.PHOTO.value
+        ).first()
+        image_url = upload.url if upload else None
+
+    if isinstance(content, TableItem):
+        canonical_identifier = "tableitems/%s" % content_uid
+        name = f"Table Item of {content.app.title}"
+        description = "Custom Flow App Table item"
+        upload = CustomAppAttachment.objects.filter(
+            app=content.app, type=CustomAppAttachment.AttachmentTypes.PHOTO.value
+        ).first()
         image_url = upload.url if upload else None
 
     url = "https://api2.branch.io/v1/url"

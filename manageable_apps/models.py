@@ -109,6 +109,9 @@ class CustomApp(ManagementBase):
         on_delete=models.SET_NULL,
     )
 
+    version = models.CharField(max_length=100, default="v1")
+
+
     def __str__(self):
         return f"APP > {self.title} [{self.network_id}]"
 
@@ -565,6 +568,8 @@ class AppTemplate(models.Model):
 
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
+
+    version = models.CharField(max_length=100, default="v1")
 
     def __str__(self):
 

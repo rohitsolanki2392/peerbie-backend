@@ -572,8 +572,22 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
         
             # Get member activities
             activity_detail_view = ActivityLog.objects.filter(member=member)
-            activity_data = ActivityLogSerializer(activity_detail_view, many=True).data
-
+            activity_data_full = ActivityLogSerializer(activity_detail_view, many=True).data
+            filtered_activity_data = []
+            for activity in activity_data_full:
+                filtered_tasks = [
+                    {
+                        "title": task['title'],
+                        "elapsed_time": task['elapsed_time'],
+                        "estimate": task['estimate']
+                    }
+                    for task in activity.get('tasks', [])
+                ]
+                filtered_activity_data.append({
+                    "text": activity['text'],
+                    "Day's tasks": len(filtered_tasks),  # Count of tasks
+                    "tasks": filtered_tasks
+                })
             # Get post details
             posts = Post.objects.filter(member=member)
             post_count = posts.count()
@@ -587,9 +601,18 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                         visible_users__contains=[request.user.id]
                     ).annotate_for_user(request.user)
             
-            project_serializer = ProjectSerializer(projects, many=True)
+            project_serializer = ProjectSerializer(projects, many=True).data
             project_ids = projects.values_list('uid', flat=True)
-
+            fields = [
+                'name', 'formatted_role', 'open_count', 'primary_role',
+                'total_count', 'section_count', 'total_estimate_time',
+                'total_elapsed_time', 'status', 'off_track', 'outcome_counts',
+            ]
+            # Create a new list with filtered project data
+            filtered_project_data = [
+                {field: project.get(field) for field in fields if field in project}
+                for project in project_serializer
+            ]
             # Get task details
             tasks = ToDo.objects.filter(project_id__in=project_ids)
             task_details = tasks.values(
@@ -599,8 +622,8 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
             )
             combined_response = {
                 "membership_details": member_details.data,
-                "activity_log": activity_data,
-                "Project Names": project_serializer.data,
+                "activity_log": filtered_activity_data,
+                "Project Names": filtered_project_data,
                 "Task_details" : task_details,
                 "post_count" : post_count,
                 "like_count" : like_count,
@@ -613,14 +636,14 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 1. **Title**: (Extract from JSON)
                 2. **Department**: (Extract from JSON)
 
-                **Weekly Working Hours**:
-                - Daily Working Hours Throughout the Week (Monday, Tuesday, etc.):
+                **Daily Working Hours**:
+                - Daily Working Hours Throughout the Week (Provide me all days infomation Monday, Tuesday, etc.):
                 - Monday: X hours
                 - Tuesday: X hours
-                - ...
+                - etc...
 
                 **Task Performance**:
-                1. **Weekly Task Change**:
+                1. **Daily/Weekly Task Change**:
                 - Average Number of Tasks Started Each Day: (Extract from JSON)
                 - Average Number of Tasks Completed Each Day: (Extract from JSON)
                 - Daily Average Task Difference: (Calculated from the above values)
@@ -628,7 +651,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 2. **Tasks Worked on During the Week** (grouped by weekday):
                 - Monday: Task Name (Time Spent, Status: on-time/overdue)
                 - Tuesday: Task Name (Time Spent, Status: on-time/overdue)
-                - ...
+                - etc...(provide me all days infomation)
 
                 **Project Overview**:
                 Please list the project and task information for **all projects** in the format below. For each project, provide:
@@ -668,7 +691,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 - Present the data in a clear, structured format without any additional comments or assumptions.
                 - For tasks, always include due date and priority level when available.
 
-                After providing this information,Direct start with the Employee Details,  I'll offer a brief analysis of the employee's performance based on the data and show me round figer values.
+                After providing this information,Direct start with the Employee Details,  I'll offer a brief analysis of the employee's performance based on the data and show me round figer values like time and days.
 
                 """ + str(combined_response)
             

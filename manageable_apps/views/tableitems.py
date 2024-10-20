@@ -370,7 +370,7 @@ class TableItemDetailView(TableItemsListView):
                     todo_create_view.user = self.user
                     todo_create_view.data = {
                         "title": f"""
-                        {_('Item moved to')} {table_item.state}, {_('action required')}: 
+                        {_('Item moved to')} {table_item.state.state}, {_('action required')}: 
                         {table_item.action['name']}""",
                         "description": f"""
                         <a href='{share_url}'>Click link</a> to go to {table_item.app.title} 

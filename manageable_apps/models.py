@@ -109,8 +109,7 @@ class CustomApp(ManagementBase):
         on_delete=models.SET_NULL,
     )
 
-    version = models.CharField(max_length=100, default="v1")
-
+    version = models.CharField(max_length=100, default="v1", null=True, blank=True)
 
     def __str__(self):
         return f"APP > {self.title} [{self.network_id}]"
@@ -204,6 +203,7 @@ class CustomApp(ManagementBase):
     def update_table_items(self):
         workflow = self.workflow
         table_items = []
+        columns = [col["name"] for col in self.columns]
         for table_item in self.table_items.all():
             action, actions = table_item.get_action_data(self.actions)
             workflow_data = {
@@ -214,9 +214,17 @@ class CustomApp(ManagementBase):
             _, actions = WorkFlow(workflow_data).get_sorted_actions_and_states()
             table_item.action = action
             table_item.actions = actions
+
+            if table_item.data:
+                updated_data = {}
+                for k, v in table_item.data.items():
+                    if k in columns:
+                        updated_data[k] = v
+                table_item.data = updated_data
+
             table_items.append(table_item)
 
-        TableItem.objects.bulk_update(table_items, ["action", "actions"])
+        TableItem.objects.bulk_update(table_items, ["action", "actions", "data"])
 
     @property
     @cached
@@ -328,6 +336,10 @@ class CustomApp(ManagementBase):
         elif self.video_attachments:
             response["video"] = self.video_attachments
         return response
+
+    @property
+    def get_template_id(self):
+        return self.apptemplate_set.only("uid").first().uid if self.apptemplate_set.only("uid").first() else None
 
 
 class TableItem(ManagementBase):
@@ -569,7 +581,7 @@ class AppTemplate(models.Model):
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
 
-    version = models.CharField(max_length=100, default="v1")
+    version = models.CharField(max_length=100, default="v1", null=True, blank=True)
 
     def __str__(self):
 

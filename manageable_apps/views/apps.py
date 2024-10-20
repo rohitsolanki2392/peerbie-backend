@@ -290,7 +290,6 @@ class AppDetailView(AppsListView):
         if form.is_valid():
             updated_app = form.save()
             updated_app.save()
-            updated_app.delete_from_cache()
             if updated_app.table_items.count() > 1000:
                 update_table_items.delay(str(updated_app.uid))
             else:

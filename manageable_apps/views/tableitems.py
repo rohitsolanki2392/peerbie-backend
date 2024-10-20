@@ -16,6 +16,7 @@ from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.throttling import AnonRateThrottle
 from django.utils.translation import ugettext as _
+from django.conf import settings
 
 from api.exceptions import (
     ErrorAppIsInUse,
@@ -38,6 +39,8 @@ from networks.models import Network, Member
 from notifications.models import InAppNotificationType
 from users.serializers import UserSerializer
 from utils.helpers import validate_uuid4
+from utils.views.branchio import generate_branch_io_share_url
+
 
 loger = logging.getLogger("commands")
 
@@ -216,6 +219,10 @@ class TableItemsListView(BaseView):
             assigned_user = table_item.get_assigned_user(table_item.get_actions[0])
             if assigned_user:
                 table_item.user = table_item.get_assigned_user(table_item.get_actions[0])
+
+            if not table_item.share_url:
+                table_item.share_url = generate_branch_io_share_url(table_item)
+
             table_item.save()
             serializer = TableItemSerializer(table_item)
             if table_item.action and "assignedUser" in table_item.action and table_item.action["assignedUser"]:
@@ -277,7 +284,7 @@ class TableItemDetailView(TableItemsListView):
 
         if not self.data.get("actions"):
             self.data["actions"] = table_item.actions
-
+        current_action = None
         if "action" in self.data:
             current_action = self.data.pop("action")
             for i, action in enumerate(self.data["actions"]):
@@ -330,6 +337,10 @@ class TableItemDetailView(TableItemsListView):
                     print("Assigned User not found in the request")
             if next_state:
                 table_item.state = next_state
+
+            if not table_item.share_url:
+                table_item.share_url = generate_branch_io_share_url(table_item)
+
             table_item.save()
             if generate_comment:
                 table_item.auto_generate_comment(self.user)
@@ -354,12 +365,16 @@ class TableItemDetailView(TableItemsListView):
                     if inappnotification_type:
                         table_item.create_inappnotifications(user, inappnotification_type)
                 if action == "create-task":
+                    share_url = f"{settings.WEB_URL}?share_url={table_item.share_url}&nid={network_uid}"
                     todo_create_view = ToDoForUserListView()
                     todo_create_view.user = self.user
                     todo_create_view.data = {
-                        "title": table_item.app.title,
-                        "description": f"""{table_item.app.title}: {_(
-                        "You have a pending action: ")} {table_item.action['name']}""",
+                        "title": f"""
+                        {_('Item moved to')} {table_item.state.state}, {_('action required')}: 
+                        {table_item.action['name']}""",
+                        "description": f"""
+                        <a href='{share_url}'>Click link</a> to go to {table_item.app.title} 
+                        to take an action.""",
                         "category": "todo",
                         "collection_post": "true",
                         "priority": "p2",
@@ -502,6 +517,10 @@ class TableItemsCreateView(BaseView):
             table_item.actions = table_item.get_actions
             table_item.action = table_item.get_actions[0]
             table_item.state = table_item.app.states[0]
+
+            if not table_item.share_url:
+                table_item.share_url = generate_branch_io_share_url(table_item)
+
             table_item.save()
             serializer = TableItemSimplifiedSerializer(table_item)
             return Response(serializer.data, status=status.HTTP_201_CREATED)

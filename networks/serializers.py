@@ -230,8 +230,8 @@ class MemberListSerializer(BaseModelSerializer):
             "validation_method": self.get_validation_method(obj),
             "manager": self.get_manager(obj),
             "network": NetworkBaseSerializer(obj.network, member=obj).data,
-            "start_day": self.get_start_day(obj),
-            "end_day": self.get_end_day(obj),
+            "start_day": obj.start_day,
+            "end_day": obj.end_day,
             "bio_line": obj.bio_line,
             "role": self.get_role(obj),
             "member_type": obj.member_type,
@@ -259,14 +259,6 @@ class MemberListSerializer(BaseModelSerializer):
         if hasattr(obj, "manager_exists"):
             return bool(getattr(obj, "manager_exists"))
         return True if Member.objects.filter(manager=obj).exists() else False
-
-    def get_start_day(self, obj):
-        return UserActivityLog.objects.filter(
-            user=obj.user, network=obj.network, start_time__date=date.today()
-        ).exists()
-
-    def get_end_day(self, obj):
-        return UserActivityLog.objects.filter(user=obj.user, network=obj.network, end_time__date=date.today()).exists()
 
 
 class MemberSerializer(BaseModelSerializer):
@@ -308,8 +300,8 @@ class MemberSerializer(BaseModelSerializer):
                 if self.network
                 else NetworkBaseSerializer(obj.network, member=obj).data
             ),
-            "start_day": self.get_start_day(obj),
-            "end_day": self.get_end_day(obj),
+            "start_day": obj.start_day,
+            "end_day": obj.end_day,
             "bio_line": obj.bio_line,
             "formatted_role": obj.formatted_role,
             "todolist_id": obj.todolist_id,
@@ -353,19 +345,14 @@ class MemberSerializer(BaseModelSerializer):
             return bool(getattr(obj, "manager_exists"))
         return True if Member.objects.filter(manager=obj).exists() else False
 
-    def get_start_day(self, obj):
-        return UserActivityLog.objects.filter(
-            user=obj.user, network=obj.network, start_time__date=date.today()
-        ).exists()
-
-    def get_end_day(self, obj):
-        return UserActivityLog.objects.filter(user=obj.user, network=obj.network, end_time__date=date.today()).exists()
-
 
 class MemberBaseSerializer(BaseModelSerializer):
     def _summarized(self, obj):
         data = self._simplified(obj)
         data["workplace_today"] = obj.workplace_today
+        data["start_day"] = obj.start_day
+        data["end_day"] = obj.end_day
+
         return data
 
     @cached(version=3)

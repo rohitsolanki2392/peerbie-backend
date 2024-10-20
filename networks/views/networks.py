@@ -2506,6 +2506,13 @@ class ActiveMembersListView(BaseView):
         data = self.data.get("data")
         no_task_uids = self.data.get("no_task_uid", None)
         end_time = None
+        if self.data.get("end"):
+            member.end_day = True
+            member.start_day = False
+        else:
+            member.end_day = False
+            member.start_day = True
+        member.save()
         if not data:
             raise ErrorBadRequest("Invalid request")
         if workplace_today:
@@ -2784,10 +2791,15 @@ class ActiveMembersListView(BaseView):
             instance=member, network=network, user=self.user
         )
         response = serializer.data
+        response["start_day"] = False
+        response["end_day"] = False
         if end_time:
             response["total_hours"] = (
                 end_time - user_log.start_time
             ).total_seconds() // 3600
+            response["end_day"] = True
+        else:
+            response["start_day"] = True
 
         if self.data.get("end"):
             action_type = "end-day"

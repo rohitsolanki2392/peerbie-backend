@@ -47,7 +47,7 @@ class InternalPackageError(FCMError):
 class FCMNotification(object):
 
     CONTENT_TYPE = "application/json"
-    FCM_END_POINT = "https://fcm.googleapis.com/fcm/send"
+    FCM_END_POINT = "https://fcm.googleapis.com/v1/projects/peerbie-89383/messages:send"
     # FCM only allows up to 1000 reg ids per bulk message.
     FCM_MAX_RECIPIENTS = 1000
 
@@ -70,8 +70,8 @@ class FCMNotification(object):
 
     def request_headers(self):
         return {
-            "Content-Type": self.CONTENT_TYPE,
-            "Authorization": "key=" + self._FCM_API_KEY,
+            "Authorization": f"Bearer {self._FCM_API_KEY}",
+            "Content-Type": "application/json"
         }
 
     def json_dumps(self, data):
@@ -87,7 +87,7 @@ class FCMNotification(object):
         message_body=None,
         message_title=None,
         message_icon=None,
-        sound=None,
+        # sound=None,
         condition=None,
         collapse_key=None,
         delay_while_idle=False,
@@ -120,7 +120,7 @@ class FCMNotification(object):
             if len(registration_ids) > 1:
                 fcm_payload["registration_ids"] = registration_ids
             else:
-                fcm_payload["to"] = registration_ids[0]
+                fcm_payload["token"] = registration_ids[0]
         if condition:
             fcm_payload["condition"] = condition
         else:
@@ -128,28 +128,35 @@ class FCMNotification(object):
             # We have `Do not set this field (to) when sending to multiple topics`
             # Which is why it's in the `else` block since `condition` is used when multiple topics are being targeted
             if topic_name:
-                fcm_payload["to"] = "/topics/%s" % topic_name
+                fcm_payload["token"] = "/topics/%s" % topic_name
         # Add a object within the payload to set priority of the messages with reference to
         # https://firebase.google.com/docs/cloud-messaging/concept-options#setting-the-priority-of-a-message
         # required for legacy http otherwise data messages with priority as high are sent with normal priority
         if os_type == 0:
             fcm_payload["android"] = dict(priority=self.FCM_HIGH_PRIORITY)
-            click_action = "SplashActivity"
-            # fcm_payload['notification'] = {
-            #     'title': message_title,
-            #     'body': message_body, 'badge': None,
-            #     'click_action': 'SplashActivity'
-            # }
-            # added notification as per sudhan's request
         elif os_type in [1, 2]:
             fcm_payload["notification"] = {
                 "title": message_title,
-                "sound": "default",
+                # "sound": "default",
                 "body": message_body,
                 "badge": None,
-                "click_action": data_message["data"].get("category", None)
-                if "data" in data_message
-                else None,
+            }
+            fcm_payload["apns"] = {
+                "headers": {
+                    "apns-priority": "10"
+                },
+            }
+            # This is needed for iOS when we are sending only custom data messages
+            if content_available and isinstance(content_available, bool):
+                fcm_payload["apns"] = {
+                    "headers": {
+                        "apns-priority": "10"
+                    },
+                    "payload": {
+                        "aps": {
+                            "content-available": 1
+                    }
+                }
             }
 
         else:
@@ -179,7 +186,7 @@ class FCMNotification(object):
                 fcm_payload["data"] = data_message
             else:
                 raise InvalidDataError("Provided data_message is in the wrong format")
-        fcm_payload["data"]["e"] = 0
+        fcm_payload["data"]["e"] = "0"
         if message_icon:
             fcm_payload["data"]["icon"] = message_icon
         # If body is present, use it
@@ -207,10 +214,6 @@ class FCMNotification(object):
                 else:
                     raise InvalidDataError("title_loc_args should be an array")
 
-        # This is needed for iOS when we are sending only custom data messages
-        if content_available and isinstance(content_available, bool):
-            fcm_payload["content_available"] = content_available
-
         # This is needed for iOS when we are sending rich notifications for iOS 10+
         # https://firebase.google.com/docs/cloud-messaging/http-server-ref#downstream-http-messages-json
         if mutable_content and isinstance(mutable_content, bool):
@@ -220,17 +223,17 @@ class FCMNotification(object):
             fcm_payload["data"]["click_action"] = click_action
         if isinstance(badge, int) and badge >= 0:
             if "notification" in fcm_payload:
-                fcm_payload["notification"]["badge"] = badge
+                fcm_payload["notification"]["badge"] = str(badge)
             else:
-                fcm_payload["data"]["badge"] = badge
+                fcm_payload["data"]["badge"] = str(badge)
         if color:
             fcm_payload["data"]["color"] = color
         if tag:
             fcm_payload["data"]["tag"] = tag
         # only add the 'sound' key if sound is not None
         # otherwise a default sound will play -- even with empty string args.
-        if sound:
-            fcm_payload["data"]["sound"] = sound
+        # if sound:
+        #     fcm_payload["data"]["sound"] = sound
 
         if extra_kwargs:
             fcm_payload.update(extra_kwargs)
@@ -238,12 +241,14 @@ class FCMNotification(object):
         if extra_notification_kwargs:
             fcm_payload["data"].update(extra_notification_kwargs)
 
+
         # Do this if you only want to send a data message.
         # if remove_notification:
         #     del fcm_payload['data']
         # if os_type == 0:
         #     fcm_payload['notification'].update(fcm_payload['data'])
-        return self.json_dumps(fcm_payload)
+        payload = {"message": fcm_payload}
+        return self.json_dumps(payload)
 
     def do_request(self, payload, timeout):
         print("-------------------------------------")
@@ -333,7 +338,7 @@ class FCMNotification(object):
             elif response.status_code == 400:
                 raise InternalPackageError(response.text)
             else:
-                raise FCMServerError("FCM server is temporarily unavailable")
+                raise FCMServerError(json.dumps(response.json()))
         return response_dict
 
     def notify_single_device(
@@ -374,7 +379,7 @@ class FCMNotification(object):
             message_body=message_body,
             message_title=message_title,
             message_icon=message_icon,
-            sound=sound,
+            # sound=sound,
             condition=condition,
             collapse_key=collapse_key,
             delay_while_idle=delay_while_idle,
@@ -384,7 +389,7 @@ class FCMNotification(object):
             dry_run=dry_run,
             data_message=data_message,
             click_action=click_action,
-            badge=badge,
+            badge=str(badge),
             color=color,
             tag=tag,
             body_loc_key=body_loc_key,

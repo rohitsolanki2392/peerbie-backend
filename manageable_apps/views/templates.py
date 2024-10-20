@@ -29,16 +29,14 @@ class CustomFlowTemplateListView(BaseView):
     def get(self, request):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
-        queryset = AppTemplate.objects.filter(
-            Q(public=True) | Q(user=self.user, public=False)
-        )
+        queryset = AppTemplate.objects.filter(Q(public=True) | Q(user=self.user, public=False))
         return self.paginate(queryset)
 
 
 class CustomFlowTemplateDetialView(BaseView):
     serializer_class = TemplateSerializer
 
-    http_method_names = ["get"]
+    http_method_names = ["get", "delete", "put"]
 
     def get(self, request, template_uid):
         if not self.user.is_authenticated:
@@ -54,7 +52,33 @@ class CustomFlowTemplateDetialView(BaseView):
         template = get_object_or_404(AppTemplate, pk=template_uid)
         template.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
-    
+
+    def put(self, request, template_uid):
+        if not self.user.is_authenticated:
+            raise ErrorCredentials()
+
+        template = get_object_or_404(AppTemplate, pk=template_uid)
+        app = template.parent
+
+        template.columns = app.columns
+        template.actions = app.actions
+        template.states = app.states
+        template.workflow = app.workflow
+        template.colour = app.colour
+        if app.icon_id:
+            template.icon = app.icon
+
+        version = "v1"
+        if app.version:
+            version = f"v{int(app.version[1:])+1}"
+        template.version = version
+
+        template.form_title = app.form_title
+        template.save()
+
+        data = TemplateSerializer(template).data
+        return Response(data)
+
 
 class CustomFlowTemplateCreateView(BaseView):
     serializer_class = TemplateSerializer
@@ -83,6 +107,9 @@ class CustomFlowTemplateCreateView(BaseView):
             template.colour = app.colour
             if app.icon_id:
                 template.icon = app.icon
+
+            if app.version:
+                template.version = app.version
             template.form_title = app.form_title
             template.parent = app
             template.save()

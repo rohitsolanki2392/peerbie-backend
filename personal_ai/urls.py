@@ -20,7 +20,7 @@ from .views import (
     LastConversationsView,
     GetConversationByIdView,
     AskChatGpt,
-    AskGoogle
+    AskGoogle,
 )
 
 urlpatterns = [
@@ -31,20 +31,23 @@ urlpatterns = [
     path("summarize_text/", SummarizeAPIView.as_view(), name="summarize-api"),
     path("better_text/", BetterTextAPIView.as_view(), name="better-api"),
     path("write_post/", WritePostAPIView.as_view(), name="write_post-api"),
-    path('project_plan/',Project_planAPIView.as_view(),name='project_plan-api'),
-    path('task_plan/',Task_planAPIView.as_view(), name='task_plan-api'),
-    path('projects/<project_uid>/project_analysis/',CombinedProjectDataView.as_view(), name='project_analysis-data'),
-    path('channels/<channel_uid>/team_analysis/',CombinedTeamDataView.as_view(), name = 'team_analysis-data'),
-    path('networks/<str:network_uid>/members/<str:member_uid>/member_analysis/',CombinedEmployeeDataView.as_view(), name = 'member_analysis-data'),
-    path('project/<project_uid>/suggest_projecttask/',SuggestProjectTask.as_view(), name = 'Projecttask_suggest-data'),
-    path('project/<project_uid>/summarize_project/',SummarizeProjectDataView.as_view(), name = 'Summarize_project'),
-    path('posts/<post_uid>/create_comment/',Createcommentai.as_view(), name = 'Create_comment'),
-    path('save_conversation/', SaveConversationView.as_view(), name='save-conversation'),
-    path('username/<str:username>/last_conversations/', LastConversationsView.as_view(), name='last-conversations'),
-    path('conversation/<str:conversation_id>/', GetConversationByIdView.as_view(), name='get-conversation'),
-    #create 3 new APIs
-    path('askchatgpt/', AskChatGpt.as_view(), name='askchatgpt-api'),
-    path('askgoogle/', AskGoogle.as_view(), name='askgoogle-api'),
-    path("upload_file/", UploadFileMemory.as_view(), name="upload-file")
+    path("project_plan/", Project_planAPIView.as_view(), name="project_plan-api"),
+    path("task_plan/", Task_planAPIView.as_view(), name="task_plan-api"),
+    path("projects/<project_uid>/project_analysis/", CombinedProjectDataView.as_view(), name="project_analysis-data"),
+    path("channels/<channel_uid>/team_analysis/", CombinedTeamDataView.as_view(), name="team_analysis-data"),
+    path(
+        "networks/<str:network_uid>/members/<str:member_uid>/member_analysis/",
+        CombinedEmployeeDataView.as_view(),
+        name="member_analysis-data",
+    ),
+    path("project/<project_uid>/suggest_projecttask/", SuggestProjectTask.as_view(), name="Projecttask_suggest-data"),
+    path("project/<project_uid>/summarize_project/", SummarizeProjectDataView.as_view(), name="Summarize_project"),
+    path("posts/<post_uid>/create_comment/", Createcommentai.as_view(), name="Create_comment"),
+    path("save_conversation/", SaveConversationView.as_view(), name="save-conversation"),
+    path("username/<str:username>/last_conversations/", LastConversationsView.as_view(), name="last-conversations"),
+    path("conversation/<str:conversation_id>/", GetConversationByIdView.as_view(), name="get-conversation"),
+    # create 3 new APIs
+    path("askchatgpt/", AskChatGpt.as_view(), name="askchatgpt-api"),
+    path("askgoogle/", AskGoogle.as_view(), name="askgoogle-api"),
+    path("upload_file/", UploadFileMemory.as_view(), name="upload-file"),
 ]
-

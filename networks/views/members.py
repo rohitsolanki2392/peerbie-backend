@@ -162,7 +162,19 @@ class MembershipListView(BaseView):
 
         query = params.get("query", "")
         if query:
-            queryset = queryset.fulltext(query)
+            query_parts = query.split()
+            if len(query_parts) > 1:
+                    first_name, last_name = query_parts[0], query_parts[1]
+                    queryset = queryset.filter(
+                        Q(user__first_name__icontains=first_name) & 
+                        Q(user__last_name__icontains=last_name))
+            else:
+                first_name = query_parts[0]
+                queryset = queryset.filter(
+                    Q(user__first_name__icontains=first_name) | 
+                    Q(user__last_name__icontains=first_name)
+                )
+            print("Filtered queryset:", queryset)
         sorting_name = params.get("sorting", None)
         if sorting_name == "name":
             queryset = sorted(queryset, key=lambda a: a.name.lower())
@@ -504,15 +516,8 @@ class UserMembershipDetailView(BaseView):
 
         data["member_role"] = member_role
 
-        activities = UserActivityLog.objects.filter(user=member.user, network=network)
-        start_days = activities.filter(start_time__date=date.today()).only("pk").count()
-        end_days = activities.filter(end_time__date=date.today()).only("pk").count()
-        end_day = start_day = False
-        if start_days > end_days:
-            start_day = True
-
-        data["start_day"] = start_day
-        data["end_day"] = end_day
+        data["start_day"] = member.start_day
+        data["end_day"] = member.end_day
 
         data["followingCount"] = Relationship.objects.filter(
             network=network,

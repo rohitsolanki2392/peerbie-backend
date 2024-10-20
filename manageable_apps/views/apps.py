@@ -1,7 +1,6 @@
 import json
 import logging
 import uuid
-
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.db.models import Q
@@ -166,7 +165,7 @@ class AppsListView(BaseView):
             app.network = network
 
             if template:
-                (actions, states, workflow, columns, icon, colour, form_title, industry) = (
+                (actions, states, workflow, columns, icon, colour, form_title, industry, version) = (
                     template.get_template_details
                 )
                 app.actions = actions
@@ -174,6 +173,7 @@ class AppsListView(BaseView):
                 app.workflow = workflow
                 app.columns = columns
                 app.icon = icon
+                app.version = version
                 app.colour = colour
                 app.form_title = form_title
                 app.industry = industry
@@ -258,8 +258,10 @@ class AppDetailView(AppsListView):
             raise ErrorNotFound()
 
         self.app_allowed_for_update(app)
-
-        self.data = json.loads(request.body.decode("utf-8"))
+        try:
+            self.data = json.loads(request.body.decode("utf-8"))
+        except:
+            pass
 
         if "title" not in self.data:
             self.data["title"] = app.title
@@ -290,11 +292,10 @@ class AppDetailView(AppsListView):
         if form.is_valid():
             updated_app = form.save()
             updated_app.save()
-            if updated_app.table_items.count() > 1000:
+            if updated_app.table_items.count() > 200:
                 update_table_items.delay(str(updated_app.uid))
             else:
                 update_table_items(str(updated_app.uid))
-
             image_saved = False
             if self.data.get("images", None):
                 image_saved = True

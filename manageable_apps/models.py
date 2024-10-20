@@ -638,7 +638,17 @@ class AppTemplate(models.Model):
 
         self.workflow["operators"] = operators
 
-        return (actions, states, self.workflow, columns, self.icon, self.colour, self.form_title, self.industry)
+        return (
+            actions,
+            states,
+            self.workflow,
+            columns,
+            self.icon,
+            self.colour,
+            self.form_title,
+            self.industry,
+            self.version,
+        )
 
 
 class CustomAppAttachment(models.Model):

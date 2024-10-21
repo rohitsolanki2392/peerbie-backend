@@ -463,8 +463,7 @@ class CombinedProjectDataView(APIView,APIViewMixin):
             """
             analysis_project += str(combined_data)
 
-            payload = json.loads(request.body)
-            session_id = payload.get('SessionId', None)
+            session_id = request.GET.get('SessionId', None)
             payload = {
                 "Text": analysis_project,
                 "DomainName": "peerbieinfo36-mpyucv",
@@ -548,8 +547,7 @@ class CombinedTeamDataView(APIView,APIViewMixin):
             Team data:
             """ + str(combined_data)
 
-            payload = json.loads(request.body)
-            session_id = payload.get('SessionId', None)
+            session_id = request.GET.get('SessionId', None)
             payload = {
                 "Text": analysis_Team,
                 "DomainName" : "peerbieinfo36-mpyucv",
@@ -695,8 +693,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
 
                 """ + str(combined_response)
             
-            payload = json.loads(request.body)
-            session_id = payload.get('SessionId', None)
+            session_id = request.GET.get('SessionId', None)
             payload = {
                 "Text": analysis_team,
                 "DomainName" :"peerbieinfo36-mpyucv",

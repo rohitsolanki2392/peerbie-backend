@@ -462,8 +462,7 @@ class CombinedProjectDataView(APIView, APIViewMixin):
             """
             analysis_project += str(combined_data)
 
-            payload = json.loads(request.body)
-            session_id = payload.get("SessionId", None)
+            session_id = request.GET.get("SessionId", None)
             payload = {"Text": analysis_project, "DomainName": "peerbieinfo36-mpyucv", "SessionId": session_id}
             response = self.send_message(payload)
             return Response({"original_response": response.json()}, status=response.status_code)
@@ -553,8 +552,7 @@ class CombinedTeamDataView(APIView, APIViewMixin):
                 combined_data
             )
 
-            payload = json.loads(request.body)
-            session_id = payload.get("SessionId", None)
+            session_id = request.GET.get("SessionId", None)
             payload = {"Text": analysis_Team, "DomainName": "peerbieinfo36-mpyucv", "SessionId": session_id}
             response = self.send_message(payload)
             return Response({"original_response": response.json()}, status=response.status_code)
@@ -712,8 +710,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 combined_response
             )
 
-            payload = json.loads(request.body)
-            session_id = payload.get("SessionId", None)
+            session_id = request.GET.get("SessionId", None)
             payload = {"Text": analysis_team, "DomainName": "peerbieinfo36-mpyucv", "SessionId": session_id}
             response = self.send_message(payload)
             if response.status_code == 200:

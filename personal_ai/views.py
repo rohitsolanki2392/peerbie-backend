@@ -950,6 +950,26 @@ class GetConversationByIdView(APIView):
 
         except Conversation.DoesNotExist:
             return Response({"error": "Conversation not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+
+class UnsaveConversationView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, conversation_id, *args, **kwargs):
+        try:
+            conversation = Conversation.objects.get(conversation_id=conversation_id)
+
+            Message.objects.filter(conversation=conversation).delete()
+
+            conversation.delete()
+
+            return Response({"message": "Conversation unsaved (deleted) successfully"}, status=status.HTTP_200_OK)
+
+        except Conversation.DoesNotExist:
+            return Response({"error": "Conversation not found"}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({"error": f"An error occurred: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 
 
 class UploadFileMemory(APIView, APIViewMixin):

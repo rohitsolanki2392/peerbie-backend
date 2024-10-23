@@ -1361,14 +1361,25 @@ class Member(models.Model, CacheableMixin):
         super(Member, self).save(*args, **kwargs)
         mute = UserNotification.objects.filter(user=self.user, network=self.network).order_by("-created").first()
         if not mute:
+            notification_type = UserNotification.NotificationType.ALL.value
+            if self.network.network_type == 3:
+                notification_type = UserNotification.NotificationType.ONLY_ME.value
             mute = UserNotification.objects.get_or_create(
                 user=self.user,
                 network=self.network,
-                notification_type=UserNotification.NotificationType.ALL.value,
+                notification_type=notification_type,
                 notification_method=["phone", "email"],
             )
 
+
+
         create_user_identity_in_mongo.delay(self.user_id, insert=False)
+
+    @property
+    @cached
+    def mute_settings(self):
+        return UserNotification.objects.filter(user=self.user, network=self.network).order_by("-created").first()
+
 
     @property
     def user_items(self):

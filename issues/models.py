@@ -108,11 +108,7 @@ class IssueQuerySet(QuerySet):
         uids = []
         for user_id in user_ids:
             if self.filter(custom_privacy__icontains=user_id).exists():
-                uids.extend(
-                    self.filter(custom_privacy__icontains=user_id).values_list(
-                        "uid", flat=True
-                    )
-                )
+                uids.extend(self.filter(custom_privacy__icontains=user_id).values_list("uid", flat=True))
         uids = set(uids)
         return self.filter(uid__in=uids)
 
@@ -206,9 +202,7 @@ class Issue(models.Model, CacheableMixin):
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
     attachments = models.ManyToManyField("Attachment", related_name="attachments")
-    channel = models.ForeignKey(
-        Channel, null=True, blank=True, on_delete=models.CASCADE
-    )
+    channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
     network = models.ForeignKey(
         Network,
         related_name="network_issue",
@@ -220,20 +214,12 @@ class Issue(models.Model, CacheableMixin):
     content_privacy = models.JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     tags = models.ManyToManyField(HashTag, blank=True)
-    mentioned_users = models.ManyToManyField(
-        User, related_name="mentioned_issue_users", blank=True
-    )
-    type = models.IntegerField(
-        default=Types.ISSUE.value, choices=Types.as_user_friendly()
-    )
+    mentioned_users = models.ManyToManyField(User, related_name="mentioned_issue_users", blank=True)
+    type = models.IntegerField(default=Types.ISSUE.value, choices=Types.as_user_friendly())
 
     # For issue
-    product = models.ForeignKey(
-        "Product", on_delete=models.CASCADE, null=True, blank=True
-    )
-    project = models.ForeignKey(
-        "Project", on_delete=models.CASCADE, null=True, blank=True
-    )
+    product = models.ForeignKey("Product", on_delete=models.CASCADE, null=True, blank=True)
+    project = models.ForeignKey("Project", on_delete=models.CASCADE, null=True, blank=True)
 
     status = models.IntegerField(choices=Status.as_user_friendly())
     priority = models.IntegerField(choices=PriorityType.as_user_friendly())
@@ -250,24 +236,14 @@ class Issue(models.Model, CacheableMixin):
     version_number = models.FloatField(default=0)
     share_url = models.URLField(max_length=255, blank=True, null=True)
     one_off = models.DateTimeField(null=True, blank=True)
-    repeat_cycle = models.IntegerField(
-        choices=RepeatCycles.as_user_friendly(), blank=True, null=True
-    )
+    repeat_cycle = models.IntegerField(choices=RepeatCycles.as_user_friendly(), blank=True, null=True)
 
-    linked_issue = models.ForeignKey(
-        "Issue", null=True, blank=True, on_delete=models.CASCADE
-    )
-    linked_post = models.ForeignKey(
-        "posts.Post", null=True, blank=True, on_delete=models.CASCADE
-    )
+    linked_issue = models.ForeignKey("Issue", null=True, blank=True, on_delete=models.CASCADE)
+    linked_post = models.ForeignKey("posts.Post", null=True, blank=True, on_delete=models.CASCADE)
     due_time = models.CharField(max_length=10, null=True, blank=True)
-    folder = models.ForeignKey(
-        "folders.Folder", null=True, blank=True, on_delete=models.CASCADE
-    )
+    folder = models.ForeignKey("folders.Folder", null=True, blank=True, on_delete=models.CASCADE)
     estimated_time = models.DateTimeField(null=True, blank=True)
-    repeat_freequency = models.IntegerField(
-        choices=RepeatFreequency.as_user_friendly(), blank=True, null=True
-    )
+    repeat_freequency = models.IntegerField(choices=RepeatFreequency.as_user_friendly(), blank=True, null=True)
     repeat_time = models.DateTimeField(null=True, blank=True)
     parent = models.ForeignKey(
         "Issue",
@@ -279,31 +255,19 @@ class Issue(models.Model, CacheableMixin):
     already_repeated = models.BooleanField(default=True)
 
     # For Customers
-    deal_size = models.DecimalField(
-        max_digits=10, decimal_places=2, default=0, null=True, blank=True
-    )
-    currency = models.ForeignKey(
-        "payments.Currency", on_delete=models.CASCADE, null=True, blank=True
-    )
-    sales_channel = models.IntegerField(
-        default=SalesChannels.NONE.value, choices=SalesChannels.as_user_friendly()
-    )
-    deal_type = models.IntegerField(
-        default=DealTypes.NONE.value, choices=DealTypes.as_user_friendly()
-    )
-    customer_type = models.IntegerField(
-        default=CustomerTypes.NONE.value, choices=CustomerTypes.as_user_friendly()
-    )
+    deal_size = models.DecimalField(max_digits=10, decimal_places=2, default=0, null=True, blank=True)
+    currency = models.ForeignKey("payments.Currency", on_delete=models.CASCADE, null=True, blank=True)
+    sales_channel = models.IntegerField(default=SalesChannels.NONE.value, choices=SalesChannels.as_user_friendly())
+    deal_type = models.IntegerField(default=DealTypes.NONE.value, choices=DealTypes.as_user_friendly())
+    customer_type = models.IntegerField(default=CustomerTypes.NONE.value, choices=CustomerTypes.as_user_friendly())
 
-    address = models.ForeignKey(
-        "geo.Address", null=True, blank=True, on_delete=models.CASCADE
-    )
-    customer = models.ForeignKey(
-        "Customer", null=True, blank=True, on_delete=models.CASCADE
-    )
+    address = models.ForeignKey("geo.Address", null=True, blank=True, on_delete=models.CASCADE)
+    customer = models.ForeignKey("Customer", null=True, blank=True, on_delete=models.CASCADE)
     visible_users = ArrayField(models.IntegerField(), null=True, blank=True)
 
     order = models.SmallIntegerField(null=True, blank=True)
+
+    linked_table_item = models.ForeignKey("manageable_apps.TableItem", null=True, blank=True, on_delete=models.CASCADE)
 
     def __str__(self):
         return self.title or self.description or "--"
@@ -346,11 +310,7 @@ class Issue(models.Model, CacheableMixin):
     def assigned_user(self):
         from users.serializers import UserSerializer
 
-        return (
-            UserSerializer(self.assignee, property="simplified").data
-            if self.assignee
-            else None
-        )
+        return UserSerializer(self.assignee, property="simplified").data if self.assignee else None
 
     @property
     # @cached
@@ -371,20 +331,14 @@ class Issue(models.Model, CacheableMixin):
     @property
     def attachment_type(self):
         if self.attachments.exists():
-            return Attachment.AttachmentTypes.to_slug(
-                self.attachments.values("type").first()["type"]
-            )
+            return Attachment.AttachmentTypes.to_slug(self.attachments.values("type").first()["type"])
         return None
 
     @property
     def member_id(self):
         return (
-            self.attachments.filter(
-                type=Attachment.AttachmentTypes.MEMBER.value
-            ).values("member__uid")["member__uid"]
-            if self.attachments.filter(
-                type=Attachment.AttachmentTypes.MEMBER.value
-            ).exists()
+            self.attachments.filter(type=Attachment.AttachmentTypes.MEMBER.value).values("member__uid")["member__uid"]
+            if self.attachments.filter(type=Attachment.AttachmentTypes.MEMBER.value).exists()
             else None
         )
 
@@ -414,10 +368,7 @@ class Issue(models.Model, CacheableMixin):
             if self.network.timezone:
                 tz_info = Timezone.objects.filter(name=self.network.timezone).first()
                 one_off = datetime.now(tz_info.as_pytz_timezone)
-            elif (
-                "time_zone" in settings
-                and Timezone.objects.filter(name=settings["time_zone"]).first()
-            ):
+            elif "time_zone" in settings and Timezone.objects.filter(name=settings["time_zone"]).first():
                 tz_info = Timezone.objects.filter(name=settings["time_zone"]).first()
                 one_off = datetime.now(tz_info.as_pytz_timezone)
             else:
@@ -430,28 +381,24 @@ class Issue(models.Model, CacheableMixin):
                 else:
                     hour = starts.split(":")[0]
             if self.repeat_freequency == self.RepeatFreequency.DAILY.value:
-                one_off = one_off.replace(
-                    hour=int(hour), minute=int(minute), second=0
-                ) + timedelta(days=1)
+                one_off = one_off.replace(hour=int(hour), minute=int(minute), second=0) + timedelta(days=1)
             elif self.repeat_freequency == self.RepeatFreequency.WEEKLY.value:
                 start_week = settings.get("week_start", "Monday")
                 week_day = list(calendar.day_name).index(start_week.capitalize())
-                one_off = self.next_weekday(one_off, week_day).replace(
-                    hour=int(hour), minute=0, second=0
-                )
+                one_off = self.next_weekday(one_off, week_day).replace(hour=int(hour), minute=0, second=0)
                 if self.one_off:
                     one_off = self.one_off + timedelta(days=6)
             elif self.repeat_freequency == self.RepeatFreequency.MONTHLY.value:
                 month_start = settings.get("month_start", "1")
-                one_off = one_off.replace(
-                    day=int(month_start), hour=int(hour), minute=0, second=0
-                ) + relativedelta(months=1)
+                one_off = one_off.replace(day=int(month_start), hour=int(hour), minute=0, second=0) + relativedelta(
+                    months=1
+                )
                 if self.one_off:
                     one_off = self.one_off.replace(month=self.one_off.month + 1)
             elif self.repeat_freequency == self.RepeatFreequency.YEARLY.value:
-                one_off = one_off.replace(
-                    day=int(1), hour=int(hour), minute=0, second=0
-                ) + relativedelta(years=1, month=1)
+                one_off = one_off.replace(day=int(1), hour=int(hour), minute=0, second=0) + relativedelta(
+                    years=1, month=1
+                )
                 if self.one_off:
                     one_off = self.one_off.replace(year=self.one_off.year + 1)
             self.repeat_time = one_off
@@ -485,14 +432,18 @@ class Issue(models.Model, CacheableMixin):
             result["content_uid"] = self.linked_post.uid
             result["content_type"] = "post"
             if self.linked_post.type == Post.Types.QUESTION.value:
-                result["choices"] = ChoiceSerializer(
-                    self.linked_post.choices.all(), many=True
-                ).data
+                result["choices"] = ChoiceSerializer(self.linked_post.choices.all(), many=True).data
         elif self.customer:
             result["attachment_details"] = self.customer.attachment_details
             result["title"] = self.customer.title
             result["type"] = result["content_type"] = "customer"
             result["content_uid"] = self.customer.uid
+        elif self.linked_table_item:
+            result["attachment_details"] = {}
+            result["title"] = "Table Item"
+            result["type"] = result["content_type"] = "tableitem"
+            result["content_uid"] = self.linked_table_item.uid
+            result["app_id"] = self.linked_table_item.app_id
         return result
 
     @property
@@ -541,20 +492,12 @@ class Issue(models.Model, CacheableMixin):
     @property
     @cached
     def repeat_freequency_slug(self):
-        return (
-            Issue.RepeatFreequency.to_slug(self.repeat_freequency)
-            if self.repeat_freequency
-            else None
-        )
+        return Issue.RepeatFreequency.to_slug(self.repeat_freequency) if self.repeat_freequency else None
 
     @property
     @cached
     def sales_channel_slug(self):
-        return (
-            Issue.SalesChannels.to_slug(self.sales_channel)
-            if self.sales_channel
-            else None
-        )
+        return Issue.SalesChannels.to_slug(self.sales_channel) if self.sales_channel else None
 
     @property
     @cached
@@ -564,11 +507,7 @@ class Issue(models.Model, CacheableMixin):
     @property
     @cached
     def customer_type_slug(self):
-        return (
-            Issue.CustomerTypes.to_slug(self.customer_type)
-            if self.customer_type
-            else None
-        )
+        return Issue.CustomerTypes.to_slug(self.customer_type) if self.customer_type else None
 
     @property
     @cached
@@ -594,9 +533,7 @@ class Issue(models.Model, CacheableMixin):
                     type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False
                 ).select_related("upload")
             ]
-            if self.attachments.filter(
-                type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False
-            ).exists()
+            if self.attachments.filter(type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False).exists()
             else None
         )
 
@@ -612,14 +549,12 @@ class Issue(models.Model, CacheableMixin):
     @property
     @cached
     def url_attachments(self):
-        if self.attachments.filter(
-            type=Attachment.AttachmentTypes.URL.value, url__isnull=False
-        ).exists():
+        if self.attachments.filter(type=Attachment.AttachmentTypes.URL.value, url__isnull=False).exists():
             return [
                 {"url": i["url"], "preview": i["preview"]}
-                for i in self.attachments.filter(
-                    type=Attachment.AttachmentTypes.URL.value, url__isnull=False
-                ).values("url", "preview")
+                for i in self.attachments.filter(type=Attachment.AttachmentTypes.URL.value, url__isnull=False).values(
+                    "url", "preview"
+                )
             ]
         return None
 
@@ -631,9 +566,7 @@ class Issue(models.Model, CacheableMixin):
             .select_related("member")
             .first()
             .member.serialized_data
-            if self.attachments.filter(
-                type=Attachment.AttachmentTypes.MEMBER.value
-            ).exists()
+            if self.attachments.filter(type=Attachment.AttachmentTypes.MEMBER.value).exists()
             else None
         )
 
@@ -647,9 +580,7 @@ class Issue(models.Model, CacheableMixin):
                 .first()
                 .location.serialized_data
             ]
-            if self.attachments.filter(
-                type=Attachment.AttachmentTypes.LOCATION.value
-            ).exists()
+            if self.attachments.filter(type=Attachment.AttachmentTypes.LOCATION.value).exists()
             else None
         )
 
@@ -663,9 +594,7 @@ class Issue(models.Model, CacheableMixin):
                 .first()
                 .upload.serialized_data
             ]
-            if self.attachments.filter(
-                type=Attachment.AttachmentTypes.DOC.value
-            ).exists()
+            if self.attachments.filter(type=Attachment.AttachmentTypes.DOC.value).exists()
             else None
         )
 
@@ -679,9 +608,7 @@ class Issue(models.Model, CacheableMixin):
                 .first()
                 .upload.serialized_data
             ]
-            if self.attachments.filter(
-                type=Attachment.AttachmentTypes.AUDIO.value
-            ).exists()
+            if self.attachments.filter(type=Attachment.AttachmentTypes.AUDIO.value).exists()
             else None
         )
 
@@ -695,9 +622,7 @@ class Issue(models.Model, CacheableMixin):
                 .select_related("upload")
                 .upload.serialized_data
             ]
-            if self.attachments.filter(
-                type=Attachment.AttachmentTypes.VIDEO.value
-            ).exists()
+            if self.attachments.filter(type=Attachment.AttachmentTypes.VIDEO.value).exists()
             else None
         )
 
@@ -729,10 +654,7 @@ class Issue(models.Model, CacheableMixin):
 
     @property
     def hashtags(self):
-        return [
-            {"uid": str(tag["uid"]), "name": tag["name"]}
-            for tag in self.tags.values("uid", "name")
-        ]
+        return [{"uid": str(tag["uid"]), "name": tag["name"]} for tag in self.tags.values("uid", "name")]
 
     @property
     def likes_count(self):
@@ -774,9 +696,7 @@ class Issue(models.Model, CacheableMixin):
     @property
     def last_comments(self):
         if self.comments.exists():
-            comment = self.comments.select_related(
-                "user"
-            ).first()  # Comment.summary_for_user(self, user)
+            comment = self.comments.select_related("user").first()  # Comment.summary_for_user(self, user)
             return comment.serialized_data
         return None
 
@@ -814,9 +734,7 @@ class Issue(models.Model, CacheableMixin):
         return Flag.for_content(self)
 
     def create_inappnotifications(self, user=None, inappnotification_type=None):
-        msg = InAppNotifications(
-            inappnotification_type=inappnotification_type, content=self, user=user
-        )
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
         msg.save()
 
     def save(self, *args, **kwargs):
@@ -905,16 +823,13 @@ class Product(models.Model, CacheableMixin):
 
     content_privacy = models.JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
-    channel = models.ForeignKey(
-        Channel, null=True, blank=True, on_delete=models.CASCADE
-    )
+    channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
 
     archived = models.BooleanField(default=False)
 
     bar_indicator = models.JSONField(default=default_bar_indicator_value)
     arrow_indicator = models.JSONField(default=default_arrow_indicator_value)
     visible_users = ArrayField(models.IntegerField(), null=True, blank=True)
-
 
     def __str__(self):
         return self.name
@@ -930,11 +845,7 @@ class Product(models.Model, CacheableMixin):
 
     @property
     def get_channel(self):
-        return (
-            {"uid": self.channel_id, "name": self.channel.name}
-            if self.channel_id
-            else None
-        )
+        return {"uid": self.channel_id, "name": self.channel.name} if self.channel_id else None
 
     @property
     def formatted_custom_privacy(self):
@@ -958,14 +869,10 @@ class Product(models.Model, CacheableMixin):
 
         # compare open issue count with previous week
         current_open_count = issues.filter(status=Issue.Status.OPEN.value).count()
-        prev_open_count = issues.filter(
-            status=Issue.Status.OPEN.value, created__lt=last_monday
-        ).count()
+        prev_open_count = issues.filter(status=Issue.Status.OPEN.value, created__lt=last_monday).count()
 
         # compare fixed issue count with previous week
-        current_fixed_count = issues.filter(
-            status=Issue.Status.FIXED.value, fix_date__gte=last_monday
-        ).count()
+        current_fixed_count = issues.filter(status=Issue.Status.FIXED.value, fix_date__gte=last_monday).count()
         prev_fixed_count = issues.filter(
             status=Issue.Status.FIXED.value,
             fix_date__gte=last_to_last_monday,
@@ -978,9 +885,7 @@ class Product(models.Model, CacheableMixin):
             "net": int(current_fixed_count >= current_open_count),
         }
 
-        in_progress_current = issues.filter(
-            status=Issue.Status.IN_PROGRESS.value
-        ).count()
+        in_progress_current = issues.filter(status=Issue.Status.IN_PROGRESS.value).count()
         in_progress_prev = issues.filter(
             status=Issue.Status.IN_PROGRESS.value, in_progress_date__lt=last_monday
         ).count()
@@ -992,18 +897,14 @@ class Product(models.Model, CacheableMixin):
             closed_date__gte=last_to_last_monday,
         ).count()
 
-        pool_current = issues.filter(
-            pool_date__gte=last_monday, status=Issue.Status.POOL.value
-        ).count()
+        pool_current = issues.filter(pool_date__gte=last_monday, status=Issue.Status.POOL.value).count()
         pool_prev = issues.filter(
             status=Issue.Status.POOL.value,
             pool_date__gte=last_to_last_monday,
             pool_date__lt=last_monday,
         ).count()
 
-        release_current = issues.filter(
-            released_date__gte=last_monday, status=Issue.Status.RELEASED.value
-        ).count()
+        release_current = issues.filter(released_date__gte=last_monday, status=Issue.Status.RELEASED.value).count()
         release_prev = issues.filter(
             status=Issue.Status.RELEASED.value,
             released_date__gte=last_to_last_monday,
@@ -1011,22 +912,14 @@ class Product(models.Model, CacheableMixin):
         ).count()
 
         self.arrow_indicator = {
-            "open": 2
-            if current_open_count == prev_open_count
-            else int(current_open_count > prev_open_count),
-            "fixed": 2
-            if current_fixed_count == prev_fixed_count
-            else int(current_fixed_count > prev_fixed_count),
-            "in_progress": 2
-            if in_progress_current == in_progress_prev
-            else int(in_progress_current > in_progress_prev),
-            "closed": 2
-            if closed_current == closed_prev
-            else int(closed_current > closed_prev),
+            "open": 2 if current_open_count == prev_open_count else int(current_open_count > prev_open_count),
+            "fixed": 2 if current_fixed_count == prev_fixed_count else int(current_fixed_count > prev_fixed_count),
+            "in_progress": (
+                2 if in_progress_current == in_progress_prev else int(in_progress_current > in_progress_prev)
+            ),
+            "closed": 2 if closed_current == closed_prev else int(closed_current > closed_prev),
             "pool": 2 if pool_current == pool_prev else int(pool_current > pool_prev),
-            "released": 2
-            if release_current == release_prev
-            else int(release_current > release_prev),
+            "released": 2 if release_current == release_prev else int(release_current > release_prev),
         }
         self.save()
 
@@ -1056,11 +949,7 @@ class ProjectQuerySet(QuerySet):
         uids = []
         for user_id in user_ids:
             if self.filter(custom_privacy__icontains=user_id).exists():
-                uids.extend(
-                    self.filter(custom_privacy__icontains=user_id).values_list(
-                        "uid", flat=True
-                    )
-                )
+                uids.extend(self.filter(custom_privacy__icontains=user_id).values_list("uid", flat=True))
         uids = set(uids)
         return self.filter(uid__in=uids)
 
@@ -1077,9 +966,7 @@ class Project(models.Model, CacheableMixin):
         ON_HOLD = 3
         COMPLETE = 4
 
-    status = models.IntegerField(
-        choices=Status.as_user_friendly(), default=Status.ON_TRACK.value
-    )
+    status = models.IntegerField(choices=Status.as_user_friendly(), default=Status.ON_TRACK.value)
     active_objects = BaseManager.from_queryset(ProjectQuerySet)()
     archived_objects = ArchivedManager.from_queryset(ProjectQuerySet)()
     objects = models.Manager.from_queryset(ProjectQuerySet)()
@@ -1106,9 +993,7 @@ class Project(models.Model, CacheableMixin):
 
     content_privacy = models.JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
-    channel = models.ForeignKey(
-        Channel, null=True, blank=True, on_delete=models.CASCADE
-    )
+    channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
     start_date = models.DateTimeField(null=True, blank=True)
     end_date = models.DateTimeField(null=True, blank=True)
 
@@ -1144,50 +1029,34 @@ class Project(models.Model, CacheableMixin):
         from generic.models import Section, SectionAttachments
 
         sections = Section.objects.filter(project=self)
-        todo_uids = SectionAttachments.objects.filter(
-            section__in=sections, todo_id__isnull=False
-        ).values_list("todo_id", flat=True)
-        return ToDo.objects.filter(
-            Q(project=self, network_id=self.network_id) | Q(uid__in=todo_uids)
+        todo_uids = SectionAttachments.objects.filter(section__in=sections, todo_id__isnull=False).values_list(
+            "todo_id", flat=True
         )
+        return ToDo.objects.filter(Q(project=self, network_id=self.network_id) | Q(uid__in=todo_uids))
 
     @property
     def reset_counts(self):
         from generic.models import Section
 
         self.total_count = self.todos.count()
-        self.section_count = Section.objects.filter(
-            project=self, network=self.network
-        ).count()
+        self.section_count = Section.objects.filter(project=self, network=self.network).count()
         self.open_count = self.todos.filter(status=Issue.Status.OPEN.value).count()
         if self.todos.aggregate(Sum("estimate"))["estimate__sum"]:
-            self.total_estimate_time = "{:.2f}".format(
-                self.todos.aggregate(Sum("estimate"))["estimate__sum"]
-            )
+            self.total_estimate_time = "{:.2f}".format(self.todos.aggregate(Sum("estimate"))["estimate__sum"])
         else:
             self.total_estimate_time = 0
         if self.todos.aggregate(Sum("elapsed_time"))["elapsed_time__sum"]:
-            self.total_elapsed_time = "{:.2f}".format(
-                self.todos.aggregate(Sum("elapsed_time"))["elapsed_time__sum"]
-            )
+            self.total_elapsed_time = "{:.2f}".format(self.todos.aggregate(Sum("elapsed_time"))["elapsed_time__sum"])
         else:
             self.total_elapsed_time = 0
-        self.happy_counts = self.todos.filter(
-            outcome=ToDo.OutcomeTypes.HAPPY.value
-        ).count()
+        self.happy_counts = self.todos.filter(outcome=ToDo.OutcomeTypes.HAPPY.value).count()
         self.sad_counts = self.todos.filter(outcome=ToDo.OutcomeTypes.SAD.value).count()
-        self.neutral_counts = self.todos.filter(
-            outcome=ToDo.OutcomeTypes.NEUTRAL.value
-        ).count()
+        self.neutral_counts = self.todos.filter(outcome=ToDo.OutcomeTypes.NEUTRAL.value).count()
         return
 
     @property
     def get_channel(self):
-        return (
-            {"uid": str(self.channel_id), "name": self.channel.name}
-            if self.channel_id
-            else None
-        )
+        return {"uid": str(self.channel_id), "name": self.channel.name} if self.channel_id else None
 
     @property
     def outcome_counts(self):
@@ -1213,16 +1082,12 @@ class Project(models.Model, CacheableMixin):
         return Issue.objects.filter(project=self).count()
 
     def create_inappnotifications(self, user=None, inappnotification_type=None):
-        msg = InAppNotifications(
-            inappnotification_type=inappnotification_type, content=self, user=user
-        )
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
         msg.save()
 
     def get_open_tasks(self):
         """Get Open tasks"""
-        return ToDo.objects.filter(
-            project=self, status=ToDo.Status.OPEN.value
-        ).distinct("title")
+        return ToDo.objects.filter(project=self, status=ToDo.Status.OPEN.value).distinct("title")
 
     def get_grouped_tasks(self):
         """Get Open tasks"""
@@ -1258,22 +1123,14 @@ class Attachment(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     issue = models.ForeignKey(Issue, on_delete=models.CASCADE, null=True, blank=True)
     todo = models.ForeignKey("ToDo", on_delete=models.CASCADE, null=True, blank=True)
-    customer = models.ForeignKey(
-        "Customer", on_delete=models.CASCADE, null=True, blank=True
-    )
-    type = models.IntegerField(
-        default=AttachmentTypes.PHOTO, choices=AttachmentTypes.as_user_friendly()
-    )
+    customer = models.ForeignKey("Customer", on_delete=models.CASCADE, null=True, blank=True)
+    type = models.IntegerField(default=AttachmentTypes.PHOTO, choices=AttachmentTypes.as_user_friendly())
     upload = models.ForeignKey(Upload, null=True, blank=True, on_delete=models.CASCADE)
     url = models.URLField(null=True, blank=True)
     # pdf = models.FileField(null=True, blank=True)
     preview = models.JSONField(null=True, blank=True)
-    location = models.ForeignKey(
-        "network_settings.Location", null=True, blank=True, on_delete=models.CASCADE
-    )
-    member = models.ForeignKey(
-        "networks.Member", null=True, blank=True, on_delete=models.CASCADE
-    )
+    location = models.ForeignKey("network_settings.Location", null=True, blank=True, on_delete=models.CASCADE)
+    member = models.ForeignKey("networks.Member", null=True, blank=True, on_delete=models.CASCADE)
 
     def __str__(self):
         if self.issue:
@@ -1303,9 +1160,7 @@ class ToDoManager(models.Manager):
     """Filter objects that are Promotions"""
 
     def get_queryset(self):
-        return (
-            super(ToDoManager, self).get_queryset().filter(type=ToDo.Types.TODO.value)
-        )
+        return super(ToDoManager, self).get_queryset().filter(type=ToDo.Types.TODO.value)
 
 
 class AllToDoManager(models.Manager):
@@ -1319,11 +1174,7 @@ class SubTaskManager(models.Manager):
     """Filter objects that are Promotions"""
 
     def get_queryset(self):
-        return (
-            super(SubTaskManager, self)
-            .get_queryset()
-            .filter(type=ToDo.Types.SUB_TASK.value)
-        )
+        return super(SubTaskManager, self).get_queryset().filter(type=ToDo.Types.SUB_TASK.value)
 
 
 class ToDoQuerySet(QuerySet):
@@ -1392,11 +1243,7 @@ class ToDoQuerySet(QuerySet):
         uids = []
         for user_id in user_ids:
             if self.filter(custom_privacy__icontains=user_id).exists():
-                uids.extend(
-                    self.filter(custom_privacy__icontains=user_id).values_list(
-                        "uid", flat=True
-                    )
-                )
+                uids.extend(self.filter(custom_privacy__icontains=user_id).values_list("uid", flat=True))
         uids = set(uids)
         return self.filter(uid__in=uids)
 
@@ -1498,9 +1345,7 @@ class ToDo(models.Model, CacheableMixin):
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
     attachments = models.ManyToManyField("Attachment", related_name="attachments")
-    channel = models.ForeignKey(
-        Channel, null=True, blank=True, on_delete=models.CASCADE
-    )
+    channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
     network = models.ForeignKey(
         Network,
         related_name="network_todo",
@@ -1512,20 +1357,12 @@ class ToDo(models.Model, CacheableMixin):
     content_privacy = models.JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     tags = models.ManyToManyField(HashTag, blank=True)
-    mentioned_users = models.ManyToManyField(
-        User, related_name="mentioned_todo_users", blank=True
-    )
-    type = models.IntegerField(
-        default=Types.TODO.value, choices=Types.as_user_friendly()
-    )
+    mentioned_users = models.ManyToManyField(User, related_name="mentioned_todo_users", blank=True)
+    type = models.IntegerField(default=Types.TODO.value, choices=Types.as_user_friendly())
 
     # For issue
-    product = models.ForeignKey(
-        "Product", on_delete=models.CASCADE, null=True, blank=True
-    )
-    project = models.ForeignKey(
-        "Project", on_delete=models.CASCADE, null=True, blank=True
-    )
+    product = models.ForeignKey("Product", on_delete=models.CASCADE, null=True, blank=True)
+    project = models.ForeignKey("Project", on_delete=models.CASCADE, null=True, blank=True)
 
     status = models.IntegerField(choices=Status.as_user_friendly())
     priority = models.IntegerField(choices=PriorityType.as_user_friendly())
@@ -1540,24 +1377,14 @@ class ToDo(models.Model, CacheableMixin):
     version_number = models.FloatField(default=0)
     share_url = models.URLField(max_length=255, blank=True, null=True)
     one_off = models.DateTimeField(null=True, blank=True)
-    repeat_cycle = models.IntegerField(
-        choices=RepeatCycles.as_user_friendly(), blank=True, null=True
-    )
+    repeat_cycle = models.IntegerField(choices=RepeatCycles.as_user_friendly(), blank=True, null=True)
 
-    linked_issue = models.ForeignKey(
-        "Issue", null=True, blank=True, on_delete=models.CASCADE
-    )
-    linked_post = models.ForeignKey(
-        "posts.Post", null=True, blank=True, on_delete=models.CASCADE
-    )
+    linked_issue = models.ForeignKey("Issue", null=True, blank=True, on_delete=models.CASCADE)
+    linked_post = models.ForeignKey("posts.Post", null=True, blank=True, on_delete=models.CASCADE)
     due_time = models.CharField(max_length=10, null=True, blank=True)
-    folder = models.ForeignKey(
-        "folders.Folder", null=True, blank=True, on_delete=models.CASCADE
-    )
+    folder = models.ForeignKey("folders.Folder", null=True, blank=True, on_delete=models.CASCADE)
     estimated_time = models.DateTimeField(null=True, blank=True)
-    repeat_freequency = models.IntegerField(
-        choices=RepeatFreequency.as_user_friendly(), blank=True, null=True
-    )
+    repeat_freequency = models.IntegerField(choices=RepeatFreequency.as_user_friendly(), blank=True, null=True)
     repeat_time = models.DateTimeField(null=True, blank=True)
     parent = models.ForeignKey(
         "Issue",
@@ -1567,13 +1394,9 @@ class ToDo(models.Model, CacheableMixin):
         on_delete=models.CASCADE,
     )
     already_repeated = models.BooleanField(default=True)
-    customer = models.ForeignKey(
-        "Customer", null=True, blank=True, on_delete=models.CASCADE
-    )
+    customer = models.ForeignKey("Customer", null=True, blank=True, on_delete=models.CASCADE)
 
-    content_type = models.ForeignKey(
-        ContentType, on_delete=models.CASCADE, null=True, blank=True
-    )
+    content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE, null=True, blank=True)
     content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
     content = GenericForeignKey("content_type", "content_uid")
     visible_users = ArrayField(models.IntegerField(), null=True, blank=True)
@@ -1582,9 +1405,7 @@ class ToDo(models.Model, CacheableMixin):
     saved_from = models.CharField(max_length=250, null=True, blank=True)
     start_time = models.DateTimeField(null=True, blank=True)
     paused_time = models.DurationField(null=True, blank=True)
-    outcome = models.IntegerField(
-        choices=OutcomeTypes.as_user_friendly(), default=OutcomeTypes.NONE.value
-    )
+    outcome = models.IntegerField(choices=OutcomeTypes.as_user_friendly(), default=OutcomeTypes.NONE.value)
     from_time = models.DateTimeField(null=True, blank=True)
     to_time = models.DateTimeField(null=True, blank=True)
     form_data = models.TextField(null=True, blank=True)
@@ -1747,9 +1568,7 @@ class ToDo(models.Model, CacheableMixin):
         data = None
         if self.assignee:
             data = UserSerializer(self.assignee, property="simplified").data
-            assignee_member = self.network.member_network.filter(
-                user=self.assignee
-            ).first()
+            assignee_member = self.network.member_network.filter(user=self.assignee).first()
             if assignee_member and assignee_member.manager:
                 data["manager"] = assignee_member.manager.user.username
         return data
@@ -1773,20 +1592,14 @@ class ToDo(models.Model, CacheableMixin):
     @property
     def attachment_type(self):
         if self.attachments.exists():
-            return Attachment.AttachmentTypes.to_slug(
-                self.attachments.values("type").first()["type"]
-            )
+            return Attachment.AttachmentTypes.to_slug(self.attachments.values("type").first()["type"])
         return None
 
     @property
     def member_id(self):
         return (
-            self.attachments.filter(
-                type=Attachment.AttachmentTypes.MEMBER.value
-            ).values("member__uid")["member__uid"]
-            if self.attachments.filter(
-                type=Attachment.AttachmentTypes.MEMBER.value
-            ).exists()
+            self.attachments.filter(type=Attachment.AttachmentTypes.MEMBER.value).values("member__uid")["member__uid"]
+            if self.attachments.filter(type=Attachment.AttachmentTypes.MEMBER.value).exists()
             else None
         )
 
@@ -1816,16 +1629,10 @@ class ToDo(models.Model, CacheableMixin):
             if self.user.profile.timezone:
                 tz_info = Timezone.objects.filter(name=self.user.profile.timezone).first()
                 one_off = datetime.now(tz_info.as_pytz_timezone)
-            elif (
-                "time_zone" in settings
-                and Timezone.objects.filter(name=settings["time_zone"]).first()
-            ):
+            elif "time_zone" in settings and Timezone.objects.filter(name=settings["time_zone"]).first():
                 tz_info = Timezone.objects.filter(name=settings["time_zone"]).first()
                 one_off = datetime.now(tz_info.as_pytz_timezone)
-            elif (
-                self.network.timezone
-                and Timezone.objects.filter(name=self.network.timezone).first()
-            ):
+            elif self.network.timezone and Timezone.objects.filter(name=self.network.timezone).first():
                 tz_info = Timezone.objects.filter(name=self.network.timezone).first()
                 one_off = datetime.now(tz_info.as_pytz_timezone)
             else:
@@ -1838,9 +1645,7 @@ class ToDo(models.Model, CacheableMixin):
                 else:
                     hour = starts.split(":")[0]
             if self.repeat_freequency == self.RepeatFreequency.DAILY.value:
-                one_off = one_off.replace(
-                    hour=int(hour), minute=int(minute), second=0
-                ) + timedelta(days=1)
+                one_off = one_off.replace(hour=int(hour), minute=int(minute), second=0) + timedelta(days=1)
             elif self.repeat_freequency == self.RepeatFreequency.WEEKLY.value:
                 start_week = settings.get("week_start", "Monday")
                 week_day = list(calendar.day_name).index(start_week.capitalize())
@@ -1848,9 +1653,7 @@ class ToDo(models.Model, CacheableMixin):
                     one_off = self.one_off + timedelta(days=7)
                     self.one_off = one_off
                 else:
-                    one_off = self.next_weekday(one_off, week_day).replace(
-                        hour=int(hour), minute=0, second=0
-                    )
+                    one_off = self.next_weekday(one_off, week_day).replace(hour=int(hour), minute=0, second=0)
             elif self.repeat_freequency == self.RepeatFreequency.MONTHLY.value:
                 month_start = settings.get("month_start", "1")
                 if self.one_off and self.one_off.date() <= one_off.date():
@@ -1865,21 +1668,17 @@ class ToDo(models.Model, CacheableMixin):
                     one_off = self.one_off.replace(year=self.one_off.year + 1)
                     self.one_off = one_off
                 else:
-                    one_off = one_off.replace(
-                        day=int(1), hour=int(hour), minute=0, second=0
-                    ) + relativedelta(years=1, month=1)
+                    one_off = one_off.replace(day=int(1), hour=int(hour), minute=0, second=0) + relativedelta(
+                        years=1, month=1
+                    )
             else:
                 one_off = self.one_off if self.one_off else self.created
             self.repeat_time = one_off
             self.already_repeated = False
         if self.start_time:
-            self.start_time = self.start_time.replace(
-                year=one_off.year, month=one_off.month, day=one_off.day
-            )
+            self.start_time = self.start_time.replace(year=one_off.year, month=one_off.month, day=one_off.day)
         if self.estimated_time:
-            self.estimated_time = self.estimated_time.replace(
-                year=one_off.year, month=one_off.month, day=one_off.day
-            )
+            self.estimated_time = self.estimated_time.replace(year=one_off.year, month=one_off.month, day=one_off.day)
 
         return self
 
@@ -1902,19 +1701,13 @@ class ToDo(models.Model, CacheableMixin):
             self.to_time = one_off.replace(hour=23, minute=59, second=59)
         elif self.repeat_freequency == self.RepeatFreequency.WEEKLY.value:
             self.from_time = one_off.replace(hour=0, minute=0, second=0)
-            self.to_time = one_off.replace(
-                hour=23, minute=59, second=59
-            ) + relativedelta(weeks=1)
+            self.to_time = one_off.replace(hour=23, minute=59, second=59) + relativedelta(weeks=1)
         elif self.repeat_freequency == self.RepeatFreequency.MONTHLY.value:
             self.from_time = one_off.replace(hour=0, minute=0, second=0)
-            self.to_time = one_off.replace(
-                hour=23, minute=59, second=59
-            ) + relativedelta(months=1)
+            self.to_time = one_off.replace(hour=23, minute=59, second=59) + relativedelta(months=1)
         elif self.repeat_freequency == self.RepeatFreequency.YEARLY.value:
             self.from_time = one_off.replace(hour=0, minute=0, second=0)
-            self.to_time = one_off.replace(
-                hour=23, minute=59, second=59
-            ) + relativedelta(years=1)
+            self.to_time = one_off.replace(hour=23, minute=59, second=59) + relativedelta(years=1)
         else:
             self.from_time = one_off.replace(hour=0, minute=0, second=0)
             self.to_time = one_off.replace(hour=23, minute=59, second=59)
@@ -1948,14 +1741,18 @@ class ToDo(models.Model, CacheableMixin):
             result["content_uid"] = self.linked_post.uid
             result["content_type"] = "post"
             if self.linked_post.type == Post.Types.QUESTION.value:
-                result["choices"] = ChoiceSerializer(
-                    self.linked_post.choices.all(), many=True
-                ).data
+                result["choices"] = ChoiceSerializer(self.linked_post.choices.all(), many=True).data
         elif self.customer:
             result["attachment_details"] = self.customer.attachment_details
             result["title"] = self.customer.title
             result["type"] = result["content_type"] = "customer"
             result["content_uid"] = self.customer.uid
+        elif self.linked_table_item:
+            result["attachment_details"] = {}
+            result["title"] = "Table Item"
+            result["type"] = result["content_type"] = "tableitem"
+            result["content_uid"] = self.linked_table_item.uid
+            result["app_id"] = self.linked_table_item.app_id
         return result
 
     @property
@@ -2004,20 +1801,12 @@ class ToDo(models.Model, CacheableMixin):
     @property
     @cached
     def repeat_freequency_slug(self):
-        return (
-            self.RepeatFreequency.to_slug(self.repeat_freequency)
-            if self.repeat_freequency
-            else None
-        )
+        return self.RepeatFreequency.to_slug(self.repeat_freequency) if self.repeat_freequency else None
 
     @property
     @cached
     def sales_channel_slug(self):
-        return (
-            self.SalesChannels.to_slug(self.sales_channel)
-            if self.sales_channel
-            else None
-        )
+        return self.SalesChannels.to_slug(self.sales_channel) if self.sales_channel else None
 
     @property
     @cached
@@ -2027,11 +1816,7 @@ class ToDo(models.Model, CacheableMixin):
     @property
     @cached
     def customer_type_slug(self):
-        return (
-            self.CustomerTypes.to_slug(self.customer_type)
-            if self.customer_type
-            else None
-        )
+        return self.CustomerTypes.to_slug(self.customer_type) if self.customer_type else None
 
     @property
     @cached
@@ -2057,9 +1842,7 @@ class ToDo(models.Model, CacheableMixin):
                     type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False
                 ).select_related("upload")
             ]
-            if self.attachments.filter(
-                type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False
-            ).exists()
+            if self.attachments.filter(type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False).exists()
             else None
         )
 
@@ -2075,14 +1858,12 @@ class ToDo(models.Model, CacheableMixin):
     @property
     @cached
     def url_attachments(self):
-        if self.attachments.filter(
-            type=Attachment.AttachmentTypes.URL.value, url__isnull=False
-        ).exists():
+        if self.attachments.filter(type=Attachment.AttachmentTypes.URL.value, url__isnull=False).exists():
             return [
                 {"url": i["url"], "preview": i["preview"]}
-                for i in self.attachments.filter(
-                    type=Attachment.AttachmentTypes.URL.value, url__isnull=False
-                ).values("url", "preview")
+                for i in self.attachments.filter(type=Attachment.AttachmentTypes.URL.value, url__isnull=False).values(
+                    "url", "preview"
+                )
             ]
         return None
 
@@ -2094,9 +1875,7 @@ class ToDo(models.Model, CacheableMixin):
             .select_related("member")
             .first()
             .member.serialized_data
-            if self.attachments.filter(
-                type=Attachment.AttachmentTypes.MEMBER.value
-            ).exists()
+            if self.attachments.filter(type=Attachment.AttachmentTypes.MEMBER.value).exists()
             else None
         )
 
@@ -2110,9 +1889,7 @@ class ToDo(models.Model, CacheableMixin):
                 .first()
                 .location.serialized_data
             ]
-            if self.attachments.filter(
-                type=Attachment.AttachmentTypes.LOCATION.value
-            ).exists()
+            if self.attachments.filter(type=Attachment.AttachmentTypes.LOCATION.value).exists()
             else None
         )
 
@@ -2126,9 +1903,7 @@ class ToDo(models.Model, CacheableMixin):
                 .first()
                 .upload.serialized_data
             ]
-            if self.attachments.filter(
-                type=Attachment.AttachmentTypes.DOC.value
-            ).exists()
+            if self.attachments.filter(type=Attachment.AttachmentTypes.DOC.value).exists()
             else None
         )
 
@@ -2142,9 +1917,7 @@ class ToDo(models.Model, CacheableMixin):
                 .first()
                 .upload.serialized_data
             ]
-            if self.attachments.filter(
-                type=Attachment.AttachmentTypes.AUDIO.value
-            ).exists()
+            if self.attachments.filter(type=Attachment.AttachmentTypes.AUDIO.value).exists()
             else None
         )
 
@@ -2158,9 +1931,7 @@ class ToDo(models.Model, CacheableMixin):
                 .select_related("upload")
                 .upload.serialized_data
             ]
-            if self.attachments.filter(
-                type=Attachment.AttachmentTypes.VIDEO.value
-            ).exists()
+            if self.attachments.filter(type=Attachment.AttachmentTypes.VIDEO.value).exists()
             else None
         )
 
@@ -2192,10 +1963,7 @@ class ToDo(models.Model, CacheableMixin):
 
     @property
     def hashtags(self):
-        return [
-            {"uid": str(tag["uid"]), "name": tag["name"]}
-            for tag in self.tags.values("uid", "name")
-        ]
+        return [{"uid": str(tag["uid"]), "name": tag["name"]} for tag in self.tags.values("uid", "name")]
 
     @property
     def likes_count(self):
@@ -2237,9 +2005,7 @@ class ToDo(models.Model, CacheableMixin):
     @property
     def last_comments(self):
         if self.comments.exists():
-            comment = self.comments.select_related(
-                "user"
-            ).first()  # Comment.summary_for_user(self, user)
+            comment = self.comments.select_related("user").first()  # Comment.summary_for_user(self, user)
             return comment.serialized_data
         return None
 
@@ -2272,9 +2038,7 @@ class ToDo(models.Model, CacheableMixin):
         return Flag.for_content(self)
 
     def create_inappnotifications(self, user=None, inappnotification_type=None):
-        msg = InAppNotifications(
-            inappnotification_type=inappnotification_type, content=self, user=user
-        )
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
         msg.save()
 
     def save(self, *args, **kwargs):
@@ -2432,11 +2196,7 @@ class CustomerQueryset(QuerySet):
         uids = []
         for user_id in user_ids:
             if self.filter(custom_privacy__icontains=user_id).exists():
-                uids.extend(
-                    self.filter(custom_privacy__icontains=user_id).values_list(
-                        "uid", flat=True
-                    )
-                )
+                uids.extend(self.filter(custom_privacy__icontains=user_id).values_list("uid", flat=True))
         uids = set(uids)
         return self.filter(uid__in=uids)
 
@@ -2511,9 +2271,7 @@ class Customer(models.Model, CacheableMixin):
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
     attachments = models.ManyToManyField("Attachment", related_name="attachments")
-    channel = models.ForeignKey(
-        Channel, null=True, blank=True, on_delete=models.CASCADE
-    )
+    channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
     network = models.ForeignKey(
         Network,
         related_name="network_customer",
@@ -2525,21 +2283,15 @@ class Customer(models.Model, CacheableMixin):
     content_privacy = models.JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     tags = models.ManyToManyField(HashTag, blank=True)
-    mentioned_users = models.ManyToManyField(
-        User, related_name="mentioned_customer_users", blank=True
-    )
+    mentioned_users = models.ManyToManyField(User, related_name="mentioned_customer_users", blank=True)
     # type = models.IntegerField(default=Types.ISSUE.value, choices=Types.as_user_friendly())
 
     # For issue
     products = models.ManyToManyField("Product", blank=True)
     # project = models.ForeignKey('Project', on_delete=models.CASCADE, null=True, blank=True)
 
-    status = models.IntegerField(
-        choices=Status.as_user_friendly(), default=Status.OPEN.value
-    )
-    priority = models.IntegerField(
-        choices=PriorityType.as_user_friendly(), default=PriorityType.NONE.value
-    )
+    status = models.IntegerField(choices=Status.as_user_friendly(), default=Status.OPEN.value)
+    priority = models.IntegerField(choices=PriorityType.as_user_friendly(), default=PriorityType.NONE.value)
     # estimate = models.FloatField(default=0, blank=True, null=True)
     elapsed_time = models.FloatField(default=0, blank=True, null=True)
     development_time = models.FloatField(default=0, blank=True, null=True)
@@ -2572,25 +2324,13 @@ class Customer(models.Model, CacheableMixin):
     # already_repeated = models.BooleanField(default=True)
 
     # For Customers
-    deal_size = models.DecimalField(
-        max_digits=10, decimal_places=2, default=0, null=True, blank=True
-    )
-    currency = models.ForeignKey(
-        "payments.Currency", on_delete=models.CASCADE, null=True, blank=True
-    )
-    sales_channel = models.IntegerField(
-        default=SalesChannels.NONE.value, choices=SalesChannels.as_user_friendly()
-    )
-    deal_type = models.IntegerField(
-        default=DealTypes.NONE.value, choices=DealTypes.as_user_friendly()
-    )
-    customer_type = models.IntegerField(
-        default=CustomerTypes.NONE.value, choices=CustomerTypes.as_user_friendly()
-    )
+    deal_size = models.DecimalField(max_digits=10, decimal_places=2, default=0, null=True, blank=True)
+    currency = models.ForeignKey("payments.Currency", on_delete=models.CASCADE, null=True, blank=True)
+    sales_channel = models.IntegerField(default=SalesChannels.NONE.value, choices=SalesChannels.as_user_friendly())
+    deal_type = models.IntegerField(default=DealTypes.NONE.value, choices=DealTypes.as_user_friendly())
+    customer_type = models.IntegerField(default=CustomerTypes.NONE.value, choices=CustomerTypes.as_user_friendly())
 
-    address = models.ForeignKey(
-        "geo.Address", null=True, blank=True, on_delete=models.CASCADE
-    )
+    address = models.ForeignKey("geo.Address", null=True, blank=True, on_delete=models.CASCADE)
     reference_id = models.UUIDField(null=True, blank=True)
     visible_users = ArrayField(models.IntegerField(), null=True, blank=True)
 
@@ -2639,11 +2379,7 @@ class Customer(models.Model, CacheableMixin):
     def assigned_user(self):
         from users.serializers import UserSerializer
 
-        return (
-            UserSerializer(self.assignee, property="simplified").data
-            if self.assignee
-            else None
-        )
+        return UserSerializer(self.assignee, property="simplified").data if self.assignee else None
 
     @property
     # @cached
@@ -2664,20 +2400,14 @@ class Customer(models.Model, CacheableMixin):
     @property
     def attachment_type(self):
         if self.attachments.exists():
-            return Attachment.AttachmentTypes.to_slug(
-                self.attachments.values("type").first()["type"]
-            )
+            return Attachment.AttachmentTypes.to_slug(self.attachments.values("type").first()["type"])
         return None
 
     @property
     def member_id(self):
         return (
-            self.attachments.filter(
-                type=Attachment.AttachmentTypes.MEMBER.value
-            ).values("member__uid")["member__uid"]
-            if self.attachments.filter(
-                type=Attachment.AttachmentTypes.MEMBER.value
-            ).exists()
+            self.attachments.filter(type=Attachment.AttachmentTypes.MEMBER.value).values("member__uid")["member__uid"]
+            if self.attachments.filter(type=Attachment.AttachmentTypes.MEMBER.value).exists()
             else None
         )
 
@@ -2766,11 +2496,7 @@ class Customer(models.Model, CacheableMixin):
     @property
     @cached
     def sales_channel_slug(self):
-        return (
-            self.SalesChannels.to_slug(self.sales_channel)
-            if self.sales_channel
-            else None
-        )
+        return self.SalesChannels.to_slug(self.sales_channel) if self.sales_channel else None
 
     @property
     @cached
@@ -2780,11 +2506,7 @@ class Customer(models.Model, CacheableMixin):
     @property
     @cached
     def customer_type_slug(self):
-        return (
-            self.CustomerTypes.to_slug(self.customer_type)
-            if self.customer_type
-            else None
-        )
+        return self.CustomerTypes.to_slug(self.customer_type) if self.customer_type else None
 
     @property
     @cached
@@ -2810,9 +2532,7 @@ class Customer(models.Model, CacheableMixin):
                     type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False
                 ).select_related("upload")
             ]
-            if self.attachments.filter(
-                type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False
-            ).exists()
+            if self.attachments.filter(type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False).exists()
             else None
         )
 
@@ -2828,14 +2548,12 @@ class Customer(models.Model, CacheableMixin):
     @property
     @cached
     def url_attachments(self):
-        if self.attachments.filter(
-            type=Attachment.AttachmentTypes.URL.value, url__isnull=False
-        ).exists():
+        if self.attachments.filter(type=Attachment.AttachmentTypes.URL.value, url__isnull=False).exists():
             return [
                 {"url": i["url"], "preview": i["preview"]}
-                for i in self.attachments.filter(
-                    type=Attachment.AttachmentTypes.URL.value, url__isnull=False
-                ).values("url", "preview")
+                for i in self.attachments.filter(type=Attachment.AttachmentTypes.URL.value, url__isnull=False).values(
+                    "url", "preview"
+                )
             ]
         return None
 
@@ -2847,9 +2565,7 @@ class Customer(models.Model, CacheableMixin):
             .select_related("member")
             .first()
             .member.serialized_data
-            if self.attachments.filter(
-                type=Attachment.AttachmentTypes.MEMBER.value
-            ).exists()
+            if self.attachments.filter(type=Attachment.AttachmentTypes.MEMBER.value).exists()
             else None
         )
 
@@ -2863,9 +2579,7 @@ class Customer(models.Model, CacheableMixin):
                 .first()
                 .location.serialized_data
             ]
-            if self.attachments.filter(
-                type=Attachment.AttachmentTypes.LOCATION.value
-            ).exists()
+            if self.attachments.filter(type=Attachment.AttachmentTypes.LOCATION.value).exists()
             else None
         )
 
@@ -2879,9 +2593,7 @@ class Customer(models.Model, CacheableMixin):
                 .first()
                 .upload.serialized_data
             ]
-            if self.attachments.filter(
-                type=Attachment.AttachmentTypes.DOC.value
-            ).exists()
+            if self.attachments.filter(type=Attachment.AttachmentTypes.DOC.value).exists()
             else None
         )
 
@@ -2895,9 +2607,7 @@ class Customer(models.Model, CacheableMixin):
                 .first()
                 .upload.serialized_data
             ]
-            if self.attachments.filter(
-                type=Attachment.AttachmentTypes.AUDIO.value
-            ).exists()
+            if self.attachments.filter(type=Attachment.AttachmentTypes.AUDIO.value).exists()
             else None
         )
 
@@ -2911,9 +2621,7 @@ class Customer(models.Model, CacheableMixin):
                 .select_related("upload")
                 .upload.serialized_data
             ]
-            if self.attachments.filter(
-                type=Attachment.AttachmentTypes.VIDEO.value
-            ).exists()
+            if self.attachments.filter(type=Attachment.AttachmentTypes.VIDEO.value).exists()
             else None
         )
 
@@ -2945,10 +2653,7 @@ class Customer(models.Model, CacheableMixin):
 
     @property
     def hashtags(self):
-        return [
-            {"uid": str(tag["uid"]), "name": tag["name"]}
-            for tag in self.tags.values("uid", "name")
-        ]
+        return [{"uid": str(tag["uid"]), "name": tag["name"]} for tag in self.tags.values("uid", "name")]
 
     @property
     def likes_count(self):
@@ -2967,17 +2672,12 @@ class Customer(models.Model, CacheableMixin):
 
     @property
     def get_products(self):
-        return [
-            {"name": product.name, "uid": product.uid, "slug": product.slug}
-            for product in self.products.all()
-        ]
+        return [{"name": product.name, "uid": product.uid, "slug": product.slug} for product in self.products.all()]
 
     @property
     def last_comments(self):
         if self.comments.exists():
-            comment = self.comments.select_related(
-                "user"
-            ).first()  # Comment.summary_for_user(self, user)
+            comment = self.comments.select_related("user").first()  # Comment.summary_for_user(self, user)
             return comment.serialized_data
         return None
 
@@ -3015,9 +2715,7 @@ class Customer(models.Model, CacheableMixin):
         return Flag.for_content(self)
 
     def create_inappnotifications(self, user=None, inappnotification_type=None):
-        msg = InAppNotifications(
-            inappnotification_type=inappnotification_type, content=self, user=user
-        )
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
         msg.save()
 
 
@@ -3029,9 +2727,7 @@ def update_todo_report_and_counts(sender, instance, **kwargs):
     if Folder.objects.filter(uid=instance.folder_id).exists():
         todo_list = instance.folder
         count_dict = {
-            "closed_todos": todo_list.todos.filter(
-                status=ToDo.Status.CLOSED.value
-            ).count(),
+            "closed_todos": todo_list.todos.filter(status=ToDo.Status.CLOSED.value).count(),
             "total_count": todo_list.todos.count(),
             "open_todos": todo_list.todos.filter(status=ToDo.Status.OPEN.value).count(),
         }
@@ -3057,9 +2753,7 @@ def update_todo_report_and_counts(sender, instance, **kwargs):
         }
     )
 
-    channel.queue_declare(
-        queue="todo-reports", durable=True, exclusive=False, auto_delete=False
-    )
+    channel.queue_declare(queue="todo-reports", durable=True, exclusive=False, auto_delete=False)
     channel.basic_publish(exchange="", routing_key="todo-reports", body=body)
 
     connection.close()
@@ -3078,9 +2772,7 @@ def update_issue_trend(sender, instance, **kwargs):
 # post_delete.connect(update_todo_report_and_counts, sender=ToDo, dispatch_uid='update_todo_report_on_delete')
 
 post_save.connect(update_issue_trend, sender=Issue, dispatch_uid="update_issue_trend")
-post_delete.connect(
-    update_issue_trend, sender=Issue, dispatch_uid="update_issue_trend_on_delete"
-)
+post_delete.connect(update_issue_trend, sender=Issue, dispatch_uid="update_issue_trend_on_delete")
 
 
 @receiver(post_delete, sender=ToDo, dispatch_uid="todo_delete_signal")
@@ -3123,11 +2815,7 @@ def generate_project_update_email(sender, instance, **kwargs):
         update_data = {}
         todo = ToDo.objects.filter(uid=instance.uid).first()
         if not todo:
-            update_data = {
-                "{} has added a new task".format(
-                    instance.user.get_full_name()
-                ): instance.title
-            }
+            update_data = {"{} has added a new task".format(instance.user.get_full_name()): instance.title}
         else:
             if todo.status == instance.status:
                 return
@@ -3177,9 +2865,7 @@ def update_todo_socket(sender, instance, created, raw, **kwargs):
         }
     )
     # channel.exchange_declare(exchange=uri, exchange_type='direct')
-    channel.queue_declare(
-        queue="socketio-queue", durable=True, exclusive=False, auto_delete=False
-    )
+    channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
     channel.basic_publish(exchange="", routing_key="socketio-queue", body=body)
 
     connection.close()
@@ -3187,6 +2873,7 @@ def update_todo_socket(sender, instance, created, raw, **kwargs):
     update_todo_report_and_counts(sender, instance, **kwargs)
     if created:
         from utils.webhooks import post_to_albato_web_hook
+
         post_to_albato_web_hook.delay("todo", str(instance.uid))
 
 
@@ -3200,12 +2887,8 @@ def update_socket_todo_delete(sender, instance, **kwargs):
     from generic.models import Comment
 
     InAppNotifications.objects.filter(content_uid=instance.uid).delete()
-    comment_uids = Comment.objects.filter(content_uid=instance.uid).values_list(
-        "uid", flat=True
-    )
-    InAppNotifications.objects.filter(
-        content_uid__in=[str(i) for i in comment_uids]
-    ).delete()
+    comment_uids = Comment.objects.filter(content_uid=instance.uid).values_list("uid", flat=True)
+    InAppNotifications.objects.filter(content_uid__in=[str(i) for i in comment_uids]).delete()
     Comment.objects.filter(content_uid=instance.uid).delete()
     FolderContents.objects.filter(content_uid=instance.uid).delete()
 
@@ -3223,9 +2906,7 @@ def update_socket_todo_delete(sender, instance, **kwargs):
         }
     )
     # channel.exchange_declare(exchange=uri, exchange_type='direct')
-    channel.queue_declare(
-        queue="socketio-queue", durable=True, exclusive=False, auto_delete=False
-    )
+    channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
     channel.basic_publish(exchange="", routing_key="socketio-queue", body=body)
 
     connection.close()
@@ -3233,23 +2914,20 @@ def update_socket_todo_delete(sender, instance, **kwargs):
     update_todo_report_and_counts(sender, instance, **kwargs)
 
 
-post_save.connect(
-    update_todo_socket, sender=ToDo, dispatch_uid="update__todo_socket_io"
-)
+post_save.connect(update_todo_socket, sender=ToDo, dispatch_uid="update__todo_socket_io")
 
-post_delete.connect(
-    update_socket_todo_delete, sender=ToDo, dispatch_uid="update_socket_io_todo_delete"
-)
+post_delete.connect(update_socket_todo_delete, sender=ToDo, dispatch_uid="update_socket_io_todo_delete")
+
 
 def update_albato_web_hook(sender, instance, created, raw, **kwargs):
     if created:
         from utils.webhooks import post_to_albato_web_hook
+
         post_to_albato_web_hook.delay("project", str(instance.uid))
 
 
-post_save.connect(
-    update_albato_web_hook, sender=Project, dispatch_uid="update_albato_web_hook"
-)
+post_save.connect(update_albato_web_hook, sender=Project, dispatch_uid="update_albato_web_hook")
+
 
 def invalidate_post_cat_cache(sender, instance, **kwargs):
 
@@ -3257,18 +2935,10 @@ def invalidate_post_cat_cache(sender, instance, **kwargs):
         cache.delete(f"{user_id}-post-cats")
 
 
-post_save.connect(
-    invalidate_post_cat_cache, sender=Project, dispatch_uid="invalidate_post_cat_cache"
-)
+post_save.connect(invalidate_post_cat_cache, sender=Project, dispatch_uid="invalidate_post_cat_cache")
 
-post_delete.connect(
-    invalidate_post_cat_cache, sender=Product, dispatch_uid="invalidate_post_cat_cache"
-)
+post_delete.connect(invalidate_post_cat_cache, sender=Product, dispatch_uid="invalidate_post_cat_cache")
 
-pre_delete.connect(
-    invalidate_post_cat_cache, sender=Project, dispatch_uid="invalidate_post_cat_cache"
-)
+pre_delete.connect(invalidate_post_cat_cache, sender=Project, dispatch_uid="invalidate_post_cat_cache")
 
-pre_delete.connect(
-    invalidate_post_cat_cache, sender=Product, dispatch_uid="invalidate_post_cat_cache"
-)
+pre_delete.connect(invalidate_post_cat_cache, sender=Product, dispatch_uid="invalidate_post_cat_cache")

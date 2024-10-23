@@ -63,6 +63,7 @@ from utils.views.branchio import generate_branch_io_share_url
 from users.models import Profile
 from utils.helpers import validate_assign_reward
 from issues.tasks import update_todo_relations, send_project_update
+from manageable_apps.models import TableItem
 
 loger = logging.getLogger("todo")
 
@@ -460,12 +461,12 @@ class ToDoListView(BaseView):
 
     def post(self, request, todolist_uid):
 
-        valid_content_types = ["post", "issue", "customer"]
+        valid_content_types = ["post", "issue", "customer", "tableitem"]
 
         todolist = get_object_or_404(ToDoList.objects.all(), pk=todolist_uid)
         if todolist.archived:
             raise ErrorContentArchived()
-        linked_issue = linked_post = customer = None
+        linked_issue = linked_post = customer = linked_table_item = None
         assigned_users = []
         if self.user.is_authenticated:
             data = self.data.copy()
@@ -517,6 +518,12 @@ class ToDoListView(BaseView):
                 else:
                     customer = Customer.objects.filter(uid=data.get("content_uid")).first()
 
+            if data.get("content_type") == "tableitem":
+                if not TableItem.objects.filter(uid=data.get("content_uid")).exists():
+                    raise ErrorBadRequest("Invalid content_type, content_uid pairs")
+                else:
+                    linked_table_item = TableItem.objects.filter(uid=data.get("content_uid")).first()
+
             valid_assigned_users = []
             for username in assigned_users:
                 username = username.strip()
@@ -558,6 +565,7 @@ class ToDoListView(BaseView):
                 todo.linked_issue = linked_issue
                 todo.linked_post = linked_post
                 todo.customer = customer
+                todo.linked_table_item = linked_table_item
                 if parent:
                     todo.parent = parent
 
@@ -1279,14 +1287,13 @@ class ToDoForUserListView(ToDoListView):
 
     def post(self, request, username):
 
-        valid_content_types = ["post", "issue", "customer"]
+        valid_content_types = ["post", "issue", "customer", "tableitem"]
 
-        linked_issue = linked_post = None
+        linked_issue = linked_post = linked_table_item = None
         assigned_users = []
         set_assigned_user = False
         if self.user.is_authenticated:
             data = self.data.copy()
-            print(data, ">>>>>>>>>>>>>>>>>>>>>>>")
             try:
                 images = data.getlist("images", [])
             except:
@@ -1333,6 +1340,11 @@ class ToDoForUserListView(ToDoListView):
                     raise ErrorBadRequest("Invalid content_type, content_uid pairs")
                 else:
                     linked_issue = Issue.objects.filter(uid=data.get("content_uid")).first()
+            if data.get("content_type") == "tableitem":
+                if not TableItem.objects.filter(uid=data.get("content_uid")).exists():
+                    raise ErrorBadRequest("Invalid content_type, content_uid pairs")
+                else:
+                    linked_table_item = TableItem.objects.filter(uid=data.get("content_uid")).first()
 
             valid_assigned_users = []
             for uname in assigned_users:
@@ -1374,6 +1386,8 @@ class ToDoForUserListView(ToDoListView):
                 todo.type = ToDo.Types.TODO.value
                 todo.linked_issue = linked_issue
                 todo.linked_post = linked_post
+                todo.linked_table_item = linked_table_item
+
                 if parent:
                     todo.parent = parent
 

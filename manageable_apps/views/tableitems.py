@@ -369,16 +369,11 @@ class TableItemDetailView(TableItemsListView):
                     if inappnotification_type:
                         table_item.create_inappnotifications(user, inappnotification_type)
                 if action == "create-task":
-                    share_url = f"{settings.WEB_URL}?share_url={table_item.share_url}&nid={network_uid}"
                     todo_create_view = ToDoForUserListView()
                     todo_create_view.user = self.user
                     todo_create_view.data = {
-                        "title": f"""
-                        {_('Item moved to')} {table_item.state.state}, {_('action required')}: 
-                        {table_item.action['name']}""",
-                        "description": f"""
-                        <a href='{share_url}'>Click link</a> to go to {table_item.app.title} 
-                        to take an action.""",
+                        "title": f"{_('Item moved to')} {table_item.state['state']}, {_('action required')}: {table_item.action['name']}",  # noqa: B
+                        "description": None,
                         "category": "todo",
                         "collection_post": "true",
                         "priority": "p2",
@@ -386,7 +381,9 @@ class TableItemDetailView(TableItemsListView):
                         "assigned_user": username,
                         "state": "active",
                         "shareable": "true",
-                        "network": network.uid,
+                        "network": str(network.uid),
+                        "content_uid": str(table_item.uid),
+                        "content_type": "tableitem",
                     }
                     todo_create_view.post(request, username)
                 if action == "delete":

@@ -183,7 +183,9 @@ def send_notifications(content):
             ends__gte=datetime.now(),
         ).exists():
             return
-
+        member = Member.objects.get(network=network, user=user)
+        if member.mute_settings and member.mute_settings.notification_type == UserNotification.NotificationType.NONE.value:
+            return
         log_notification(user, content)
 
         if send_notification and phone_notifications:
@@ -256,6 +258,11 @@ def send_notifications(content):
             users = []
             for member in members.exclude(user=content.user):
                 send_notification = True
+                if member.mute_settings and member.mute_settings.notification_type in [
+                        UserNotification.NotificationType.NONE.value, UserNotification.NotificationType.ONLY_ME.value]:
+                    send_notification = False
+                    continue
+
                 if (
                     content.inappnotification_type.slug == "new-network-member"
                     and member.member_role.role.slug == "external"

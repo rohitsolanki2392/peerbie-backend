@@ -302,17 +302,17 @@ class Project_planAPIView(APIView, APIViewMixin):
         return response_text
 
     def Re_generate_name(self, payload):
-        response_text = f"""Update the Project name based on the previous Projec plan response.
+        response_text = f"""Update the Project name based on the previous Project plan response.
         Generate new Project name based on the previous project plan response:{payload.get('Re_generate_name')} Form based on previous project plan response'. Return only the new name without any additional text."""
         return response_text
 
     def Re_generate_section(self, payload):
-        response_text = f"""Update the Project section based on the previous Projec plan response.
+        response_text = f"""Update the Project section based on the previous Project plan response.
         Generate new section name based on the previous project plan section response {payload.get('Re_generate_section')} Form based on previous project plan response'. Return only the new name without any additional text."""
         return response_text
 
     def Re_generate_task(self, payload):
-        response_text = f"""Update the onlyProject task name based on the previous Projec plan response. 
+        response_text = f"""Update the only Project task name based on the previous Project plan response. 
         Generate new task based on the previous project plan response {payload.get('Re_generate_task')} Form based on previous project plan response'. Return only the new name without any additional text."""
         return response_text
 
@@ -363,7 +363,7 @@ class Task_planAPIView(APIView, APIViewMixin):
             "- Concise task description\n"
             "- 2-5 critical, high-impact subtasks\n"
             "Ensure all elements align with the objective."
-            "-concisenessand do not add any additional comments or introductory statements "
+            "-conciseness and do not add any additional comments or introductory statements "
         )
 
         return response_text
@@ -461,7 +461,9 @@ class CombinedProjectDataView(APIView, APIViewMixin):
             - Provide only the requested information without additional comments or explanations.
             """
             analysis_project += str(combined_data)
-            payload = {"Text": analysis_project, "DomainName": "peerbieinfo36-mpyucv"}
+
+            session_id = request.GET.get("SessionId", None)
+            payload = {"Text": analysis_project, "DomainName": "peerbieinfo36-mpyucv", "SessionId": session_id}
             response = self.send_message(payload)
             return Response({"original_response": response.json()}, status=response.status_code)
 
@@ -549,7 +551,9 @@ class CombinedTeamDataView(APIView, APIViewMixin):
             """ + str(
                 combined_data
             )
-            payload = {"Text": analysis_Team, "DomainName": "peerbieinfo36-mpyucv"}
+
+            session_id = request.GET.get("SessionId", None)
+            payload = {"Text": analysis_Team, "DomainName": "peerbieinfo36-mpyucv", "SessionId": session_id}
             response = self.send_message(payload)
             return Response({"original_response": response.json()}, status=response.status_code)
         except Exception as e:
@@ -567,8 +571,20 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
 
             # Get member activities
             activity_detail_view = ActivityLog.objects.filter(member=member)
-            activity_data = ActivityLogSerializer(activity_detail_view, many=True).data
-
+            activity_data_full = ActivityLogSerializer(activity_detail_view, many=True).data
+            filtered_activity_data = []
+            for activity in activity_data_full:
+                filtered_tasks = [
+                    {"title": task["title"], "elapsed_time": task["elapsed_time"], "estimate": task["estimate"]}
+                    for task in activity.get("tasks", [])
+                ]
+                filtered_activity_data.append(
+                    {
+                        "text": activity["text"],
+                        "Day's tasks": len(filtered_tasks),  # Count of tasks
+                        "tasks": filtered_tasks,
+                    }
+                )
             # Get post details
             posts = Post.objects.filter(member=member)
             post_count = posts.count()
@@ -581,9 +597,25 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 network_id=network_uid, visible_users__contains=[request.user.id]
             ).annotate_for_user(request.user)
 
-            project_serializer = ProjectSerializer(projects, many=True)
+            project_serializer = ProjectSerializer(projects, many=True).data
             project_ids = projects.values_list("uid", flat=True)
-
+            fields = [
+                "name",
+                "formatted_role",
+                "open_count",
+                "primary_role",
+                "total_count",
+                "section_count",
+                "total_estimate_time",
+                "total_elapsed_time",
+                "status",
+                "off_track",
+                "outcome_counts",
+            ]
+            # Create a new list with filtered project data
+            filtered_project_data = [
+                {field: project.get(field) for field in fields if field in project} for project in project_serializer
+            ]
             # Get task details
             tasks = ToDo.objects.filter(project_id__in=project_ids)
             task_details = tasks.values(
@@ -603,72 +635,83 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
             )
             combined_response = {
                 "membership_details": member_details.data,
-                "activity_log": activity_data,
-                "Project Names": project_serializer.data,
+                "activity_log": filtered_activity_data,
+                "Project Names": filtered_project_data,
                 "Task_details": task_details,
                 "post_count": post_count,
                 "like_count": like_count,
                 "comment_count": comment_count,
             }
             analysis_team = """
-                To evaluate the employee's performance, please analyze the following JSON data and provide a summary of key details-
-                Title:
-                Department:
-                Daily Working Hours Throughout the Week(Only Monday,Tuesday,etc not send the dates):
-                Weekly Task Change:
-                - Average Number of Tasks Started Each Day:
-                - Average Number of Tasks Completed Each Day:
-                - Daily Average Task Difference:
-                Tasks Worked on During the Week(Only Monday,Tuesday,etc) and Time Spent (including on-time or overdue status):
-                Please filter the Project and task information in this json and create the all Projects overviews
-                For all project:
-                Example like this 
-                Project Mercury:
-                - Total Tasks: 20
-                - Planning: 5 tasks
-                - Execution: 10 tasks
-                - Closing: 5 tasks
-                - Tasks Assigned to Employee: 10 tasks
-                - Completed: 7 tasks
-                Tasks
-                - Client Kickoff Meeting Preparation: Due 01/01/2024, Priority: High (Completed)
-                - Team Stand-up Meeting: Due 02/01/2024, Priority: Medium (Completed)
-                - Develop Project Charter: Due 03/01/2024, Priority: High (Completed)
-                - Internal Project Review Meeting: Due 04/01/2024, Priority: Medium (Completed)
-                - Review and Approve Deliverables: Due 05/01/2024, Priority: High (Completed)
-                - Project Plan Development: Due 06/01/2024, Priority: High (Completed)
-                - Define Project Milestones: Due 07/01/2024, Priority: High (Completed)
-                - *Overdue: 2 tasks
-                    - Resource Allocation Planning: Due 08/01/2024, Priority: Medium (Overdue)
-                    - Risk Mitigation Planning: Due 09/01/2024, Priority: High (Overdue)
-                - On-time: 1 task
-                    - Stakeholder Communication Planning:** Due 10/01/2024, Priority: Medium (On-time)
-                - Tasks Assigned to Others: 10 tasks
-                - Completed: 8 tasks
-                - Overdue: 1 task
-                - On-time: 1 task
-                - Overall Project Progress: 75% (please full-fill all this requirement)
+                To evaluate the employee's performance, analyze the following JSON data and provide a detailed report of the key details:
 
-                Number of Overdue Tasks:
-                Number of Posts Shared on the App:
-                Engagement Metrics for Posts (Not send in the decimal):
-                - Average Likes per Post:
-                - Average Comments per Post:
-                Messaging Activity with Team Members:
-                - Average Message Exchanges per Week:
-                Important notes:
-                - Include only information present in the JSON data.
-                - Do not invent or assume any details not explicitly provided.
-                - Omit any fields that are empty or undefined in the data.
-                - Present the data in a clear, structured format.
-                - For tasks, include due date and priority level when available.
+                **Employee Details:**
+                1. **Title**: (Extract from JSON)
+                2. **Department**: (Extract from JSON)
 
-                After providing this information, I'll offer a brief analysis of the employee's performance based on the data presented.
-                Provide only the requested information without any additional comments or introductory statements:
+                **Daily Working Hours**:
+                - Daily Working Hours Throughout the Week (Provide me all days infomation Monday, Tuesday, etc.):
+                - Monday: X hours
+                - Tuesday: X hours
+                - etc...
+
+                **Task Performance**:
+                1. **Daily/Weekly Task Change**:
+                - Average Number of Tasks Started Each Day: (Extract from JSON)
+                - Average Number of Tasks Completed Each Day: (Extract from JSON)
+                - Daily Average Task Difference: (Calculated from the above values)
+
+                2. **Tasks Worked on During the Week** (grouped by weekday):
+                - Monday: Task Name (Time Spent, Status: on-time/overdue)
+                - Tuesday: Task Name (Time Spent, Status: on-time/overdue)
+                - etc...(provide me all days infomation)
+
+                **Project Overview**:
+                Please list the project and task information for **all projects** in the format below. For each project, provide:
+
+                - Project Name: (e.g., Project Mercury)
+                - Total Tasks: (Extract from JSON)
+                - Planning: (X tasks)
+                - Execution: (X tasks)
+                - Closing: (X tasks)
+                - Tasks Assigned to Employee: (X tasks)
+                - Completed: (X tasks)
+                - Overdue: (X tasks)
+                - On-time: (X tasks)
+
+                **Task List for Each Project** (Example format):
+                - Task Name: (e.g., Client Kickoff Meeting Preparation)
+                - Due Date: (e.g., 01/01/2024)
+                - Priority: (e.g., High)
+                - Status: (Completed/Overdue/On-time)
+                
+                For overdue and on-time tasks, group them as follows:
+                - **Overdue Tasks**: (List tasks and reasons, if available)
+                - **On-time Tasks**: (List tasks)
+
+                **Employee Posts**:
+                - Number of Posts Shared on the App: (Extract from JSON)
+                - Engagement Metrics for Posts (Average):
+                - Average Likes per Post: (Extract from JSON)
+                - Average Comments per Post: (Extract from JSON)
+
+                **Messaging Activity with Team Members**:
+                - Average Message Exchanges per Week: (Extract from JSON)
+
+                **Important Notes**:
+                - Include only information explicitly provided in the JSON.
+                - Omit any empty or undefined fields.
+                - Present the data in a clear, structured format without any additional comments or assumptions.
+                - For tasks, always include due date and priority level when available.
+
+                After providing this information,Direct start with the Employee Details,  I'll offer a brief analysis of the employee's performance based on the data and show me round figer values like time and days.
+
                 """ + str(
                 combined_response
             )
-            payload = {"Text": analysis_team, "DomainName": "peerbieinfo36-mpyucv"}
+
+            session_id = request.GET.get("SessionId", None)
+            payload = {"Text": analysis_team, "DomainName": "peerbieinfo36-mpyucv", "SessionId": session_id}
             response = self.send_message(payload)
             if response.status_code == 200:
                 return Response({"original_response": response.json()}, status=status.HTTP_200_OK)

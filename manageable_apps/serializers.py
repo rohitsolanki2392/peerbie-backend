@@ -66,6 +66,8 @@ class AppSerializer(BaseModelSerializer):
             "status": obj.status_label,
             "workflow": obj.workflow,
             "attachment_details": obj.attachment_details,
+            "version": obj.version,
+            "template_id": obj.get_template_id,
         }
         return data
 
@@ -282,6 +284,7 @@ class TemplateSerializer(BaseModelSerializer):
             "board_view_img": self.get_board_view_img(obj),
             "public": obj.public,
             "created": obj.created,
+            "version": obj.version,
         }
         return data
 

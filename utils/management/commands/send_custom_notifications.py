@@ -137,17 +137,8 @@ class Command(BaseCommand):
             ).exclude(member_role__role__slug="external"):
                 if not member.is_working_day:
                     continue
-                start_day = UserActivityLog.objects.filter(
-                    user=user,
-                    network=member.network_id,
-                    start_time__date=profile.local_time.date(),
-                ).exists()
-                end_day = UserActivityLog.objects.filter(
-                    user=user,
-                    network=member.network_id,
-                    start_time__date=profile.local_time.date(),
-                    end_time__isnull=False,
-                ).exists()
+                start_day = member.start_day
+                end_day = member.end_day
                 if start_day and not end_day:
                     inappnotification_type = InAppNotificationType.objects.get(
                         slug="forgot-end-day"
@@ -272,17 +263,8 @@ class Command(BaseCommand):
                 network = member.network
                 if not member.is_working_day:
                     continue
-                start_day = UserActivityLog.objects.filter(
-                    user=user,
-                    network=network,
-                    start_time__date=profile.local_time.date(),
-                ).exists()
-                end_day = UserActivityLog.objects.filter(
-                    user=user,
-                    network=network,
-                    start_time__date=profile.local_time.date(),
-                    end_time__isnull=False,
-                ).exists()
+                start_day = member.start_day
+                end_day = member.end_day
                 if start_day and not end_day:
                     e = datetime.datetime.now() - datetime.timedelta(minutes=30)
                     comments = Comment.objects.filter(
@@ -500,5 +482,8 @@ class Command(BaseCommand):
                             ActivityLog.create(
                                 member, tasks_uids, type_slug=type_slug, text=log_text
                             )
+                            member.end_day = True
+                            member.start_day = False
+                            member.save()
 
         connection.close()

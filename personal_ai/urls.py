@@ -18,6 +18,7 @@ from .views import (
     Createcommentai,
     SaveConversationView,
     LastConversationsView,
+    UnsaveConversationView,
     GetConversationByIdView,
     AskChatGpt,
     AskGoogle,
@@ -46,6 +47,8 @@ urlpatterns = [
     path("save_conversation/", SaveConversationView.as_view(), name="save-conversation"),
     path("username/<str:username>/last_conversations/", LastConversationsView.as_view(), name="last-conversations"),
     path("conversation/<str:conversation_id>/", GetConversationByIdView.as_view(), name="get-conversation"),
+    path('unsave_conversation/<str:conversation_id>/', UnsaveConversationView.as_view(), name='unsave-conversation'),
+
     # create 3 new APIs
     path("askchatgpt/", AskChatGpt.as_view(), name="askchatgpt-api"),
     path("askgoogle/", AskGoogle.as_view(), name="askgoogle-api"),

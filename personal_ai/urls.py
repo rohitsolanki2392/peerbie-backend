@@ -22,6 +22,8 @@ from .views import (
     GetConversationByIdView,
     AskChatGpt,
     AskGoogle,
+    SimpleProjectCreateView,
+
 )
 
 urlpatterns = [
@@ -53,4 +55,6 @@ urlpatterns = [
     path("askchatgpt/", AskChatGpt.as_view(), name="askchatgpt-api"),
     path("askgoogle/", AskGoogle.as_view(), name="askgoogle-api"),
     path("upload_file/", UploadFileMemory.as_view(), name="upload-file"),
+    path("network/<network_uid>/import_project_plan/", SimpleProjectCreateView.as_view(), name ="Project-plan")
+
 ]

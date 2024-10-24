@@ -632,7 +632,12 @@ class AppTemplate(models.Model):
             value["properties"]["state"] = state
             fields = value["properties"]["fields"] or []
             for field in fields:
-                field["uid"] = uid_mapper.get(field["uid"], field["uid"])
+                try:
+                    field["uid"] = uid_mapper.get(field["uid"], field["uid"])
+                except KeyError:
+                    _uid = str(uuid.uuid4())
+                    field["uid"] = _uid
+
             value["properties"]["fields"] = fields
             operators[key] = value
 

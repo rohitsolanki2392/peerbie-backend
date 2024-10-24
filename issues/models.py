@@ -1410,6 +1410,9 @@ class ToDo(models.Model, CacheableMixin):
     to_time = models.DateTimeField(null=True, blank=True)
     form_data = models.TextField(null=True, blank=True)
 
+    linked_table_item = models.ForeignKey("manageable_apps.TableItem", null=True, blank=True, on_delete=models.CASCADE)
+
+
     class Meta:
         indexes = [models.Index(fields=["network"])]
 

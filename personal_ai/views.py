@@ -260,7 +260,7 @@ class Project_planAPIView(APIView, APIViewMixin):
                 channel_member_list_view = ChannelMemberListView()
                 channel_member_list_view.request = self.request  # Use self.request from APIView
                 channel_member_list_view.user = self.request.user
-                members_response = channel_member_list_view.get(self.request, member_id=channel_uid)
+                members_response = channel_member_list_view.get(self.request, channel_uid=channel_uid)
 
                 member_details = [
                     {
@@ -300,7 +300,7 @@ class Project_planAPIView(APIView, APIViewMixin):
             - Estimated duration
             - Dependencies (if any)
             - Responsible team member(s)
-            - Username Id
+            - Username Id (Please avoid generating any random or placeholder username_id. Only create a username_id if it is provided by the stakeholder if not send not generate)
             Please format the output in a clear, easy-to-read structure.
             For Example :
             Project Plan:
@@ -315,7 +315,7 @@ class Project_planAPIView(APIView, APIViewMixin):
             Task: Organize Kickoff Meeting
             Due Date: July 10, 2024
             Assignee: John Doe
-            Username: 28284b0f-ecb8-4fdf-b3a0-84dc3d0392e3 
+            Username: 28284b0f-ecb8-4fdf-b3a0-84dc3d0392e3 (Please avoid generating any random or placeholder username_id. Only create a username_id if it is provided by the stakeholder)
             Task: Define Project Scope and Objectives
             Due Date: July 15, 2024
             Assignee: John Doe
@@ -1085,7 +1085,7 @@ class AskGoogle(APIView, APIViewMixin):
             )
 
 
-class SimpleProjectCreateView(APIView):
+class ImportProjectCreateView(APIView):
     """
     Creates a project, sections, tasks, and updates sections with task references
     URL: /api/network/<network_uid>/import_project_plan/

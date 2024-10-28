@@ -253,15 +253,15 @@ class Project_planAPIView(APIView, APIViewMixin):
         project_name = payload.get("Project_name", "Unnamed Project")
         objective = payload.get("Objective", "No objective provided")
         due_date = payload.get("Due_date", "No Due_date provided")
-        channel_uid = payload.get("Stockeholders", "No stakeholder provided")
+        stakeholder_id = payload.get("Stockeholders", "No stakeholder provided")
         member_details = []
-        if channel_uid and channel_uid != "No stakeholder provided":
+        if stakeholder_id:
             try:
                 channel_member_list_view = ChannelMemberListView()
-                channel_member_list_view.request = self.request  # Use self.request from APIView
+                channel_member_list_view.request = self.request
                 channel_member_list_view.user = self.request.user
-                members_response = channel_member_list_view.get(self.request, channel_uid=channel_uid)
-
+                members_response = channel_member_list_view.get(self.request, channel_uid=stakeholder_id)
+                
                 member_details = [
                     {
                         "username": member["user"]["username"],
@@ -270,15 +270,25 @@ class Project_planAPIView(APIView, APIViewMixin):
                     }
                     for member in members_response.data.get("objects", [])
                     if "user" in member
-                ] 
-
+                ]
                 formatted_members = "\n".join([
                     f"- {member['name']} ({member['primary_role']}) - {member['username']}"
                     for member in member_details
                 ])
             except Exception as e:
-                print(f"Error fetching member details: {str(e)}")
-                formatted_members = "Error fetching team members"
+                try:
+                    member = get_object_or_404(Member, uid=stakeholder_id)
+                    member_serialized = MemberSerializer(member).data
+                    member_details = [
+                        {
+                            "username": member_serialized["user"]["username"],
+                            "name": member_serialized["user"]["name"],
+                            "primary_role": member_serialized["user"]["primary_role"]
+                        }
+                    ]
+                    formatted_members = f"- {member_serialized['user']['name']} ({member_serialized['user']['primary_role']}) - {member_serialized['user']['username']}"
+                except Exception as e:
+                    formatted_members = "No team members specified"
         else:
             formatted_members = "No team members specified"
         
@@ -293,7 +303,7 @@ class Project_planAPIView(APIView, APIViewMixin):
             Please provide a comprehensive project plan that includes:
             1. Project Name (Update Project name based on the given name)
             2. Project Assignee (Assignee is the active user)
-            3. Due Date (Always calculate the due date from today's date based on the duration entered by the user (e.g., 1 month or 2.5 months from today day).Please Not return the random dates.)
+            3. Due Date (Always calculate the due date from today's date based on the duration entered by the user (e.g., 1 month or 2.5 months from today day).Please Not return the random dates and please use this format = YYYY-MM-DD)
             4. Sections or Tasks (with subtasks if applicable)
             For each task or section, include:
             - Description
@@ -306,30 +316,30 @@ class Project_planAPIView(APIView, APIViewMixin):
             Project Plan:
             Project Update Name: Website Redesign Progress
             Project Assignee: John Doe (Project Manager)
-            Project Due Date: September 30, 2024
+            Project Due Date: 2024-09-30
             Sections and Tasks:
             Section Name: Initial Planning
-            Due Date: July 15, 2024
+            Due Date: 2024-07-15
             Assignee: John Doe
             Tasks \n:
             Task: Organize Kickoff Meeting
-            Due Date: July 10, 2024
+            Due Date: 2024-07-10
             Assignee: John Doe
             Username: 28284b0f-ecb8-4fdf-b3a0-84dc3d0392e3 (Please avoid generating any random or placeholder username_id. Only create a username_id if it is provided by the stakeholder)
             Task: Define Project Scope and Objectives
-            Due Date: July 15, 2024
+            Due Date: 2024-07-15
             Assignee: John Doe
             Username: d18d3d72-b6cb-41a2-94c6-285f4aba31ca
             Section Name: User Research and Analysis
-            Due Date: July 31, 2024
+            Due Date: 2024-07-31
             Assignee: Emily Davis
             Tasks \n:
             Task: Conduct User Surveys
-            Due Date: July 20, 2024
+            Due Date: 2024-07-20
             Assignee: Emily Davis
             username: 00e06b6a-22b0-4b8a-8f32-7b9684674416
             Task: Analyze Survey Data
-            Due Date: July 31, 2024
+            Due Date: 2024-07-31
             Assignee: Emily Davis
             username: 2a719a40-3946-402c-a0a0-723c6fc6c7f4
             
@@ -1207,3 +1217,4 @@ class ImportProjectCreateView(APIView):
                 {"error": str(e)},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+

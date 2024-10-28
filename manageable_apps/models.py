@@ -458,9 +458,7 @@ class TableItem(ManagementBase):
 
     def get_action_data(self, app_actions):
         """
-        If there is any update happend in the workflow the instead of updating the table item obj
-        we are just find the next action and updated actions. Since if there are 1000's of records
-        it might be a good idea to update all the table items. Bit odd but there is no other way
+        Update the table items
         """
         app_actions = app_actions or []
         table_item_actions = self.actions or app_actions
@@ -477,13 +475,16 @@ class TableItem(ManagementBase):
                         app_actions[i] = action
             updated_actions = app_actions
             if self.state["state"] != "New" and self.action and updated_actions:
-                old_action_index = [i for i, _an in enumerate(updated_actions) if _an["name"] == self.action["name"]][
-                    0
-                ]
                 try:
-                    new_action = updated_actions[old_action_index + 1]
+                    old_action_index = [
+                        i for i, _an in enumerate(updated_actions) if _an["name"] == self.action["name"]
+                    ][0]
+                    try:
+                        new_action = updated_actions[old_action_index + 1]
+                    except IndexError:
+                        new_action = updated_actions[old_action_index]
                 except IndexError:
-                    new_action = updated_actions[old_action_index]
+                    pass
 
         return new_action, updated_actions if updated_actions else table_item_actions
 
@@ -632,7 +633,12 @@ class AppTemplate(models.Model):
             value["properties"]["state"] = state
             fields = value["properties"]["fields"] or []
             for field in fields:
-                field["uid"] = uid_mapper.get(field["uid"], field["uid"])
+                try:
+                    field["uid"] = uid_mapper.get(field["uid"], field["uid"])
+                except KeyError:
+                    _uid = str(uuid.uuid4())
+                    field["uid"] = _uid
+
             value["properties"]["fields"] = fields
             operators[key] = value
 

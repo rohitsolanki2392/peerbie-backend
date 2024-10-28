@@ -746,7 +746,7 @@ GROUP_ROLES = {
                     "key": "street",
                     "type": "text",
                     "filterable": False,
-                    "visible": True,
+                    "visible": False,
                     "mandatory": True,
                     "value": None,
                     "simple": True,

@@ -1141,6 +1141,16 @@ def update_socket(sender, instance, created, raw, **kwargs):
 
     import pika
 
+    print(
+        "*****************",
+        created,
+        instance.uid,
+        instance.modified,
+        instance.created,
+        datetime.now(),
+        "*********************",
+    )
+
     if not created and (datetime.now() - instance.modified).total_seconds() > 120:
         return
 
@@ -1155,6 +1165,7 @@ def update_socket(sender, instance, created, raw, **kwargs):
             "type": "create",
             "postId": str(instance.uid),
             "networkId": str(instance.network_id),
+            "modified": str(instance.modified),
         }
     )
     # channel.exchange_declare(exchange=uri, exchange_type='direct')

@@ -359,7 +359,7 @@ class Project_planAPIView(APIView, APIViewMixin):
         return response_text
 
     def Re_generate_task(self, payload):
-        response_text = f"""Update the only Project task name based on the previous Project plan response. 
+        response_text = f"""Update the only Project section task name based on the previous Project plan response. 
         Generate new task based on the previous project plan response {payload.get('Re_generate_task')} Form based on previous project plan response'. Return only the new name without any additional text."""
         return response_text
 
@@ -1103,12 +1103,11 @@ class ImportProjectCreateView(APIView):
     
     def post(self, request, network_uid):
         try:
-            data = request.data
-            
+            data = request.data      
             project_data = {
-                "name": request.data.get("name"),
+                "name": request.data.get("project_name"),
                 "start_date": timezone.now().date().isoformat(),
-                "end_date": request.data.get("end_date")
+                "end_date": request.data.get("project_due_date")
             }
             if not project_data["name"]:
                 return Response({"error": "Project name is required."}, status=status.HTTP_400_BAD_REQUEST)
@@ -1130,19 +1129,20 @@ class ImportProjectCreateView(APIView):
             created_sections = []
             created_tasks = []
             
-            section_names = data.get("section_names", [])
-            tasks_data = data.get("tasks", [])
-            
             section_name_to_uid = {}
-            section_name_to_tasks = {}  
-            
-            for section_name in section_names:
+            section_name_to_tasks = {}
+
+            # Iterate through sections and tasks
+            for section in data.get("sections_and_tasks", []):
                 section_data = {
-                    "name": section_name,
+                    "name": section.get("section_name"),
+                    "due_date": section.get("due_date"),
+                    "assignee": section.get("assignee"),
                     "network": network_uid,
                     "project": created_project_uid
                 }
                 
+                # Create each section
                 sections_list_view.data = section_data
                 sections_list_view.network = get_object_or_404(Network, uid=network_uid)
                 section_response = sections_list_view.post(request)
@@ -1150,56 +1150,53 @@ class ImportProjectCreateView(APIView):
                 if section_response.status_code == status.HTTP_200_OK:
                     created_sections.append(section_response.data)
                     section_uid = section_response.data.get('uid')
-                    section_name_to_uid[section_name] = section_uid
-                    section_name_to_tasks[section_name] = [] 
-            
-            if tasks_data:
-                todo_view = ToDoForUserListView()
-                todo_view.user = request.user
-                todo_view.network = get_object_or_404(Network, uid=network_uid)
+                    section_name_to_uid[section["section_name"]] = section_uid
+                    section_name_to_tasks[section["section_name"]] = []
                 
-                for task in tasks_data:
-                    section_name = task.get('section_name')
-                    section_uid = section_name_to_uid.get(section_name)
+                    # Create tasks for each section
+                    todo_view = ToDoForUserListView()
+                    todo_view.user = request.user
+                    todo_view.network = get_object_or_404(Network, uid=network_uid)
                     
-                    if not section_uid:
-                        continue
-                    
-                    task_data = {
-                        "title": task.get("name"),
-                        "network": network_uid,
-                        "project": created_project_uid,
-                        "section": section_uid,
-                        "assigned_user": task.get("assigned_user", request.user.profile.uid),
-                        "estimated_time": task.get("due_date"),
-                        "status": task.get("status", "open")
-                    }
-                    
-                    todo_view.data = task_data
-                    task_response = todo_view.post(request, request.user.username)
-                    
-                    if task_response.status_code == status.HTTP_201_CREATED:
-                        created_tasks.append(task_response.data)
-                        section_name_to_tasks[section_name].append({
-                            "content_type": "todo",
-                            "content_uid": task_response.data.get('uid'),
-                            "order": len(section_name_to_tasks[section_name])  
-                        })
-
+                    for task in section.get("tasks", []):
+                        task_data = {
+                            "title": task.get("task"),
+                            "network": network_uid,
+                            "project": created_project_uid,
+                            "section": section_uid,
+                            "assigned_user": task.get("assigned_user", request.user.profile.uid),
+                            "estimated_time": task.get("due_date"),
+                            "status": task.get("status", "open")
+                        }
+                        
+                        # Create each task
+                        todo_view.data = task_data
+                        task_response = todo_view.post(request, request.user.username)
+                        
+                        if task_response.status_code == status.HTTP_201_CREATED:
+                            created_tasks.append(task_response.data)
+                            section_name_to_tasks[section["section_name"]].append({
+                                "content_type": "todo",
+                                "content_uid": task_response.data.get('uid'),
+                                "order": len(section_name_to_tasks[section["section_name"]])  
+                            })
+            
+            # Update sections with task references
             section_view = SectionDetailView()
             section_view.user = request.user
             section_view.network = get_object_or_404(Network, uid=network_uid)
-            
             updated_sections = []
+            
             for section_name, tasks in section_name_to_tasks.items():
                 section_uid = section_name_to_uid.get(section_name)
                 if section_uid and tasks:
                     update_data = {
                         "name": section_name,
-                        "contents": str(tasks), 
+                        "contents": str(tasks),
                         "project": created_project_uid
                     }
                     
+                    # Update section with tasks
                     section_view.data = update_data
                     section_response = section_view.put(request, section_uid)
                     
@@ -1217,4 +1214,3 @@ class ImportProjectCreateView(APIView):
                 {"error": str(e)},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
-

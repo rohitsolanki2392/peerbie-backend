@@ -12,7 +12,7 @@ from generic.models import Section
 from issues.serializers import ProjectSerializer, ToDoSerializer
 from generic.serializers import SectionSerializer
 from networks.views.channels import ChannelDetailView, ChannelMemberListView
-from networks.views.members import Member, MembershipDetailView
+from networks.views.members import Member, MembershipDetailView,UserActivityLog
 from posts.models import Post
 from users.models import ActivityLog
 from users.serializers import ActivityLogSerializer
@@ -30,6 +30,9 @@ from issues.views.projects import ProjectsListView
 from generic.views.sections import SectionsListView,SectionDetailView
 from issues.views.todos import ToDoForUserListView
 from networks.models import Network
+from api.views import BaseView
+from django.db.models import Q
+
 
 
 API_KEY = settings.API_KEY
@@ -908,7 +911,7 @@ class Createcommentai(APIView, APIViewMixin):
 
             return Response(result, status=response.status_code)
         except Post.DoesNotExist:
-            return Response({"error": "Post not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response({"error": "Comment not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 class SaveConversationView(APIView):
@@ -1096,6 +1099,7 @@ class AskGoogle(APIView, APIViewMixin):
 
 
 class ImportProjectCreateView(APIView):
+    permission_classes = (IsAuthenticated,)
     """
     Creates a project, sections, tasks, and updates sections with task references
     URL: /api/network/<network_uid>/import_project_plan/
@@ -1214,3 +1218,125 @@ class ImportProjectCreateView(APIView):
                 {"error": str(e)},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+
+
+class EndDaySummary(BaseView,APIViewMixin,APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request, network_uid):
+        try:
+            network = get_object_or_404(Network, pk=network_uid)
+            
+            today = datetime.now().date()
+            print("++++++++++++++++++++++++++++",today)
+            member_data = Member.objects.filter(
+                user=self.request.user, network=network
+            )
+
+            todos = ToDo.objects.filter(
+            network=network
+            ).filter(
+                Q(open_date__date=today) | Q(closed_date__date=today)
+            )
+            task_data = [
+            {
+                "title": todo['title'],
+                "priority": todo['priority'],
+                "status": todo['status'],
+                "created": todo['created'],
+                "closed_date": todo['closed_date'],
+                "mentioned_users" : todo['mentioned_users'],
+            }
+            for todo in ToDoSerializer(todos, many=True).data
+            ]
+            projects = Project.objects.filter(
+                network=network,
+                created__date=today,
+            )
+
+            posts = Post.objects.filter(
+                network=network,
+                created__date=today,
+            )
+            post_data = [
+            {
+                "title": post['title'],
+                "created": post['created'],
+                "status": post['state'],
+                "engagement": {
+                    "likes": post['likes_count']['count'],
+                    "comments": post['comment_count'],
+                    "views": post['view_count'],
+                }
+            }
+            for post in PostSerializer(posts, many=True).data
+            ]
+            comments = Comment.objects.filter(
+                post__in=posts
+            )
+            response_data = {
+                "members": MemberSerializer(member_data, many=True).data,
+                "todos": task_data,
+                "projects": ProjectSerializer(projects, many=True).data,
+                "posts": post_data,
+                "comments": comments,
+            }
+            analysis_project = f""" 
+
+            Given the following JSON data: {response_data}
+
+            Based on the provided JSON data, generate a concise and insightful end day summary paragraph analyzing the user's daily activities across tasks, projects, posts, and comments. 
+            The summary should provide insights into the user’s overall performance, achievements, and areas for potential improvement.
+            Each section of the summary should be organized as follows:
+
+            Task Performance:
+            Summarize the completion status of tasks, noting if the user met or exceeded deadlines.
+            Highlight any tasks that exceeded the estimated time, with brief feedback on time management.
+            If applicable, suggest improvements to enhance productivity or timeliness for future tasks.
+            Project Progress:
+            Identify key projects associated with the completed tasks, briefly summarizing their progress.
+            Note any specific tasks or milestones within projects that require attention to avoid potential delays.
+            Where necessary, recommend actions to keep project timelines on track
+            Engagement and Communication:
+            Summarize the users communication activity, including posts shared and comments made throughout the day.
+            Mention any missed replies or comments that need follow-up, highlighting their relevance to ongoing conversations or projects.
+            Evaluate the users overall engagement level, focusing on the consistency and timeliness of their responses.
+
+            Team Discussions:
+            If applicable, summarize the main topics discussed in team conversations or comments, linking them to relevant projects or goals.
+            Advise the user on staying aligned with team objectives by following up on specific points raised during discussions.
+            Each section should focus on providing actionable insights and avoid unnecessary details like IDs or specific data points, 
+            creating a holistic overview of the users day.
+
+            Example Output Structure:
+
+            Task Performance:
+            “Today, you completed the majority of your tasks on time, although a few tasks exceeded their estimated completion times. 
+            Consider reviewing tomorrow’s schedule to enhance time management.”
+            Project Progress:
+            “Your projects are progressing steadily, but certain tasks may need more attention to avoid delays. 
+            Reviewing these tasks will help ensure on-track project delivery.”
+            Engagement and Communication:
+            “You engaged actively, commenting consistently on posts directed toward you. 
+            There were no missed responses today. Keep up this consistent interaction for stronger team alignment.”
+            Missed Replies:
+            “No responses went unnoticed today.”
+            Team Discussion:
+            “Todays discussions focused on key topics around [core project or goal], aligning with team objectives. 
+            Stay updated to maintain alignment with team priorities.”
+
+            Noted = Create the End day summary of the user and also generate the Overall summary in the first postions and dont use the number of task , post and comments.
+            """
+            session_id = request.GET.get("SessionId", None)
+            payload = {"Text": analysis_project, 
+                       "DomainName": "peerbieinfo36-mpyucv",
+                       "SessionId": session_id
+                       }
+            
+            response = self.send_message(payload)
+            result = {
+                "original_response": response.json(),
+            }
+            return Response(result, status=response.status_code)
+        except Post.DoesNotExist:
+            return Response({"error": "Data not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

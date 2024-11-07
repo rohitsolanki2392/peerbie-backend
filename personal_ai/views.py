@@ -12,7 +12,7 @@ from generic.models import Section
 from issues.serializers import ProjectSerializer, ToDoSerializer
 from generic.serializers import SectionSerializer
 from networks.views.channels import ChannelDetailView, ChannelMemberListView
-from networks.views.members import Member, MembershipDetailView
+from networks.views.members import Member, MembershipDetailView,UserActivityLog
 from posts.models import Post
 from users.models import ActivityLog
 from users.serializers import ActivityLogSerializer
@@ -30,6 +30,9 @@ from issues.views.projects import ProjectsListView
 from generic.views.sections import SectionsListView,SectionDetailView
 from issues.views.todos import ToDoForUserListView
 from networks.models import Network
+from api.views import BaseView
+from django.db.models import Q
+
 
 
 API_KEY = settings.API_KEY
@@ -253,15 +256,15 @@ class Project_planAPIView(APIView, APIViewMixin):
         project_name = payload.get("Project_name", "Unnamed Project")
         objective = payload.get("Objective", "No objective provided")
         due_date = payload.get("Due_date", "No Due_date provided")
-        channel_uid = payload.get("Stockeholders", "No stakeholder provided")
+        stakeholder_id = payload.get("Stockeholders", "No stakeholder provided")
         member_details = []
-        if channel_uid and channel_uid != "No stakeholder provided":
+        if stakeholder_id:
             try:
                 channel_member_list_view = ChannelMemberListView()
-                channel_member_list_view.request = self.request  # Use self.request from APIView
+                channel_member_list_view.request = self.request
                 channel_member_list_view.user = self.request.user
-                members_response = channel_member_list_view.get(self.request, member_id=channel_uid)
-
+                members_response = channel_member_list_view.get(self.request, channel_uid=stakeholder_id)
+                
                 member_details = [
                     {
                         "username": member["user"]["username"],
@@ -270,15 +273,25 @@ class Project_planAPIView(APIView, APIViewMixin):
                     }
                     for member in members_response.data.get("objects", [])
                     if "user" in member
-                ] 
-
+                ]
                 formatted_members = "\n".join([
                     f"- {member['name']} ({member['primary_role']}) - {member['username']}"
                     for member in member_details
                 ])
             except Exception as e:
-                print(f"Error fetching member details: {str(e)}")
-                formatted_members = "Error fetching team members"
+                try:
+                    member = get_object_or_404(Member, uid=stakeholder_id)
+                    member_serialized = MemberSerializer(member).data
+                    member_details = [
+                        {
+                            "username": member_serialized["user"]["username"],
+                            "name": member_serialized["user"]["name"],
+                            "primary_role": member_serialized["user"]["primary_role"]
+                        }
+                    ]
+                    formatted_members = f"- {member_serialized['user']['name']} ({member_serialized['user']['primary_role']}) - {member_serialized['user']['username']}"
+                except Exception as e:
+                    formatted_members = "No team members specified"
         else:
             formatted_members = "No team members specified"
         
@@ -293,43 +306,43 @@ class Project_planAPIView(APIView, APIViewMixin):
             Please provide a comprehensive project plan that includes:
             1. Project Name (Update Project name based on the given name)
             2. Project Assignee (Assignee is the active user)
-            3. Due Date (Always calculate the due date from today's date based on the duration entered by the user (e.g., 1 month or 2.5 months from today day).Please Not return the random dates.)
+            3. Due Date (Always calculate the due date from today's date based on the duration entered by the user (e.g., 1 month or 2.5 months from today day).Please Not return the random dates and please use this format = YYYY-MM-DD)
             4. Sections or Tasks (with subtasks if applicable)
             For each task or section, include:
             - Description
             - Estimated duration
             - Dependencies (if any)
             - Responsible team member(s)
-            - Username Id
+            - Username Id (Please avoid generating any random or placeholder username_id. Only create a username_id if it is provided by the stakeholder if not send not generate)
             Please format the output in a clear, easy-to-read structure.
             For Example :
             Project Plan:
             Project Update Name: Website Redesign Progress
             Project Assignee: John Doe (Project Manager)
-            Project Due Date: September 30, 2024
+            Project Due Date: 2024-09-30
             Sections and Tasks:
             Section Name: Initial Planning
-            Due Date: July 15, 2024
+            Due Date: 2024-07-15
             Assignee: John Doe
             Tasks \n:
             Task: Organize Kickoff Meeting
-            Due Date: July 10, 2024
+            Due Date: 2024-07-10
             Assignee: John Doe
-            Username: 28284b0f-ecb8-4fdf-b3a0-84dc3d0392e3 
+            Username: 28284b0f-ecb8-4fdf-b3a0-84dc3d0392e3 (Please avoid generating any random or placeholder username_id. Only create a username_id if it is provided by the stakeholder)
             Task: Define Project Scope and Objectives
-            Due Date: July 15, 2024
+            Due Date: 2024-07-15
             Assignee: John Doe
             Username: d18d3d72-b6cb-41a2-94c6-285f4aba31ca
             Section Name: User Research and Analysis
-            Due Date: July 31, 2024
+            Due Date: 2024-07-31
             Assignee: Emily Davis
             Tasks \n:
             Task: Conduct User Surveys
-            Due Date: July 20, 2024
+            Due Date: 2024-07-20
             Assignee: Emily Davis
             username: 00e06b6a-22b0-4b8a-8f32-7b9684674416
             Task: Analyze Survey Data
-            Due Date: July 31, 2024
+            Due Date: 2024-07-31
             Assignee: Emily Davis
             username: 2a719a40-3946-402c-a0a0-723c6fc6c7f4
             
@@ -349,7 +362,7 @@ class Project_planAPIView(APIView, APIViewMixin):
         return response_text
 
     def Re_generate_task(self, payload):
-        response_text = f"""Update the only Project task name based on the previous Project plan response. 
+        response_text = f"""Update the only Project section task name based on the previous Project plan response. 
         Generate new task based on the previous project plan response {payload.get('Re_generate_task')} Form based on previous project plan response'. Return only the new name without any additional text."""
         return response_text
 
@@ -898,7 +911,7 @@ class Createcommentai(APIView, APIViewMixin):
 
             return Response(result, status=response.status_code)
         except Post.DoesNotExist:
-            return Response({"error": "Post not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response({"error": "Comment not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 class SaveConversationView(APIView):
@@ -1085,7 +1098,8 @@ class AskGoogle(APIView, APIViewMixin):
             )
 
 
-class SimpleProjectCreateView(APIView):
+class ImportProjectCreateView(APIView):
+    permission_classes = (IsAuthenticated,)
     """
     Creates a project, sections, tasks, and updates sections with task references
     URL: /api/network/<network_uid>/import_project_plan/
@@ -1093,12 +1107,11 @@ class SimpleProjectCreateView(APIView):
     
     def post(self, request, network_uid):
         try:
-            data = request.data
-            
+            data = request.data      
             project_data = {
-                "name": request.data.get("name"),
+                "name": request.data.get("project_name"),
                 "start_date": timezone.now().date().isoformat(),
-                "end_date": request.data.get("end_date")
+                "end_date": request.data.get("project_due_date")
             }
             if not project_data["name"]:
                 return Response({"error": "Project name is required."}, status=status.HTTP_400_BAD_REQUEST)
@@ -1120,19 +1133,20 @@ class SimpleProjectCreateView(APIView):
             created_sections = []
             created_tasks = []
             
-            section_names = data.get("section_names", [])
-            tasks_data = data.get("tasks", [])
-            
             section_name_to_uid = {}
-            section_name_to_tasks = {}  
-            
-            for section_name in section_names:
+            section_name_to_tasks = {}
+
+            # Iterate through sections and tasks
+            for section in data.get("sections_and_tasks", []):
                 section_data = {
-                    "name": section_name,
+                    "name": section.get("section_name"),
+                    "due_date": section.get("due_date"),
+                    "assignee": section.get("assignee"),
                     "network": network_uid,
                     "project": created_project_uid
                 }
                 
+                # Create each section
                 sections_list_view.data = section_data
                 sections_list_view.network = get_object_or_404(Network, uid=network_uid)
                 section_response = sections_list_view.post(request)
@@ -1140,56 +1154,53 @@ class SimpleProjectCreateView(APIView):
                 if section_response.status_code == status.HTTP_200_OK:
                     created_sections.append(section_response.data)
                     section_uid = section_response.data.get('uid')
-                    section_name_to_uid[section_name] = section_uid
-                    section_name_to_tasks[section_name] = [] 
-            
-            if tasks_data:
-                todo_view = ToDoForUserListView()
-                todo_view.user = request.user
-                todo_view.network = get_object_or_404(Network, uid=network_uid)
+                    section_name_to_uid[section["section_name"]] = section_uid
+                    section_name_to_tasks[section["section_name"]] = []
                 
-                for task in tasks_data:
-                    section_name = task.get('section_name')
-                    section_uid = section_name_to_uid.get(section_name)
+                    # Create tasks for each section
+                    todo_view = ToDoForUserListView()
+                    todo_view.user = request.user
+                    todo_view.network = get_object_or_404(Network, uid=network_uid)
                     
-                    if not section_uid:
-                        continue
-                    
-                    task_data = {
-                        "title": task.get("name"),
-                        "network": network_uid,
-                        "project": created_project_uid,
-                        "section": section_uid,
-                        "assigned_user": task.get("assigned_user", request.user.profile.uid),
-                        "estimated_time": task.get("due_date"),
-                        "status": task.get("status", "open")
-                    }
-                    
-                    todo_view.data = task_data
-                    task_response = todo_view.post(request, request.user.username)
-                    
-                    if task_response.status_code == status.HTTP_201_CREATED:
-                        created_tasks.append(task_response.data)
-                        section_name_to_tasks[section_name].append({
-                            "content_type": "todo",
-                            "content_uid": task_response.data.get('uid'),
-                            "order": len(section_name_to_tasks[section_name])  
-                        })
-
+                    for task in section.get("tasks", []):
+                        task_data = {
+                            "title": task.get("task"),
+                            "network": network_uid,
+                            "project": created_project_uid,
+                            "section": section_uid,
+                            "assigned_user": task.get("assigned_user", request.user.profile.uid),
+                            "estimated_time": task.get("due_date"),
+                            "status": task.get("status", "open")
+                        }
+                        
+                        # Create each task
+                        todo_view.data = task_data
+                        task_response = todo_view.post(request, request.user.username)
+                        
+                        if task_response.status_code == status.HTTP_201_CREATED:
+                            created_tasks.append(task_response.data)
+                            section_name_to_tasks[section["section_name"]].append({
+                                "content_type": "todo",
+                                "content_uid": task_response.data.get('uid'),
+                                "order": len(section_name_to_tasks[section["section_name"]])  
+                            })
+            
+            # Update sections with task references
             section_view = SectionDetailView()
             section_view.user = request.user
             section_view.network = get_object_or_404(Network, uid=network_uid)
-            
             updated_sections = []
+            
             for section_name, tasks in section_name_to_tasks.items():
                 section_uid = section_name_to_uid.get(section_name)
                 if section_uid and tasks:
                     update_data = {
                         "name": section_name,
-                        "contents": str(tasks), 
+                        "contents": str(tasks),
                         "project": created_project_uid
                     }
                     
+                    # Update section with tasks
                     section_view.data = update_data
                     section_response = section_view.put(request, section_uid)
                     
@@ -1207,3 +1218,125 @@ class SimpleProjectCreateView(APIView):
                 {"error": str(e)},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+
+
+class EndDaySummary(BaseView,APIViewMixin,APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request, network_uid):
+        try:
+            network = get_object_or_404(Network, pk=network_uid)
+            
+            today = datetime.now().date()
+            print("++++++++++++++++++++++++++++",today)
+            member_data = Member.objects.filter(
+                user=self.request.user, network=network
+            )
+
+            todos = ToDo.objects.filter(
+            network=network
+            ).filter(
+                Q(open_date__date=today) | Q(closed_date__date=today)
+            )
+            task_data = [
+            {
+                "title": todo['title'],
+                "priority": todo['priority'],
+                "status": todo['status'],
+                "created": todo['created'],
+                "closed_date": todo['closed_date'],
+                "mentioned_users" : todo['mentioned_users'],
+            }
+            for todo in ToDoSerializer(todos, many=True).data
+            ]
+            projects = Project.objects.filter(
+                network=network,
+                created__date=today,
+            )
+
+            posts = Post.objects.filter(
+                network=network,
+                created__date=today,
+            )
+            post_data = [
+            {
+                "title": post['title'],
+                "created": post['created'],
+                "status": post['state'],
+                "engagement": {
+                    "likes": post['likes_count']['count'],
+                    "comments": post['comment_count'],
+                    "views": post['view_count'],
+                }
+            }
+            for post in PostSerializer(posts, many=True).data
+            ]
+            comments = Comment.objects.filter(
+                post__in=posts
+            )
+            response_data = {
+                "members": MemberSerializer(member_data, many=True).data,
+                "todos": task_data,
+                "projects": ProjectSerializer(projects, many=True).data,
+                "posts": post_data,
+                "comments": comments,
+            }
+            analysis_project = f""" 
+
+            Given the following JSON data: {response_data}
+
+            Based on the provided JSON data, generate a concise and insightful end day summary paragraph analyzing the user's daily activities across tasks, projects, posts, and comments. 
+            The summary should provide insights into the user’s overall performance, achievements, and areas for potential improvement.
+            Each section of the summary should be organized as follows:
+
+            Task Performance:
+            Summarize the completion status of tasks, noting if the user met or exceeded deadlines.
+            Highlight any tasks that exceeded the estimated time, with brief feedback on time management.
+            If applicable, suggest improvements to enhance productivity or timeliness for future tasks.
+            Project Progress:
+            Identify key projects associated with the completed tasks, briefly summarizing their progress.
+            Note any specific tasks or milestones within projects that require attention to avoid potential delays.
+            Where necessary, recommend actions to keep project timelines on track
+            Engagement and Communication:
+            Summarize the users communication activity, including posts shared and comments made throughout the day.
+            Mention any missed replies or comments that need follow-up, highlighting their relevance to ongoing conversations or projects.
+            Evaluate the users overall engagement level, focusing on the consistency and timeliness of their responses.
+
+            Team Discussions:
+            If applicable, summarize the main topics discussed in team conversations or comments, linking them to relevant projects or goals.
+            Advise the user on staying aligned with team objectives by following up on specific points raised during discussions.
+            Each section should focus on providing actionable insights and avoid unnecessary details like IDs or specific data points, 
+            creating a holistic overview of the users day.
+
+            Example Output Structure:
+
+            Task Performance:
+            “Today, you completed the majority of your tasks on time, although a few tasks exceeded their estimated completion times. 
+            Consider reviewing tomorrow’s schedule to enhance time management.”
+            Project Progress:
+            “Your projects are progressing steadily, but certain tasks may need more attention to avoid delays. 
+            Reviewing these tasks will help ensure on-track project delivery.”
+            Engagement and Communication:
+            “You engaged actively, commenting consistently on posts directed toward you. 
+            There were no missed responses today. Keep up this consistent interaction for stronger team alignment.”
+            Missed Replies:
+            “No responses went unnoticed today.”
+            Team Discussion:
+            “Todays discussions focused on key topics around [core project or goal], aligning with team objectives. 
+            Stay updated to maintain alignment with team priorities.”
+
+            Noted = Create the End day summary of the user and also generate the Overall summary in the first postions and dont use the number of task , post and comments.
+            """
+            session_id = request.GET.get("SessionId", None)
+            payload = {"Text": analysis_project, 
+                       "DomainName": "peerbieinfo36-mpyucv",
+                       "SessionId": session_id
+                       }
+            
+            response = self.send_message(payload)
+            result = {
+                "original_response": response.json(),
+            }
+            return Response(result, status=response.status_code)
+        except Post.DoesNotExist:
+            return Response({"error": "Data not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

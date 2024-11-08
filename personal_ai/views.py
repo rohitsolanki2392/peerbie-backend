@@ -11,7 +11,7 @@ from issues.models import Project, ToDo
 from generic.models import Section
 from issues.serializers import ProjectSerializer, ToDoSerializer
 from generic.serializers import SectionSerializer
-from networks.views.channels import ChannelDetailView, ChannelMemberListView
+from networks.views.channels import ChannelMemberListView
 from networks.views.members import Member, MembershipDetailView,UserActivityLog
 from posts.models import Post
 from users.models import ActivityLog
@@ -23,15 +23,17 @@ from .models import Conversation, Message
 from django.contrib.auth.models import User
 from rest_framework.generics import ListAPIView
 from users.models import Profile
-from networks.serializers import MemberSerializer
-from datetime import datetime
+from networks.serializers import MemberSerializer,ChannelMemberSerializer,ChannelSerializer
+from datetime import datetime,timedelta
 from django.utils import timezone
 from issues.views.projects import ProjectsListView
 from generic.views.sections import SectionsListView,SectionDetailView
 from issues.views.todos import ToDoForUserListView
-from networks.models import Network
+from networks.models import Network,ChannelMember,Channel
 from api.views import BaseView
 from django.db.models import Q
+from django.utils.timezone import now
+
 
 
 
@@ -525,55 +527,76 @@ class CombinedProjectDataView(APIView, APIViewMixin):
 class CombinedTeamDataView(APIView, APIViewMixin):
     permission_classes = (IsAuthenticated,)
 
+    def get_time_threshold(self, time_period):
+            """
+            Calculate the time threshold based on the time period.
+            """
+            today = now()
+            periods = {
+                '1 day': timedelta(days=1),
+                '1 week': timedelta(weeks=1),
+                '1 month': timedelta(days=30),
+                '3 months': timedelta(days=90),
+                '6 months': timedelta(days=180),
+                '1 year': timedelta(days=365),
+            }
+            if time_period in periods:
+                return today - periods[time_period]
+            else:
+                return None  
+
     def get(self, request, channel_uid):
         try:
-            channel_detail_view = ChannelDetailView()
-            channel_detail_view.user = request.user
-            channel_detail_response = channel_detail_view.get(request, channel_uid)
-            channel_details = channel_detail_response.data
-            # List of fields to remove
-            fields_to_remove = [
-                "images",
-                "user_ids",
-                "membership",
-                "state",
-                "moderator",
-                "networkUid",
-                "network",
-                "uid",
-                "postCount",
-                "requestCount",
-                "shareUrl",
-            ]
-            # Remove specified fields
-            for field in fields_to_remove:
-                channel_details.pop(field, None)
-            if "moderator" in channel_details and isinstance(channel_details["moderator"], dict):
-                channel_details["moderator"].pop("images", None)
+            time_period = request.query_params.get('time_period', None)
+            time_threshold = self.get_time_threshold(time_period) if time_period else datetime(1970, 1, 1)
 
-            channel_member_list_view = ChannelMemberListView()
-            channel_member_list_view.request = request
-            channel_member_list_view.user = request.user
-            channel_members_response = channel_member_list_view.get(request, channel_uid=channel_uid)
-            modified_members = channel_members_response.data.get("objects", [])
-            for member in modified_members:
-                member.pop("member_role", None)
-                if "user" in member and "images" in member["user"]:
-                    member["user"].pop("images", None)
+            channel = get_object_or_404(Channel.all_objects.all(), pk=channel_uid)
+            channel_data = ChannelSerializer(instance=channel).data
+            channel_members = ChannelMember.objects.filter(channel=channel_uid,created__gte =time_threshold )
+            channel_members_data= ChannelMemberSerializer(channel_members, many=True)
+            filtered_data = [
+                {
+                    "uid": member.get("uid"),
+                    "bio_line": member.get("bio_line"),
+                    "formatted_role": member.get("formatted_role"),
+                    "member_role": {
+                        "primaryRole": member.get("member_role", {}).get("primaryRole"),
+                        "role": member.get("member_role", {}).get("role"),
+                        "info": member.get("member_role", {}).get("info")
+                    },
+                    "user": member.get("user"),
+                    "joined": member.get("joined"),
+                    "posts_last_seen": member.get("posts_last_seen")
+                }
+                for member in channel_members_data.data
+            ]
+            tasks = ToDo.objects.filter(channel=channel_uid,created__gte =time_threshold)
+            task_details = tasks.values(
+                "title",
+                "created",
+                "in_progress_date",
+                "number_of_opens",
+                "estimated_time",
+                "status",
+            )
+
+            posts = Post.objects.filter(channel=channel_uid,created__gte =time_threshold)
+            post_count = posts.count()
+            post_ids = posts.values_list("uid", flat=True)
+            like_count = Like.objects.filter(post_id__in=post_ids).count()
+            comment_count = Comment.objects.filter(post_id__in=post_ids).count()
 
             combined_data = {
-                "channel_details": channel_detail_response.data,
-                "channel_members": {
-                    "count": channel_members_response.data.get("count"),
-                    "next": channel_members_response.data.get("next"),
-                    "previous": channel_members_response.data.get("previous"),
-                    "offset": channel_members_response.data.get("offset"),
-                    "objects": modified_members,
-                },
+                "channel_details": channel_data,
+                "channel_members": filtered_data,
+                "Task_team_details": task_details,
+                "post_count": post_count,
+                "like_count": like_count,
+                "comment_count": comment_count,
             }
 
             analysis_Team = """
-            Based on the provided Team data (given as a JSON response), please perform the following tasks:
+            Based on the provided Team data (given as a JSON response), please perform the following tasks and the json data is also provide in the based on the time peroid filter:
 
             1. Create a comprehensive Team overview in paragraph form. This overview should include:
             - Team name 
@@ -589,6 +612,12 @@ class CombinedTeamDataView(APIView, APIViewMixin):
             - Key achievements or milestones
             - Areas for improvement or growth
 
+            3. Create the task and post overview of the team based in the json data.
+            - Number of task in team 
+            - Number of complete and due task
+            - Task details based on team 
+            - POst detials
+
             Guidelines:
             - Present all information in clear, concise language suitable for both technical and non-technical readers.
             - Use complete sentences and avoid jargon unless absolutely necessary.
@@ -602,7 +631,6 @@ class CombinedTeamDataView(APIView, APIViewMixin):
             """ + str(
                 combined_data
             )
-
             session_id = request.GET.get("SessionId", None)
             payload = {"Text": analysis_Team, "DomainName": "peerbieinfo36-mpyucv", "SessionId": session_id}
             response = self.send_message(payload)
@@ -611,17 +639,39 @@ class CombinedTeamDataView(APIView, APIViewMixin):
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+
 class CombinedEmployeeDataView(APIView, APIViewMixin):
     permission_classes = (IsAuthenticated,)
+
+    def get_time_threshold(self, time_period):
+            """
+            Calculate the time threshold based on the time period.
+            """
+            today = now()
+            periods = {
+                '1 day': timedelta(days=1),
+                '1 week': timedelta(weeks=1),
+                '1 month': timedelta(days=30),
+                '3 months': timedelta(days=90),
+                '6 months': timedelta(days=180),
+                '1 year': timedelta(days=365),
+            }
+            if time_period in periods:
+                return today - periods[time_period]
+            else:
+                return None  
 
     def get(self, request, network_uid, member_uid):
         try:
             # Get membership details
+            time_period = request.query_params.get('time_period', None)
+            time_threshold = self.get_time_threshold(time_period) if time_period else datetime(1970, 1, 1)
+
             member = get_object_or_404(Member, network_id=network_uid, uid=member_uid)
             member_details = MemberSerializer(member)
 
             # Get member activities
-            activity_detail_view = ActivityLog.objects.filter(member=member)
+            activity_detail_view = ActivityLog.objects.filter(member=member,created__gte=time_threshold)
             activity_data_full = ActivityLogSerializer(activity_detail_view, many=True).data
             filtered_activity_data = []
             for activity in activity_data_full:
@@ -637,7 +687,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                     }
                 )
             # Get post details
-            posts = Post.objects.filter(member=member)
+            posts = Post.objects.filter(member=member,created__gte=time_threshold)
             post_count = posts.count()
             post_ids = posts.values_list("uid", flat=True)
             like_count = Like.objects.filter(post_id__in=post_ids).count()
@@ -645,7 +695,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
 
             # Get project and task details
             projects = Project.objects.filter(
-                network_id=network_uid, visible_users__contains=[request.user.id]
+                network_id=network_uid,created__gte=time_threshold, visible_users__contains=[request.user.id]
             ).annotate_for_user(request.user)
 
             project_serializer = ProjectSerializer(projects, many=True).data
@@ -668,7 +718,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 {field: project.get(field) for field in fields if field in project} for project in project_serializer
             ]
             # Get task details
-            tasks = ToDo.objects.filter(project_id__in=project_ids)
+            tasks = ToDo.objects.filter(project_id__in=project_ids,created__gte=time_threshold)
             task_details = tasks.values(
                 "uid",
                 "title",
@@ -693,30 +743,31 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 "like_count": like_count,
                 "comment_count": comment_count,
             }
+            print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",combined_response)
             analysis_team = """
-                To evaluate the employee's performance, analyze the following JSON data and provide a detailed report of the key details:
+                To evaluate the employee's performance, analyze the following JSON data and provide a detailed report of the key details based on only the available information if not availabe only send no informations:
 
                 **Employee Details:**
-                1. **Title**: (Extract from JSON)
-                2. **Department**: (Extract from JSON)
+                1. **Title**: (Extract from JSON if available)
+                2. **Department**: (Extract from JSON if available)
 
                 **Daily Working Hours**:
                 - Daily Working Hours Throughout the Week (Provide me all days infomation Monday, Tuesday, etc.):
-                - Monday: X hours
-                - Tuesday: X hours
+                - Monday: X hours 
+                - Tuesday: X hours 
                 - etc...
 
                 **Task Performance**:
                 1. **Daily/Weekly Task Change**:
-                - Average Number of Tasks Started Each Day: (Extract from JSON)
-                - Average Number of Tasks Completed Each Day: (Extract from JSON)
-                - Daily Average Task Difference: (Calculated from the above values)
+                - Average Number of Tasks Started Each Day: (Extract from JSON if available)
+                - Average Number of Tasks Completed Each Day: (Extract from JSON if available)
+                - Daily Average Task Difference: (Calculated from the above values if available)
 
                 2. **Tasks Worked on During the Week** (grouped by weekday):
-                - Monday: Task Name (Time Spent, Status: on-time/overdue)
-                - Tuesday: Task Name (Time Spent, Status: on-time/overdue)
-                - etc...(provide me all days infomation)
-
+                - Monday: Task Name (Time Spent, Status: on-time/overdue if available)
+                - Tuesday: Task Name (Time Spent, Status: on-time/overdue if available)
+                - etc...(provide me all days infomation if available)
+ 
                 **Project Overview**:
                 Please list the project and task information for **all projects** in the format below. For each project, provide:
 
@@ -747,15 +798,17 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 - Average Comments per Post: (Extract from JSON)
 
                 **Messaging Activity with Team Members**:
-                - Average Message Exchanges per Week: (Extract from JSON)
+                - Average Message Exchanges per Week: (Extract from JSON if they are available)
 
                 **Important Notes**:
                 - Include only information explicitly provided in the JSON.
                 - Omit any empty or undefined fields.
                 - Present the data in a clear, structured format without any additional comments or assumptions.
-                - For tasks, always include due date and priority level when available.
+                - For tasks, always include due date and priority level if they are available.
+                - Not send this message "Information not available in the provided JSON data" this type message if data not present please remove this field.
 
                 After providing this information,Direct start with the Employee Details,  I'll offer a brief analysis of the employee's performance based on the data and show me round figer values like time and days.
+
 
                 """ + str(
                 combined_response

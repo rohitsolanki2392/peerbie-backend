@@ -315,7 +315,7 @@ class Project_planAPIView(APIView, APIViewMixin):
             - Estimated duration
             - Dependencies (if any)
             - Responsible team member(s)
-            - Username Id (Please avoid generating any random or placeholder username_id. Only create a username_id if it is provided by the stakeholder if not send not generate)
+            - Uid (Please avoid generating any random or placeholder username_id. Only create a username_id if it is provided by the stakeholder if not send not generate)
             Please format the output in a clear, easy-to-read structure.
             For Example :
             Project Plan:
@@ -330,11 +330,11 @@ class Project_planAPIView(APIView, APIViewMixin):
             Task: Organize Kickoff Meeting
             Due Date: 2024-07-10
             Assignee: John Doe
-            Username: 28284b0f-ecb8-4fdf-b3a0-84dc3d0392e3 (Please avoid generating any random or placeholder username_id. Only create a username_id if it is provided by the stakeholder)
+            Uid: 28284b0f-ecb8-4fdf-b3a0-84dc3d0392e3 (Please avoid generating any random or placeholder username_id. Only create a username_id if it is provided by the stakeholder)
             Task: Define Project Scope and Objectives
             Due Date: 2024-07-15
             Assignee: John Doe
-            Username: d18d3d72-b6cb-41a2-94c6-285f4aba31ca
+            Uid: d18d3d72-b6cb-41a2-94c6-285f4aba31ca
             Section Name: User Research and Analysis
             Due Date: 2024-07-31
             Assignee: Emily Davis
@@ -342,11 +342,11 @@ class Project_planAPIView(APIView, APIViewMixin):
             Task: Conduct User Surveys
             Due Date: 2024-07-20
             Assignee: Emily Davis
-            username: 00e06b6a-22b0-4b8a-8f32-7b9684674416
+            Uid: 00e06b6a-22b0-4b8a-8f32-7b9684674416
             Task: Analyze Survey Data
             Due Date: 2024-07-31
             Assignee: Emily Davis
-            username: 2a719a40-3946-402c-a0a0-723c6fc6c7f4
+            Uid: 2a719a40-3946-402c-a0a0-723c6fc6c7f4
             
             Note:- Do not include any additional information, any comments, or extraneous details. Only send the Project plan is needed
             """
@@ -1281,7 +1281,6 @@ class EndDaySummary(BaseView,APIViewMixin,APIView):
             network = get_object_or_404(Network, pk=network_uid)
             
             today = datetime.now().date()
-            print("++++++++++++++++++++++++++++",today)
             member_data = Member.objects.filter(
                 user=self.request.user, network=network
             )
@@ -1294,19 +1293,14 @@ class EndDaySummary(BaseView,APIViewMixin,APIView):
             task_data = [
             {
                 "title": todo['title'],
-                "priority": todo['priority'],
                 "status": todo['status'],
-                "created": todo['created'],
-                "closed_date": todo['closed_date'],
-                "mentioned_users" : todo['mentioned_users'],
             }
             for todo in ToDoSerializer(todos, many=True).data
             ]
             projects = Project.objects.filter(
                 network=network,
                 created__date=today,
-            )
-
+            ).values('name','total_count','section_count')
             posts = Post.objects.filter(
                 network=network,
                 created__date=today,
@@ -1314,8 +1308,6 @@ class EndDaySummary(BaseView,APIViewMixin,APIView):
             post_data = [
             {
                 "title": post['title'],
-                "created": post['created'],
-                "status": post['state'],
                 "engagement": {
                     "likes": post['likes_count']['count'],
                     "comments": post['comment_count'],
@@ -1324,16 +1316,13 @@ class EndDaySummary(BaseView,APIViewMixin,APIView):
             }
             for post in PostSerializer(posts, many=True).data
             ]
-            comments = Comment.objects.filter(
-                post__in=posts
-            )
             response_data = {
                 "members": MemberSerializer(member_data, many=True).data,
                 "todos": task_data,
-                "projects": ProjectSerializer(projects, many=True).data,
+                "projects": projects,
                 "posts": post_data,
-                "comments": comments,
             }
+            print("+++++++++++++++++++++++++++++++++",response_data)
             analysis_project = f""" 
 
             Given the following JSON data: {response_data}
@@ -1378,7 +1367,7 @@ class EndDaySummary(BaseView,APIViewMixin,APIView):
             “Todays discussions focused on key topics around [core project or goal], aligning with team objectives. 
             Stay updated to maintain alignment with team priorities.”
 
-            Noted = Create the End day summary of the user and also generate the Overall summary in the first postions and dont use the number of task , post and comments.
+            Noted = Create the End day summary of the user and also generate the Overall summary in the first postions.
             """
             session_id = request.GET.get("SessionId", None)
             payload = {"Text": analysis_project, 

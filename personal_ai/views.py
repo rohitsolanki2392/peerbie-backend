@@ -258,44 +258,52 @@ class Project_planAPIView(APIView, APIViewMixin):
         project_name = payload.get("Project_name", "Unnamed Project")
         objective = payload.get("Objective", "No objective provided")
         due_date = payload.get("Due_date", "No Due_date provided")
-        stakeholder_id = payload.get("Stockeholders", "No stakeholder provided")
+        stakeholder_ids = payload.get("Stockeholders", "No stakeholder provided")
         member_details = []
-        if stakeholder_id:
-            try:
-                channel_member_list_view = ChannelMemberListView()
-                channel_member_list_view.request = self.request
-                channel_member_list_view.user = self.request.user
-                members_response = channel_member_list_view.get(self.request, channel_uid=stakeholder_id)
-                
-                member_details = [
-                    {
-                        "username": member["user"]["username"],
-                        "name": member["user"]["name"],
-                        "primary_role": member["user"]["primary_role"]
-                    }
-                    for member in members_response.data.get("objects", [])
-                    if "user" in member
-                ]
-                formatted_members = "\n".join([
-                    f"- {member['name']} ({member['primary_role']}) - {member['username']}"
-                    for member in member_details
-                ])
-            except Exception as e:
+        # Check if stakeholder_ids is provided and split by commas for multiple IDs
+        if stakeholder_ids:
+            stakeholder_ids = stakeholder_ids.split(",")  # Split the IDs into a list
+            formatted_members_list = []
+            
+            for stakeholder_id in stakeholder_ids:
                 try:
-                    member = get_object_or_404(Member, uid=stakeholder_id)
-                    member_serialized = MemberSerializer(member).data
-                    member_details = [
+                    channel_member_list_view = ChannelMemberListView()
+                    channel_member_list_view.request = self.request
+                    channel_member_list_view.user = self.request.user
+                    members_response = channel_member_list_view.get(self.request, channel_uid=stakeholder_id.strip())
+                    
+                    # Add each member's details to member_details list
+                    member_details += [
                         {
+                            "username": member["user"]["username"],
+                            "name": member["user"]["name"],
+                            "primary_role": member["user"]["primary_role"]
+                        }
+                        for member in members_response.data.get("objects", [])
+                        if "user" in member
+                    ]
+                except Exception as e:
+                    try:
+                        member = get_object_or_404(Member, uid=stakeholder_id.strip())
+                        member_serialized = MemberSerializer(member).data
+                        member_details.append({
                             "username": member_serialized["user"]["username"],
                             "name": member_serialized["user"]["name"],
                             "primary_role": member_serialized["user"]["primary_role"]
-                        }
-                    ]
-                    formatted_members = f"- {member_serialized['user']['name']} ({member_serialized['user']['primary_role']}) - {member_serialized['user']['username']}"
-                except Exception as e:
-                    formatted_members = "No team members specified"
+                        })
+                    except Exception as e:
+                        # Handle cases where no member is found or there’s an error
+                        formatted_members_list.append("No team members specified for one or more IDs")
+
+            # Format the list of members as a single string
+            formatted_members = "\n".join([
+                f"- {member['name']} ({member['primary_role']}) - {member['username']}"
+                for member in member_details
+            ]) if member_details else "No team members specified"
         else:
             formatted_members = "No team members specified"
+
+        print("````~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~", formatted_members)
         
         response_text = (
             f"Please create a project plan with the following details and don't create the key-point of this informtion :\n"
@@ -315,7 +323,7 @@ class Project_planAPIView(APIView, APIViewMixin):
             - Estimated duration
             - Dependencies (if any)
             - Responsible team member(s)
-            - Uid (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder if not send not generate any Uid)
+            - Uid (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder data if not send not generate any Uid)
             Please format the output in a clear, easy-to-read structure.
             For Example :
             Project Plan:
@@ -346,7 +354,7 @@ class Project_planAPIView(APIView, APIViewMixin):
             Task: Analyze Survey Data
             Due Date: 2024-07-31
             Assignee: Emily Davis
-            Uid: 2a719a40-3946-402c-a0a0-723c6fc6c7f4
+            Uid: 2a719a40-3946-402c-a0a0-723c6fc6c7f4 (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder data if not send not generate any Uid)
             
             Note:- Do not include any additional information, any comments, or extraneous details. Only send the Project plan is needed
             """
@@ -1189,55 +1197,62 @@ class ImportProjectCreateView(APIView):
             section_name_to_uid = {}
             section_name_to_tasks = {}
 
-            # Iterate through sections and tasks
             for section in data.get("sections_and_tasks", []):
-                section_data = {
-                    "name": section.get("section_name"),
-                    "due_date": section.get("due_date"),
-                    "assignee": section.get("assignee"),
-                    "network": network_uid,
-                    "project": created_project_uid
-                }
-                
-                # Create each section
-                sections_list_view.data = section_data
-                sections_list_view.network = get_object_or_404(Network, uid=network_uid)
-                section_response = sections_list_view.post(request)
-                
-                if section_response.status_code == status.HTTP_200_OK:
-                    created_sections.append(section_response.data)
-                    section_uid = section_response.data.get('uid')
-                    section_name_to_uid[section["section_name"]] = section_uid
-                    section_name_to_tasks[section["section_name"]] = []
-                
-                    # Create tasks for each section
-                    todo_view = ToDoForUserListView()
-                    todo_view.user = request.user
-                    todo_view.network = get_object_or_404(Network, uid=network_uid)
+                try:
+                    section_data = {
+                        "name": section.get("section_name"),
+                        "due_date": section.get("due_date"),
+                        "assignee": section.get("assignee"),
+                        "network": network_uid,
+                        "project": created_project_uid
+                    }
                     
-                    for task in section.get("tasks", []):
-                        task_data = {
-                            "title": task.get("task"),
-                            "network": network_uid,
-                            "project": created_project_uid,
-                            "section": section_uid,
-                            "assigned_user": task.get("assigned_user", request.user.profile.uid),
-                            "estimated_time": task.get("due_date"),
-                            "status": task.get("status", "open")
-                        }
+                    # Create each section
+                    sections_list_view.data = section_data
+                    sections_list_view.network = get_object_or_404(Network, uid=network_uid)
+                    section_response = sections_list_view.post(request)
+                    
+                    if section_response.status_code == status.HTTP_200_OK:
+                        created_sections.append(section_response.data)
+                        section_uid = section_response.data.get('uid')
+                        section_name_to_uid[section["section_name"]] = section_uid
+                        section_name_to_tasks[section["section_name"]] = []
+                    
+                        # Create tasks for each section
+                        todo_view = ToDoForUserListView()
+                        todo_view.user = request.user
+                        todo_view.network = get_object_or_404(Network, uid=network_uid)
                         
-                        # Create each task
-                        todo_view.data = task_data
-                        task_response = todo_view.post(request, request.user.username)
-                        
-                        if task_response.status_code == status.HTTP_201_CREATED:
-                            created_tasks.append(task_response.data)
-                            section_name_to_tasks[section["section_name"]].append({
-                                "content_type": "todo",
-                                "content_uid": task_response.data.get('uid'),
-                                "order": len(section_name_to_tasks[section["section_name"]])  
-                            })
-            
+                        for task in section.get("tasks", []):
+                            try:
+                                task_data = {
+                                    "title": task.get("task"),
+                                    "network": network_uid,
+                                    "project": created_project_uid,
+                                    "section": section_uid,
+                                    "assigned_user": task.get("assigned_user", request.user.profile.uid),
+                                    "estimated_time": task.get("due_date"),
+                                    "status": task.get("status", "open")
+                                }
+                                
+                                # Create each task
+                                todo_view.data = task_data
+                                task_response = todo_view.post(request, request.user.username)
+                                
+                                if task_response.status_code == status.HTTP_201_CREATED:
+                                    created_tasks.append(task_response.data)
+                                    section_name_to_tasks[section["section_name"]].append({
+                                        "content_type": "todo",
+                                        "content_uid": task_response.data.get('uid'),
+                                        "order": len(section_name_to_tasks[section["section_name"]])  
+                                    })
+
+                            except Exception as task_error:
+                                print(f"Task creation failed: {task_error}")
+                                continue  
+                except Exception as section_error:
+                    print(f"Section creation failed: {section_error}")
+                    continue  
             # Update sections with task references
             section_view = SectionDetailView()
             section_view.user = request.user

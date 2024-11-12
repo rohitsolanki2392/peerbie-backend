@@ -315,7 +315,7 @@ class Project_planAPIView(APIView, APIViewMixin):
             - Estimated duration
             - Dependencies (if any)
             - Responsible team member(s)
-            - Uid (Please avoid generating any random or placeholder username_id. Only create a username_id if it is provided by the stakeholder if not send not generate)
+            - Uid (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder if not send not generate any Uid)
             Please format the output in a clear, easy-to-read structure.
             For Example :
             Project Plan:
@@ -330,11 +330,11 @@ class Project_planAPIView(APIView, APIViewMixin):
             Task: Organize Kickoff Meeting
             Due Date: 2024-07-10
             Assignee: John Doe
-            Uid: 28284b0f-ecb8-4fdf-b3a0-84dc3d0392e3 (Please avoid generating any random or placeholder username_id. Only create a username_id if it is provided by the stakeholder)
+            Uid: 28284b0f-ecb8-4fdf-b3a0-84dc3d0392e3 (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder if not send not generate any Uid)
             Task: Define Project Scope and Objectives
             Due Date: 2024-07-15
             Assignee: John Doe
-            Uid: d18d3d72-b6cb-41a2-94c6-285f4aba31ca
+            Uid: d18d3d72-b6cb-41a2-94c6-285f4aba31ca (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder if not send not generate any Uid)
             Section Name: User Research and Analysis
             Due Date: 2024-07-31
             Assignee: Emily Davis
@@ -342,7 +342,7 @@ class Project_planAPIView(APIView, APIViewMixin):
             Task: Conduct User Surveys
             Due Date: 2024-07-20
             Assignee: Emily Davis
-            Uid: 00e06b6a-22b0-4b8a-8f32-7b9684674416
+            Uid: 00e06b6a-22b0-4b8a-8f32-7b9684674416 (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder if not send not generate any Uid)
             Task: Analyze Survey Data
             Due Date: 2024-07-31
             Assignee: Emily Davis

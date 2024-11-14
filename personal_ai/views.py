@@ -71,7 +71,7 @@ class MemoryAPIView(APIView, APIViewMixin):
 
     def post(self, request):
         try:
-            network_uid = request.data.get("Network_uid")
+            network_uid = request.data.get("network_uid")
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
@@ -100,7 +100,7 @@ class MessageAPIView(APIView, APIViewMixin):
         API endpoint to send messages.
         """
         try:
-            network_uid = request.data.get("Network_uid")
+            network_uid = request.data.get("network_uid")
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
@@ -132,7 +132,7 @@ class AIMessageAPIView(APIView, APIViewMixin):
         API endpoint to send messages.
         """
         try:
-            network_uid = request.data.get("Network_uid")
+            network_uid = request.data.get("network_uid")
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
@@ -164,7 +164,7 @@ class UrlAPIView(APIView, APIViewMixin):
 
     def post(self, request):
         try:
-            network_uid = request.data.get("Network_uid")
+            network_uid = request.data.get("network_uid")
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
@@ -190,7 +190,7 @@ class SummarizeAPIView(APIView, APIViewMixin):
         API endpoint to send Summarize [Text,store=True].
         """
         try:
-            network_uid = request.data.get("Network_uid")
+            network_uid = request.data.get("network_uid")
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
@@ -226,7 +226,7 @@ class BetterTextAPIView(APIView, APIViewMixin):
         API endpoint to send Better_text [Text,store=True].
         """
         try:
-            network_uid = request.data.get("Network_uid")
+            network_uid = request.data.get("network_uid")
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
@@ -262,7 +262,7 @@ class WritePostAPIView(APIView, APIViewMixin):
         API endpoint to send Write Post.
         """
         try:
-            network_uid = request.data.get("Network_uid")
+            network_uid = request.data.get("network_uid")
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
@@ -298,7 +298,7 @@ class Project_planAPIView(APIView, APIViewMixin):
         API endpoint to send a Write Project plan.
         """
         try:
-            network_uid = request.data.get("Network_uid")
+            network_uid = request.data.get("network_uid")
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
@@ -468,7 +468,7 @@ class Task_planAPIView(APIView, APIViewMixin):
         API endpoint to send a Write Task plan.
         """
         try:
-            network_uid = request.data.get("Network_uid")
+            network_uid = request.data.get("network_uid")
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
@@ -550,7 +550,7 @@ class CombinedProjectDataView(APIView, APIViewMixin):
 
     def get(self, request, project_uid):
         try:
-            network_uid = request.GET.get("Network_uid") 
+            network_uid = request.GET.get("network_uid") 
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -660,7 +660,7 @@ class CombinedTeamDataView(APIView, APIViewMixin):
         try:
             time_period = request.query_params.get('time_period', None)
             time_threshold = self.get_time_threshold(time_period) if time_period else datetime(1970, 1, 1)
-            network_uid = request.GET.get("Network_uid") 
+            network_uid = request.GET.get("network_uid") 
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -962,7 +962,7 @@ class SuggestProjectTask(APIView, APIViewMixin):
 
     def get(self, request, project_uid):
         try:
-            network_uid = request.GET.get("Network_uid")
+            network_uid = request.GET.get("network_uid")
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
 

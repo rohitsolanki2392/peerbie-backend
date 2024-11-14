@@ -279,6 +279,8 @@ class NetworkAdmin(admin.ModelAdmin):
                     "and_package_name",
                     "ios_package_name",
                     "app_url",
+                    "ai_conf",
+                    "ai_enabled",
                 ]
             },
         ),

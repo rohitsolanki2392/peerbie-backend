@@ -351,6 +351,11 @@ class Network(GeoObject, CacheableMixin):
     # Used to store albato informations
     integration_data = models.JSONField(null=True, blank=True)
 
+    ai_conf = models.JSONField(null=True, blank=True)
+    ai_enabled = models.BooleanField(default=False)
+    
+    
+
     def __str__(self):
         return self.name
 

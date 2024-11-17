@@ -71,7 +71,18 @@ class MemoryAPIView(APIView, APIViewMixin):
 
     def post(self, request):
         try:
+            network_uid = request.data.get("network_uid")
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            ai_config_name = network.ai_conf
             payload = json.loads(request.body)
+            payload["DomainName"] = ai_config_name
             response = self.send_request(MM_API_URL, payload)
             return Response(response.json(), status=response.status_code)
         except Exception as e:
@@ -89,7 +100,18 @@ class MessageAPIView(APIView, APIViewMixin):
         API endpoint to send messages.
         """
         try:
+            network_uid = request.data.get("network_uid")
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            ai_config_name = network.ai_conf
             payload = json.loads(request.body)
+            payload["DomainName"] = ai_config_name
             response = self.send_request(MS_API_URL, payload)
             return Response(response.json(), status=response.status_code)
         except Exception as e:
@@ -110,7 +132,18 @@ class AIMessageAPIView(APIView, APIViewMixin):
         API endpoint to send messages.
         """
         try:
+            network_uid = request.data.get("network_uid")
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            ai_config_name = network.ai_conf
             payload = json.loads(request.body)
+            payload["DomainName"] = ai_config_name
             response = self.send_request(AIMS_API_URL, payload)
             return Response(response.json(), status=response.status_code)
         except Exception as e:
@@ -131,7 +164,18 @@ class UrlAPIView(APIView, APIViewMixin):
 
     def post(self, request):
         try:
+            network_uid = request.data.get("network_uid")
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            ai_config_name = network.ai_conf
             payload = json.loads(request.body)
+            payload["DomainName"] = ai_config_name
             response = self.send_request(UU_API_URL, payload)
             return Response(response.json(), status=response.status_code)
         except Exception as e:
@@ -146,9 +190,18 @@ class SummarizeAPIView(APIView, APIViewMixin):
         API endpoint to send Summarize [Text,store=True].
         """
         try:
+            network_uid = request.data.get("network_uid")
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            ai_config_name = network.ai_conf
             payload = json.loads(request.body)
-            payload["DomainName"] = "peerbieinfo36-mpyucv"
-
+            payload["DomainName"] = ai_config_name
             if payload.get("store", False):
                 response = self.memory_store(payload)
             else:
@@ -173,8 +226,18 @@ class BetterTextAPIView(APIView, APIViewMixin):
         API endpoint to send Better_text [Text,store=True].
         """
         try:
+            network_uid = request.data.get("network_uid")
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            ai_config_name = network.ai_conf
             payload = json.loads(request.body)
-            payload["DomainName"] = "peerbieinfo36-mpyucv"
+            payload["DomainName"] = ai_config_name
             if payload.get("store", False):
                 response = self.memory_store(payload)
             else:
@@ -199,8 +262,18 @@ class WritePostAPIView(APIView, APIViewMixin):
         API endpoint to send Write Post.
         """
         try:
+            network_uid = request.data.get("network_uid")
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            ai_config_name = network.ai_conf
             payload = json.loads(request.body)
-            payload["DomainName"] = "peerbieinfo36-mpyucv"
+            payload["DomainName"] = ai_config_name
             if payload.get("store", False):
                 response = self.memory_store(payload)
             else:
@@ -225,8 +298,18 @@ class Project_planAPIView(APIView, APIViewMixin):
         API endpoint to send a Write Project plan.
         """
         try:
+            network_uid = request.data.get("network_uid")
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            ai_config_name = network.ai_conf
             payload = json.loads(request.body)
-            payload["DomainName"] = "peerbieinfo36-mpyucv"
+            payload["DomainName"] = ai_config_name
             current_date = datetime.now().strftime("%Y-%m-%d")
             if "Re_generate_name" in payload:
                 response_text = self.Re_generate_name(payload)
@@ -385,8 +468,18 @@ class Task_planAPIView(APIView, APIViewMixin):
         API endpoint to send a Write Task plan.
         """
         try:
+            network_uid = request.data.get("network_uid")
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            ai_config_name = network.ai_conf
             payload = json.loads(request.body)
-            payload["DomainName"] = "peerbieinfo36-mpyucv"
+            payload["DomainName"] = ai_config_name
             if "Re_generate_name" in payload:
                 response_text = self.re_generate_name(payload)
                 payload["Text"] = response_text
@@ -457,12 +550,22 @@ class CombinedProjectDataView(APIView, APIViewMixin):
 
     def get(self, request, project_uid):
         try:
+            network_uid = request.GET.get("network_uid") 
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            ai_config_name = network.ai_conf
             project = get_object_or_404(
                 Project.objects.filter(uid=project_uid, visible_users__contains=[request.user.id]).annotate_for_user(
                     request.user
                 )
             )
-
             sections = Section.objects.filter(project=project)
             todo = ToDo.objects.filter(project=project)
 
@@ -524,7 +627,7 @@ class CombinedProjectDataView(APIView, APIViewMixin):
             analysis_project += str(combined_data)
 
             session_id = request.GET.get("SessionId", None)
-            payload = {"Text": analysis_project, "DomainName": "peerbieinfo36-mpyucv", "SessionId": session_id}
+            payload = {"Text": analysis_project, "DomainName": ai_config_name, "SessionId": session_id}
             response = self.send_message(payload)
             return Response({"original_response": response.json()}, status=response.status_code)
 
@@ -557,6 +660,17 @@ class CombinedTeamDataView(APIView, APIViewMixin):
         try:
             time_period = request.query_params.get('time_period', None)
             time_threshold = self.get_time_threshold(time_period) if time_period else datetime(1970, 1, 1)
+            network_uid = request.GET.get("network_uid") 
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            ai_config_name = network.ai_conf
 
             channel = get_object_or_404(Channel.all_objects.all(), pk=channel_uid)
             channel_data = ChannelSerializer(instance=channel).data
@@ -640,7 +754,7 @@ class CombinedTeamDataView(APIView, APIViewMixin):
                 combined_data
             )
             session_id = request.GET.get("SessionId", None)
-            payload = {"Text": analysis_Team, "DomainName": "peerbieinfo36-mpyucv", "SessionId": session_id}
+            payload = {"Text": analysis_Team, "DomainName": ai_config_name, "SessionId": session_id}
             response = self.send_message(payload)
             return Response({"original_response": response.json()}, status=response.status_code)
         except Exception as e:
@@ -674,6 +788,13 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
             # Get membership details
             time_period = request.query_params.get('time_period', None)
             time_threshold = self.get_time_threshold(time_period) if time_period else datetime(1970, 1, 1)
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            ai_config_name = network.ai_conf
 
             member = get_object_or_404(Member, network_id=network_uid, uid=member_uid)
             member_details = MemberSerializer(member)
@@ -823,7 +944,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
             )
 
             session_id = request.GET.get("SessionId", None)
-            payload = {"Text": analysis_team, "DomainName": "peerbieinfo36-mpyucv", "SessionId": session_id}
+            payload = {"Text": analysis_team, "DomainName": ai_config_name, "SessionId": session_id}
             response = self.send_message(payload)
             if response.status_code == 200:
                 return Response({"original_response": response.json()}, status=status.HTTP_200_OK)
@@ -841,6 +962,17 @@ class SuggestProjectTask(APIView, APIViewMixin):
 
     def get(self, request, project_uid):
         try:
+            network_uid = request.GET.get("network_uid")
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            ai_config_name = network.ai_conf
             project = get_object_or_404(
                 Project.objects.filter(uid=project_uid, visible_users__contains=[request.user.id]).annotate_for_user(
                     request.user
@@ -861,7 +993,7 @@ class SuggestProjectTask(APIView, APIViewMixin):
             """ + str(
                 project_data
             )
-            payload = {"Text": analysis_project, "DomainName": "peerbieinfo36-mpyucv"}
+            payload = {"Text": analysis_project, "DomainName": ai_config_name}
             response = self.send_message(payload)
             return Response({"original_response": response.json()}, status=response.status_code)
 
@@ -874,6 +1006,17 @@ class SummarizeProjectDataView(APIView, APIViewMixin):
 
     def get(self, request, project_uid):
         try:
+            network_uid = request.GET.get("network_uid")
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            ai_config_name = network.ai_conf
             project = get_object_or_404(
                 Project.objects.filter(uid=project_uid, visible_users__contains=[request.user.id]).annotate_for_user(
                     request.user
@@ -914,7 +1057,7 @@ class SummarizeProjectDataView(APIView, APIViewMixin):
                 """ + str(
                 combined_data
             )
-            payload = {"Text": analysis_project, "DomainName": "peerbieinfo36-mpyucv"}
+            payload = {"Text": analysis_project, "DomainName": ai_config_name}
             response = self.send_message(payload)
             return Response({"original_response": response.json()}, status=response.status_code)
         except Exception as e:
@@ -928,6 +1071,16 @@ class Createcommentai(APIView, APIViewMixin):
         try:
             comment = request.data.get("comment")
             username = request.data.get("user_name")
+            network_uid = request.data.get("network_uid")
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            ai_config_name = network.ai_conf
             if not comment:
                 return Response({"error": "comment field is required"}, status=status.HTTP_400_BAD_REQUEST)
             post = get_object_or_404(Post, uid=post_uid)
@@ -964,7 +1117,7 @@ class Createcommentai(APIView, APIViewMixin):
                 Please Use this prompt and create the response on based on this prompt only.
                 """
 
-            payload = {"Text": analysis_project, "DomainName": "peerbieinfo36-mpyucv"}
+            payload = {"Text": analysis_project, "DomainName": ai_config_name}
             response = self.send_message(payload)
             result = {
                 "original_response": response.json(),
@@ -982,6 +1135,16 @@ class SaveConversationView(APIView):
         username = request.data.get("username")
         conversation_id = request.data.get("conversation_id")
         messages = request.data.get("messages")
+        network_uid = request.data.get("network_uid")
+        if not network_uid:
+            return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        network = get_object_or_404(Network, uid=network_uid)
+        if not network.ai_enabled:
+            return Response(
+                {"error": "Buy Peerbie AI"},
+                status=status.HTTP_403_FORBIDDEN
+            )
 
         try:
             profile = get_object_or_404(Profile, uid=username)
@@ -1022,6 +1185,16 @@ class LastConversationsView(ListAPIView):
 
     def list(self, request, *args, **kwargs):
         try:
+            network_uid = request.GET.get("network_uid")
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
             queryset = self.get_queryset()
             if queryset is None:
                 return Response({"error": "User not found"}, status=status.HTTP_404_NOT_FOUND)
@@ -1046,6 +1219,15 @@ class GetConversationByIdView(APIView):
 
     def get(self, request, conversation_id, *args, **kwargs):
         try:
+            network_uid = request.GET.get("network_uid")            
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
             conversation = Conversation.objects.get(conversation_id=conversation_id)
 
             messages = Message.objects.filter(conversation=conversation).order_by("timestamp")
@@ -1069,6 +1251,15 @@ class UnsaveConversationView(APIView):
 
     def delete(self, request, conversation_id, *args, **kwargs):
         try:
+            network_uid = request.data.get("network_uid")
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
             conversation = Conversation.objects.get(conversation_id=conversation_id)
 
             Message.objects.filter(conversation=conversation).delete()
@@ -1090,6 +1281,15 @@ class UploadFileMemory(APIView, APIViewMixin):
 
     def post(self, request):
         try:
+            network_uid = request.data.get("network_uid")
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
             files = request.FILES.get("file")
             payload = request.data.get("message_request")
             response = self.send_to_memory_api(files, payload)
@@ -1117,6 +1317,16 @@ class AskChatGpt(APIView, APIViewMixin):
         Ask ChatGpt API endpoint to send messages askchatgpt/.
         """
         try:
+            network_uid = request.data.get("network_uid")
+            
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
             payload = json.loads(request.body)
             response = self.send_request(AC_API_URL, payload)
             return Response(response.json(), status=response.status_code)
@@ -1134,6 +1344,17 @@ class AskGoogle(APIView, APIViewMixin):
         AskGoogle API endpoint 'askgoogle/' to send messages.
         """
         try:
+            network_uid = request.data.get("network_uid")
+            
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
             payload = json.loads(request.body)
 
             if not payload:
@@ -1168,6 +1389,13 @@ class ImportProjectCreateView(APIView):
     
     def post(self, request, network_uid):
         try:
+            network = get_object_or_404(Network, pk=network_uid)
+            
+            if not network.ai_enabled or not network.ai_conf:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
             data = request.data      
             project_data = {
                 "name": request.data.get("project_name"),
@@ -1294,12 +1522,16 @@ class EndDaySummary(BaseView,APIViewMixin,APIView):
     def get(self, request, network_uid):
         try:
             network = get_object_or_404(Network, pk=network_uid)
-            
+            if not network.ai_enabled or not network.ai_conf:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            ai_config_name = network.ai_conf
             today = datetime.now().date()
             member_data = Member.objects.filter(
                 user=self.request.user, network=network
             )
-
             todos = ToDo.objects.filter(
             network=network
             ).filter(
@@ -1386,7 +1618,7 @@ class EndDaySummary(BaseView,APIViewMixin,APIView):
             """
             session_id = request.GET.get("SessionId", None)
             payload = {"Text": analysis_project, 
-                       "DomainName": "peerbieinfo36-mpyucv",
+                       "DomainName": ai_config_name,
                        "SessionId": session_id
                        }
             

@@ -296,7 +296,7 @@ class UserSerializer(BaseModelSerializer):
             "username": obj.profile.uid,
             "first_name": obj.first_name,
             "last_name": obj.last_name,
-            "images": ImageSerializer(obj.profile.images.all(), many=True).data,
+            "images": ImageSerializer(obj.profile.images.all()[:1], many=True).data,
             "userId": obj.id,
             "name": obj.profile.get_full_name,
             "email": obj.email,

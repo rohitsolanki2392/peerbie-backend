@@ -32,8 +32,7 @@ from folders.models import FolderContentsQuerySet
 from geo.models import Address, GeoDataSource, City
 from folders.models import Folder, ToDoList
 from posts.models import Post
-
-# from issues.models import Issue, Customer, Project, Product
+from issues.models import Issue, Customer, Project, Product, ToDo
 
 from api.exceptions import ErrorPermissions, ErrorBadRequest
 
@@ -768,72 +767,104 @@ def update_visible_users(content):
 
 @task
 def update_visible_users_with_member_creation(member_uid, channel_uid):
+    from manageable_apps.models import CustomApp
+
     member = Member.objects.get(uid=member_uid)
     network = member.network
     posts = network.posts_network.exclude(visible_users=[member.user_id])
     posts = get_privacy_filtered_results(member, posts, member.user, channel_uid)
 
+    post_list = []
     for content in posts:
         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
         content.visible_users = list(user_ids)
-        content.save()
-        posts.update(modified=F("created"))
+        # content.save()
+        post_list.append(content)
+    Post.objects.bulk_update(post_list, ["visible_users"], batch_size=500)
+    # posts.update(modified=F("created"))
 
     folders = Folder.objects.filter(network=network).exclude(visible_users=[member.user_id])
     folders = get_privacy_filtered_results(member, folders, member.user, channel_uid)
+    folder_list = []
     for content in folders:
         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
         content.visible_users = list(user_ids)
-        content.save()
+        # content.save()
+        folder_list.append(content)
+    Folder.objects.bulk_update(folder_list, ["visible_users"], batch_size=500)
 
     todolists = ToDoList.objects.filter(network=network).exclude(visible_users=[member.user_id])
     todolists = get_privacy_filtered_results(member, todolists, member.user, channel_uid)
+    todo_list = []
     for content in todolists:
         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
         content.visible_users = list(user_ids)
-        content.save()
+        # content.save()
+        todo_list.append(content)
+    ToDoList.objects.bulk_update(todo_list, ["visible_users"], batch_size=500)
 
     issues = network.network_issue.exclude(visible_users=[member.user_id])
     issues = get_privacy_filtered_results(member, issues, member.user, channel_uid)
+    issue_list = []
     for content in issues:
         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
         content.visible_users = list(user_ids)
-        content.save()
+        # content.save()
+        issue_list.append(content)
+    Issue.objects.bulk_update(issue_list, ["visible_users"], batch_size=500)
 
     products = network.network_products.exclude(visible_users=[member.user_id])
     products = get_privacy_filtered_results(member, products, member.user, channel_uid)
+    product_list = []
     for content in products:
         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
         content.visible_users = list(user_ids)
-        content.save()
+        # content.save()
+        product_list.append(content)
+    Product.objects.bulk_update(product_list, ["visible_users"], batch_size=500)
 
     projects = network.network_project.exclude(visible_users=[member.user_id])
     projects = get_privacy_filtered_results(member, projects, member.user, channel_uid)
+    project_list = []
     for content in projects:
         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
         content.visible_users = list(user_ids)
-        content.save()
+        # content.save()
+        project_list.append(content)
+
+    Project.objects.bulk_update(project_list, ["visible_users"], batch_size=500)
 
     todos = network.network_todo.exclude(visible_users=[member.user_id])
     todos = get_privacy_filtered_results(member, todos, member.user, channel_uid)
+    todo_list = []
     for content in todos:
         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
         content.visible_users = list(user_ids)
-        content.save()
+        # content.save()
+        todo_list.append(content)
+    ToDo.objects.bulk_update(todo_list, ["visible_users"], batch_size=500)
 
     customers = network.network_customer.exclude(visible_users=[member.user_id])
     customers = get_privacy_filtered_results(member, customers, member.user, channel_uid)
+    customer_list = []
     for content in customers:
         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
         content.visible_users = list(user_ids)
-        content.save()
+        # content.save()
+        customer_list.append(content)
+
+    Customer.objects.bulk_update(customer_list, ["visible_users"], batch_size=500)
 
     apps = network.custom_customapp.exclude(visible_users=[member.user_id])
     apps = get_privacy_filtered_results(member, apps, member.user, channel_uid)
+    app_list = []
     for content in apps:
         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
         content.visible_users = list(user_ids)
-        content.save()
+        # content.save()
+        app_list.append(content)
+
+    CustomApp.objects.bulk_update(app_list, ["visible_users"], batch_size=500)
 
 
 def get_datetime_from_ts(ts):
@@ -867,13 +898,13 @@ def get_datetime_from_ts(ts):
 #     except Exception as e:
 #         print("Error calling mailchip : ", e)
 
-    # try:
-    #     print("Calling mailchimp >>>>", data)
-    #     mailchimp = Client()
-    #     mailchimp.set_config({"api_key": settings.MAILCHIMP_API_KEY, "server": "us20"})
-    #     list_id = "4e922a7a1c"
-    #     response = mailchimp.lists.add_list_member(list_id, data)
-    #     print(response)
-    #     print("User Added to Mailchimp")
-    # except Exception as e:
-    #     print("Error calling mailchip : ", e)
+# try:
+#     print("Calling mailchimp >>>>", data)
+#     mailchimp = Client()
+#     mailchimp.set_config({"api_key": settings.MAILCHIMP_API_KEY, "server": "us20"})
+#     list_id = "4e922a7a1c"
+#     response = mailchimp.lists.add_list_member(list_id, data)
+#     print(response)
+#     print("User Added to Mailchimp")
+# except Exception as e:
+#     print("Error calling mailchip : ", e)

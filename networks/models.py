@@ -351,8 +351,12 @@ class Network(GeoObject, CacheableMixin):
     # Used to store albato informations
     integration_data = models.JSONField(null=True, blank=True)
 
-    ai_conf = models.JSONField(null=True, blank=True)
-    ai_enabled = models.BooleanField(default=False)
+    ai_conf = models.JSONField(null=True, blank=True, help_text=(
+            "Configuration for AI integration. Example: "
+            '{"api_key": "your_api_key_here", "domain_name": "your_domain_name_here"}'
+        ))
+    ai_enabled = models.BooleanField(default=False, help_text="Enable or disable AI functionality for this network.")
+    
     
     
 

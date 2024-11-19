@@ -634,6 +634,7 @@ FCM_SERVER_KEY_PATH = "/home/peerbie/peerbie-89383-firebase-adminsdk-v4r6c-2ffac
 MM_API_URL = "https://api.personal.ai/v1/memory"
 AIMS_API_URL = "https://api.personal.ai/v1/message"
 MS_API_URL = "https://api-enterprise.personal.ai/v1/message"
+MSS_API_URL = "https://api-enterprise.personal.ai/v1/message/stream"
 UU_API_URL = "https://api.personal.ai/v1/upload"
 UF_API_URL = "https://api.personal.ai/v1/upload-file"
 AC_API_URL = "https://api-enterprise.personal.ai/v1/instruction?cmd=chatgpt"

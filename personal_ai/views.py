@@ -33,6 +33,8 @@ from networks.models import Network,ChannelMember,Channel
 from api.views import BaseView
 from django.db.models import Q
 from django.utils.timezone import now
+from django.http import StreamingHttpResponse
+
 
 
 
@@ -45,6 +47,7 @@ UU_API_URL = settings.UU_API_URL
 UF_API_URL = settings.UF_API_URL
 AC_API_URL = settings.AC_API_URL
 AG_API_URL = settings.AG_API_URL
+MSS_API_URL = settings.MSS_API_URL
 
 
 
@@ -55,6 +58,7 @@ class APIViewMixin:
         """Send data to the Memory API endpoint."""
         payload = json.dumps(payload)
         headers = {"Content-Type": "application/json", "x-api-key": api_key}
+        print("++++++++++++++++++++++++++",headers,"###########",payload)
         response = requests.post(url, headers=headers, data=payload)
         return response
 
@@ -65,6 +69,10 @@ class APIViewMixin:
     def send_message(self, payload,api_key):
         message_api_view = MessageAPIView()
         return message_api_view.send_request(MS_API_URL, payload,api_key)
+    
+    def send_message_streaming(self, payload, api_key):
+        message_api_view = MessageAPIView()
+        return message_api_view.send_request(MSS_API_URL,payload,api_key)
 
 
 class MemoryAPIView(APIView, APIViewMixin):
@@ -231,9 +239,9 @@ class SummarizeAPIView(APIView, APIViewMixin):
                     "Please provide a brief, focused summary of the following text in a single paragraph. Concentrate on the most essential ideas and key points, omitting any unnecessary details. Do not include any introductory statements or additional comments. Aim for a concise yet comprehensive overview that captures the core message of the original text:"
                     + payload["Text"]
                 )
-                response = self.send_message(payload,api_key)
+                response = self.send_message_streaming(payload,api_key)
 
-            return Response(response.json(), status=response.status_code)
+            return StreamingHttpResponse(response, content_type="application/json", status=status.HTTP_200_OK)
         except json.JSONDecodeError:
             return Response({"error": "Invalid JSON format."}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:

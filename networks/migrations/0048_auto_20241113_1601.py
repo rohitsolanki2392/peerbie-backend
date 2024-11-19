@@ -6,66 +6,18 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('networks', '0047_auto_20241007_1536'),
+        ("networks", "0047_auto_20241007_1536"),
     ]
 
     operations = [
-        migrations.RemoveField(
-            model_name='member',
-            name='formatted_role_en',
-        ),
-        migrations.RemoveField(
-            model_name='member',
-            name='formatted_role_hi',
-        ),
-        migrations.RemoveField(
-            model_name='member',
-            name='formatted_role_ja',
-        ),
-        migrations.RemoveField(
-            model_name='member',
-            name='formatted_role_tr',
-        ),
-        migrations.RemoveField(
-            model_name='member',
-            name='primary_role_en',
-        ),
-        migrations.RemoveField(
-            model_name='member',
-            name='primary_role_hi',
-        ),
-        migrations.RemoveField(
-            model_name='member',
-            name='primary_role_ja',
-        ),
-        migrations.RemoveField(
-            model_name='member',
-            name='primary_role_tr',
-        ),
-        migrations.RemoveField(
-            model_name='network',
-            name='name_en',
-        ),
-        migrations.RemoveField(
-            model_name='network',
-            name='name_hi',
-        ),
-        migrations.RemoveField(
-            model_name='network',
-            name='name_ja',
-        ),
-        migrations.RemoveField(
-            model_name='network',
-            name='name_tr',
-        ),
         migrations.AddField(
-            model_name='network',
-            name='ai_conf',
+            model_name="network",
+            name="ai_conf",
             field=models.JSONField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='network',
-            name='ai_enabled',
+            model_name="network",
+            name="ai_enabled",
             field=models.BooleanField(default=False),
         ),
     ]

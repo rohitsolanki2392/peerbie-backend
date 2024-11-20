@@ -12,7 +12,7 @@ from generic.models import Section
 from issues.serializers import ProjectSerializer, ToDoSerializer
 from generic.serializers import SectionSerializer
 from networks.views.channels import ChannelMemberListView
-from networks.views.members import Member, MembershipDetailView,UserActivityLog
+from networks.views.members import Member, MembershipDetailView, UserActivityLog
 from posts.models import Post
 from users.models import ActivityLog
 from users.serializers import ActivityLogSerializer
@@ -23,20 +23,17 @@ from .models import Conversation, Message
 from django.contrib.auth.models import User
 from rest_framework.generics import ListAPIView
 from users.models import Profile
-from networks.serializers import MemberSerializer,ChannelMemberSerializer,ChannelSerializer
-from datetime import datetime,timedelta
+from networks.serializers import MemberSerializer, ChannelMemberSerializer, ChannelSerializer
+from datetime import datetime, timedelta
 from django.utils import timezone
 from issues.views.projects import ProjectsListView
-from generic.views.sections import SectionsListView,SectionDetailView
+from generic.views.sections import SectionsListView, SectionDetailView
 from issues.views.todos import ToDoForUserListView
-from networks.models import Network,ChannelMember,Channel
+from networks.models import Network, ChannelMember, Channel
 from api.views import BaseView
 from django.db.models import Q
 from django.utils.timezone import now
 from django.http import StreamingHttpResponse
-
-
-
 
 
 # API_KEY = settings.API_KEY
@@ -50,29 +47,26 @@ AG_API_URL = settings.AG_API_URL
 MSS_API_URL = settings.MSS_API_URL
 
 
-
-
 class APIViewMixin:
 
-    def send_request(self, url, payload,api_key):
+    def send_request(self, url, payload, api_key, streaming=False):
         """Send data to the Memory API endpoint."""
         payload = json.dumps(payload)
         headers = {"Content-Type": "application/json", "x-api-key": api_key}
-        print("++++++++++++++++++++++++++",headers,"###########",payload)
-        response = requests.post(url, headers=headers, data=payload)
+        response = requests.post(url, headers=headers, data=payload, stream=streaming)
         return response
 
-    def memory_store(self, payload,api_key):
+    def memory_store(self, payload, api_key):
         memory_api_view = MemoryAPIView()
-        return memory_api_view.send_request(MM_API_URL, payload,api_key)
+        return memory_api_view.send_request(MM_API_URL, payload, api_key)
 
-    def send_message(self, payload,api_key):
+    def send_message(self, payload, api_key):
         message_api_view = MessageAPIView()
-        return message_api_view.send_request(MS_API_URL, payload,api_key)
-    
+        return message_api_view.send_request(MS_API_URL, payload, api_key)
+
     def send_message_streaming(self, payload, api_key):
         message_api_view = MessageAPIView()
-        return message_api_view.send_request(MSS_API_URL,payload,api_key)
+        return message_api_view.send_request(MSS_API_URL, payload, api_key, streaming=True)
 
 
 class MemoryAPIView(APIView, APIViewMixin):
@@ -86,10 +80,7 @@ class MemoryAPIView(APIView, APIViewMixin):
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
             domain_name = ai_conf.get("domain_name")
@@ -97,7 +88,7 @@ class MemoryAPIView(APIView, APIViewMixin):
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
             payload["DomainName"] = domain_name
-            response = self.send_request(MM_API_URL, payload,api_key)
+            response = self.send_request(MM_API_URL, payload, api_key)
             return Response(response.json(), status=response.status_code)
         except Exception as e:
             return Response(
@@ -119,10 +110,7 @@ class MessageAPIView(APIView, APIViewMixin):
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
             domain_name = ai_conf.get("domain_name")
@@ -130,7 +118,7 @@ class MessageAPIView(APIView, APIViewMixin):
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
             payload["DomainName"] = domain_name
-            response = self.send_request(MS_API_URL, payload,api_key)
+            response = self.send_request(MS_API_URL, payload, api_key)
             return Response(response.json(), status=response.status_code)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -155,10 +143,7 @@ class AIMessageAPIView(APIView, APIViewMixin):
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
             domain_name = ai_conf.get("domain_name")
@@ -191,10 +176,7 @@ class UrlAPIView(APIView, APIViewMixin):
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
             domain_name = ai_conf.get("domain_name")
@@ -221,10 +203,7 @@ class SummarizeAPIView(APIView, APIViewMixin):
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
             domain_name = ai_conf.get("domain_name")
@@ -233,15 +212,15 @@ class SummarizeAPIView(APIView, APIViewMixin):
             payload = json.loads(request.body)
             payload["DomainName"] = domain_name
             if payload.get("store", False):
-                response = self.memory_store(payload,api_key)
+                response = self.memory_store(payload, api_key)
             else:
                 payload["Text"] = (
                     "Please provide a brief, focused summary of the following text in a single paragraph. Concentrate on the most essential ideas and key points, omitting any unnecessary details. Do not include any introductory statements or additional comments. Aim for a concise yet comprehensive overview that captures the core message of the original text:"
                     + payload["Text"]
                 )
-                response = self.send_message_streaming(payload,api_key)
+                response = self.send_message_streaming(payload, api_key)
 
-            return StreamingHttpResponse(response, content_type="application/json", status=status.HTTP_200_OK)
+            return StreamingHttpResponse(response, content_type="application/json")
         except json.JSONDecodeError:
             return Response({"error": "Invalid JSON format."}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
@@ -261,10 +240,7 @@ class BetterTextAPIView(APIView, APIViewMixin):
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
             domain_name = ai_conf.get("domain_name")
@@ -273,13 +249,13 @@ class BetterTextAPIView(APIView, APIViewMixin):
             payload = json.loads(request.body)
             payload["DomainName"] = domain_name
             if payload.get("store", False):
-                response = self.memory_store(payload,api_key)
+                response = self.memory_store(payload, api_key)
             else:
                 payload["Text"] = (
                     "Please better this text, focusing on grammar, clarity, and conciseness. Do not add any additional comments or introductory statements. Provide only the improved text: "
                     + payload["Text"]
                 )
-                response = self.send_message(payload,api_key)
+                response = self.send_message(payload, api_key)
 
             return Response(response.json(), status=response.status_code)
         except json.JSONDecodeError:
@@ -301,10 +277,7 @@ class WritePostAPIView(APIView, APIViewMixin):
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
             domain_name = ai_conf.get("domain_name")
@@ -313,13 +286,13 @@ class WritePostAPIView(APIView, APIViewMixin):
             payload = json.loads(request.body)
             payload["DomainName"] = domain_name
             if payload.get("store", False):
-                response = self.memory_store(payload,api_key)
+                response = self.memory_store(payload, api_key)
             else:
                 payload["Text"] = (
                     "Generate a brief description suitable for a post on the following topic. Focus solely on the topic, providing relevant information and key points. Do not include any introductory statements, questions, or concluding remarks: "
                     + payload["Text"]
                 )
-                response = self.send_message(payload,api_key)
+                response = self.send_message(payload, api_key)
 
             return Response(response.json(), status=response.status_code)
         except json.JSONDecodeError:
@@ -341,10 +314,7 @@ class Project_planAPIView(APIView, APIViewMixin):
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
             domain_name = ai_conf.get("domain_name")
@@ -356,19 +326,19 @@ class Project_planAPIView(APIView, APIViewMixin):
             if "Re_generate_name" in payload:
                 response_text = self.Re_generate_name(payload)
                 payload["Text"] = response_text
-                response = self.send_message(payload,api_key)
+                response = self.send_message(payload, api_key)
             elif "Re_generate_section" in payload:
                 response_text = self.Re_generate_section(payload)
                 payload["Text"] = response_text
-                response = self.send_message(payload,api_key)
+                response = self.send_message(payload, api_key)
             elif "Re_generate_task" in payload:
                 response_text = self.Re_generate_task(payload)
                 payload["Text"] = response_text
-                response = self.send_message(payload,api_key)
+                response = self.send_message(payload, api_key)
             else:
                 response_text = self.create_project_request_text(payload, current_date)
                 payload["Text"] = response_text
-                response = self.send_message(payload,api_key)
+                response = self.send_message(payload, api_key)
 
             return Response(
                 {"original_response": response.json(), "current_date": current_date}, status=response.status_code
@@ -389,20 +359,20 @@ class Project_planAPIView(APIView, APIViewMixin):
         if stakeholder_ids:
             stakeholder_ids = stakeholder_ids.split(",")  # Split the IDs into a list
             formatted_members_list = []
-            
+
             for stakeholder_id in stakeholder_ids:
                 try:
                     channel_member_list_view = ChannelMemberListView()
                     channel_member_list_view.request = self.request
                     channel_member_list_view.user = self.request.user
                     members_response = channel_member_list_view.get(self.request, channel_uid=stakeholder_id.strip())
-                    
+
                     # Add each member's details to member_details list
                     member_details += [
                         {
                             "username": member["user"]["username"],
                             "name": member["user"]["name"],
-                            "primary_role": member["user"]["primary_role"]
+                            "primary_role": member["user"]["primary_role"],
                         }
                         for member in members_response.data.get("objects", [])
                         if "user" in member
@@ -411,25 +381,33 @@ class Project_planAPIView(APIView, APIViewMixin):
                     try:
                         member = get_object_or_404(Member, uid=stakeholder_id.strip())
                         member_serialized = MemberSerializer(member).data
-                        member_details.append({
-                            "username": member_serialized["user"]["username"],
-                            "name": member_serialized["user"]["name"],
-                            "primary_role": member_serialized["user"]["primary_role"]
-                        })
+                        member_details.append(
+                            {
+                                "username": member_serialized["user"]["username"],
+                                "name": member_serialized["user"]["name"],
+                                "primary_role": member_serialized["user"]["primary_role"],
+                            }
+                        )
                     except Exception as e:
                         # Handle cases where no member is found or there’s an error
                         formatted_members_list.append("No team members specified for one or more IDs")
 
             # Format the list of members as a single string
-            formatted_members = "\n".join([
-                f"- {member['name']} ({member['primary_role']}) - {member['username']}"
-                for member in member_details
-            ]) if member_details else "No team members specified"
+            formatted_members = (
+                "\n".join(
+                    [
+                        f"- {member['name']} ({member['primary_role']}) - {member['username']}"
+                        for member in member_details
+                    ]
+                )
+                if member_details
+                else "No team members specified"
+            )
         else:
             formatted_members = "No team members specified"
 
         print("````~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~", formatted_members)
-        
+
         response_text = (
             f"Please create a project plan with the following details and don't create the key-point of this informtion :\n"
             f"Name: {project_name}\n"
@@ -515,10 +493,7 @@ class Task_planAPIView(APIView, APIViewMixin):
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
             domain_name = ai_conf.get("domain_name")
@@ -529,13 +504,13 @@ class Task_planAPIView(APIView, APIViewMixin):
             if "Re_generate_name" in payload:
                 response_text = self.re_generate_name(payload)
                 payload["Text"] = response_text
-                response = self.send_message(payload,api_key)
+                response = self.send_message(payload, api_key)
             elif "Re_generate_description" in payload:
                 response_text = self.generate_description(payload)
                 payload["Text"] = response_text
                 response = self.send_message(payload)
             elif "Re_generate_subtask" in payload:
-                response_text = self.generate_sub_task(payload,api_key)
+                response_text = self.generate_sub_task(payload, api_key)
                 payload["Text"] = response_text
                 response = self.send_message(payload)
             else:
@@ -596,16 +571,13 @@ class CombinedProjectDataView(APIView, APIViewMixin):
 
     def get(self, request, project_uid):
         try:
-            network_uid = request.GET.get("network_uid") 
+            network_uid = request.GET.get("network_uid")
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
 
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
             domain_name = ai_conf.get("domain_name")
@@ -678,7 +650,7 @@ class CombinedProjectDataView(APIView, APIViewMixin):
 
             session_id = request.GET.get("SessionId", None)
             payload = {"Text": analysis_project, "DomainName": domain_name, "SessionId": session_id}
-            response = self.send_message(payload,api_key)
+            response = self.send_message(payload, api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
 
         except Exception as e:
@@ -689,37 +661,34 @@ class CombinedTeamDataView(APIView, APIViewMixin):
     permission_classes = (IsAuthenticated,)
 
     def get_time_threshold(self, time_period):
-            """
-            Calculate the time threshold based on the time period.
-            """
-            today = now()
-            periods = {
-                '1 day': timedelta(days=1),
-                '1 week': timedelta(weeks=1),
-                '1 month': timedelta(days=30),
-                '3 months': timedelta(days=90),
-                '6 months': timedelta(days=180),
-                '1 year': timedelta(days=365),
-            }
-            if time_period in periods:
-                return today - periods[time_period]
-            else:
-                return None  
+        """
+        Calculate the time threshold based on the time period.
+        """
+        today = now()
+        periods = {
+            "1 day": timedelta(days=1),
+            "1 week": timedelta(weeks=1),
+            "1 month": timedelta(days=30),
+            "3 months": timedelta(days=90),
+            "6 months": timedelta(days=180),
+            "1 year": timedelta(days=365),
+        }
+        if time_period in periods:
+            return today - periods[time_period]
+        else:
+            return None
 
     def get(self, request, channel_uid):
         try:
-            time_period = request.query_params.get('time_period', None)
+            time_period = request.query_params.get("time_period", None)
             time_threshold = self.get_time_threshold(time_period) if time_period else datetime(1970, 1, 1)
-            network_uid = request.GET.get("network_uid") 
+            network_uid = request.GET.get("network_uid")
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
 
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
             domain_name = ai_conf.get("domain_name")
@@ -728,8 +697,8 @@ class CombinedTeamDataView(APIView, APIViewMixin):
 
             channel = get_object_or_404(Channel.all_objects.all(), pk=channel_uid)
             channel_data = ChannelSerializer(instance=channel).data
-            channel_members = ChannelMember.objects.filter(channel=channel_uid,created__gte =time_threshold )
-            channel_members_data= ChannelMemberSerializer(channel_members, many=True)
+            channel_members = ChannelMember.objects.filter(channel=channel_uid, created__gte=time_threshold)
+            channel_members_data = ChannelMemberSerializer(channel_members, many=True)
             filtered_data = [
                 {
                     "uid": member.get("uid"),
@@ -738,15 +707,15 @@ class CombinedTeamDataView(APIView, APIViewMixin):
                     "member_role": {
                         "primaryRole": member.get("member_role", {}).get("primaryRole"),
                         "role": member.get("member_role", {}).get("role"),
-                        "info": member.get("member_role", {}).get("info")
+                        "info": member.get("member_role", {}).get("info"),
                     },
                     "user": member.get("user"),
                     "joined": member.get("joined"),
-                    "posts_last_seen": member.get("posts_last_seen")
+                    "posts_last_seen": member.get("posts_last_seen"),
                 }
                 for member in channel_members_data.data
             ]
-            tasks = ToDo.objects.filter(channel=channel_uid,created__gte =time_threshold)
+            tasks = ToDo.objects.filter(channel=channel_uid, created__gte=time_threshold)
             task_details = tasks.values(
                 "title",
                 "created",
@@ -756,7 +725,7 @@ class CombinedTeamDataView(APIView, APIViewMixin):
                 "status",
             )
 
-            posts = Post.objects.filter(channel=channel_uid,created__gte =time_threshold)
+            posts = Post.objects.filter(channel=channel_uid, created__gte=time_threshold)
             post_count = posts.count()
             post_ids = posts.values_list("uid", flat=True)
             like_count = Like.objects.filter(post_id__in=post_ids).count()
@@ -809,45 +778,41 @@ class CombinedTeamDataView(APIView, APIViewMixin):
             )
             session_id = request.GET.get("SessionId", None)
             payload = {"Text": analysis_Team, "DomainName": domain_name, "SessionId": session_id}
-            response = self.send_message(payload,api_key)
+            response = self.send_message(payload, api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
 
 
 class CombinedEmployeeDataView(APIView, APIViewMixin):
     permission_classes = (IsAuthenticated,)
 
     def get_time_threshold(self, time_period):
-            """
-            Calculate the time threshold based on the time period.
-            """
-            today = now()
-            periods = {
-                '1 day': timedelta(days=1),
-                '1 week': timedelta(weeks=1),
-                '1 month': timedelta(days=30),
-                '3 months': timedelta(days=90),
-                '6 months': timedelta(days=180),
-                '1 year': timedelta(days=365),
-            }
-            if time_period in periods:
-                return today - periods[time_period]
-            else:
-                return None  
+        """
+        Calculate the time threshold based on the time period.
+        """
+        today = now()
+        periods = {
+            "1 day": timedelta(days=1),
+            "1 week": timedelta(weeks=1),
+            "1 month": timedelta(days=30),
+            "3 months": timedelta(days=90),
+            "6 months": timedelta(days=180),
+            "1 year": timedelta(days=365),
+        }
+        if time_period in periods:
+            return today - periods[time_period]
+        else:
+            return None
 
     def get(self, request, network_uid, member_uid):
         try:
             # Get membership details
-            time_period = request.query_params.get('time_period', None)
+            time_period = request.query_params.get("time_period", None)
             time_threshold = self.get_time_threshold(time_period) if time_period else datetime(1970, 1, 1)
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
             domain_name = ai_conf.get("domain_name")
@@ -858,7 +823,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
             member_details = MemberSerializer(member)
 
             # Get member activities
-            activity_detail_view = ActivityLog.objects.filter(member=member,created__gte=time_threshold)
+            activity_detail_view = ActivityLog.objects.filter(member=member, created__gte=time_threshold)
             activity_data_full = ActivityLogSerializer(activity_detail_view, many=True).data
             filtered_activity_data = []
             for activity in activity_data_full:
@@ -874,7 +839,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                     }
                 )
             # Get post details
-            posts = Post.objects.filter(member=member,created__gte=time_threshold)
+            posts = Post.objects.filter(member=member, created__gte=time_threshold)
             post_count = posts.count()
             post_ids = posts.values_list("uid", flat=True)
             like_count = Like.objects.filter(post_id__in=post_ids).count()
@@ -882,7 +847,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
 
             # Get project and task details
             projects = Project.objects.filter(
-                network_id=network_uid,created__gte=time_threshold, visible_users__contains=[request.user.id]
+                network_id=network_uid, created__gte=time_threshold, visible_users__contains=[request.user.id]
             ).annotate_for_user(request.user)
 
             project_serializer = ProjectSerializer(projects, many=True).data
@@ -905,7 +870,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 {field: project.get(field) for field in fields if field in project} for project in project_serializer
             ]
             # Get task details
-            tasks = ToDo.objects.filter(project_id__in=project_ids,created__gte=time_threshold)
+            tasks = ToDo.objects.filter(project_id__in=project_ids, created__gte=time_threshold)
             task_details = tasks.values(
                 "uid",
                 "title",
@@ -930,7 +895,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 "like_count": like_count,
                 "comment_count": comment_count,
             }
-            print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",combined_response)
+            print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!", combined_response)
             analysis_team = """
                 To evaluate the employee's performance, analyze the following JSON data and provide a detailed report of the key details based on only the available information if not availabe only send no informations:
 
@@ -1003,7 +968,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
 
             session_id = request.GET.get("SessionId", None)
             payload = {"Text": analysis_team, "DomainName": domain_name, "SessionId": session_id}
-            response = self.send_message(payload,api_key)
+            response = self.send_message(payload, api_key)
             if response.status_code == 200:
                 return Response({"original_response": response.json()}, status=status.HTTP_200_OK)
             else:
@@ -1026,10 +991,7 @@ class SuggestProjectTask(APIView, APIViewMixin):
 
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
             domain_name = ai_conf.get("domain_name")
@@ -1056,7 +1018,7 @@ class SuggestProjectTask(APIView, APIViewMixin):
                 project_data
             )
             payload = {"Text": analysis_project, "DomainName": domain_name}
-            response = self.send_message(payload,api_key)
+            response = self.send_message(payload, api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
 
         except Exception as e:
@@ -1074,10 +1036,7 @@ class SummarizeProjectDataView(APIView, APIViewMixin):
 
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
             domain_name = ai_conf.get("domain_name")
@@ -1124,7 +1083,7 @@ class SummarizeProjectDataView(APIView, APIViewMixin):
                 combined_data
             )
             payload = {"Text": analysis_project, "DomainName": domain_name}
-            response = self.send_message(payload,api_key)
+            response = self.send_message(payload, api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -1142,10 +1101,7 @@ class Createcommentai(APIView, APIViewMixin):
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
             domain_name = ai_conf.get("domain_name")
@@ -1188,7 +1144,7 @@ class Createcommentai(APIView, APIViewMixin):
                 """
 
             payload = {"Text": analysis_project, "DomainName": domain_name}
-            response = self.send_message(payload,api_key)
+            response = self.send_message(payload, api_key)
             result = {
                 "original_response": response.json(),
             }
@@ -1211,10 +1167,7 @@ class SaveConversationView(APIView):
 
         network = get_object_or_404(Network, uid=network_uid)
         if not network.ai_enabled:
-            return Response(
-                {"error": "Buy Peerbie AI"},
-                status=status.HTTP_403_FORBIDDEN
-            )
+            return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
 
         try:
             profile = get_object_or_404(Profile, uid=username)
@@ -1261,10 +1214,7 @@ class LastConversationsView(ListAPIView):
 
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             queryset = self.get_queryset()
             if queryset is None:
                 return Response({"error": "User not found"}, status=status.HTTP_404_NOT_FOUND)
@@ -1289,15 +1239,12 @@ class GetConversationByIdView(APIView):
 
     def get(self, request, conversation_id, *args, **kwargs):
         try:
-            network_uid = request.GET.get("network_uid")            
+            network_uid = request.GET.get("network_uid")
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             conversation = Conversation.objects.get(conversation_id=conversation_id)
 
             messages = Message.objects.filter(conversation=conversation).order_by("timestamp")
@@ -1314,7 +1261,7 @@ class GetConversationByIdView(APIView):
 
         except Conversation.DoesNotExist:
             return Response({"error": "Conversation not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
+
 
 class UnsaveConversationView(APIView):
     permission_classes = [IsAuthenticated]
@@ -1326,10 +1273,7 @@ class UnsaveConversationView(APIView):
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             conversation = Conversation.objects.get(conversation_id=conversation_id)
 
             Message.objects.filter(conversation=conversation).delete()
@@ -1344,7 +1288,6 @@ class UnsaveConversationView(APIView):
             return Response({"error": f"An error occurred: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-
 class UploadFileMemory(APIView, APIViewMixin):
     permission_classes = (IsAuthenticated,)
     """API endpoint to store the file in he personal ai memory stack"""
@@ -1356,10 +1299,7 @@ class UploadFileMemory(APIView, APIViewMixin):
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             files = request.FILES.get("file")
             payload = request.data.get("message_request")
             ai_conf = network.ai_conf
@@ -1374,7 +1314,7 @@ class UploadFileMemory(APIView, APIViewMixin):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
-    def send_to_memory_api(self, files, payload,api_key):
+    def send_to_memory_api(self, files, payload, api_key):
         url = UF_API_URL
         headers = {"x-api-key": api_key}
         data = {"message_request": payload}
@@ -1392,21 +1332,18 @@ class AskChatGpt(APIView, APIViewMixin):
         """
         try:
             network_uid = request.data.get("network_uid")
-            
+
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
             if not api_key:
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
-            response = self.send_request(AC_API_URL, payload,api_key)
+            response = self.send_request(AC_API_URL, payload, api_key)
             return Response(response.json(), status=response.status_code)
         except Exception as e:
             return Response(
@@ -1423,16 +1360,13 @@ class AskGoogle(APIView, APIViewMixin):
         """
         try:
             network_uid = request.data.get("network_uid")
-            
+
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
 
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
             if not api_key:
@@ -1442,7 +1376,7 @@ class AskGoogle(APIView, APIViewMixin):
             if not payload:
                 return Response({"error": "Please enter the text to ask Google."}, status=status.HTTP_400_BAD_REQUEST)
 
-            response = self.send_request(AG_API_URL, payload,api_key)
+            response = self.send_request(AG_API_URL, payload, api_key)
 
             if response.status_code == 200:
                 return Response(response.json(), status=response.status_code)
@@ -1468,46 +1402,43 @@ class ImportProjectCreateView(APIView):
     Creates a project, sections, tasks, and updates sections with task references
     URL: /api/network/<network_uid>/import_project_plan/
     """
-    
+
     def post(self, request, network_uid):
         try:
             network = get_object_or_404(Network, pk=network_uid)
-            
+
             if not network.ai_enabled or not network.ai_conf:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
             if not api_key:
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
-            data = request.data      
+            data = request.data
             project_data = {
                 "name": request.data.get("project_name"),
                 "start_date": timezone.now().date().isoformat(),
-                "end_date": request.data.get("project_due_date")
+                "end_date": request.data.get("project_due_date"),
             }
             if not project_data["name"]:
                 return Response({"error": "Project name is required."}, status=status.HTTP_400_BAD_REQUEST)
-            
+
             request._full_data = project_data
             project_view = ProjectsListView()
             project_view.user = request.user
             project_view.data = project_data
-            
+
             project_response = project_view.post(request, network_uid)
-            
+
             if project_response.status_code != status.HTTP_200_OK:
                 return project_response
-            
-            created_project_uid = project_response.data.get('uid')
-            
+
+            created_project_uid = project_response.data.get("uid")
+
             sections_list_view = SectionsListView()
             sections_list_view.user = request.user
             created_sections = []
             created_tasks = []
-            
+
             section_name_to_uid = {}
             section_name_to_tasks = {}
 
@@ -1518,25 +1449,25 @@ class ImportProjectCreateView(APIView):
                         "due_date": section.get("due_date"),
                         "assignee": section.get("assignee"),
                         "network": network_uid,
-                        "project": created_project_uid
+                        "project": created_project_uid,
                     }
-                    
+
                     # Create each section
                     sections_list_view.data = section_data
                     sections_list_view.network = get_object_or_404(Network, uid=network_uid)
                     section_response = sections_list_view.post(request)
-                    
+
                     if section_response.status_code == status.HTTP_200_OK:
                         created_sections.append(section_response.data)
-                        section_uid = section_response.data.get('uid')
+                        section_uid = section_response.data.get("uid")
                         section_name_to_uid[section["section_name"]] = section_uid
                         section_name_to_tasks[section["section_name"]] = []
-                    
+
                         # Create tasks for each section
                         todo_view = ToDoForUserListView()
                         todo_view.user = request.user
                         todo_view.network = get_object_or_404(Network, uid=network_uid)
-                        
+
                         for task in section.get("tasks", []):
                             try:
                                 task_data = {
@@ -1546,112 +1477,101 @@ class ImportProjectCreateView(APIView):
                                     "section": section_uid,
                                     "assigned_user": task.get("assigned_user", request.user.profile.uid),
                                     "estimated_time": task.get("due_date"),
-                                    "status": task.get("status", "open")
+                                    "status": task.get("status", "open"),
                                 }
-                                
+
                                 # Create each task
                                 todo_view.data = task_data
                                 task_response = todo_view.post(request, request.user.username)
-                                
+
                                 if task_response.status_code == status.HTTP_201_CREATED:
                                     created_tasks.append(task_response.data)
-                                    section_name_to_tasks[section["section_name"]].append({
-                                        "content_type": "todo",
-                                        "content_uid": task_response.data.get('uid'),
-                                        "order": len(section_name_to_tasks[section["section_name"]])  
-                                    })
+                                    section_name_to_tasks[section["section_name"]].append(
+                                        {
+                                            "content_type": "todo",
+                                            "content_uid": task_response.data.get("uid"),
+                                            "order": len(section_name_to_tasks[section["section_name"]]),
+                                        }
+                                    )
 
                             except Exception as task_error:
                                 print(f"Task creation failed: {task_error}")
-                                continue  
+                                continue
                 except Exception as section_error:
                     print(f"Section creation failed: {section_error}")
-                    continue  
+                    continue
             # Update sections with task references
             section_view = SectionDetailView()
             section_view.user = request.user
             section_view.network = get_object_or_404(Network, uid=network_uid)
             updated_sections = []
-            
+
             for section_name, tasks in section_name_to_tasks.items():
                 section_uid = section_name_to_uid.get(section_name)
                 if section_uid and tasks:
-                    update_data = {
-                        "name": section_name,
-                        "contents": str(tasks),
-                        "project": created_project_uid
-                    }
-                    
+                    update_data = {"name": section_name, "contents": str(tasks), "project": created_project_uid}
+
                     # Update section with tasks
                     section_view.data = update_data
                     section_response = section_view.put(request, section_uid)
-                    
+
                     if section_response.status_code == status.HTTP_200_OK:
                         updated_sections.append(section_response.data)
-            
-            return Response({
-                "project": project_response.data,
-                "sections": updated_sections if updated_sections else created_sections,
-                "tasks": created_tasks
-            }, status=status.HTTP_200_OK)
-            
-        except Exception as e:
+
             return Response(
-                {"error": str(e)},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                {
+                    "project": project_response.data,
+                    "sections": updated_sections if updated_sections else created_sections,
+                    "tasks": created_tasks,
+                },
+                status=status.HTTP_200_OK,
             )
 
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-class EndDaySummary(BaseView,APIViewMixin,APIView):
+
+class EndDaySummary(BaseView, APIViewMixin, APIView):
     permission_classes = (IsAuthenticated,)
 
     def get(self, request, network_uid):
         try:
             network = get_object_or_404(Network, pk=network_uid)
             if not network.ai_enabled or not network.ai_conf:
-                return Response(
-                    {"error": "Buy Peerbie AI"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
             domain_name = ai_conf.get("domain_name")
             if not api_key:
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
             today = datetime.now().date()
-            member_data = Member.objects.filter(
-                user=self.request.user, network=network
-            )
-            todos = ToDo.objects.filter(
-            network=network
-            ).filter(
-                Q(open_date__date=today) | Q(closed_date__date=today)
-            )
+            member_data = Member.objects.filter(user=self.request.user, network=network)
+            todos = ToDo.objects.filter(network=network).filter(Q(open_date__date=today) | Q(closed_date__date=today))
             task_data = [
-            {
-                "title": todo['title'],
-                "status": todo['status'],
-            }
-            for todo in ToDoSerializer(todos, many=True).data
+                {
+                    "title": todo["title"],
+                    "status": todo["status"],
+                }
+                for todo in ToDoSerializer(todos, many=True).data
             ]
             projects = Project.objects.filter(
                 network=network,
                 created__date=today,
-            ).values('name','total_count','section_count')
+            ).values("name", "total_count", "section_count")
             posts = Post.objects.filter(
                 network=network,
                 created__date=today,
             )
             post_data = [
-            {
-                "title": post['title'],
-                "engagement": {
-                    "likes": post['likes_count']['count'],
-                    "comments": post['comment_count'],
-                    "views": post['view_count'],
+                {
+                    "title": post["title"],
+                    "engagement": {
+                        "likes": post["likes_count"]["count"],
+                        "comments": post["comment_count"],
+                        "views": post["view_count"],
+                    },
                 }
-            }
-            for post in PostSerializer(posts, many=True).data
+                for post in PostSerializer(posts, many=True).data
             ]
             response_data = {
                 "members": MemberSerializer(member_data, many=True).data,
@@ -1659,7 +1579,7 @@ class EndDaySummary(BaseView,APIViewMixin,APIView):
                 "projects": projects,
                 "posts": post_data,
             }
-            print("+++++++++++++++++++++++++++++++++",response_data)
+            print("+++++++++++++++++++++++++++++++++", response_data)
             analysis_project = f""" 
 
             Given the following JSON data: {response_data}
@@ -1707,12 +1627,9 @@ class EndDaySummary(BaseView,APIViewMixin,APIView):
             Noted = Create the End day summary of the user and also generate the Overall summary in the first postions.
             """
             session_id = request.GET.get("SessionId", None)
-            payload = {"Text": analysis_project, 
-                       "DomainName": domain_name,
-                       "SessionId": session_id
-                       }
-            
-            response = self.send_message(payload,api_key)
+            payload = {"Text": analysis_project, "DomainName": domain_name, "SessionId": session_id}
+
+            response = self.send_message(payload, api_key)
             result = {
                 "original_response": response.json(),
             }

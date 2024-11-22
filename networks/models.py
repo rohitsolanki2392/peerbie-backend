@@ -357,11 +357,36 @@ class Network(GeoObject, CacheableMixin):
         ))
     ai_enabled = models.BooleanField(default=False, help_text="Enable or disable AI functionality for this network.")
     
-    
-    
 
     def __str__(self):
         return self.name
+    
+
+    @property
+    def add_default_ai_configuration(self):
+        """
+        Add default AI configuration and enable AI feature.
+        """
+        default_config = {
+            "api_key": "_mkAt1oXFmCzd4JdayQpAuUkksuvErS2",  # Replace with actual default API key
+            "domain_name": "peerbieinfo36-mpyucv"  # Replace with actual default domain
+        
+        }
+        self.ai_conf = default_config
+        self.ai_enabled = True
+        self.save(update_fields=['ai_conf', 'ai_enabled'])
+        
+        return True
+    
+    @property
+    def clear_ai_configuration(self):
+        """
+        Clear AI configuration and disable AI feature.
+        """
+        self.ai_conf = None
+        self.ai_enabled = False
+        self.save(update_fields=['ai_conf', 'ai_enabled'])
+        return True
 
     @property
     def integration_enabled(self):

@@ -362,7 +362,6 @@ class Network(GeoObject, CacheableMixin):
         return self.name
     
 
-    @property
     def add_default_ai_configuration(self):
         """
         Add default AI configuration and enable AI feature.
@@ -378,7 +377,6 @@ class Network(GeoObject, CacheableMixin):
         
         return True
     
-    @property
     def clear_ai_configuration(self):
         """
         Clear AI configuration and disable AI feature.

@@ -659,6 +659,7 @@ class SubscriptionTemplateAdmin(admin.ModelAdmin):
                     "renewal_freequency",
                     "trial_period",
                     "stripe_price_id",
+                    "is_add_on"
                 )
             },
         ),

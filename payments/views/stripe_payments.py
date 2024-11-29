@@ -933,6 +933,7 @@ class SubscriptionViews(BaseView):
             raise ErrorBadRequest("Invalid network")
         network = get_object_or_404(Network, uid=network_uid)
         subscriptions = SubscriptionTemplate.objects.filter(
+            is_add_on=False,
             network_type__iexact=str(network.network_type)
         ).exclude(
             subscription_type=SubscriptionTemplate.SubscriptionTypes.INDIVIDUAL.value

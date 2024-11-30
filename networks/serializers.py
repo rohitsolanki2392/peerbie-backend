@@ -206,6 +206,7 @@ class NetworkBaseSerializer(BaseModelSerializer):
             "subscription_plan": (
                 current_plan.subscription_template.summarized if current_plan.subscription_template else None
             ),
+            "add_ons": current_plan.add_ons,
             "trial_end": trial_end,
             "cancel_at": current_plan.cancel_at,
             "purchased_plan": current_plan.subscription_created_date != current_plan.termination_request_date,

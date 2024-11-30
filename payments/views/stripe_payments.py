@@ -933,17 +933,18 @@ class SubscriptionViews(BaseView):
             raise ErrorBadRequest("Invalid network")
         network = get_object_or_404(Network, uid=network_uid)
         subscriptions = SubscriptionTemplate.objects.filter(
-            is_add_on=False,
             network_type__iexact=str(network.network_type)
         ).exclude(
             subscription_type=SubscriptionTemplate.SubscriptionTypes.INDIVIDUAL.value
         )
-        subscription_templates = [template.summarized for template in subscriptions]
+        subscription_templates = [template.summarized for template in subscriptions if not template.is_add_on]
+        add_ons = [template.summarized for template in subscriptions if template.is_add_on]
         customer_id = request.user.profile.get_stripe_customer_id()
         if subscription_templates:
             return JsonResponse(
                 {
                     "subscription_templates": subscription_templates,
+                    "add_ons": add_ons,
                     "stripe_key": settings.STRIPE_PUBLISHABLE_KEY,
                     "stripe_customer_id": customer_id,
                     "user": UserSerializer(
@@ -967,6 +968,7 @@ class SubscriptionViews(BaseView):
 
         network_uid = request.POST.get("network")
         subscription_template_id = request.POST.get("subscription_template")
+        add_ons = request.POST.get("add_on", [])
         network = get_object_or_404(Network, uid=network_uid)
         subscription_template = get_object_or_404(
             SubscriptionTemplate, uid=subscription_template_id
@@ -1112,7 +1114,7 @@ class SubscriptionViews(BaseView):
                     subscription_template,
                     subscription_period,
                     payment_method_id,
-                    coupon_code=stripe_coupon_code,
+                    coupon_code=stripe_coupon_code
                 )
                 if coupon_obj:
                     current_plan.save_coupon_transaction(
@@ -1120,12 +1122,15 @@ class SubscriptionViews(BaseView):
                         coupon=coupon_obj,
                         subscription_period=subscription_period,
                     )
+                # Handle addons
+                success, error_list = current_plan.handle_add_on(add_ons)
+
                 try:
                     current_plan.delete_from_cache()
                 except Exception as e:
                     print(e)
                 if response:
-                    response.data.update({"actions": actions})
+                    response.data.update({"actions": actions, "addons": {"success": success, "errors": error_list, "add_ons": current_plan.add_ons}})
                     return response
             else:
                 response = subscription_template.purchase_subscription(
@@ -1156,6 +1161,9 @@ class SubscriptionViews(BaseView):
                 current_plan = NetworkCurrentPlan.objects.filter(
                     network=network, stripe_subscription_id__isnull=False
                 ).first()
+
+                # Handle addons for new plan
+                success, error_list = current_plan.handle_add_on(add_ons)
                 try:
                     current_plan.delete_from_cache()
                 except Exception as e:
@@ -1172,6 +1180,7 @@ class SubscriptionViews(BaseView):
                         {
                             "subscription_stripe_data": summarized_data,
                             "invoice": summarized_data.get("invoice"),
+                            "addons": {"success": success, "errors": error_list, "add_ons": current_plan.add_ons}
                         }
                     )
                 send_sales_mail.delay(

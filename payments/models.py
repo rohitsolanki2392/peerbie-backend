@@ -1190,6 +1190,7 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
     source = models.CharField(
         choices=PAYMENT_SOURCE_CHOICES, default=STRIPE, max_length=20
     )
+    add_ons = models.JSONField(null=True, blank=True)
 
     @property
     def status(self):
@@ -2071,6 +2072,73 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
                 data["invoice"] = {}
             data["total_amount"] = total_amount
             return data
+
+    def handle_add_on(self, add_ons=[]):
+        # add_ons = [{"id": "prod_RJ8DN8S5jyc19P", "quantity": 10 },
+        #   {"id": "prod_RJ87OPaVlPWtQH", "quantity": 10,}]
+        # Add ons are handled similar to subscription.
+        # In the stripe everything is handled as a subscription item
+        # Add ons are handled in a similar way. If an add on is added,
+        # it is added to subscription items. if add_ons is empty, this will remove the add ons.
+
+        current_plan = self.get_subscription_from_stripe()
+        current_subscriptions = current_plan.get('items', {}).get('data', [])
+        # all_prices = [item['price']['id'] for item in current_subscriptions]
+        # get price ids for yearly and monthly subscription to get the subscription item id for network plan.
+        # This is used to keep the network plan and handle the add ons.
+        renewal_frequency = None
+        current_subscription_prices = [item[0] for item in self.subscription_template.get_all_prices().values()]
+        current_subscription_plan = {}
+        current_add_ons = {}
+        success = False
+        for item in current_subscriptions:
+            if item.get("price", {}).get("id") in current_subscription_prices:
+                current_subscription_plan = {
+                    "id": item.get("id"), "quantity": item.get("quantity") or self.number_of_seats
+                }
+                # We need to use renewal frequency of the network plan for add ons also
+                renewal_frequency = item.get('plan', {}).get("interval") or "monthly"
+            else:
+                current_add_ons[item.get("price", {}).get("id")] = {"id": item.get("id"), "quantity": item.get("quantity")}
+        modified = False
+        updated_add_ons = []
+        errors = []
+        for add_on in add_ons:
+            prod_id = add_on["id"]
+            add_on_template = SubscriptionTemplate.objects.filter(stripe_price_id=prod_id).first()
+            if not add_on_template:
+                errors.append(f"Invalid add_on {prod_id}")
+            if renewal_frequency.lower().startswith('month'):
+                price_id = add_on_template.get_monthly_price_id()
+            else:
+                price_id = add_on_template.get_yearly_price_id()
+            add_on_quantity = add_on["quantity"]
+            updated_add_ons.append({
+                "price": price_id, "quantity": add_on_quantity,
+                "name": add_on_template.name,
+                "id": current_add_ons.get(price_id, {}).get("id")
+            })
+            if price_id in current_add_ons and current_add_ons[price_id]["quantity"] == add_on_quantity:
+                pass
+            else:
+                modified = True
+        # if updated add ons is empty, we need to remove all the adons
+        modified = not updated_add_ons or modified
+        if modified:
+            try:
+                subscription = [current_subscription_plan]
+                response = stripe.Subscription.modify(
+                    self.stripe_subscription_id,
+                    items=subscription + [{"price": item['price'], "id": item.get("id"),  'quantity': item["quantity"]} for item in updated_add_ons]  # Send only id and quantity exclude the name
+                )
+                if response:
+                    self.add_ons = updated_add_ons
+                    self.save()
+                    success = True
+            except Exception as err:
+                errors.append(str(err))
+            print(response)
+        return success, errors
 
     def manage_plan(
         self,

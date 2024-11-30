@@ -3133,6 +3133,7 @@ class SubscriptionTemplate(models.Model):
             "network": str(self.network_id),
             "network_sub_type": self.get_network_sub_type,
             "network_type": self.get_network_type,
+            "add_on": self.is_add_on,
         }
 
     # def summarized_for_user(self, user):

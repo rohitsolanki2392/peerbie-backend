@@ -119,12 +119,21 @@ class ProfileSerializer(BaseModelSerializer):
             "is_admin": obj.user.network_admin.all().exists(),
             "integration_data": obj.integration_data,
             "integration_enabled": self.get_integration_enabled(obj),
-            "cover_image": self.get_cover_image(obj)
+            "cover_image": self.get_cover_image(obj),
+            "language":self.get_language(obj)
         }
         membership = self.get_membership(obj)
         if membership:
             data.update(membership)
         return data
+    
+    def get_language(self, obj):
+        if obj.language:
+            return {
+                "lcid": obj.language.lcid,
+                "name": obj.language.name,
+            }
+        return None
 
     def _simplified(self, obj):
         return self._summarized(obj)

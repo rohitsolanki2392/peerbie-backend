@@ -239,7 +239,6 @@ class CountrySupportedLangaugesView(BaseView):
         )
         return self.paginate(queryset)
 
-
 class CountryNeighbourhood(TemplateView):
     template_name = "country_neighbourhood.html"
 
@@ -556,3 +555,11 @@ class TimezoneListView(BaseView):
         if query:
             queryset = queryset.filter(name__icontains=query)
         return self.paginate(queryset)
+
+
+class LanguageListView(BaseView):
+    """Endpoint to list all globally supported languages in database."""
+
+    def get(self, request):
+        languages = Locale.objects.filter(support=True).values("lcid", "name")
+        return Response({"languages": list(languages)}, status=status.HTTP_200_OK)

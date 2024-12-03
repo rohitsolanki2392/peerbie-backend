@@ -61,6 +61,8 @@ from devices.tasks import update_device_badge_count
 from geoip2.errors import AddressNotFoundError
 from payments.models import CouponCode
 from uploads.models import Upload
+from geo.models import Locale
+
 
 
 class NoUnderscoreBeforeNumberCamelCaseJSONParser(CamelCaseJSONParser):
@@ -312,6 +314,13 @@ class UserDetailView(BaseView):
 
         if zoom_token:
             profile.zoom_token = zoom_token
+        
+        language_code = request.data.get("language")
+        if language_code:
+            language = Locale.objects.filter(lcid=language_code).first()
+            if not language:
+                return Response({"error": "Invalid language code"}, status=status.HTTP_400_BAD_REQUEST)
+            profile.language = language
 
         # Update contact information
         contact.email = email or contact.email

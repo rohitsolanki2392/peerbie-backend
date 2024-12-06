@@ -5,9 +5,10 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.template.defaultfilters import slugify
 from django.contrib.postgres.fields import ArrayField
+from django.db.models.signals import post_save
+
 from manageable_apps.utils import WorkFlow
 from uploads.models import Upload
-
 from utils.cache.mixins import CacheableMixin
 from utils.cache.utils import cached
 from networks.models import Network, Channel
@@ -341,6 +342,21 @@ class CustomApp(ManagementBase):
     def get_template_id(self):
         return self.apptemplate_set.only("uid").first().uid if self.apptemplate_set.only("uid").first() else None
 
+    def create_default_report(self):
+        from manageable_apps.models import CFReport
+
+        CFReport.objects.create(
+            **{"app": self, "parameter": "duration", "default_filter": "all-time", "default_report": True}
+        )
+
+
+def create_default_report(sender, instance, created, raw, **kwargs):
+    if created:
+        instance.create_default_report()
+
+
+post_save.connect(create_default_report, sender=CustomApp, dispatch_uid="custom_app_post_save")
+
 
 class TableItem(ManagementBase):
     app = models.ForeignKey(
@@ -584,6 +600,8 @@ class AppTemplate(models.Model):
 
     version = models.CharField(max_length=100, default="v1", null=True, blank=True)
 
+    reports = ArrayField(models.JSONField(), null=True, blank=True)
+
     def __str__(self):
 
         return f"{self.title} [{self.network_id}]"
@@ -654,6 +672,7 @@ class AppTemplate(models.Model):
             self.form_title,
             self.industry,
             self.version,
+            self.reports,
         )
 
 
@@ -679,3 +698,40 @@ class CustomAppAttachment(models.Model):
 
     def __str__(self):
         return self.app.title if self.app.title else None
+
+
+class CFReport(models.Model):
+    """Custom CF reports"""
+
+    class ChartType(CustomEnum):
+        BAR = 0
+        COLUMN = 1
+        LINE = 2
+        PIE = 3
+
+    class OperatorType(CustomEnum):
+        SUM = 0
+        AVG = 1
+        MIN = 2
+        MAX = 3
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    title = models.CharField(max_length=500, blank=True)
+    parameter = models.CharField(max_length=150)
+    operator = models.IntegerField(default=OperatorType.AVG.value, choices=OperatorType.as_user_friendly())
+    chart_type = models.IntegerField(default=ChartType.COLUMN.value, choices=ChartType.as_user_friendly())
+    default_filter = models.CharField(max_length=50, default="all")
+    app = models.ForeignKey(CustomApp, on_delete=models.CASCADE)
+    default_report = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Report of {self.app} : {self.title}"
+
+    def save(self, *args, **kwargs):
+        if not self.title:
+            self.title = (
+                f"{dict(CFReport.OperatorType.as_user_friendly())[self.operator].lower()} {self.parameter}".title()
+            )
+        return super().save(*args, **kwargs)

@@ -1,4 +1,5 @@
 import uuid
+from manageable_apps.models import CFReport
 from manageable_apps.utils import WorkFlow
 from uploads.serializers import UploadSerializer
 from utils.cache.utils import cached
@@ -346,6 +347,23 @@ class AppTemplateIndustrySerializer(BaseModelSerializer):
         data = {
             "uid": obj.uid,
             "name": obj.name,
+        }
+        return data
+
+    def _simplified(self, obj):
+        return self._summarized(obj)
+
+
+class CFReportSerializer(BaseModelSerializer):
+    def _summarized(self, obj):
+        data = {
+            "uid": obj.uid,
+            "title": obj.title,
+            "parameter": obj.parameter,
+            "operator": dict(CFReport.OperatorType.as_user_friendly())[obj.operator].lower(),
+            "chart_type": dict(CFReport.ChartType.as_user_friendly())[obj.chart_type].lower(),
+            "app_id": obj.app_id,
+            "default_report": obj.default_report,
         }
         return data
 

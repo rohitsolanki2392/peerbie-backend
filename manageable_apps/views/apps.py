@@ -27,7 +27,7 @@ from issues.serializers import ToDoSerializer, IssueSerializer, CustomerSerializ
 
 # from utils.helpers import get_privacy_filtered_results
 
-from manageable_apps.models import CustomAppAttachment, Management, CustomApp, AppTemplate
+from manageable_apps.models import CFReport, CustomAppAttachment, Management, CustomApp, AppTemplate
 from manageable_apps.forms import AppForm
 from manageable_apps.serializers import (
     ManagementSerializer,
@@ -165,7 +165,7 @@ class AppsListView(BaseView):
             app.network = network
 
             if template:
-                (actions, states, workflow, columns, icon, colour, form_title, industry, version) = (
+                (actions, states, workflow, columns, icon, colour, form_title, industry, version, reports) = (
                     template.get_template_details
                 )
                 app.actions = actions
@@ -181,6 +181,7 @@ class AppsListView(BaseView):
             app.share_url = generate_branch_io_share_url(app)
 
             app.save()
+
             if not network.plan_quotas:
                 network.plan_quotas = {}
             network.plan_quotas["number_of_custom_flows"] = CustomApp.objects.filter(network=network).count()

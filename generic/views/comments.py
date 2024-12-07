@@ -292,7 +292,6 @@ class CommentForUserListView(GenericForUserListView):
                 # post.modified = post.modified
                 post.update_related_counts
                 post.save(update_visible_users=False)
-                Post.objects.filter(uid=post.uid).update(modified=post.modified)
                 post.delete_from_cache()
 
             cache_key = "posts:Post:%s:get_last_comments" % post.uid

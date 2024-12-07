@@ -568,7 +568,8 @@ def create_membership(user, network, member_count, invite):
         "verification_link": verify_link,
         "expiry_in_hours": expiry_in_hours,
         "network_name": network.formatted_name,
-        "footer": _("Sent by %(network)s MyWork %(email)s ") % {"network":network.formatted_name, "email": settings.DEFAULT_FROM_EMAIL},
+        "footer": _("Sent by %(network)s MyWork %(email)s ")
+        % {"network": network.formatted_name, "email": settings.DEFAULT_FROM_EMAIL},
     }
 
     if NetworkRole.objects.filter(
@@ -683,7 +684,8 @@ def send_reminder_invite_email(member):
         "verification_link": verify_link,
         "expiry_in_hours": expiry_in_hours,
         "network_name": network.formatted_name,
-        "footer": _("Sent by %(network)s MyWork %(email)s ") % {"network":network.formatted_name, "email": settings.DEFAULT_FROM_EMAIL},
+        "footer": _("Sent by %(network)s MyWork %(email)s ")
+        % {"network": network.formatted_name, "email": settings.DEFAULT_FROM_EMAIL},
     }
     membership_invite_email.delay(context, email)
 
@@ -772,7 +774,7 @@ def refresh_post_feed_cache(network_id, member_id):
             queryset.with_pinned_post(network.uid)
             .filter(visible_users__contains=[member.user.id])
             .annotate_for_user(member.user)
-            .order_by("-pinned", "-modified")
+            .order_by("-pinned", "-order_updated")
             .distinct()
         )
         queryset = queryset[:20]

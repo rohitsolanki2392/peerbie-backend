@@ -1,4 +1,5 @@
 """Module includes management command that calculates datacompleteness."""
+
 from django.core.management.base import BaseCommand
 from datetime import datetime, timedelta
 from generic.models import Reminder
@@ -27,9 +28,7 @@ class Command(BaseCommand):
             end=False,
             reminder_at__range=(datetime.now(), datetime.now() + timedelta(minutes=1)),
         ).select_related("user", "content_type")
-        inappnotification_type = InAppNotificationType.objects.filter(
-            slug="new-reminder"
-        ).first()
+        inappnotification_type = InAppNotificationType.objects.filter(slug="new-reminder").first()
         for reminder in reminders:
             if inappnotification_type:
                 duplicate_list = Reminder.objects.filter(

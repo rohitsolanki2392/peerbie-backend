@@ -99,9 +99,7 @@ def send_ondemand_notification(user_id, ondemand_noti_uid, network, user=None):
 
     device_user = User.objects.get(id=user_id)
     ondemand_notification = OnDemandNotification.objects.get(uid=ondemand_noti_uid)
-    devices = device_user.devices.filter(
-        Q(network_id=network) | Q(network__isnull=True)
-    )
+    devices = device_user.devices.filter(Q(network_id=network) | Q(network__isnull=True))
     for device in devices:
         send_individual_message(device, ondemand_notification.notification_payload)
 
@@ -116,9 +114,7 @@ def log_notification(user, notification):
             content_type=ContentType.objects.get_for_model(Comment),
             content_uid=notification.content_uid,
         ).exclude(uid=notification.uid)
-        if UsersInAppNotification.objects.filter(
-            user=user, notification__in=notifications
-        ).exists():
+        if UsersInAppNotification.objects.filter(user=user, notification__in=notifications).exists():
             create_log = False
     if create_log:
         un = UsersInAppNotification(user=user, notification=notification)
@@ -156,9 +152,7 @@ def send_notifications(content):
         if content.inappnotification_type.slug == BONUS_REWARD_SLUG:
             user = content.content.user
         if content.inappnotification_type.slug == "todo-comment":
-            if not hasattr(content.content, "content") and isinstance(
-                content.content.content, ToDo
-            ):
+            if not hasattr(content.content, "content") and isinstance(content.content.content, ToDo):
                 return
             todo = content.content.content
 
@@ -184,7 +178,10 @@ def send_notifications(content):
         ).exists():
             return
         member = Member.objects.get(network=network, user=user)
-        if member.mute_settings and member.mute_settings.notification_type == UserNotification.NotificationType.NONE.value:
+        if (
+            member.mute_settings
+            and member.mute_settings.notification_type == UserNotification.NotificationType.NONE.value
+        ):
             return
         log_notification(user, content)
 
@@ -221,34 +218,26 @@ def send_notifications(content):
     else:
         if network:
             if hasattr(content, "visible_users"):
-                members = Member.objects.filter(
-                    network=network, user_id__in=content.visible_users
-                )
+                members = Member.objects.filter(network=network, user_id__in=content.visible_users)
             else:
                 if content.channel_id:
-                    member_uids = ChannelMember.objects.filter(
-                        channel=content.channel
-                    ).values_list("member_id", flat=True)
+                    member_uids = ChannelMember.objects.filter(channel=content.channel).values_list(
+                        "member_id", flat=True
+                    )
                     members = Member.objects.filter(
                         uid__in=member_uids, state=Member.States.Active.value
                     ).select_related("user")
                 else:
-                    members = Member.objects.filter(
-                        network=network, state=Member.States.Active.value
-                    ).select_related("user")
+                    members = Member.objects.filter(network=network, state=Member.States.Active.value).select_related(
+                        "user"
+                    )
                 if content.inappnotification_type.slug in ["start-day", "end-day"]:
-                    if (
-                        network.notification_settings
-                        == Network.NotificationSettings.MANAGER.value
-                    ):
+                    if network.notification_settings == Network.NotificationSettings.MANAGER.value:
                         members = Member.objects.filter(
                             uid=content.content.member.manager_id,
                             network=content.network,
                         )
-                    elif (
-                        network.notification_settings
-                        == Network.NotificationSettings.RELAVANT.value
-                    ):
+                    elif network.notification_settings == Network.NotificationSettings.RELAVANT.value:
                         members = Member.objects.filter(
                             manager=content.content.member.manager,
                             network=content.network,
@@ -259,7 +248,9 @@ def send_notifications(content):
             for member in members.exclude(user=content.user):
                 send_notification = True
                 if member.mute_settings and member.mute_settings.notification_type in [
-                        UserNotification.NotificationType.NONE.value, UserNotification.NotificationType.ONLY_ME.value]:
+                    UserNotification.NotificationType.NONE.value,
+                    UserNotification.NotificationType.ONLY_ME.value,
+                ]:
                     send_notification = False
                     continue
 
@@ -272,10 +263,7 @@ def send_notifications(content):
                 if not member.role_details:
                     send_notification = False
                     continue
-                if (
-                    content.custom_privacy
-                    and member.user.id not in content.custom_privacy
-                ):
+                if content.custom_privacy and member.user.id not in content.custom_privacy:
                     send_notification = False
                     continue
 
@@ -300,10 +288,7 @@ def send_notifications(content):
                 if isinstance(content.content, Comment):
                     comment = content.content
 
-                    if (
-                        comment.mentioned_users.exists()
-                        and member.user in comment.mentioned_users.all()
-                    ):
+                    if comment.mentioned_users.exists() and member.user in comment.mentioned_users.all():
                         send_notification = False
                     if comment.parent and member.user == comment.parent.user:
                         send_notification = False
@@ -328,9 +313,7 @@ def send_notifications(content):
                     rel_content = content.content
                 try:
                     queryset = rel_content._meta.managers[0].filter(pk=rel_content.pk)
-                    queryset = get_privacy_filtered_results(
-                        member, queryset, member.user
-                    )
+                    queryset = get_privacy_filtered_results(member, queryset, member.user)
                     if not queryset.exists():
                         send_notification = False
                 except Exception as e:
@@ -354,10 +337,7 @@ def send_notifications(content):
 
                 log_notification(content.user, content)
 
-                if (
-                    content.custom_privacy
-                    and contact.user.id not in content.custom_privacy
-                ):
+                if content.custom_privacy and contact.user.id not in content.custom_privacy:
                     continue
                 if contact.user:
                     devices = contact.user.devices.filter(network=network)
@@ -370,7 +350,7 @@ def send_notifications(content):
 @task
 def send_reminders(content):
     content = InAppNotifications.objects.get(uid=content)
-    devices = user.devices.filter(network=content.network)
+    devices = content.user.devices.filter(network=content.network)
     for device in devices:
         data = content.prepare_notification_payload(device)
         send_individual_message(device, data)
@@ -412,8 +392,7 @@ def send_layer_notification(username, conversation_id, message_type, message):
     intent = intent + conversation_id
     intent = intent.replace("//", "/")
     data = {
-        "url": URL_SCHEMA
-               % {"intent": intent, "data": str(conversation_id)},
+        "url": URL_SCHEMA % {"intent": intent, "data": str(conversation_id)},
         "message_title": title,
         "message_body": body,
         "conversation_id": str(conversation_id),
@@ -425,19 +404,14 @@ def send_layer_notification(username, conversation_id, message_type, message):
         "category": "message",
     }
 
-
-    uids = db.users.find({"_id": {"$in": conversation["participants"]}}).distinct(
-        "username"
-    )
+    uids = db.users.find({"_id": {"$in": conversation["participants"]}}).distinct("username")
 
     if str(sender.profile.uid) in uids:
         uids.remove(str(sender.profile.uid))
     users = User.objects.filter(profile__uid__in=uids)
-    devices = Device.objects.filter(user__in=users).filter(
-            Q(network=network) | Q(network__isnull=True))
+    devices = Device.objects.filter(user__in=users).filter(Q(network=network) | Q(network__isnull=True))
     for device in devices:
         send_individual_message(device, data)
-
 
 
 @task
@@ -507,7 +481,6 @@ def log_device(create_record, os, udid, token, user, email, city, network, locat
         logger = logging.getLogger("important.devices.logging")
         # print "Error while logging device information, UDID: %s" % udid
         logger.error(
-            "Error while logging device information,  UDID : '%s' token: '%s'"
-            % (udid, token),
+            "Error while logging device information,  UDID : '%s' token: '%s'" % (udid, token),
             exc_info=e,
         )

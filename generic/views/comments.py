@@ -52,7 +52,6 @@ from notifications.models import InAppNotificationType
 
 
 class CommentForUserListView(GenericForUserListView):
-
     """
     Lists all the comments for the user.
     Note: Parameters for POST:
@@ -139,9 +138,7 @@ class CommentForUserListView(GenericForUserListView):
             images = images[0].split(",")
         CommentAttachment.objects.filter(comment=instance).delete()
         content_type = ContentType.objects.get_for_model(instance)
-        gallery, created = Gallery.objects.get_or_create(
-            content_type=content_type, content_uid=instance.uid
-        )
+        gallery, created = Gallery.objects.get_or_create(content_type=content_type, content_uid=instance.uid)
 
         for id in images:
             upload = Upload.objects.filter(uid=id)
@@ -187,11 +184,7 @@ class CommentForUserListView(GenericForUserListView):
                 attachment.save()
 
                 network = instance.content.network
-                if (
-                    network
-                    and (not network.static_locations)
-                    and attachment.location not in network.locations.all()
-                ):
+                if network and (not network.static_locations) and attachment.location not in network.locations.all():
                     network.locations.add(attachment.location)
                     network.save()
 
@@ -213,9 +206,7 @@ class CommentForUserListView(GenericForUserListView):
         except:
             attachments = self.data[attachment_type]
         # remove duplication without altering order
-        attachments = [
-            x for i, x in enumerate(attachments) if x not in attachments[i + 1 :]
-        ]
+        attachments = [x for i, x in enumerate(attachments) if x not in attachments[i + 1 :]]
         # If there's nothing to do, ignore
         if not attachments:
             return
@@ -230,9 +221,7 @@ class CommentForUserListView(GenericForUserListView):
                     upload = upload.filter(owner=instance.user)
                 upload = upload[0]
             attachment = CommentAttachment(comment=instance, upload=upload)
-            attachment.type = CommentAttachment.AttachmentTypes.from_slug(
-                attachment_type
-            )
+            attachment.type = CommentAttachment.AttachmentTypes.from_slug(attachment_type)
             attachment.save()
 
     def create_hook(self, obj):
@@ -253,18 +242,13 @@ class CommentForUserListView(GenericForUserListView):
         if "hashtags" in self.data:
             for hashtag in self.data["hashtags"].split(","):
                 if hashtag.strip():
-                    hashtag = HashTag.objects.get_or_create(
-                        name=hashtag.strip(), network=obj.content.network
-                    )[0]
+                    hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=obj.content.network)[0]
                     if hashtag not in obj.tags.all():
                         obj.tags.add(hashtag)
         if "mentioned_users" in self.data:
             for mentioned_user in self.data.get("mentioned_users").split(","):
                 mentioned_user = mentioned_user.strip()
-                if (
-                    mentioned_user
-                    and User.objects.filter(profile__uid=mentioned_user).exists()
-                ):
+                if mentioned_user and User.objects.filter(profile__uid=mentioned_user).exists():
                     user = User.objects.get(profile__uid=mentioned_user)
                     if user not in obj.mentioned_users.all():
                         obj.mentioned_users.add(user)
@@ -297,9 +281,7 @@ class CommentForUserListView(GenericForUserListView):
         inappnotification_type = None
         # slug = 'comment'
         if isinstance(obj.content, Post):
-            inappnotification_type = InAppNotificationType.objects.get(
-                slug="post-comment"
-            )
+            inappnotification_type = InAppNotificationType.objects.get(slug="post-comment")
             post = obj.post
             if post:
                 post.last_comment = obj
@@ -309,7 +291,8 @@ class CommentForUserListView(GenericForUserListView):
                 # post.summarized['comment_count'] = post.comments.count()
                 # post.modified = post.modified
                 post.update_related_counts
-                post.save()
+                post.save(update_visible_users=False)
+                Post.objects.filter(uid=post.uid).update(modified=post.modified)
                 post.delete_from_cache()
 
             cache_key = "posts:Post:%s:get_last_comments" % post.uid
@@ -319,41 +302,25 @@ class CommentForUserListView(GenericForUserListView):
         except:
             pass
         if isinstance(obj.content, Issue):
-            inappnotification_type = InAppNotificationType.objects.get(
-                slug="issue-comment"
-            )
+            inappnotification_type = InAppNotificationType.objects.get(slug="issue-comment")
         elif isinstance(obj.content, Customer):
-            inappnotification_type = InAppNotificationType.objects.get(
-                slug="customer-comment"
-            )
+            inappnotification_type = InAppNotificationType.objects.get(slug="customer-comment")
         elif isinstance(obj.content, ToDo) and "Task started" not in obj.text:
-            inappnotification_type = InAppNotificationType.objects.get(
-                slug="todo-comment"
-            )
+            inappnotification_type = InAppNotificationType.objects.get(slug="todo-comment")
         if inappnotification_type:
-            obj.create_inappnotifications(
-                user=self.user, inappnotification_type=inappnotification_type
-            )
+            obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
 
         if obj.mentioned_users.exists():
-            inappnotification_type = InAppNotificationType.objects.get(
-                slug="comment-mention"
-            )
-            obj.create_inappnotifications(
-                user=self.user, inappnotification_type=inappnotification_type
-            )
+            inappnotification_type = InAppNotificationType.objects.get(slug="comment-mention")
+            obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
         if obj.get_parent() and not isinstance(obj.content, ToDo):
             parent = obj.get_parent()
             parent.delete_from_cache()
             parent.modified = datetime.now()
             parent.save()
             # if obj.mentioned_users.all().count() > 1:
-            inappnotification_type = InAppNotificationType.objects.get(
-                slug="comment-reply"
-            )
-            obj.create_inappnotifications(
-                user=self.user, inappnotification_type=inappnotification_type
-            )
+            inappnotification_type = InAppNotificationType.objects.get(slug="comment-reply")
+            obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
         network_id = obj.content.network.uid if obj.content.network else None
         credit = validate_assign_reward.delay(
             instance_id=obj.uid,
@@ -399,18 +366,13 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
         if "hashtags" in self.data:
             for hashtag in self.data["hashtags"].split(","):
                 if hashtag.strip():
-                    hashtag = HashTag.objects.get_or_create(
-                        name=hashtag.strip(), network=gen.content.network
-                    )[0]
+                    hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=gen.content.network)[0]
                     if hashtag not in gen.tags.all():
                         gen.tags.add(hashtag)
         if "mentioned_users" in self.data:
             for mentioned_user in self.data.get("mentioned_users").split(","):
                 mentioned_user = mentioned_user.strip()
-                if (
-                    mentioned_user
-                    and User.objects.filter(profile__uid=mentioned_user).exists()
-                ):
+                if mentioned_user and User.objects.filter(profile__uid=mentioned_user).exists():
                     user = User.objects.get(profile__uid=mentioned_user)
                     if user not in gen.mentioned_users.all():
                         gen.mentioned_users.add(user)
@@ -444,9 +406,7 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
             gen.content.delete_from_cache()
         except:
             pass
-        serializer = CommentSerializer(
-            instance=gen, network=self.network, user=self.user
-        )
+        serializer = CommentSerializer(instance=gen, network=self.network, user=self.user)
         return Response(serializer.data)
 
 
@@ -459,9 +419,7 @@ class CommentForPostListView(GenericForContentListView):
         # filter the queryset by content instance
         content_type = ContentType.objects.get_for_model(Post)
         post = get_object_or_404(Post.objects.only("uid"), pk=content_pk)
-        queryset = Comment.objects.filter(
-            content_type=content_type, content_uid=post.uid, parent__isnull=True
-        )
+        queryset = Comment.objects.filter(content_type=content_type, content_uid=post.uid, parent__isnull=True)
         queryset = queryset.annotate_for_user(self.user).order_by("-modified")
         return self.process_queryset(request, queryset)
 
@@ -475,9 +433,7 @@ class CommentForIssueListView(GenericForContentListView):
         # filter the queryset by content instance
         content_type = ContentType.objects.get_for_model(Issue)
         issue = get_object_or_404(Issue, pk=content_pk)
-        queryset = Comment.objects.filter(
-            content_type=content_type, content_uid=issue.uid, parent__isnull=True
-        )
+        queryset = Comment.objects.filter(content_type=content_type, content_uid=issue.uid, parent__isnull=True)
         return self.process_queryset(request, queryset)
 
 
@@ -490,9 +446,7 @@ class CommentForCustomerListView(GenericForContentListView):
         # filter the queryset by content instance
         content_type = ContentType.objects.get_for_model(Customer)
         customer = get_object_or_404(Customer, pk=content_pk)
-        queryset = Comment.objects.filter(
-            content_type=content_type, content_uid=customer.uid, parent__isnull=True
-        )
+        queryset = Comment.objects.filter(content_type=content_type, content_uid=customer.uid, parent__isnull=True)
         return self.process_queryset(request, queryset)
 
 
@@ -505,9 +459,7 @@ class CommentForGalleryItemListView(GenericForContentListView):
         # filter the queryset by content instance
         content_type = ContentType.objects.get_for_model(GalleryItem)
         gallery_item = GalleryItem.objects.get(uid=content_pk)
-        queryset = Comment.objects.filter(
-            content_type=content_type, content_uid=gallery_item.uid, parent__isnull=True
-        )
+        queryset = Comment.objects.filter(content_type=content_type, content_uid=gallery_item.uid, parent__isnull=True)
         return self.process_queryset(request, queryset)
 
 
@@ -573,9 +525,7 @@ class CommentForToDoListView(GenericForContentListView):
         # filter the queryset by content instance
         content_type = ContentType.objects.get_for_model(ToDo)
         todo = get_object_or_404(ToDo.all_objects.all(), pk=content_pk)
-        queryset = Comment.objects.filter(
-            content_type=content_type, content_uid=todo.uid, parent__isnull=True
-        )
+        queryset = Comment.objects.filter(content_type=content_type, content_uid=todo.uid, parent__isnull=True)
         return self.process_queryset(request, queryset)
 
 
@@ -603,11 +553,7 @@ class CommentChildrenListView(BaseView):
         comment = get_object_or_404(Comment, pk=comment_uid)
         if not comment.parent:
             child_uids = comment.get_children([])
-            queryset = (
-                Comment.objects.filter(uid__in=child_uids)
-                .order_by("-created")
-                .distinct()
-            )
+            queryset = Comment.objects.filter(uid__in=child_uids).order_by("-created").distinct()
             queryset = queryset.annotate_for_user(self.user)
             return self.paginate(queryset)
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -622,7 +568,5 @@ class CommentForTableItemListView(GenericForContentListView):
         # filter the queryset by content instance
         content_type = ContentType.objects.get_for_model(TableItem)
         item = get_object_or_404(TableItem.objects.all(), pk=content_pk)
-        queryset = Comment.objects.filter(
-            content_type=content_type, content_uid=item.uid, parent__isnull=True
-        )
+        queryset = Comment.objects.filter(content_type=content_type, content_uid=item.uid, parent__isnull=True)
         return self.process_queryset(request, queryset)

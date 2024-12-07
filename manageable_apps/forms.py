@@ -1,6 +1,7 @@
 from django import forms
 from manageable_apps.models import (
     AppTemplate,
+    CFReport,
     CustomAppAttachment,
     Management,
     CustomApp,
@@ -331,3 +332,54 @@ class TemplateForm(forms.ModelForm):
             with translation.override(current_language):
                 data = AppTemplateDepartment.objects.get_or_create(name=data)[0]
         return data
+
+
+class CFReportForm(forms.ModelForm):
+    parameter = forms.CharField(required=True)
+    operator = forms.CharField(required=True)
+    chart_type = forms.CharField(required=True)
+    default_filter = forms.CharField(required=False)
+
+    class Meta:
+        model = CFReport
+        exclude = ["uid"]
+
+    def remove_empty_fields(self, cleaned_data):
+        """
+        Remove fields that aren't required, so we don't get empty strings
+        where we should get other defaults.
+        """
+        crap = []
+        for field_name in cleaned_data:
+            required = field_name in self.fields and self.fields[field_name].required
+
+            if (field_name not in self.data) and (not required):
+                crap.append(field_name)
+
+        for field_name in crap:
+            del cleaned_data[field_name]
+
+        return cleaned_data
+
+    def clean_app(self):
+        data = self.cleaned_data.get("app")
+        return data
+
+    def clean_operator(self):
+        data = self.cleaned_data["operator"]
+        return dict([(b, a) for a, b in CFReport.OperatorType.as_user_friendly()])[data.upper()]
+
+    def clean_chart_type(self):
+        data = self.cleaned_data["chart_type"]
+        return dict([(b, a) for a, b in CFReport.ChartType.as_user_friendly()])[data.upper()]
+
+    def clean(self):
+        """
+        Override.
+        """
+        # Pre-load cleaned data from initial, then get the new values
+        cleaned_data = super(CFReportForm, self).clean()
+
+        # Make it squeaky clean and return
+        cleaned_data = self.remove_empty_fields(cleaned_data)
+        return cleaned_data

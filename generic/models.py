@@ -110,7 +110,6 @@ class GenericBase(models.Model):
         if self.content:
             ctype = ContentType.objects.get_for_model(Post)
             time_frame = datetime.now() - timedelta(hours=POST_SORTING_TIMEFRAME_REF)
-            post_modified = None
             if isinstance(self.content, Post):
                 self.post = self.content
                 self.post.delete_from_cache()
@@ -129,7 +128,7 @@ class GenericBase(models.Model):
                     ).count()
                     >= POST_SORTING_COMMENT_COUNT
                 ):
-                    post_modified = (self.post.uid, self.post.modified)
+                    self.content.order_updated = datetime.now()
                     self.content.save()
                 self.post.update_related_counts
                 self.post.save(update_visible_users=False)
@@ -151,14 +150,11 @@ class GenericBase(models.Model):
                     ).count()
                     >= POST_SORTING_COMMENT_COUNT
                 ):
-                    post_modified = (self.post.uid, self.post.modified)
+                    self.content.content.order_updated = datetime.now()
                     self.content.content.save()
                 self.post.update_related_counts
                 self.post.save(update_visible_users=False)
 
-            if post_modified:
-                post_uid, modified = post_modified
-                Post.objects.filter(uid=post_uid).update(modified=modified)
             if not self.network and hasattr(self.content, "network"):
                 self.network = self.content.network
         super(GenericBase, self).save(*args, **kwargs)

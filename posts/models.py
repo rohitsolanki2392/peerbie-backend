@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from django.contrib.auth.models import User
 from django.contrib.postgres.fields import ArrayField
 from django.dispatch import receiver
-
+from django.utils import timezone
 from utils.datastructures import SortedDict
 
 from django.contrib.postgres.search import SearchVector, SearchQuery
@@ -360,6 +360,8 @@ class Post(GeoObject, CacheableMixin):
     project_post = models.BooleanField(default=False, null=True, blank=True)
     project = models.ForeignKey("issues.Project", null=True, blank=True, on_delete=models.CASCADE)
     section = models.ForeignKey("generic.Section", null=True, blank=True, on_delete=models.CASCADE)
+
+    order_updated = models.DateTimeField(default=timezone.now)  # Used for post sorting
 
     class Meta:
         indexes = [models.Index(fields=["network"])]

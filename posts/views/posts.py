@@ -862,7 +862,7 @@ class PostForUserListView(PostListView):
 
             queryset = queryset.order_by(-GeometryDistance("point", self.point))
         else:
-            queryset = queryset.order_by("-modified")
+            queryset = queryset.order_by("-order_updated")
         if user != self.user:
             queryset = queryset.filter(collection_post=False, visible_users__contains=[self.user.id])
         return self.paginate(queryset)
@@ -1010,7 +1010,7 @@ class PostForNetworkView(PostListView):
             queryset = queryset.order_by(-GeometryDistance("point", self.point))
         else:
             queryset = queryset.annotate_for_user(self.user)
-            queryset = queryset.order_by("-pinned", "-modified")
+            queryset = queryset.order_by("-pinned", "-order_updated")
         update_user_details = params.get("update_user_details", False)
         if not update_user_details:
             update_last_seen.delay(str(member.uid), content_type="member")

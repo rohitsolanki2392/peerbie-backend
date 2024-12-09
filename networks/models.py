@@ -196,6 +196,11 @@ class Network(GeoObject, CacheableMixin):
         RELAVANT = 1
         NONE = 2
 
+    class AIEnabledConf(CustomEnum):
+        DISABLED = 0
+        ENABLED = 1
+        PENDING = 2
+
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     admin = models.ForeignKey(User, related_name="network_admin", on_delete=models.CASCADE)
     name = models.CharField(max_length=120)
@@ -355,10 +360,7 @@ class Network(GeoObject, CacheableMixin):
             "Configuration for AI integration. Example: "
             '{"api_key": "your_api_key_here", "domain_name": "your_domain_name_here"}'
         ))
-    ai_enabled = models.BooleanField(default=False, help_text="Enable or disable AI functionality for this network.")
-    
-    
-    
+    ai_enabled = models.IntegerField(default=0, choices=AIEnabledConf.as_user_friendly())
 
     def __str__(self):
         return self.name
@@ -555,7 +557,7 @@ class Network(GeoObject, CacheableMixin):
                 "domain_name": "peerbieinfo36-mpyucv"  # Replace with actual default domain
             }
             self.ai_conf = default_config
-            self.ai_enabled = True
+            self.ai_enabled = 1
             self.save(update_fields=['ai_conf', 'ai_enabled'])
             return True
         except Exception as e:
@@ -569,7 +571,7 @@ class Network(GeoObject, CacheableMixin):
         """
         try:
             self.ai_conf = None
-            self.ai_enabled = False
+            self.ai_enabled = 0
             self.save(update_fields=['ai_conf', 'ai_enabled'])
             print(f"AI configuration cleared for network {self.name}")
             return True

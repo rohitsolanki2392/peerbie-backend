@@ -2135,6 +2135,8 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
                     self.add_ons = updated_add_ons
                     self.save()
                     success = True
+                    if updated_add_ons:
+                        network.add_default_ai_configuration()
             except Exception as err:
                 errors.append(str(err))
             print(response)

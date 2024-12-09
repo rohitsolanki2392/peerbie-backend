@@ -93,8 +93,8 @@ class NetworkSerializer(BaseModelSerializer):
                 else obj.reminder_settings
             ),
             "integration_enabled": obj.integration_enabled,
-            "ai_conf" : obj.ai_conf,
-            "ai_enabled" : obj.ai_enabled,
+            "ai_conf": obj.ai_conf,
+            "ai_enabled": obj.AIEnabledConf.to_slug(obj.ai_enabled),
         }
         return data
 

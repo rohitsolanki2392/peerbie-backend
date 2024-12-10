@@ -128,12 +128,11 @@ class GenericBase(models.Model):
                     ).count()
                     >= POST_SORTING_COMMENT_COUNT
                 ):
+                    self.content.order_updated = datetime.now()
                     self.content.save()
                 self.post.update_related_counts
                 self.post.save(update_visible_users=False)
-            if hasattr(self.content, "content") and isinstance(
-                self.content.content, Post
-            ):
+            if hasattr(self.content, "content") and isinstance(self.content.content, Post):
                 self.post = self.content.content
                 self.post.delete_from_cache()
                 if (
@@ -151,9 +150,10 @@ class GenericBase(models.Model):
                     ).count()
                     >= POST_SORTING_COMMENT_COUNT
                 ):
+                    self.content.content.order_updated = datetime.now()
                     self.content.content.save()
                 self.post.update_related_counts
-                self.post.save()
+                self.post.save(update_visible_users=False)
 
             if not self.network and hasattr(self.content, "network"):
                 self.network = self.content.network
@@ -215,9 +215,7 @@ class GenericBase(models.Model):
     @classmethod
     def for_user(cls, user):
         if cls == Voucher:
-            return cls.objects.filter(
-                (Q(gift_flag=False) & Q(user=user)) | Q(gift_user=user)
-            ).select_related()
+            return cls.objects.filter((Q(gift_flag=False) & Q(user=user)) | Q(gift_user=user)).select_related()
         return cls.objects.filter(user=user).select_related()
 
     # @classmethod
@@ -294,9 +292,7 @@ class GenericBase(models.Model):
         }
 
         if type(self) not in [Voucher, Purchase, RSVP]:
-            user = Profile.objects.get(
-                user=self.user
-            ).simplified_basic  # simplified_account_override
+            user = Profile.objects.get(user=self.user).simplified_basic  # simplified_account_override
             member = (
                 Member.objects.filter(user=self.user, network=self.network)
                 .values("formatted_role", "uid", "primary_role")
@@ -320,12 +316,16 @@ class GenericBase(models.Model):
 
     def my_relations(self, user):
         return {
-            "like": self.likes.filter(user=user).values("uid").first()["uid"]
-            if self.likes.filter(user=user).exists()
-            else None,
-            "flag": self.flags.filter(user=user).values("uid").first()["uid"]
-            if self.flags.filter(user=user).exists()
-            else None,
+            "like": (
+                self.likes.filter(user=user).values("uid").first()["uid"]
+                if self.likes.filter(user=user).exists()
+                else None
+            ),
+            "flag": (
+                self.flags.filter(user=user).values("uid").first()["uid"]
+                if self.flags.filter(user=user).exists()
+                else None
+            ),
         }
 
     # @property
@@ -435,9 +435,7 @@ class Rating(GenericBase, CacheableMixin):
             (5, "*****"),
         )
     )
-    network = models.ForeignKey(
-        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
-    )
+    network = models.ForeignKey("networks.Network", null=True, blank=True, on_delete=models.CASCADE)
 
     @property
     def serialized_data(self):
@@ -516,29 +514,17 @@ class Comment(GenericBase, CacheableMixin):
     objects = BaseManager.from_queryset(CommentQuerySet)()
 
     text = models.TextField(null=True, blank=True)
-    parent = models.ForeignKey(
-        "Comment", null=True, blank=True, on_delete=models.CASCADE
-    )
+    parent = models.ForeignKey("Comment", null=True, blank=True, on_delete=models.CASCADE)
     attachments = models.ManyToManyField(
         "uploads.Upload",
         related_name="attached_to_comment",
         through="CommentAttachment",
     )
-    tags = models.ManyToManyField(
-        "hashtags.HashTag", related_name="tags_comments", blank=True
-    )
-    mentioned_users = models.ManyToManyField(
-        User, related_name="comment_mentioned_users", blank=True
-    )
-    network = models.ForeignKey(
-        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
-    )
-    post = models.ForeignKey(
-        "posts.Post", null=True, blank=True, on_delete=models.CASCADE
-    )
-    visited_users = models.ManyToManyField(
-        User, blank=True, related_name="comment_seen_users"
-    )
+    tags = models.ManyToManyField("hashtags.HashTag", related_name="tags_comments", blank=True)
+    mentioned_users = models.ManyToManyField(User, related_name="comment_mentioned_users", blank=True)
+    network = models.ForeignKey("networks.Network", null=True, blank=True, on_delete=models.CASCADE)
+    post = models.ForeignKey("posts.Post", null=True, blank=True, on_delete=models.CASCADE)
+    visited_users = models.ManyToManyField(User, blank=True, related_name="comment_seen_users")
     auto_generated = models.BooleanField(default=False)
     modified = models.DateTimeField(auto_now=True)
 
@@ -562,9 +548,7 @@ class Comment(GenericBase, CacheableMixin):
     @property
     def attachment_type(self):
         if self.attachments.exists():
-            return CommentAttachment.AttachmentTypes.to_slug(
-                self.attachments.all().first().type
-            )
+            return CommentAttachment.AttachmentTypes.to_slug(self.attachments.all().first().type)
         return None
 
     @property
@@ -599,12 +583,8 @@ class Comment(GenericBase, CacheableMixin):
     @property
     def member_attachments(self):
         return (
-            self.attachments.filter(type=CommentAttachment.AttachmentTypes.MEMBER.value)
-            .first()
-            .member.serialized_data
-            if self.attachments.filter(
-                type=CommentAttachment.AttachmentTypes.MEMBER.value
-            ).exists()
+            self.attachments.filter(type=CommentAttachment.AttachmentTypes.MEMBER.value).first().member.serialized_data
+            if self.attachments.filter(type=CommentAttachment.AttachmentTypes.MEMBER.value).exists()
             else None
         )
 
@@ -612,39 +592,29 @@ class Comment(GenericBase, CacheableMixin):
     def location_attachments(self):
         return (
             [
-                self.attachments.filter(
-                    type=CommentAttachment.AttachmentTypes.LOCATION.value
-                )
+                self.attachments.filter(type=CommentAttachment.AttachmentTypes.LOCATION.value)
                 .first()
                 .location.serialized_data
             ]
-            if self.attachments.filter(
-                type=CommentAttachment.AttachmentTypes.LOCATION.value
-            ).exists()
+            if self.attachments.filter(type=CommentAttachment.AttachmentTypes.LOCATION.value).exists()
             else None
         )
 
     @property
     def get_gallery_simplified(self):
-        return (
-            [{"image": i.serialized_data} for i in self.photos] if self.photos else None
-        )
+        return [{"image": i.serialized_data} for i in self.photos] if self.photos else None
 
     @property
     # @cached
     def doc_attachments(self):
         return (
             [
-                self.attachments.filter(
-                    type=CommentAttachment.AttachmentTypes.DOC.value
-                )
+                self.attachments.filter(type=CommentAttachment.AttachmentTypes.DOC.value)
                 .select_related("upload")
                 .first()
                 .upload.serialized_data
             ]
-            if self.attachments.filter(
-                type=CommentAttachment.AttachmentTypes.DOC.value
-            ).exists()
+            if self.attachments.filter(type=CommentAttachment.AttachmentTypes.DOC.value).exists()
             else None
         )
 
@@ -653,16 +623,12 @@ class Comment(GenericBase, CacheableMixin):
     def audio_attachments(self):
         return (
             [
-                self.attachments.filter(
-                    type=CommentAttachment.AttachmentTypes.AUDIO.value
-                )
+                self.attachments.filter(type=CommentAttachment.AttachmentTypes.AUDIO.value)
                 .select_related("upload")
                 .first()
                 .upload.serialized_data
             ]
-            if self.attachments.filter(
-                type=CommentAttachment.AttachmentTypes.AUDIO.value
-            ).exists()
+            if self.attachments.filter(type=CommentAttachment.AttachmentTypes.AUDIO.value).exists()
             else None
         )
 
@@ -671,16 +637,12 @@ class Comment(GenericBase, CacheableMixin):
     def video_attachments(self):
         return (
             [
-                self.attachments.filter(
-                    type=CommentAttachment.AttachmentTypes.VIDEO.value
-                )
+                self.attachments.filter(type=CommentAttachment.AttachmentTypes.VIDEO.value)
                 .select_related("upload")
                 .first()
                 .upload.serialized_data
             ]
-            if self.attachments.filter(
-                type=CommentAttachment.AttachmentTypes.VIDEO.value
-            ).exists()
+            if self.attachments.filter(type=CommentAttachment.AttachmentTypes.VIDEO.value).exists()
             else None
         )
 
@@ -765,21 +727,13 @@ class CommentAttachment(models.Model):
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     comment = models.ForeignKey(Comment, on_delete=models.CASCADE)
-    type = models.IntegerField(
-        default=AttachmentTypes.PHOTO, choices=AttachmentTypes.as_user_friendly()
-    )
-    upload = models.ForeignKey(
-        "uploads.Upload", null=True, blank=True, on_delete=models.CASCADE
-    )
+    type = models.IntegerField(default=AttachmentTypes.PHOTO, choices=AttachmentTypes.as_user_friendly())
+    upload = models.ForeignKey("uploads.Upload", null=True, blank=True, on_delete=models.CASCADE)
     url = models.URLField(null=True, blank=True)
     pdf = models.FileField(null=True, blank=True)
     preview = models.JSONField(null=True, blank=True)
-    location = models.ForeignKey(
-        "network_settings.Location", null=True, blank=True, on_delete=models.CASCADE
-    )
-    member = models.ForeignKey(
-        "networks.Member", null=True, blank=True, on_delete=models.CASCADE
-    )
+    location = models.ForeignKey("network_settings.Location", null=True, blank=True, on_delete=models.CASCADE)
+    member = models.ForeignKey("networks.Member", null=True, blank=True, on_delete=models.CASCADE)
 
     def __str__(self):
         return self.comment.text
@@ -810,9 +764,7 @@ class Flag(GenericBase, CacheableMixin):
 
     reason = models.CharField(max_length=15)
     text = models.CharField(max_length=200, blank=True, null=True)
-    network = models.ForeignKey(
-        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
-    )
+    network = models.ForeignKey("networks.Network", null=True, blank=True, on_delete=models.CASCADE)
 
     @property
     def serialized_data(self):
@@ -958,9 +910,7 @@ class Follow(GenericBase, CacheableMixin):
     __detail_view_name__ = "user-follows-detail"
 
     # objects = BaseManager.from_queryset(FollowQuerySet)()
-    network = models.ForeignKey(
-        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
-    )
+    network = models.ForeignKey("networks.Network", null=True, blank=True, on_delete=models.CASCADE)
 
     @property
     def serialized_data(self):
@@ -1041,18 +991,12 @@ class Purchase(GenericBase, CacheableMixin):
 
     objects = BaseManager.from_queryset(PurchaseQuerySet)()
 
-    network = models.ForeignKey(
-        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
-    )
+    network = models.ForeignKey("networks.Network", null=True, blank=True, on_delete=models.CASCADE)
     savings = models.DecimalField(max_digits=10, decimal_places=2)
     redeemed = models.BooleanField(default=False)
     total_spent = models.DecimalField(max_digits=10, decimal_places=2, default=0.0)
-    redemption_amount = models.DecimalField(
-        max_digits=10, decimal_places=2, default=0.0
-    )
-    at_location = models.IntegerField(
-        default=0, choices=InStore.as_user_friendly(), verbose_name="At Location"
-    )
+    redemption_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.0)
+    at_location = models.IntegerField(default=0, choices=InStore.as_user_friendly(), verbose_name="At Location")
 
     @property
     def serialized_data(self):
@@ -1175,9 +1119,7 @@ class Voucher(GenericBase, CacheableMixin):
     __detail_view_name__ = "user-vouchers-detail"
     __form_for_fields__ = VoucherForm
 
-    network = models.ForeignKey(
-        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
-    )
+    network = models.ForeignKey("networks.Network", null=True, blank=True, on_delete=models.CASCADE)
 
     #
     # Exceptions thrown by this model
@@ -1205,9 +1147,7 @@ class Voucher(GenericBase, CacheableMixin):
         MEMBERSHIP = 2
         REWARD = 3
 
-    state = models.PositiveSmallIntegerField(
-        choices=States.as_user_friendly(), default=States.OK
-    )
+    state = models.PositiveSmallIntegerField(choices=States.as_user_friendly(), default=States.OK)
     savings = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal(0.0))
     item_value = models.DecimalField(max_digits=10, decimal_places=2)
     quantity = models.PositiveSmallIntegerField(default=1)
@@ -1556,12 +1496,8 @@ class RSVP(GenericBase, CacheableMixin):
         MAYBE = 2
 
     objects = BaseManager.from_queryset(RSVPQuerySet)()
-    attending = models.PositiveSmallIntegerField(
-        choices=Attending.as_user_friendly(), default=Attending.GOING
-    )
-    network = models.ForeignKey(
-        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
-    )
+    attending = models.PositiveSmallIntegerField(choices=Attending.as_user_friendly(), default=Attending.GOING)
+    network = models.ForeignKey("networks.Network", null=True, blank=True, on_delete=models.CASCADE)
 
     class Meta(GenericBase.Meta):
         unique_together = ("user", "content_type", "content_uid")
@@ -1631,16 +1567,12 @@ class RSVP(GenericBase, CacheableMixin):
                     return _("You are %(attending)s this") % {"attending": selection}
                 elif rsvps.count() == 2:
                     return _("You and %(user)s %(attending)s") % {
-                        "user": rsvps.exclude(user=user)
-                        .first()
-                        .user.profile.get_full_name,
+                        "user": rsvps.exclude(user=user).first().user.profile.get_full_name,
                         "attending": selection,
                     }
                 elif rsvps.count() > 2:
                     return _("You, %(user)s and %(user2)s others") % {
-                        "user": rsvps.exclude(user=user)
-                        .first()
-                        .user.profile.get_full_name,
+                        "user": rsvps.exclude(user=user).first().user.profile.get_full_name,
                         "user2": rsvps.count() - 2,
                     }
             else:
@@ -1682,12 +1614,8 @@ class Like(GenericBase, CacheableMixin):
     __supported_types__ = (GalleryItem, Post, Comment, Location, Issue, Customer, ToDo)
     __detail_view_name__ = "user-likes-detail"
 
-    network = models.ForeignKey(
-        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
-    )
-    post = models.ForeignKey(
-        "posts.Post", null=True, blank=True, on_delete=models.CASCADE
-    )
+    network = models.ForeignKey("networks.Network", null=True, blank=True, on_delete=models.CASCADE)
+    post = models.ForeignKey("posts.Post", null=True, blank=True, on_delete=models.CASCADE)
 
     class Meta(GenericBase.Meta):
         unique_together = ("user", "content_type", "content_uid")
@@ -1730,22 +1658,16 @@ class Like(GenericBase, CacheableMixin):
                     return _("You liked this")
                 elif likes.count() == 2:
                     return _("You and %(user)s liked") % {
-                        "user": likes.exclude(user=user)
-                        .first()
-                        .user.profile.get_full_name
+                        "user": likes.exclude(user=user).first().user.profile.get_full_name
                     }
                 elif likes.count() > 2:
                     return _("You, %(user)s and %(count)s others") % {
-                        "user": likes.exclude(user=user)
-                        .first()
-                        .user.profile.get_full_name,
+                        "user": likes.exclude(user=user).first().user.profile.get_full_name,
                         "count": likes.count() - 2,
                     }
             else:
                 if likes.count() == 1:
-                    return _("%(user)s liked this") % {
-                        "user": likes.first().user.profile.get_full_name
-                    }
+                    return _("%(user)s liked this") % {"user": likes.first().user.profile.get_full_name}
                 else:
                     return _("%(user)s and %(count)s others") % {
                         "user": likes.first().user.profile.get_full_name,
@@ -1753,9 +1675,7 @@ class Like(GenericBase, CacheableMixin):
                     }
         else:
             if likes.count() == 1:
-                return _("%(user)s liked this") % {
-                    "user": likes.first().user.profile.get_full_name
-                }
+                return _("%(user)s liked this") % {"user": likes.first().user.profile.get_full_name}
             else:
                 return _("%(user)s and %(count)s others") % {
                     "user": likes.first().user.profile.get_full_name,
@@ -1768,9 +1688,7 @@ class Dislike(GenericBase, CacheableMixin):
     __supported_types__ = (Post, Location)
     __detail_view_name__ = "user-dislikes-detail"
 
-    network = models.ForeignKey(
-        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
-    )
+    network = models.ForeignKey("networks.Network", null=True, blank=True, on_delete=models.CASCADE)
 
     class Meta(GenericBase.Meta):
         unique_together = ("user", "content_type", "content_uid")
@@ -1803,9 +1721,7 @@ class Share(GenericBase, CacheableMixin):
     __detail_view_name__ = "user-shares-detail"
 
     short_url = models.CharField(max_length=100, blank=True, null=True)
-    network = models.ForeignKey(
-        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
-    )
+    network = models.ForeignKey("networks.Network", null=True, blank=True, on_delete=models.CASCADE)
 
     # Default options
     __sort_options__ = {"created": "added", "created_desc": "-added"}
@@ -1894,9 +1810,7 @@ class Reminder(GenericBase, CacheableMixin):
         TWO_DAY_BEFORE = 9
         ONE_WEEK_BEFORE = 10
 
-    network = models.ForeignKey(
-        "networks.Network", null=True, blank=True, on_delete=models.CASCADE
-    )
+    network = models.ForeignKey("networks.Network", null=True, blank=True, on_delete=models.CASCADE)
     reminder_option = models.PositiveSmallIntegerField(
         null=True, blank=True, choices=ReminderPeriod.as_user_friendly()
     )
@@ -1973,13 +1887,9 @@ class Request(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True, verbose_name="Updated")
-    state = models.PositiveSmallIntegerField(
-        choices=States.as_user_friendly(), default=0
-    )
+    state = models.PositiveSmallIntegerField(choices=States.as_user_friendly(), default=0)
     anonymous_requests = models.IntegerField(default=0)
-    request_type = models.ForeignKey(
-        RequestType, related_name="requests", on_delete=models.CASCADE
-    )
+    request_type = models.ForeignKey(RequestType, related_name="requests", on_delete=models.CASCADE)
 
     # user relationship
     users = models.ManyToManyField(User, related_name="requests")
@@ -2073,9 +1983,7 @@ class Request(models.Model):
 
     def create_inappnotifications(self, user=None, merchant=None):
         if self.request_type.slug == "network-request":
-            inappnotification_type = InAppNotificationType.objects.get(
-                slug="network-request"
-            )
+            inappnotification_type = InAppNotificationType.objects.get(slug="network-request")
         msg = InAppNotifications(
             content=self.content,
             inappnotification_type=inappnotification_type,
@@ -2110,9 +2018,7 @@ class Welcome(GenericBase, CacheableMixin):
     __supported_types__ = (Network, Member, ContactInformation)
     __detail_view_name__ = "user-likes-detail"
 
-    welcomed_user = models.ForeignKey(
-        User, related_name="welcomed_user", on_delete=models.CASCADE
-    )
+    welcomed_user = models.ForeignKey(User, related_name="welcomed_user", on_delete=models.CASCADE)
     network = models.ForeignKey(
         "networks.Network",
         null=True,
@@ -2156,22 +2062,16 @@ class Welcome(GenericBase, CacheableMixin):
                     return _("You welcomed")
                 elif welcomes.count() == 2:
                     return _("You and %(user)s welcomed") % {
-                        "user": welcomes.exclude(user=user)
-                        .first()
-                        .user.profile.get_full_name
+                        "user": welcomes.exclude(user=user).first().user.profile.get_full_name
                     }
                 elif welcomes.count() > 2:
                     return _("You, %(user)s and %(count)s others welcomed") % {
-                        "user": welcomes.exclude(user=user)
-                        .first()
-                        .user.profile.get_full_name,
+                        "user": welcomes.exclude(user=user).first().user.profile.get_full_name,
                         "count": welcomes.count() - 2,
                     }
             else:
                 if welcomes.count() == 1:
-                    return _("%(user)s welcomed") % {
-                        "user": welcomes.first().user.profile.get_full_name
-                    }
+                    return _("%(user)s welcomed") % {"user": welcomes.first().user.profile.get_full_name}
                 else:
                     return _("%(user)s and %(count)s others welcomed") % {
                         "user": welcomes.first().user.profile.get_full_name,
@@ -2179,9 +2079,7 @@ class Welcome(GenericBase, CacheableMixin):
                     }
         else:
             if welcomes.count() == 1:
-                return _("%(user)s welcomed") % {
-                    "user": welcomes.first().user.profile.get_full_name
-                }
+                return _("%(user)s welcomed") % {"user": welcomes.first().user.profile.get_full_name}
             else:
                 return _("%(user)s and %(count)s others welcomed") % {
                     "user": welcomes.first().user.profile.get_full_name,
@@ -2207,19 +2105,11 @@ class Invite(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(User, null=True, blank=True, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
-    invited_user = models.ForeignKey(
-        User, related_name="invite_user", on_delete=models.CASCADE
-    )
-    state = models.PositiveSmallIntegerField(
-        default=0, choices=States.as_user_friendly()
-    )
-    method = models.PositiveSmallIntegerField(
-        default=0, choices=IniviteMethods.as_user_friendly()
-    )
+    invited_user = models.ForeignKey(User, related_name="invite_user", on_delete=models.CASCADE)
+    state = models.PositiveSmallIntegerField(default=0, choices=States.as_user_friendly())
+    method = models.PositiveSmallIntegerField(default=0, choices=IniviteMethods.as_user_friendly())
     method_value = models.CharField(max_length=255, null=True, blank=True)
-    context = models.PositiveSmallIntegerField(
-        default=0, choices=ContextTypes.as_user_friendly()
-    )
+    context = models.PositiveSmallIntegerField(default=0, choices=ContextTypes.as_user_friendly())
     context_id = models.CharField(max_length=32, null=True, blank=True)
 
     @property
@@ -2273,37 +2163,27 @@ class Section(models.Model, CacheableMixin):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=200, null=True, blank=True)
-    project = models.ForeignKey(
-        "issues.Project", blank=True, null=True, on_delete=models.CASCADE
-    )
-    todo = models.ForeignKey(
-        "issues.ToDo", blank=True, null=True, on_delete=models.CASCADE
-    )
+    project = models.ForeignKey("issues.Project", blank=True, null=True, on_delete=models.CASCADE)
+    todo = models.ForeignKey("issues.ToDo", blank=True, null=True, on_delete=models.CASCADE)
     order = models.SmallIntegerField(null=True, blank=True)
 
     @property
     def sub_tasks_count(self):
-        return SectionAttachments.objects.filter(
-            section=self, todo__isnull=False
-        ).count()
+        return SectionAttachments.objects.filter(section=self, todo__isnull=False).count()
 
     @property
     def project_count(self):
-        return SectionAttachments.objects.filter(
-            section=self, project__isnull=False
-        ).count()
+        return SectionAttachments.objects.filter(section=self, project__isnull=False).count()
 
     @property
     def todolist_count(self):
-        return SectionAttachments.objects.filter(
-            section=self, todolist__isnull=False
-        ).count()
+        return SectionAttachments.objects.filter(section=self, todolist__isnull=False).count()
 
     @property
     def todos(self):
-        todo_uids = SectionAttachments.objects.filter(
-            section=self, todo__isnull=False
-        ).values_list("todo_id", flat=True)
+        todo_uids = SectionAttachments.objects.filter(section=self, todo__isnull=False).values_list(
+            "todo_id", flat=True
+        )
         return ToDo.all_objects.filter(uid__in=todo_uids)
 
 
@@ -2311,15 +2191,9 @@ class SectionAttachments(models.Model):
     network = models.ForeignKey(Network, on_delete=models.CASCADE)
     section = models.ForeignKey(Section, on_delete=models.CASCADE)
     order = models.SmallIntegerField()
-    project = models.ForeignKey(
-        "issues.Project", blank=True, null=True, on_delete=models.CASCADE
-    )
-    todo = models.ForeignKey(
-        "issues.ToDo", blank=True, null=True, on_delete=models.CASCADE
-    )
-    todolist = models.ForeignKey(
-        "folders.Folder", blank=True, null=True, on_delete=models.CASCADE
-    )
+    project = models.ForeignKey("issues.Project", blank=True, null=True, on_delete=models.CASCADE)
+    todo = models.ForeignKey("issues.ToDo", blank=True, null=True, on_delete=models.CASCADE)
+    todolist = models.ForeignKey("folders.Folder", blank=True, null=True, on_delete=models.CASCADE)
 
 
 #

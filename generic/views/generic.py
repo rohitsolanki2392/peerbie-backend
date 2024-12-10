@@ -301,13 +301,9 @@ class GenericForUserListView(GenericListViewBase):
         except ValidationError as e:
             raise ErrorBadRequest(e)
         except db.IntegrityError:
-            raise ErrorBadRequest(
-                _("This resource can only be created once per user and content")
-            )
+            raise ErrorBadRequest(_("This resource can only be created once per user and content"))
         return Response(
-            self.serializer_class(
-                instance=gen, user=self.user, network=self.network
-            ).data,
+            self.serializer_class(instance=gen, user=self.user, network=self.network).data,
             status=status.HTTP_201_CREATED,
         )
 
@@ -344,9 +340,7 @@ class GenericForContentListView(GenericListViewBase):
         # filter the queryset by content instance
         content_type = ContentType.objects.get_for_model(self.content_class)
 
-        queryset = self.generic_class.objects.filter(
-            content_type=content_type, content_uid=content_pk
-        )
+        queryset = self.generic_class.objects.filter(content_type=content_type, content_uid=content_pk)
         return self.process_queryset(request, queryset)
 
     def post(self, request, content_pk):
@@ -374,9 +368,7 @@ class GenericForContentListView(GenericListViewBase):
         except ValidationError as e:
             raise ErrorBadRequest(e.error_list)
         except db.IntegrityError:
-            raise ErrorBadRequest(
-                _("This resource can only be created once per user and content")
-            )
+            raise ErrorBadRequest(_("This resource can only be created once per user and content"))
         except Exception as e:
             raise ErrorBadRequest(e)
 
@@ -391,9 +383,7 @@ class GenericForContentListView(GenericListViewBase):
         except:
             pass
         return Response(
-            self.serializer_class(
-                instance=gen, user=self.user, network=self.network
-            ).data,
+            self.serializer_class(instance=gen, user=self.user, network=self.network).data,
             status=status.HTTP_201_CREATED,
         )
 
@@ -404,9 +394,7 @@ class GenericForContentListView(GenericListViewBase):
         content_type = ContentType.objects.get_for_model(self.content_class)
 
         # retrieves the object for the user for deletion
-        queryset = self.generic_class.objects.filter(
-            content_type=content_type, content_uid=content_pk, user=self.user
-        )
+        queryset = self.generic_class.objects.filter(content_type=content_type, content_uid=content_pk, user=self.user)
 
         if queryset:
             for gen in queryset:
@@ -454,9 +442,7 @@ class GenericDetailView(BaseView):
         # if self.user and self.user.is_authenticated and gen.content.__class__.__name__ == 'Event':
         #     return gen.simplified_for_user(self.user)
         return Response(
-            self.serializer_class(
-                instance=gen, user=self.user, network=self.network
-            ).data,
+            self.serializer_class(instance=gen, user=self.user, network=self.network).data,
             status=status.HTTP_200_OK,
         )
 
@@ -474,7 +460,8 @@ class GenericDetailView(BaseView):
             post = gen.content
             if gen == post.last_comment:
                 post.last_comment = None
-                post.save()
+                post.save(update_visible_users=False)
+                Post.objects.filter(uid=post.uid).update(modified=post.modified)
             gen.content.delete_from_cache()
             refresh_post_cache(gen.content)  # refresh user post feed
         if hasattr(gen, "post") and gen.post:

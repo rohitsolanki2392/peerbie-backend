@@ -179,9 +179,7 @@ class PostListView(PostViewBase):
 
     def get(self, request):
 
-        queryset = Post.objects.filter(
-            state=Post.States.ACTIVE.value, collection_post=False
-        )
+        queryset = Post.objects.filter(state=Post.States.ACTIVE.value, collection_post=False)
         queryset = self.filter_results(queryset)
         if self.user.is_authenticated:
             queryset = queryset.annotate_for_user(self.user)
@@ -212,9 +210,7 @@ class PostListView(PostViewBase):
         if self.user and self.user.profile.point:
             point = self.user.profile.point
             # queryset.distance(point).order_by('distance')
-            queryset = queryset.annotate(
-                distance=GeometryDistance("point", point)
-            ).order_by("distance")
+            queryset = queryset.annotate(distance=GeometryDistance("point", point)).order_by("distance")
 
         channel = params.get("channel", None)
         if channel:
@@ -253,9 +249,7 @@ class PostListView(PostViewBase):
 
         if self.user.is_authenticated:
             data = self.data.copy()
-            if request.META.get("HTTP_USER_AGENT", "") != "Zapier" or data.get(
-                "images", None
-            ):
+            if request.META.get("HTTP_USER_AGENT", "") != "Zapier" or data.get("images", None):
                 try:
                     images = data.getlist("images", [])
                 except:
@@ -271,13 +265,9 @@ class PostListView(PostViewBase):
             #         data["ends"] = str(datetime.fromisoformat(data["ends"]).astimezone(pytz.utc)).split("+")[0]
 
             if "starts" in data:
-                data["starts"] = str(
-                    dparser.parse(data["starts"], fuzzy=True).astimezone(pytz.utc)
-                ).split("+")[0]
+                data["starts"] = str(dparser.parse(data["starts"], fuzzy=True).astimezone(pytz.utc)).split("+")[0]
             if "ends" in data:
-                data["ends"] = str(
-                    dparser.parse(data["ends"], fuzzy=True).astimezone(pytz.utc)
-                ).split("+")[0]
+                data["ends"] = str(dparser.parse(data["ends"], fuzzy=True).astimezone(pytz.utc)).split("+")[0]
             custom_privacy = data.get("custom_privacy", None)
             # if custom_privacy:
             #     if not custom_privacy.startswith('['):
@@ -286,18 +276,11 @@ class PostListView(PostViewBase):
             #             user_ids = ContactInformation.objects.filter(
             #                 tags=tag, imported_users=self.user).values_list('user_contact__user_id', flat=True)
             #             custom_privacy = str([id for id in user_ids if id])
-            if (
-                data.get("tag")
-                and Tag.objects.filter(user=self.user, label=data.get("tag")).exists()
-            ):
-                tag = (
-                    Tag.objects.filter(user=self.user, label=data.get("tag"))
-                    .only("uid")
-                    .first()
+            if data.get("tag") and Tag.objects.filter(user=self.user, label=data.get("tag")).exists():
+                tag = Tag.objects.filter(user=self.user, label=data.get("tag")).only("uid").first()
+                user_ids = ContactInformation.objects.filter(tags=tag, imported_users=self.user).values_list(
+                    "user_contact__user_id", flat=True
                 )
-                user_ids = ContactInformation.objects.filter(
-                    tags=tag, imported_users=self.user
-                ).values_list("user_contact__user_id", flat=True)
                 custom_privacy = str([id for id in user_ids if id])
 
             shareable = data.get("shareable", True)
@@ -341,34 +324,18 @@ class PostListView(PostViewBase):
                     raise ErrorBadRequest("url should be specified")
                 elif PostAttachment.AttachmentTypes.from_slug(
                     attachment_type
-                ) == PostAttachment.AttachmentTypes.LOCATION.value and not data.get(
-                    "location"
-                ):
+                ) == PostAttachment.AttachmentTypes.LOCATION.value and not data.get("location"):
                     raise ErrorBadRequest("location should be specified")
                 elif PostAttachment.AttachmentTypes.from_slug(
                     attachment_type
-                ) == PostAttachment.AttachmentTypes.MEMBER.value and not data.get(
-                    "member"
-                ):
+                ) == PostAttachment.AttachmentTypes.MEMBER.value and not data.get("member"):
                     raise ErrorBadRequest("member should be specified")
 
             form = PostForm(data)
-            if (
-                "location" in data
-                and not NetworkLocation.objects.filter(
-                    uid=data.get("location")
-                ).exists()
-            ):
-                raise ErrorBadRequest(
-                    _("'%s' is not a valid location") % data.get("location")
-                )
-            if (
-                "member" in data
-                and not Member.objects.filter(uid=data.get("member")).exists()
-            ):
-                raise ErrorBadRequest(
-                    _("'%s' is not a valid member uid") % data.get("member")
-                )
+            if "location" in data and not NetworkLocation.objects.filter(uid=data.get("location")).exists():
+                raise ErrorBadRequest(_("'%s' is not a valid location") % data.get("location"))
+            if "member" in data and not Member.objects.filter(uid=data.get("member")).exists():
+                raise ErrorBadRequest(_("'%s' is not a valid member uid") % data.get("member"))
 
             duration = data.get("duration", 30)
             hashtags = data.get("hashtags", "").split(",")
@@ -414,15 +381,10 @@ class PostListView(PostViewBase):
 
                 if self.data.get("contentType", None):
                     if self.data.get("contentType") == "contacts":
-                        post.content_type = ContentType.objects.get_for_model(
-                            ContactInformation
-                        )
+                        post.content_type = ContentType.objects.get_for_model(ContactInformation)
 
                         tag = self.data.get("tag", None)
-                        if (
-                            tag
-                            and Tag.objects.filter(user=self.user, label=tag).exists()
-                        ):
+                        if tag and Tag.objects.filter(user=self.user, label=tag).exists():
                             tag = Tag.objects.filter(user=self.user, label=tag).first()
                             user_ids = ContactInformation.objects.filter(
                                 tags=tag, imported_users=self.user
@@ -437,9 +399,7 @@ class PostListView(PostViewBase):
                     post.content_privacy = self.data.get("content_privacy")
                 for hashtag in hashtags:
                     if hashtag.strip():
-                        hashtag = HashTag.objects.get_or_create(
-                            name=hashtag.strip(), network=post.network
-                        )[0]
+                        hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=post.network)[0]
                         if hashtag not in post.tags.all():
                             post.tags.add(hashtag)
 
@@ -449,9 +409,7 @@ class PostListView(PostViewBase):
                         if (
                             mentioned_user
                             and mentioned_user
-                            and User.objects.filter(
-                                profile__uid=mentioned_user
-                            ).exists()
+                            and User.objects.filter(profile__uid=mentioned_user).exists()
                         ):
                             user = User.objects.get(profile__uid=mentioned_user)
                             if user not in post.mentioned_users.all():
@@ -467,40 +425,27 @@ class PostListView(PostViewBase):
                                 choice_dict["choice"] = choice.split(":")[1].strip()
                             if choice.split(":")[0].strip().startswith("order"):
                                 choice_dict["order"] = int(choice.split(":")[1].strip())
-                            if (
-                                "order" in choice_dict.keys()
-                                and "choice" in choice_dict.keys()
-                            ):
+                            if "order" in choice_dict.keys() and "choice" in choice_dict.keys():
                                 ch = Choice(**choice_dict)
                                 ch.post = post
                                 ch.save()
                 if post.type == Post.Types.EVENT.value:
-                    inappnotification_type = InAppNotificationType.objects.get(
-                        slug="new-event"
-                    )
+                    inappnotification_type = InAppNotificationType.objects.get(slug="new-event")
                 elif post.type == Post.Types.OFFER.value:
-                    inappnotification_type = InAppNotificationType.objects.get(
-                        slug="classified-added"
-                    )
+                    inappnotification_type = InAppNotificationType.objects.get(slug="classified-added")
                 elif post.type == Post.Types.QUESTION.value:
-                    inappnotification_type = InAppNotificationType.objects.get(
-                        slug="new-question"
-                    )
+                    inappnotification_type = InAppNotificationType.objects.get(slug="new-question")
                 else:
-                    inappnotification_type = InAppNotificationType.objects.get(
-                        slug="new-post"
-                    )
+                    inappnotification_type = InAppNotificationType.objects.get(slug="new-post")
                 if post.category.slug == "focus-time":
                     post.custom_privacy = [post.author.id]
                     post.save()
                 elif post.category.slug == "no-meeting":
-                    member = Member.objects.filter(
-                        user=self.user, network=post.network
-                    ).first()
+                    member = Member.objects.filter(user=self.user, network=post.network).first()
                     if member:
-                        team_members = Member.objects.filter(
-                            network=member.network, manager=member
-                        ).values_list("user_id", flat=True)
+                        team_members = Member.objects.filter(network=member.network, manager=member).values_list(
+                            "user_id", flat=True
+                        )
                         post.custom_privacy = list(team_members)
                         post.save()
                 else:
@@ -517,12 +462,8 @@ class PostListView(PostViewBase):
                         old_post.delete_from_cache()
 
                 if post.network and post.network.points_earning:
-                    reward_trigger = post.network.reward_trigger.filter(
-                        trigger="post-create"
-                    ).first()
-                    member = Member.objects.filter(
-                        user=self.user, network=post.network
-                    ).first()
+                    reward_trigger = post.network.reward_trigger.filter(trigger="post-create").first()
+                    member = Member.objects.filter(user=self.user, network=post.network).first()
                 else:
                     reward_trigger = RewardTrigger.objects.filter(
                         trigger="post-create",
@@ -573,9 +514,7 @@ class PostListView(PostViewBase):
                 serializer = PostSerializer(instance=post).data
                 from users.models import ZapierSubscription
 
-                if ZapierSubscription.objects.filter(
-                    user_id__in=post.visible_users, network=post.network
-                ).exists():
+                if ZapierSubscription.objects.filter(user_id__in=post.visible_users, network=post.network).exists():
                     ZapierSubscription.fetch_push_to_zapier(post, serializer)
                 return Response(serializer, status=status.HTTP_201_CREATED)
             else:
@@ -609,9 +548,9 @@ class PostDetailView(PostViewBase):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
-            queryset = Post.objects.filter(
-                uid=post_uid, visible_users__contains=[self.user.id]
-            ).annotate_for_user(self.user)
+            queryset = Post.objects.filter(uid=post_uid, visible_users__contains=[self.user.id]).annotate_for_user(
+                self.user
+            )
             post = queryset.first()
             if not post:
                 raise ErrorPermissions()
@@ -704,26 +643,21 @@ class PostDetailView(PostViewBase):
             post.tags.remove()
             for hashtag in hashtags:
                 if hashtag.strip():
-                    hashtag = HashTag.objects.get_or_create(
-                        name=hashtag.strip(), network=post.network
-                    )[0]
+                    hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=post.network)[0]
                     if hashtag not in post.tags.all():
                         post.tags.add(hashtag)
             if "mentioned_users" in data:
                 for mentioned_user in data.get("mentioned_users").split(","):
                     mentioned_user = mentioned_user.strip()
-                    if (
-                        mentioned_user
-                        and User.objects.filter(profile__uid=mentioned_user).exists()
-                    ):
+                    if mentioned_user and User.objects.filter(profile__uid=mentioned_user).exists():
                         user = User.objects.get(profile__uid=mentioned_user)
                         if user not in post.mentioned_users.all():
                             post.mentioned_users.add(user)
             if tag and Tag.objects.filter(user=self.user, label=tag):
                 tag = Tag.objects.filter(user=self.user, label=tag).first()
-                user_ids = ContactInformation.objects.filter(
-                    tags=tag, imported_users=self.user
-                ).values_list("user_contact__user_id", flat=True)
+                user_ids = ContactInformation.objects.filter(tags=tag, imported_users=self.user).values_list(
+                    "user_contact__user_id", flat=True
+                )
                 post.custom_privacy = [id for id in user_ids if id]
                 post.contact_tags = []
                 post.contact_tags.add(tag)
@@ -775,16 +709,9 @@ class PostDetailView(PostViewBase):
 
             inappnotification_type = None
             if post.type == Post.Types.EVENT.value:
-                inappnotification_type = InAppNotificationType.objects.get(
-                    slug="event-updated"
-                )
-            elif (
-                post.type == Post.Types.OFFER.value
-                and post.state == Post.States.SOLD.value
-            ):
-                inappnotification_type = InAppNotificationType.objects.get(
-                    slug="classified-sold"
-                )
+                inappnotification_type = InAppNotificationType.objects.get(slug="event-updated")
+            elif post.type == Post.Types.OFFER.value and post.state == Post.States.SOLD.value:
+                inappnotification_type = InAppNotificationType.objects.get(slug="classified-sold")
 
             if inappnotification_type:
                 post.create_inappnotifications(self.user, inappnotification_type)
@@ -798,10 +725,7 @@ class PostDetailView(PostViewBase):
                 if pinned_post in ["True", "true", True, 1, "1"]:
                     network.pinned_post = post
                     network.save()
-                elif (
-                    pinned_post in ["False", "false", False, 0, "0"]
-                    and network.pinned_post == post
-                ):
+                elif pinned_post in ["False", "false", False, 0, "0"] and network.pinned_post == post:
                     network.pinned_post = None
                     network.save()
                 if old_post:
@@ -841,12 +765,8 @@ class PostDetailView(PostViewBase):
 
         # SavedPost.objects.filter(post=post).delete()
         if post.type == Post.Types.OFFER.value:
-            inappnotification_type = InAppNotificationType.objects.get(
-                slug="classfied-removed"
-            )
-            post.create_inappnotifications(
-                user=self.user, inappnotification_type=inappnotification_type
-            )
+            inappnotification_type = InAppNotificationType.objects.get(slug="classfied-removed")
+            post.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
         post.delete()
         try:
             if post.type == Post.Types.MEETING.value:
@@ -876,12 +796,10 @@ class PostForUserListView(PostListView):
     def get(self, request, username):
         profile = get_object_or_404(Profile, uid=username)
         user = profile.user
-        posts = Post.objects.filter(
-            state=Post.States.ACTIVE.value, collection_post=False
+        posts = Post.objects.filter(state=Post.States.ACTIVE.value, collection_post=False)
+        user_ids = user.contactinformation_set.filter(user_contact__isnull=False).values_list(
+            "user_contact__user_id", flat=True
         )
-        user_ids = user.contactinformation_set.filter(
-            user_contact__isnull=False
-        ).values_list("user_contact__user_id", flat=True)
         queryset = posts.filter(Q(author=user) | Q(author__id__in=user_ids)).filter(
             Q(custom_privacy__icontains=user.id) | Q(custom_privacy__isnull=True)
         )
@@ -898,12 +816,8 @@ class PostForUserListView(PostListView):
                     raise ErrorBadRequest(_("contentUid is required"))
                 else:
                     content = get_object_or_404(Network, uid=content_uid)
-                    queryset = posts.filter(
-                        author=user, network=content, visible_users__contains=[self.user.id]
-                    )
-                    member = Member.objects.filter(
-                        user=self.user, network=content
-                    ).first()
+                    queryset = posts.filter(author=user, network=content, visible_users__contains=[self.user.id])
+                    member = Member.objects.filter(user=self.user, network=content).first()
                     if not member:
                         raise ErrorPermissions()
             elif content_type == "contacts":
@@ -911,11 +825,7 @@ class PostForUserListView(PostListView):
                     imported_users=user, user_contact__isnull=False
                 ).values_list("user_contact__user_id", flat=True)
                 user_ids = [id for id in user_ids]
-                user_ids.extend(
-                    user.profile.contact.imported_users.all().values_list(
-                        "id", flat=True
-                    )
-                )
+                user_ids.extend(user.profile.contact.imported_users.all().values_list("id", flat=True))
                 queryset = queryset.filter(
                     visible_users__contains=[self.user.id],
                     content_type=ContentType.objects.get_for_model(ContactInformation),
@@ -923,8 +833,7 @@ class PostForUserListView(PostListView):
                     content_type=ContentType.objects.get_for_model(ContactInformation),
                     author__id__in=user_ids,
                 ).filter(
-                    Q(custom_privacy__isnull=True)
-                    | Q(custom_privacy__icontains=user.id)
+                    Q(custom_privacy__isnull=True) | Q(custom_privacy__icontains=user.id)
                 )
                 if content_uid == "self":
                     queryset = queryset.for_custom_users(user_ids)
@@ -953,11 +862,9 @@ class PostForUserListView(PostListView):
 
             queryset = queryset.order_by(-GeometryDistance("point", self.point))
         else:
-            queryset = queryset.order_by("-modified")
+            queryset = queryset.order_by("-order_updated")
         if user != self.user:
-            queryset = queryset.filter(
-                collection_post=False, visible_users__contains=[self.user.id]
-            )
+            queryset = queryset.filter(collection_post=False, visible_users__contains=[self.user.id])
         return self.paginate(queryset)
 
 
@@ -1052,17 +959,13 @@ class PostForNetworkView(PostListView):
                 return JsonResponse(res)
         # Fetch from DB, if not present in cache
         queryset = Post.current_posts.filter(network=network, collection_post=False)
-        queryset = queryset.filter(
-            Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value)
-        )
+        queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
         queryset = queryset.filter(visible_users__contains=[self.user.id])
 
         if member.member_role.role.slug == "external":
             queryset = queryset.exclude(welcome_post=True)
 
-        queryset = queryset.select_related(
-            "network", "channel", "folder", "section", "author"
-        )
+        queryset = queryset.select_related("network", "channel", "folder", "section", "author")
 
         if owner:
             if owner == "me":
@@ -1070,16 +973,10 @@ class PostForNetworkView(PostListView):
             elif owner == "admin":
                 queryset = queryset.filter(author__pk=network.admin_id)
             elif owner == "member":
-                queryset = queryset.filter(
-                    author__id__in=network.member_networks.values_list(
-                        "user", flat=True
-                    )
-                )
+                queryset = queryset.filter(author__id__in=network.member_networks.values_list("user", flat=True))
             elif owner == "merchant":
                 queryset = queryset.filter(
-                    author__id__in=network.merchant_networks.values_list(
-                        "merchant__admin", flat=True
-                    )
+                    author__id__in=network.merchant_networks.values_list("merchant__admin", flat=True)
                 )
 
         if "only_me" in params:
@@ -1087,9 +984,9 @@ class PostForNetworkView(PostListView):
 
         if "rsvp" in params:
             rsvp = params.get("rsvp")
-            uids = RSVP.objects.filter(
-                attending=RSVP.Attending.from_slug(rsvp), user=self.user
-            ).values_list("content_uid", flat=True)
+            uids = RSVP.objects.filter(attending=RSVP.Attending.from_slug(rsvp), user=self.user).values_list(
+                "content_uid", flat=True
+            )
             queryset = queryset.filter(uid__in=uids)
 
         if role is not None:
@@ -1100,9 +997,7 @@ class PostForNetworkView(PostListView):
                 search_pattern = '"%s": "%s"' % (key, params[key])
                 queryset = queryset.filter(content_privacy__icontains=search_pattern)
         queryset = (
-            self.filter_results(queryset)
-            .with_pinned_post(network_uid)
-            .filter(visible_users__contains=[self.user.id])
+            self.filter_results(queryset).with_pinned_post(network_uid).filter(visible_users__contains=[self.user.id])
         )
 
         if near:
@@ -1115,7 +1010,7 @@ class PostForNetworkView(PostListView):
             queryset = queryset.order_by(-GeometryDistance("point", self.point))
         else:
             queryset = queryset.annotate_for_user(self.user)
-            queryset = queryset.order_by("-pinned", "-modified")
+            queryset = queryset.order_by("-pinned", "-order_updated")
         update_user_details = params.get("update_user_details", False)
         if not update_user_details:
             update_last_seen.delay(str(member.uid), content_type="member")
@@ -1211,37 +1106,24 @@ class PostForNetworkView(PostListView):
                                 choice_dict["choice"] = choice.split(":")[1].strip()
                             if choice.split(":")[0].strip().startswith("order"):
                                 choice_dict["order"] = int(choice.split(":")[1].strip())
-                            if (
-                                "order" in choice_dict.keys()
-                                and "choice" in choice_dict.keys()
-                            ):
+                            if "order" in choice_dict.keys() and "choice" in choice_dict.keys():
                                 ch = Choice(**choice_dict)
                                 ch.post = post
                                 ch.save()
 
                 if post.type == Post.Types.EVENT.value:
-                    inappnotification_type = InAppNotificationType.objects.get(
-                        slug="new-event"
-                    )
+                    inappnotification_type = InAppNotificationType.objects.get(slug="new-event")
                 elif post.type == Post.Types.OFFER.value:
-                    inappnotification_type = InAppNotificationType.objects.get(
-                        slug="classified-added"
-                    )
+                    inappnotification_type = InAppNotificationType.objects.get(slug="classified-added")
                 elif post.type == Post.Types.QUESTION.value:
-                    inappnotification_type = InAppNotificationType.objects.get(
-                        slug="new-question"
-                    )
+                    inappnotification_type = InAppNotificationType.objects.get(slug="new-question")
                 else:
-                    inappnotification_type = InAppNotificationType.objects.get(
-                        slug="new-post"
-                    )
+                    inappnotification_type = InAppNotificationType.objects.get(slug="new-post")
 
                 post.create_inappnotifications(self.user, inappnotification_type)
 
                 if PostAttachment.objects.filter(post=post).exists():
-                    inappnotification_type = InAppNotificationType.objects.get(
-                        slug="post-attachment"
-                    )
+                    inappnotification_type = InAppNotificationType.objects.get(slug="post-attachment")
                     post.create_inappnotifications(self.user, inappnotification_type)
 
                 post.summarized = post.get_serialized_data
@@ -1249,9 +1131,7 @@ class PostForNetworkView(PostListView):
                 post.save()
 
                 if network and network.points_earning:
-                    reward_trigger = network.reward_trigger.filter(
-                        trigger="post-create"
-                    ).first()
+                    reward_trigger = network.reward_trigger.filter(trigger="post-create").first()
                     if reward_trigger:
                         Reward.assign_to_user(
                             user=self.user,
@@ -1266,9 +1146,7 @@ class PostForNetworkView(PostListView):
 
                 from users.models import ZapierSubscription
 
-                if ZapierSubscription.objects.filter(
-                    user_id__in=post.visible_users, network=network
-                ).exists():
+                if ZapierSubscription.objects.filter(user_id__in=post.visible_users, network=network).exists():
                     ZapierSubscription.fetch_push_to_zapier(post, serializer)
 
                 return Response(serializer, status=status.HTTP_201_CREATED)
@@ -1307,9 +1185,7 @@ class UserPostCalenderView(BaseView):
             content_type=ContentType.objects.get_for_model(Post),
         ).values_list("content_uid", flat=True)
 
-        queryset = Post.objects.filter(
-            network=network, author=self.user
-        ) | Post.objects.filter(uid__in=event_uids)
+        queryset = Post.objects.filter(network=network, author=self.user) | Post.objects.filter(uid__in=event_uids)
         queryset = (
             queryset.filter(type__in=types, state=Post.States.ACTIVE.value)
             .select_related("network", "channel", "folder", "section", "author")
@@ -1386,7 +1262,9 @@ class ZapPostListView(BaseView):
         }
         if post:
             data = PostSerializer(post, network=network).data
-        return Response({"eventType": "New Post", "object": data, "network": network_uid}, status=status.HTTP_201_CREATED)
+        return Response(
+            {"eventType": "New Post", "object": data, "network": network_uid}, status=status.HTTP_201_CREATED
+        )
 
 
 class ZapEventsListView(BaseView):
@@ -1425,4 +1303,6 @@ class ZapEventsListView(BaseView):
         }
         if event:
             data = PostSerializer(event, network=network).data
-        return Response({"eventType": "New Event", "object": data, "network": network_uid}, status=status.HTTP_201_CREATED)
+        return Response(
+            {"eventType": "New Event", "object": data, "network": network_uid}, status=status.HTTP_201_CREATED
+        )

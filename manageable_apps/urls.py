@@ -1,4 +1,5 @@
 from django.urls import path
+from manageable_apps.views.reports import CFCustomReportDetailView, CFCustomReportListCreateView, CFCustomReportView
 from manageable_apps.views.apps import (
     AppsListView,
     AppDetailView,
@@ -68,5 +69,20 @@ urlpatterns = [
         "<uuid:app_uid>/items/assignee-report/",
         TableItemsAssigneeReportView.as_view(),
         name="networks-app-items-assignee-report",
+    ),
+    path(
+        "<uuid:app_uid>/reports/",
+        CFCustomReportListCreateView.as_view(),
+        name="networks-app-custom-reports",
+    ),
+    path(
+        "<uuid:app_uid>/reports/<uuid:report_uid>/",
+        CFCustomReportDetailView.as_view(),
+        name="networks-app-custom-report-detail",
+    ),
+    path(
+        "<uuid:app_uid>/reports/<uuid:report_uid>/data/",
+        CFCustomReportView.as_view(),
+        name="networks-app-custom-report-data",
     ),
 ]

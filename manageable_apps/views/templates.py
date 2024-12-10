@@ -11,6 +11,7 @@ from manageable_apps.models import (
     AppTemplate,
     AppTemplateDepartment,
     AppTemplateIndustry,
+    CFReport,
     CustomApp,
 )
 from manageable_apps.serializers import (
@@ -74,6 +75,16 @@ class CustomFlowTemplateDetialView(BaseView):
         template.version = version
 
         template.form_title = app.form_title
+
+        reports = list(
+            CFReport.objects.filter(app=app, default_report=False).values(
+                "parameter", "operator", "chart_type", "default_filter"
+            )
+        )
+
+        if reports:
+            template.reports = reports
+
         template.save()
 
         data = TemplateSerializer(template).data
@@ -112,6 +123,16 @@ class CustomFlowTemplateCreateView(BaseView):
                 template.version = app.version
             template.form_title = app.form_title
             template.parent = app
+
+            reports = list(
+                CFReport.objects.filter(app=app, default_report=False).values(
+                    "parameter", "operator", "chart_type", "default_filter"
+                )
+            )
+
+            if reports:
+                template.reports = reports
+
             template.save()
             template_data = TemplateSerializer(template).data
             return Response(template_data, status=status.HTTP_201_CREATED)

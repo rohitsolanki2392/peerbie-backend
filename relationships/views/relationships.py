@@ -206,6 +206,14 @@ class RelationshipUpdateView(BaseView):
         relationship.state = int(state)
         relationship.save()
         relationship.refresh_from_db()
+        if relationship.state == Relationship.States.Accepted.value:
+            reverse_relationship, created = Relationship.objects.get_or_create(
+                from_user=relationship.to_user, to_user=relationship.from_user, network=relationship.network,
+                status=relationship.status)
+            reverse_relationship.state = Relationship.States.Accepted.value
+            reverse_relationship.follow = True
+            reverse_relationship.save()
+
         for ina in InAppNotifications.objects.filter(network=relationship.network, content_uid=relationship.uid):
             ina.delete_from_cache()
         serializer = RelationshipSerializer(

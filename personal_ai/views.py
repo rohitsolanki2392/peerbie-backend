@@ -719,7 +719,7 @@ class CombinedProjectDataView(APIView, APIViewMixin):
 
             session_id = request.GET.get("SessionId", None)
             payload = {"Text": Prompt_project, "DomainName": "peerbieinfo36-mpyucv", "SessionId": session_id}
-            response = self.send_message(payload)
+            response = self.send_message(payload, api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
 
         except Exception as e:

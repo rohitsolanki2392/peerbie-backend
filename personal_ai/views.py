@@ -462,69 +462,123 @@ class CombinedProjectDataView(APIView, APIViewMixin):
                     request.user
                 )
             )
-
             sections = Section.objects.filter(project=project)
-            todo = ToDo.objects.filter(project=project)
-
+            todo = ToDo.objects.filter(project=project_uid)
+            content_uids = [str(todo.content_uid) for todo in ToDo.objects.filter(project=project) if todo.content_uid is not None]
+            comments = Comment.objects.filter(content_uid__in=content_uids, parent__isnull=True)
+            formatted_comments = " | ".join([str(comment) for comment in comments])
+            
             project_data = ProjectSerializer(project, user=request.user).data
             sections_data = SectionSerializer(sections, many=True, user=request.user).data
+            filtered_sections = []
+            for section in sections_data:
+                section_data = {
+                    "Section Name": section.get('name'),
+                    "Created Date": section.get('created'),
+                    "Total Count": section.get('totalCount'),
+                    "Open Count": section.get('openCount'),
+                    "Closed Count": section.get('closedCount'),
+                    "User Count": section.get('userCount'),
+                    "Subtask Count": section.get('subTaskCount'),
+                    "Project Count": section.get('projectCount'),
+                    "To-Do List Count": section.get('todolistCount'),
+                }
+                filtered_sections.append(section_data)
             todos_data = ToDoSerializer(todo, many=True).data
+            todos_data = [
+                {
+                    'uid': todo['uid'],
+                    'title': todo.get('title', None),  # Task Name
+                    'description': todo.get('description', None),  # Description
+                    'assignee': todo['assigned_user']['name'] if todo.get('assigned_user') else None,  # Assignee
+                    'due_date': todo.get('due_time', None),  # Due Date
+                    'status': todo.get('status', None),  # Status
+                    'total_time_taken': (todo['elapsed_time'] if todo.get('status') == 'closed' else None),  # Total Time
+                    'time_comparison': {
+                        'estimated': todo.get('estimate', None),
+                        'actual': todo['elapsed_time'] if todo.get('status') == 'closed' else None,
+                    } if todo.get('status') == 'closed' and todo.get('elapsed_time') else None,  # Time comparison
+                    'comments': todo.get('related_content', {}).get('comments', None),  # Comments
+                }
+                for todo in todos_data
+            ]
+            combined_data = {"project": project_data, "section": filtered_sections,"todos": todos_data, "comments":formatted_comments}
 
-            # Combine all data
-            combined_data = {"project": project_data, "sections": sections_data, "todos": todos_data}
-            analysis_project = """
-            Based on the provided project data (given as a JSON response), please perform the following tasks:
-            1. Create a comprehensive project overview in paragraph form. Include:
-            - Project name
-            - Username
-            - Due date
-            - Estimated time
-            - Actual time
-            - Team members (with roles if available)
-            - Project description or objectives
-            - List of all tasks with their status
-            - Any other relevant information
-            2. Extract and summarize 5-6 key points from the project data, focusing on:
-            - Project planning and management
-            - Team dynamics and collaboration
-            - Challenges faced and solutions implemented
-            - Notable achievements or milestones
-            - Resource allocation and utilization
-            3. Provide a clear, easy-to-read project plan that includes:
-            - Project Name
-            - Project Assignee (the active user)
-            - Project Due Date
-            - Sections or Tasks (with subtasks if applicable)
-            For each task or section, include:
-            - Description
-            - Estimated duration
-            - Dependencies (if any)
-            - Responsible team member(s)
-            Format the project plan as follows:
-            Project Plan:
-            Project Name: [Name]
-            Project Assignee: [Name] ([Role])
-            Project Due Date: [Date]
-            Sections and Tasks:
-            [Section Name]
-            - Assignee: [Name]
-            - Tasks:
-                - [Task Name]
-                - Due Date: [Date]
-                - Assignee: [Name]
+            Prompt_project = f"""
+            Act like a senior project management consultant specializing in agile and analysis development. You have 15 years of experience managing complex product delivery schedules and analyzing project risks.
+            Your goal is to deliver actionable insights based on the provided JSON data to ensure project success. 
+            Based on the provided project data (given as a JSON response), perform the following tasks:
 
-            [Repeat for each section and task]
+            objective:
+            Given the project data provided (in JSON format), complete the following tasks. 
+            Your output should focus on providing practical recommendations and summaries useful for a project manager.
+            1. Create a comprehensive project overview in paragraph form.
 
-            Important notes:
-            - Present information clearly for both technical and non-technical users.
-            - Use complete sentences and avoid technical jargon unless necessary.
-            - If any requested information is not available, clearly state so.
-            - Provide only the requested information without additional comments or explanations.
+               Include the following:
+               - Project Name:
+               - Project Start Date and Due Date  
+               - Estimated vs. Actual Time (Provide delta analysis if there is any gap within the selected time frame)
+               - Project Status
+               - Team Members (with roles)  
+               - Milestones (name and status)
+               - List all tasks and their details, including:  
+               - Task Name 
+               - Description 
+               - Assignee  
+               - Due time  
+               - Status (open, started, paused, finished)  
+               - If the task is finished: 
+               - Total time taken  
+               - If the task was started and finished: Compare estimated vs. actual time  
+               - If the task is started but not finished: Provide only the estimated time.  
+               - Include any comments added to the tasks
+            
+            2. Analyze task velocity and project risk:
+               - Derive the daily task closure rate by dividing the number of closed tasks by the number of working days from the projects start.
+               - Project the expected closure rate for remaining tasks to determine if the project can finish on time.
+               - Provide a time-to-completion forecast based on current trends (e.g., “At the current velocity, the project is projected to finish X days before/after the deadline.”).
+ 
+            3. Risk Analysis: Bottlenecks and Resource Allocation.:  
+               - Identify single-point dependencies (tasks assigned to only one person).
+               - If one or more critical tasks are blocked or concentrated on a single person, highlight the risk level (e.g., “high risk due to single-threaded dependencies”).
+               - Provide suggestions to mitigate risks (e.g., reassign tasks, adjust workload). 
+            
+            4. Analyze task comments to identify meaningful insights:
+               - Review all comments added to tasks.  
+               - Exclude system-generated comments (e.g., comments added automatically when tasks are started, paused, or finished).  
+               - Identify patterns or relationships between comments and task progress. For example:
+               - Highlight comments that indicate potential blockers or issues.  
+               - Summarize feedback or suggestions from team members within the comments.  
+               - Provide insights into collaboration trends (e.g., frequent comments on a task might indicate ongoing discussions or unresolved issues). 
+            
+            5. Project Risk Alerts:
+               - Identify projects where more than 20% of tasks are overdue.  
+               - Highlight these projects and provide suggestions for realignment with team priorities. Example:  
+               - “Project X has 25% of tasks overdue, primarily in the development phase. Consider redistributing tasks or adjusting deadlines to regain control over timelines.”
+
+            6. Comment on the projects overall progress:
+               - Highlight stagnation periods or any lack of progress (e.g., “No tasks were completed in the last week.”).  
+               - If there are blockers or issues, recommend actions to address them promptly. Example: “Hold a team meeting to address blockers and re-align on deliverables.”
+
+            7. Extract and summarize 5-6 key points specific, focusing on:
+               - Project Planning and Management (e.g., clear milestones, sectioned tasks)  
+               - Team Dynamics and Collaboration (e.g., active contributors, task distribution)  
+               - Challenges Faced and Solutions Implemented (e.g., delays or blockers)  
+               - Achievements and Milestones (e.g., completed tasks or goals)  
+               - Resource Utilization (e.g., estimated vs. actual time usage for the selected period)    
+            
+            8. Important Notes:
+               - Only analyze and present information.  
+               - Use clear, concise language suitable for both technical and non-technical users.  
+               - If any requested information is missing , state it explicitly.  
+               - Provide only the requested information without additional commentary.  
+
+            Take a deep breath and work on this problem step-by-step.
+            This is Json data = {combined_data}
             """
-            analysis_project += str(combined_data)
 
             session_id = request.GET.get("SessionId", None)
-            payload = {"Text": analysis_project, "DomainName": "peerbieinfo36-mpyucv", "SessionId": session_id}
+            payload = {"Text": Prompt_project, "DomainName": "peerbieinfo36-mpyucv", "SessionId": session_id}
             response = self.send_message(payload)
             return Response({"original_response": response.json()}, status=response.status_code)
 

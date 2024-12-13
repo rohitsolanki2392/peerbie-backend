@@ -356,20 +356,18 @@ class Network(GeoObject, CacheableMixin):
     # Used to store albato informations
     integration_data = models.JSONField(null=True, blank=True)
 
-    ai_conf = models.JSONField(null=True, blank=True, help_text=(
+    ai_conf = models.JSONField(
+        null=True,
+        blank=True,
+        help_text=(
             "Configuration for AI integration. Example: "
             '{"api_key": "your_api_key_here", "domain_name": "your_domain_name_here"}'
-        ))
-<<<<<<< HEAD
+        ),
+    )
     ai_enabled = models.IntegerField(default=0, choices=AIEnabledConf.as_user_friendly())
-=======
-    ai_enabled = models.BooleanField(default=False, help_text="Enable or disable AI functionality for this network.")
-    
->>>>>>> Ai_admin_access
 
     def __str__(self):
         return self.name
-    
 
     def add_default_ai_configuration(self):
         """
@@ -377,22 +375,21 @@ class Network(GeoObject, CacheableMixin):
         """
         default_config = {
             "api_key": "_mkAt1oXFmCzd4JdayQpAuUkksuvErS2",  # Replace with actual default API key
-            "domain_name": "peerbieinfo36-mpyucv"  # Replace with actual default domain
-        
+            "domain_name": "peerbieinfo36-mpyucv",  # Replace with actual default domain
         }
         self.ai_conf = default_config
         self.ai_enabled = True
-        self.save(update_fields=['ai_conf', 'ai_enabled'])
-        
+        self.save(update_fields=["ai_conf", "ai_enabled"])
+
         return True
-    
+
     def clear_ai_configuration(self):
         """
         Clear AI configuration and disable AI feature.
         """
         self.ai_conf = None
         self.ai_enabled = False
-        self.save(update_fields=['ai_conf', 'ai_enabled'])
+        self.save(update_fields=["ai_conf", "ai_enabled"])
         return True
 
     @property
@@ -576,7 +573,7 @@ class Network(GeoObject, CacheableMixin):
             network=self,
         )
         msg.save()
-    
+
     def add_default_ai_configuration(self):
         """
         Add default AI configuration and enable AI feature.
@@ -584,17 +581,16 @@ class Network(GeoObject, CacheableMixin):
         try:
             default_config = {
                 "api_key": "_mkAt1oXFmCzd4JdayQpAuUkksuvErS2",  # Replace with actual default API key
-                "domain_name": "peerbieinfo36-mpyucv"  # Replace with actual default domain
+                "domain_name": "peerbieinfo36-mpyucv",  # Replace with actual default domain
             }
             self.ai_conf = default_config
             self.ai_enabled = 1
-            self.save(update_fields=['ai_conf', 'ai_enabled'])
+            self.save(update_fields=["ai_conf", "ai_enabled"])
             return True
         except Exception as e:
             print(f"Error enabling AI configuration: {e}")
             return False
 
-    
     def clear_ai_configuration(self):
         """
         Clear AI configuration and disable AI feature.
@@ -602,7 +598,7 @@ class Network(GeoObject, CacheableMixin):
         try:
             self.ai_conf = None
             self.ai_enabled = 0
-            self.save(update_fields=['ai_conf', 'ai_enabled'])
+            self.save(update_fields=["ai_conf", "ai_enabled"])
             print(f"AI configuration cleared for network {self.name}")
             return True
         except Exception as e:
@@ -1448,15 +1444,12 @@ class Member(models.Model, CacheableMixin):
                 notification_method=["phone", "email"],
             )
 
-
-
         create_user_identity_in_mongo.delay(self.user_id, insert=False)
 
     @property
     @cached
     def mute_settings(self):
         return UserNotification.objects.filter(user=self.user, network=self.network).order_by("-created").first()
-
 
     @property
     def user_items(self):

@@ -589,6 +589,7 @@ class CombinedProjectDataView(APIView, APIViewMixin):
                     request.user
                 )
             )
+
             sections = Section.objects.filter(project=project)
             todo = ToDo.objects.filter(project=project_uid)
             content_uids = [
@@ -596,6 +597,7 @@ class CombinedProjectDataView(APIView, APIViewMixin):
             ]
             comments = Comment.objects.filter(content_uid__in=content_uids, parent__isnull=True)
             formatted_comments = " | ".join([str(comment) for comment in comments])
+
 
             project_data = ProjectSerializer(project, user=request.user).data
             sections_data = SectionSerializer(sections, many=True, user=request.user).data
@@ -614,6 +616,7 @@ class CombinedProjectDataView(APIView, APIViewMixin):
                 }
                 filtered_sections.append(section_data)
             todos_data = ToDoSerializer(todo, many=True).data
+
             todos_data = [
                 {
                     "uid": todo["uid"],
@@ -648,12 +651,10 @@ class CombinedProjectDataView(APIView, APIViewMixin):
             Act like a senior project management consultant specializing in agile and analysis development. You have 15 years of experience managing complex product delivery schedules and analyzing project risks.
             Your goal is to deliver actionable insights based on the provided JSON data to ensure project success. 
             Based on the provided project data (given as a JSON response), perform the following tasks:
-
             objective:
             Given the project data provided (in JSON format), complete the following tasks. 
             Your output should focus on providing practical recommendations and summaries useful for a project manager.
             1. Create a comprehensive project overview in paragraph form.
-
                Include the following:
                - Project Name:
                - Project Start Date and Due Date  
@@ -695,11 +696,9 @@ class CombinedProjectDataView(APIView, APIViewMixin):
                - Identify projects where more than 20% of tasks are overdue.  
                - Highlight these projects and provide suggestions for realignment with team priorities. Example:  
                - “Project X has 25% of tasks overdue, primarily in the development phase. Consider redistributing tasks or adjusting deadlines to regain control over timelines.”
-
             6. Comment on the projects overall progress:
                - Highlight stagnation periods or any lack of progress (e.g., “No tasks were completed in the last week.”).  
                - If there are blockers or issues, recommend actions to address them promptly. Example: “Hold a team meeting to address blockers and re-align on deliverables.”
-
             7. Extract and summarize 5-6 key points specific, focusing on:
                - Project Planning and Management (e.g., clear milestones, sectioned tasks)  
                - Team Dynamics and Collaboration (e.g., active contributors, task distribution)  
@@ -712,7 +711,6 @@ class CombinedProjectDataView(APIView, APIViewMixin):
                - Use clear, concise language suitable for both technical and non-technical users.  
                - If any requested information is missing , state it explicitly.  
                - Provide only the requested information without additional commentary.  
-
             Take a deep breath and work on this problem step-by-step.
             This is Json data = {combined_data}
             """
@@ -889,11 +887,28 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
 
             member = get_object_or_404(Member, network_id=network_uid, uid=member_uid)
-            member_details = MemberSerializer(member)
+            # member_details = MemberSerializer(member)
+            relevant_data = {
+                    'primary_role': member.primary_role,
+                    'role_details': member.role_details,  # Contains role, title, department
+                    'availability_status': member.availability_status,
+                    'posts_last_seen': member.posts_last_seen,
+                    'joined': member.joined,
+                    'validated': member.validated,
+                    'visibility': member.visibility,
+                    'paid': member.paid,
+                    'todolist_id': member.todolist_id,
+                    'responsibility': member.responsibility,
+                    'notifications_last_seen': member.notifications_last_seen,
+                    'reminders_last_sent': member.reminders_last_sent,
+                    'start_day' : member.start_day,
+                    'end_day' : member.end_day
+                }
 
             # Get member activities
             activity_detail_view = ActivityLog.objects.filter(member=member, created__gte=time_threshold)
             activity_data_full = ActivityLogSerializer(activity_detail_view, many=True).data
+
             filtered_activity_data = []
             for activity in activity_data_full:
                 filtered_tasks = [
@@ -919,25 +934,25 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 network_id=network_uid, created__gte=time_threshold, visible_users__contains=[request.user.id]
             ).annotate_for_user(request.user)
 
-            project_serializer = ProjectSerializer(projects, many=True).data
-            project_ids = projects.values_list("uid", flat=True)
-            fields = [
-                "name",
-                "formatted_role",
-                "open_count",
-                "primary_role",
-                "total_count",
-                "section_count",
-                "total_estimate_time",
-                "total_elapsed_time",
-                "status",
-                "off_track",
-                "outcome_counts",
-            ]
+            # project_serializer = ProjectSerializer(projects, many=True).data
+            # project_ids = projects.values_list("uid", flat=True)
+            # fields = [
+            #     "name",
+            #     "formatted_role",
+            #     "open_count",
+            #     "primary_role",
+            #     "total_count",
+            #     "section_count",
+            #     "total_estimate_time",
+            #     "total_elapsed_time",
+            #     "status",
+            #     "off_track",
+            #     "outcome_counts",
+            # ]
             # Create a new list with filtered project data
-            filtered_project_data = [
-                {field: project.get(field) for field in fields if field in project} for project in project_serializer
-            ]
+            # filtered_project_data = [
+            #     {field: project.get(field) for field in fields if field in project} for project in project_serializer
+            # ]
             # Get task details
             tasks = ToDo.objects.filter(project_id__in=project_ids, created__gte=time_threshold)
             task_details = tasks.values(
@@ -956,10 +971,10 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 "status",
             )
             combined_response = {
-                "membership_details": member_details.data,
+                "membership_details": relevant_data,
                 "activity_log": filtered_activity_data,
-                "Project Names": filtered_project_data,
-                "Task_details": task_details,
+                # "Project Names": filtered_project_data,
+                # "Task_details": task_details,
                 "post_count": post_count,
                 "like_count": like_count,
                 "comment_count": comment_count,

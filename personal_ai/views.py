@@ -730,24 +730,51 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
             time_threshold = self.get_time_threshold(time_period) if time_period else datetime(1970, 1, 1)
 
             member = get_object_or_404(Member, network_id=network_uid, uid=member_uid)
-            member_details = MemberSerializer(member)
-
+            relevant_data = {
+                    'primary_role': member.primary_role,
+                    'role_details': member.role_details,  # Contains role, title, department
+                    'availability_status': member.availability_status,
+                    'posts_last_seen': member.posts_last_seen,
+                    'joined': member.joined,
+                    'validated': member.validated,
+                    'visibility': member.visibility,
+                    'paid': member.paid,
+                    'todolist_id': member.todolist_id,
+                    'responsibility': member.responsibility,
+                    'notifications_last_seen': member.notifications_last_seen,
+                    'reminders_last_sent': member.reminders_last_sent,
+                    'start_day' : member.start_day,
+                    'end_day' : member.end_day
+                }
             # Get member activities
             activity_detail_view = ActivityLog.objects.filter(member=member,created__gte=time_threshold)
+            print("**************************************",activity_detail_view)
             activity_data_full = ActivityLogSerializer(activity_detail_view, many=True).data
-            filtered_activity_data = []
-            for activity in activity_data_full:
-                filtered_tasks = [
-                    {"title": task["title"], "elapsed_time": task["elapsed_time"], "estimate": task["estimate"]}
-                    for task in activity.get("tasks", [])
-                ]
-                filtered_activity_data.append(
-                    {
-                        "text": activity["text"],
-                        "Day's tasks": len(filtered_tasks),  # Count of tasks
-                        "tasks": filtered_tasks,
-                    }
-                )
+            print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",activity_data_full)
+            # Task_uid = activity_detail_view.values_list("tasks_uids", flat=True)
+
+            Task_uid = list(activity_detail_view.values_list("tasks_uids", flat=True))
+            # Flatten the nested list to get a simple list of IDs
+            Task_uid = [uid for sublist in Task_uid for uid in sublist]
+            print("________________________",Task_uid)
+
+
+
+        
+            # filtered_activity_data = []
+            # for activity in activity_data_full:
+            #     filtered_tasks = [
+            #         {"title": task["title"], "elapsed_time": task["elapsed_time"], "estimate": task["estimate"]}
+            #         for task in activity.get("tasks", [])
+            #     ]
+            #     filtered_activity_data.append(
+            #         {
+            #             "text": activity["text"],
+            #             "Day's tasks": len(filtered_tasks),  # Count of tasks
+            #             "tasks": filtered_tasks,
+            #         }
+            #     )
+            # print("&&&&&&&&&&&&&&&&&&&&&",filtered_activity_data)
             # Get post details
             posts = Post.objects.filter(member=member,created__gte=time_threshold)
             post_count = posts.count()
@@ -756,31 +783,14 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
             comment_count = Comment.objects.filter(post_id__in=post_ids).count()
 
             # Get project and task details
-            projects = Project.objects.filter(
-                network_id=network_uid,created__gte=time_threshold, visible_users__contains=[request.user.id]
-            ).annotate_for_user(request.user)
+            # projects = Project.objects.filter(
+            #     network_id=network_uid,created__gte=time_threshold, visible_users__contains=[request.user.id]
+            # ).annotate_for_user(request.user)
 
-            project_serializer = ProjectSerializer(projects, many=True).data
-            project_ids = projects.values_list("uid", flat=True)
-            fields = [
-                "name",
-                "formatted_role",
-                "open_count",
-                "primary_role",
-                "total_count",
-                "section_count",
-                "total_estimate_time",
-                "total_elapsed_time",
-                "status",
-                "off_track",
-                "outcome_counts",
-            ]
-            # Create a new list with filtered project data
-            filtered_project_data = [
-                {field: project.get(field) for field in fields if field in project} for project in project_serializer
-            ]
+            # project_ids = projects.values_list("uid", flat=True)
             # Get task details
-            tasks = ToDo.objects.filter(project_id__in=project_ids,created__gte=time_threshold)
+
+            tasks = ToDo.objects.filter(uid=Task_uid,created__gte=time_threshold)
             task_details = tasks.values(
                 "uid",
                 "title",
@@ -796,16 +806,16 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 "development_time",
                 "status",
             )
+            print("################################",task_details)
             combined_response = {
-                "membership_details": member_details.data,
-                "activity_log": filtered_activity_data,
-                "Project Names": filtered_project_data,
+                "membership_details": relevant_data,
+                "activity_log": activity_data_full,
                 "Task_details": task_details,
                 "post_count": post_count,
                 "like_count": like_count,
                 "comment_count": comment_count,
             }
-            print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",combined_response)
+            # print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",combined_response)
             analysis_team = """
                 To evaluate the employee's performance, analyze the following JSON data and provide a detailed report of the key details based on only the available information if not availabe only send no informations:
 
@@ -877,7 +887,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
             )
 
             session_id = request.GET.get("SessionId", None)
-            payload = {"Text": analysis_team, "DomainName": "peerbieinfo36-mpyucv", "SessionId": session_id}
+            payload = {"Text": analysis_team, "DomainName": "peerbieinfo36-mpyucv1", "SessionId": session_id}
             response = self.send_message(payload)
             if response.status_code == 200:
                 return Response({"original_response": response.json()}, status=status.HTTP_200_OK)

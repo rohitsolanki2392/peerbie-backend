@@ -716,7 +716,7 @@ class CombinedProjectDataView(APIView, APIViewMixin):
             """
 
             session_id = request.GET.get("SessionId", None)
-            payload = {"Text": Prompt_project, "DomainName": "peerbieinfo36-mpyucv", "SessionId": session_id}
+            payload = {"Text": Prompt_project, "DomainName": domain_name, "SessionId": session_id}
             response = self.send_message(payload, api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
 
@@ -930,9 +930,9 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
             comment_count = Comment.objects.filter(post_id__in=post_ids).count()
 
             # Get project and task details
-            projects = Project.objects.filter(
-                network_id=network_uid, created__gte=time_threshold, visible_users__contains=[request.user.id]
-            ).annotate_for_user(request.user)
+            # projects = Project.objects.filter(
+            #     network_id=network_uid, created__gte=time_threshold, visible_users__contains=[request.user.id]
+            # ).annotate_for_user(request.user)
 
             # project_serializer = ProjectSerializer(projects, many=True).data
             # project_ids = projects.values_list("uid", flat=True)
@@ -954,22 +954,22 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
             #     {field: project.get(field) for field in fields if field in project} for project in project_serializer
             # ]
             # Get task details
-            tasks = ToDo.objects.filter(project_id__in=project_ids, created__gte=time_threshold)
-            task_details = tasks.values(
-                "uid",
-                "title",
-                "created",
-                "priority",
-                "due_time",
-                "one_off",
-                "in_progress_date",
-                "number_of_opens",
-                "open_date",
-                "estimated_time",
-                "project_id",
-                "development_time",
-                "status",
-            )
+            # tasks = ToDo.objects.filter(project_id__in=project_ids, created__gte=time_threshold)
+            # task_details = tasks.values(
+            #     "uid",
+            #     "title",
+            #     "created",
+            #     "priority",
+            #     "due_time",
+            #     "one_off",
+            #     "in_progress_date",
+            #     "number_of_opens",
+            #     "open_date",
+            #     "estimated_time",
+            #     "project_id",
+            #     "development_time",
+            #     "status",
+            # )
             combined_response = {
                 "membership_details": relevant_data,
                 "activity_log": filtered_activity_data,
@@ -980,78 +980,96 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 "comment_count": comment_count,
             }
             print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!", combined_response)
-            analysis_team = """
-                To evaluate the employee's performance, analyze the following JSON data and provide a detailed report of the key details based on only the available information if not availabe only send no informations:
+            Prompt_employee_evaluation ="""
+                Act like a professional data analyst with expertise in employee performance evaluation, task management metrics, and engagement analysis. 
+                You specialize in reviewing detailed JSON data for workforce insights and trends, ensuring every critical aspect of employee behavior, productivity, and engagement is surfaced for business decision-makers.
 
-                **Employee Details:**
-                1. **Title**: (Extract from JSON if available)
-                2. **Department**: (Extract from JSON if available)
+                Objective:
+                You will analyze JSON data containing an employee performance metrics and extract comprehensive insights. 
+                Your task is to present your findings in a structured and professional manner. Focus on delivering a clear Expert Evaluation that highlights key trends and actionable recommendations. 
+                Answer explicitly whether the Task Completion Percentage is improving over time.
 
-                **Daily Working Hours**:
-                - Daily Working Hours Throughout the Week (Provide me all days infomation Monday, Tuesday, etc.):
-                - Monday: X hours 
-                - Tuesday: X hours 
-                - etc...
+                Include the following:
 
-                **Task Performance**:
-                1. **Daily/Weekly Task Change**:
-                - Average Number of Tasks Started Each Day: (Extract from JSON if available)
-                - Average Number of Tasks Completed Each Day: (Extract from JSON if available)
-                - Daily Average Task Difference: (Calculated from the above values if available)
+                Retrieve the following data directly from the JSON input:
 
-                2. **Tasks Worked on During the Week** (grouped by weekday):
-                - Monday: Task Name (Time Spent, Status: on-time/overdue if available)
-                - Tuesday: Task Name (Time Spent, Status: on-time/overdue if available)
-                - etc...(provide me all days infomation if available)
- 
-                **Project Overview**:
-                Please list the project and task information for **all projects** in the format below. For each project, provide:
+                1. Working Hours:
+                - Start time and end time of the employee's workday.
+                - Total hours worked per day.
 
-                - Project Name: (e.g., Project Mercury)
-                - Total Tasks: (Extract from JSON)
-                - Planning: (X tasks)
-                - Execution: (X tasks)
-                - Closing: (X tasks)
-                - Tasks Assigned to Employee: (X tasks)
-                - Completed: (X tasks)
-                - Overdue: (X tasks)
-                - On-time: (X tasks)
+                2. Task Data:
+                - Task name and description.
+                - Estimated time for each task.
+                - Actual time spent on each task (if completed).
+                - Task status (e.g., open, started, paused, finished).
+                - Completion date (if finished).
+                - Comments associated with tasks:
+                    - Exclude system-generated comments (e.g., "Task started," "Task paused," "Task finished").
+                    - Include only user-added comments.
 
-                **Task List for Each Project** (Example format):
-                - Task Name: (e.g., Client Kickoff Meeting Preparation)
-                - Due Date: (e.g., 01/01/2024)
-                - Priority: (e.g., High)
-                - Status: (Completed/Overdue/On-time)
-                
-                For overdue and on-time tasks, group them as follows:
-                - **Overdue Tasks**: (List tasks and reasons, if available)
-                - **On-time Tasks**: (List tasks)
-
-                **Employee Posts**:
-                - Number of Posts Shared on the App: (Extract from JSON)
-                - Engagement Metrics for Posts (Average):
-                - Average Likes per Post: (Extract from JSON)
-                - Average Comments per Post: (Extract from JSON)
-
-                **Messaging Activity with Team Members**:
-                - Average Message Exchanges per Week: (Extract from JSON if they are available)
-
-                **Important Notes**:
-                - Include only information explicitly provided in the JSON.
-                - Omit any empty or undefined fields.
-                - Present the data in a clear, structured format without any additional comments or assumptions.
-                - For tasks, always include due date and priority level if they are available.
-                - Not send this message "Information not available in the provided JSON data" this type message if data not present please remove this field.
-
-                After providing this information,Direct start with the Employee Details,  I'll offer a brief analysis of the employee's performance based on the data and show me round figer values like time and days.
+                3. Responsiveness Data:
+                - Response times to mentions communication (if available).
+                - Reactions or likes to the employees comments or replies (if applicable).
 
 
-                """ + str(
-                combined_response
-            )
+                Sections of Analysis:
+
+                1. Working Hours and Productivity
+                - Daily Metrics:
+                    - Summarize daily working hours, task time, and idle time.
+                    - Highlight days with unusually high idle time only if they represent a trend or extreme outlier.  
+                - Overall Averages:
+                    - Calculate averages for the selected time frame:
+                    - Average Working Hours per Day
+                    - Average Time Spent on Tasks per Day
+                    - Average Idle Time per Day
+                    - Insights:
+                    - Focus on trends like consistent inefficiencies or steady productivity.
+
+
+                2. Task Performance
+                - Completion Trends:
+                    - Summarize task completion patterns across the time frame.
+                    - Calculate Task Completion Percentage:
+                    \[ Task Completion Percentage = (Tasks Completed ÷ Tasks Started) × 100 \]  
+                    - Analyze whether this percentage is improving, steady, or declining over the selected time frame.
+
+                - Task Estimation Accuracy:
+                    - Compare actual vs. estimated times for completed tasks.
+                    - Focus on trends, mentioning specific tasks only for extreme deviations.
+
+                - Deadline Alignment:
+                    - Summarize on-time vs. delayed task completions.
+
+                3. Responsiveness and Engagement
+                - Timeliness:
+                    - Summarize average response times to mentions.
+                    - Highlight slow responses only if they are a recurring issue.
+                - Quality of Responses:
+                    - Evaluate reactions (e.g., likes) to comments.
+                    - Mention specific instances only if they are significant.
+
+                4. Expert Evaluation
+                - Key Observations:
+                    - Deliver a concise evaluation of the employee’s performance, focusing on general trends and behaviors.  
+                    - Address explicitly if the Task Completion Percentage is improving, steady, or declining.  
+                - Recommendations:
+                    - Offer 2-3 actionable steps to enhance productivity, engagement, or task performance.
+
+                Important Instructions:
+
+                - Avoid unnecessary details unless highlighting a significant issue or achievement.
+                - Write the analysis as if addressing a senior decision-maker, maintaining professionalism and clarity.
+                - Summarize findings into actionable insights rather than presenting raw data.
+                - Answer explicitly whether the Task Completion Percentage is improving over time.
+                - Ensure the output is concise, structured, and easy to read, avoiding technical jargon.
+
+                Take a deep breath and work on this problem step-by-step.
+                This is Json data = {combined_response}
+            """
 
             session_id = request.GET.get("SessionId", None)
-            payload = {"Text": analysis_team, "DomainName": domain_name, "SessionId": session_id}
+            payload = {"Text": Prompt_employee_evaluation, "DomainName": domain_name, "SessionId": session_id}
             response = self.send_message(payload, api_key)
             if response.status_code == 200:
                 return Response({"original_response": response.json()}, status=status.HTTP_200_OK)

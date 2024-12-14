@@ -972,7 +972,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
             # )
             combined_response = {
                 "membership_details": relevant_data,
-                "activity_log": filtered_activity_data,
+                # "activity_log": filtered_activity_data,
                 # "Project Names": filtered_project_data,
                 # "Task_details": task_details,
                 "post_count": post_count,

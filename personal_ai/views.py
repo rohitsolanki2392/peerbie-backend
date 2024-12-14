@@ -465,66 +465,117 @@ class CombinedProjectDataView(APIView, APIViewMixin):
 
             sections = Section.objects.filter(project=project)
             todo = ToDo.objects.filter(project=project)
+            content_uids = [str(todo.content_uid) for todo in ToDo.objects.filter(project=project) if todo.content_uid is not None]
+            comments = Comment.objects.filter(content_uid__in=content_uids, parent__isnull=True)
+            formatted_comments = " | ".join([str(comment) for comment in comments])
 
             project_data = ProjectSerializer(project, user=request.user).data
             sections_data = SectionSerializer(sections, many=True, user=request.user).data
+            filtered_sections = []
+            for section in sections_data:
+                section_data = {
+                    "Section Name": section.get('name'),
+                    "Created Date": section.get('created'),
+                    "Total Count": section.get('totalCount'),
+                    "Open Count": section.get('openCount'),
+                    "Closed Count": section.get('closedCount'),
+                    "User Count": section.get('userCount'),
+                    "Subtask Count": section.get('subTaskCount'),
+                    "Project Count": section.get('projectCount'),
+                    "To-Do List Count": section.get('todolistCount'),
+                }
+                filtered_sections.append(section_data)
             todos_data = ToDoSerializer(todo, many=True).data
 
-            # Combine all data
-            combined_data = {"project": project_data, "sections": sections_data, "todos": todos_data}
-            analysis_project = """
-            Based on the provided project data (given as a JSON response), please perform the following tasks:
-            1. Create a comprehensive project overview in paragraph form. Include:
-            - Project name
-            - Username
-            - Due date
-            - Estimated time
-            - Actual time
-            - Team members (with roles if available)
-            - Project description or objectives
-            - List of all tasks with their status
-            - Any other relevant information
-            2. Extract and summarize 5-6 key points from the project data, focusing on:
-            - Project planning and management
-            - Team dynamics and collaboration
-            - Challenges faced and solutions implemented
-            - Notable achievements or milestones
-            - Resource allocation and utilization
-            3. Provide a clear, easy-to-read project plan that includes:
-            - Project Name
-            - Project Assignee (the active user)
-            - Project Due Date
-            - Sections or Tasks (with subtasks if applicable)
-            For each task or section, include:
-            - Description
-            - Estimated duration
-            - Dependencies (if any)
-            - Responsible team member(s)
-            Format the project plan as follows:
-            Project Plan:
-            Project Name: [Name]
-            Project Assignee: [Name] ([Role])
-            Project Due Date: [Date]
-            Sections and Tasks:
-            [Section Name]
-            - Assignee: [Name]
-            - Tasks:
-                - [Task Name]
-                - Due Date: [Date]
-                - Assignee: [Name]
+            todos_data = [
+                {
+                    'uid': todo['uid'],
+                    'title': todo.get('title', None),  # Task Name
+                    'description': todo.get('description', None),  # Description
+                    'assignee': todo['assigned_user']['name'] if todo.get('assigned_user') else None,  # Assignee
+                    'due_date': todo.get('due_time', None),  # Due Date
+                    'status': todo.get('status', None),  # Status
+                    'total_time_taken': (todo['elapsed_time'] if todo.get('status') == 'closed' else None),  # Total Time
+                    'time_comparison': {
+                        'estimated': todo.get('estimate', None),
+                        'actual': todo['elapsed_time'] if todo.get('status') == 'closed' else None,
+                    } if todo.get('status') == 'closed' and todo.get('elapsed_time') else None,  # Time comparison
+                    'comments': todo.get('related_content', {}).get('comments', None),  # Comments
+                }
+                for todo in todos_data
+            ]
+            combined_data = {"project": project_data, "section": filtered_sections,"todos": todos_data, "comments":formatted_comments}
 
-            [Repeat for each section and task]
-
-            Important notes:
-            - Present information clearly for both technical and non-technical users.
-            - Use complete sentences and avoid technical jargon unless necessary.
-            - If any requested information is not available, clearly state so.
-            - Provide only the requested information without additional comments or explanations.
+            Prompt_project = f"""
+            Act like a senior project management consultant specializing in agile and analysis development. You have 15 years of experience managing complex product delivery schedules and analyzing project risks.
+            Your goal is to deliver actionable insights based on the provided JSON data to ensure project success. 
+            Based on the provided project data (given as a JSON response), perform the following tasks:
+            objective:
+            Given the project data provided (in JSON format), complete the following tasks. 
+            Your output should focus on providing practical recommendations and summaries useful for a project manager.
+            1. Create a comprehensive project overview in paragraph form.
+               Include the following:
+               - Project Name:
+               - Project Start Date and Due Date  
+               - Estimated vs. Actual Time (Provide delta analysis if there is any gap within the selected time frame)
+               - Project Status
+               - Team Members (with roles)  
+               - Milestones (name and status)
+               - List all tasks and their details, including:  
+               - Task Name 
+               - Description 
+               - Assignee  
+               - Due time  
+               - Status (open, started, paused, finished)  
+               - If the task is finished: 
+               - Total time taken  
+               - If the task was started and finished: Compare estimated vs. actual time  
+               - If the task is started but not finished: Provide only the estimated time.  
+               - Include any comments added to the tasks
+            
+            2. Analyze task velocity and project risk:
+               - Derive the daily task closure rate by dividing the number of closed tasks by the number of working days from the projects start.
+               - Project the expected closure rate for remaining tasks to determine if the project can finish on time.
+               - Provide a time-to-completion forecast based on current trends (e.g., “At the current velocity, the project is projected to finish X days before/after the deadline.”).
+ 
+            3. Risk Analysis: Bottlenecks and Resource Allocation.:  
+               - Identify single-point dependencies (tasks assigned to only one person).
+               - If one or more critical tasks are blocked or concentrated on a single person, highlight the risk level (e.g., “high risk due to single-threaded dependencies”).
+               - Provide suggestions to mitigate risks (e.g., reassign tasks, adjust workload). 
+            
+            4. Analyze task comments to identify meaningful insights:
+               - Review all comments added to tasks.  
+               - Exclude system-generated comments (e.g., comments added automatically when tasks are started, paused, or finished).  
+               - Identify patterns or relationships between comments and task progress. For example:
+               - Highlight comments that indicate potential blockers or issues.  
+               - Summarize feedback or suggestions from team members within the comments.  
+               - Provide insights into collaboration trends (e.g., frequent comments on a task might indicate ongoing discussions or unresolved issues). 
+            
+            5. Project Risk Alerts:
+               - Identify projects where more than 20% of tasks are overdue.  
+               - Highlight these projects and provide suggestions for realignment with team priorities. Example:  
+               - “Project X has 25% of tasks overdue, primarily in the development phase. Consider redistributing tasks or adjusting deadlines to regain control over timelines.”
+            6. Comment on the projects overall progress:
+               - Highlight stagnation periods or any lack of progress (e.g., “No tasks were completed in the last week.”).  
+               - If there are blockers or issues, recommend actions to address them promptly. Example: “Hold a team meeting to address blockers and re-align on deliverables.”
+            7. Extract and summarize 5-6 key points specific, focusing on:
+               - Project Planning and Management (e.g., clear milestones, sectioned tasks)  
+               - Team Dynamics and Collaboration (e.g., active contributors, task distribution)  
+               - Challenges Faced and Solutions Implemented (e.g., delays or blockers)  
+               - Achievements and Milestones (e.g., completed tasks or goals)  
+               - Resource Utilization (e.g., estimated vs. actual time usage for the selected period)    
+            
+            8. Important Notes:
+               - Only analyze and present information.  
+               - Use clear, concise language suitable for both technical and non-technical users.  
+               - If any requested information is missing , state it explicitly.  
+               - Provide only the requested information without additional commentary.  
+            Take a deep breath and work on this problem step-by-step.
+            This is Json data = {combined_data}
             """
-            analysis_project += str(combined_data)
 
             session_id = request.GET.get("SessionId", None)
-            payload = {"Text": analysis_project, "DomainName": "peerbieinfo36-mpyucv", "SessionId": session_id}
+            payload = {"Text": Prompt_project, "DomainName": "peerbieinfo36-mpyucv", "SessionId": session_id}
             response = self.send_message(payload)
             return Response({"original_response": response.json()}, status=response.status_code)
 
@@ -676,11 +727,28 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
             time_threshold = self.get_time_threshold(time_period) if time_period else datetime(1970, 1, 1)
 
             member = get_object_or_404(Member, network_id=network_uid, uid=member_uid)
-            member_details = MemberSerializer(member)
+            # member_details = MemberSerializer(member)
+            relevant_data = {
+                    'primary_role': member.primary_role,
+                    'role_details': member.role_details,  # Contains role, title, department
+                    'availability_status': member.availability_status,
+                    'posts_last_seen': member.posts_last_seen,
+                    'joined': member.joined,
+                    'validated': member.validated,
+                    'visibility': member.visibility,
+                    'paid': member.paid,
+                    'todolist_id': member.todolist_id,
+                    'responsibility': member.responsibility,
+                    'notifications_last_seen': member.notifications_last_seen,
+                    'reminders_last_sent': member.reminders_last_sent,
+                    'start_day' : member.start_day,
+                    'end_day' : member.end_day
+                }
 
             # Get member activities
             activity_detail_view = ActivityLog.objects.filter(member=member,created__gte=time_threshold)
             activity_data_full = ActivityLogSerializer(activity_detail_view, many=True).data
+
             filtered_activity_data = []
             for activity in activity_data_full:
                 filtered_tasks = [
@@ -701,129 +769,147 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
             like_count = Like.objects.filter(post_id__in=post_ids).count()
             comment_count = Comment.objects.filter(post_id__in=post_ids).count()
 
-            # Get project and task details
-            projects = Project.objects.filter(
-                network_id=network_uid,created__gte=time_threshold, visible_users__contains=[request.user.id]
-            ).annotate_for_user(request.user)
+            # # Get project and task details
+            # projects = Project.objects.filter(
+            #     network_id=network_uid,created__gte=time_threshold, visible_users__contains=[request.user.id]
+            # ).annotate_for_user(request.user)
 
-            project_serializer = ProjectSerializer(projects, many=True).data
-            project_ids = projects.values_list("uid", flat=True)
-            fields = [
-                "name",
-                "formatted_role",
-                "open_count",
-                "primary_role",
-                "total_count",
-                "section_count",
-                "total_estimate_time",
-                "total_elapsed_time",
-                "status",
-                "off_track",
-                "outcome_counts",
-            ]
+            # project_serializer = ProjectSerializer(projects, many=True).data
+            # project_ids = projects.values_list("uid", flat=True)
+            # fields = [
+            #     "name",
+            #     "formatted_role",
+            #     "open_count",
+            #     "primary_role",
+            #     "total_count",
+            #     "section_count",
+            #     "total_estimate_time",
+            #     "total_elapsed_time",
+            #     "status",
+            #     "off_track",
+            #     "outcome_counts",
+            # ]
             # Create a new list with filtered project data
-            filtered_project_data = [
-                {field: project.get(field) for field in fields if field in project} for project in project_serializer
-            ]
+            # filtered_project_data = [
+            #     {field: project.get(field) for field in fields if field in project} for project in project_serializer
+            # ]
             # Get task details
-            tasks = ToDo.objects.filter(project_id__in=project_ids,created__gte=time_threshold)
-            task_details = tasks.values(
-                "uid",
-                "title",
-                "created",
-                "priority",
-                "due_time",
-                "one_off",
-                "in_progress_date",
-                "number_of_opens",
-                "open_date",
-                "estimated_time",
-                "project_id",
-                "development_time",
-                "status",
-            )
+            # tasks = ToDo.objects.filter(project_id__in=project_ids,created__gte=time_threshold)
+            # task_details = tasks.values(
+            #     "uid",
+            #     "title",
+            #     "created",
+            #     "priority",
+            #     "due_time",
+            #     "one_off",
+            #     "in_progress_date",
+            #     "number_of_opens",
+            #     "open_date",
+            #     "estimated_time",
+            #     "project_id",
+            #     "development_time",
+            #     "status",
+            # )
             combined_response = {
-                "membership_details": member_details.data,
+                "membership_details": relevant_data,
                 "activity_log": filtered_activity_data,
-                "Project Names": filtered_project_data,
-                "Task_details": task_details,
+                # "Project Names": filtered_project_data,
+                # "Task_details": task_details,
                 "post_count": post_count,
                 "like_count": like_count,
                 "comment_count": comment_count,
             }
             print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",combined_response)
-            analysis_team = """
-                To evaluate the employee's performance, analyze the following JSON data and provide a detailed report of the key details based on only the available information if not availabe only send no informations:
 
-                **Employee Details:**
-                1. **Title**: (Extract from JSON if available)
-                2. **Department**: (Extract from JSON if available)
+            Prompt_employee_evaluation ="""
+                Act like a professional data analyst with expertise in employee performance evaluation, task management metrics, and engagement analysis. 
+                You specialize in reviewing detailed JSON data for workforce insights and trends, ensuring every critical aspect of employee behavior, productivity, and engagement is surfaced for business decision-makers.
 
-                **Daily Working Hours**:
-                - Daily Working Hours Throughout the Week (Provide me all days infomation Monday, Tuesday, etc.):
-                - Monday: X hours 
-                - Tuesday: X hours 
-                - etc...
+                Objective:
+                You will analyze JSON data containing an employee performance metrics and extract comprehensive insights. 
+                Your task is to present your findings in a structured and professional manner. Focus on delivering a clear Expert Evaluation that highlights key trends and actionable recommendations. 
+                Answer explicitly whether the Task Completion Percentage is improving over time.
 
-                **Task Performance**:
-                1. **Daily/Weekly Task Change**:
-                - Average Number of Tasks Started Each Day: (Extract from JSON if available)
-                - Average Number of Tasks Completed Each Day: (Extract from JSON if available)
-                - Daily Average Task Difference: (Calculated from the above values if available)
+                Include the following:
 
-                2. **Tasks Worked on During the Week** (grouped by weekday):
-                - Monday: Task Name (Time Spent, Status: on-time/overdue if available)
-                - Tuesday: Task Name (Time Spent, Status: on-time/overdue if available)
-                - etc...(provide me all days infomation if available)
- 
-                **Project Overview**:
-                Please list the project and task information for **all projects** in the format below. For each project, provide:
+                Retrieve the following data directly from the JSON input:
 
-                - Project Name: (e.g., Project Mercury)
-                - Total Tasks: (Extract from JSON)
-                - Planning: (X tasks)
-                - Execution: (X tasks)
-                - Closing: (X tasks)
-                - Tasks Assigned to Employee: (X tasks)
-                - Completed: (X tasks)
-                - Overdue: (X tasks)
-                - On-time: (X tasks)
+                1. Working Hours:
+                - Start time and end time of the employee's workday.
+                - Total hours worked per day.
 
-                **Task List for Each Project** (Example format):
-                - Task Name: (e.g., Client Kickoff Meeting Preparation)
-                - Due Date: (e.g., 01/01/2024)
-                - Priority: (e.g., High)
-                - Status: (Completed/Overdue/On-time)
-                
-                For overdue and on-time tasks, group them as follows:
-                - **Overdue Tasks**: (List tasks and reasons, if available)
-                - **On-time Tasks**: (List tasks)
+                2. Task Data:
+                - Task name and description.
+                - Estimated time for each task.
+                - Actual time spent on each task (if completed).
+                - Task status (e.g., open, started, paused, finished).
+                - Completion date (if finished).
+                - Comments associated with tasks:
+                    - Exclude system-generated comments (e.g., "Task started," "Task paused," "Task finished").
+                    - Include only user-added comments.
 
-                **Employee Posts**:
-                - Number of Posts Shared on the App: (Extract from JSON)
-                - Engagement Metrics for Posts (Average):
-                - Average Likes per Post: (Extract from JSON)
-                - Average Comments per Post: (Extract from JSON)
-
-                **Messaging Activity with Team Members**:
-                - Average Message Exchanges per Week: (Extract from JSON if they are available)
-
-                **Important Notes**:
-                - Include only information explicitly provided in the JSON.
-                - Omit any empty or undefined fields.
-                - Present the data in a clear, structured format without any additional comments or assumptions.
-                - For tasks, always include due date and priority level if they are available.
-                - Not send this message "Information not available in the provided JSON data" this type message if data not present please remove this field.
-
-                After providing this information,Direct start with the Employee Details,  I'll offer a brief analysis of the employee's performance based on the data and show me round figer values like time and days.
+                3. Responsiveness Data:
+                - Response times to mentions communication (if available).
+                - Reactions or likes to the employees comments or replies (if applicable).
 
 
-                """ + str(
-                combined_response
-            )
+                Sections of Analysis:
 
+                1. Working Hours and Productivity
+                - Daily Metrics:
+                    - Summarize daily working hours, task time, and idle time.
+                    - Highlight days with unusually high idle time only if they represent a trend or extreme outlier.  
+                - Overall Averages:
+                    - Calculate averages for the selected time frame:
+                    - Average Working Hours per Day
+                    - Average Time Spent on Tasks per Day
+                    - Average Idle Time per Day
+                    - Insights:
+                    - Focus on trends like consistent inefficiencies or steady productivity.
+
+
+                2. Task Performance
+                - Completion Trends:
+                    - Summarize task completion patterns across the time frame.
+                    - Calculate Task Completion Percentage:
+                    \[ Task Completion Percentage = (Tasks Completed ÷ Tasks Started) × 100 \]  
+                    - Analyze whether this percentage is improving, steady, or declining over the selected time frame.
+
+                - Task Estimation Accuracy:
+                    - Compare actual vs. estimated times for completed tasks.
+                    - Focus on trends, mentioning specific tasks only for extreme deviations.
+
+                - Deadline Alignment:
+                    - Summarize on-time vs. delayed task completions.
+
+                3. Responsiveness and Engagement
+                - Timeliness:
+                    - Summarize average response times to mentions.
+                    - Highlight slow responses only if they are a recurring issue.
+                - Quality of Responses:
+                    - Evaluate reactions (e.g., likes) to comments.
+                    - Mention specific instances only if they are significant.
+
+                4. Expert Evaluation
+                - Key Observations:
+                    - Deliver a concise evaluation of the employee’s performance, focusing on general trends and behaviors.  
+                    - Address explicitly if the Task Completion Percentage is improving, steady, or declining.  
+                - Recommendations:
+                    - Offer 2-3 actionable steps to enhance productivity, engagement, or task performance.
+
+                Important Instructions:
+
+                - Avoid unnecessary details unless highlighting a significant issue or achievement.
+                - Write the analysis as if addressing a senior decision-maker, maintaining professionalism and clarity.
+                - Summarize findings into actionable insights rather than presenting raw data.
+                - Answer explicitly whether the Task Completion Percentage is improving over time.
+                - Ensure the output is concise, structured, and easy to read, avoiding technical jargon.
+
+                Take a deep breath and work on this problem step-by-step.
+                This is Json data = {combined_response}
+            """
             session_id = request.GET.get("SessionId", None)
-            payload = {"Text": analysis_team, "DomainName": "peerbieinfo36-mpyucv", "SessionId": session_id}
+            payload = {"Text": Prompt_employee_evaluation, "DomainName": "peerbieinfo36-mpyucv", "SessionId": session_id}
             response = self.send_message(payload)
             if response.status_code == 200:
                 return Response({"original_response": response.json()}, status=status.HTTP_200_OK)

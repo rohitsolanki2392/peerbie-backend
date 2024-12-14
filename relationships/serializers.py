@@ -8,10 +8,13 @@ from users.serializers import UserSerializer
 class RelationshipSerializer(BaseModelSerializer):
     @cached(timeout=600)
     def _summarized(self, obj):
+        user = obj.to_user
+        if self.reverse_user:
+            user = obj.from_user
         data = {
             "uid": obj.uid,
             "to_user": UserSerializer(
-                obj.to_user, network=obj.network, user=obj.to_user
+                user, network=obj.network, user=user
             ).data,
         }
         if self.member:

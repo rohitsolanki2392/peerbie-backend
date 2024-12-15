@@ -1018,7 +1018,8 @@ def create_profile(sender, instance, created, raw, **kwargs):
     """Fleshes out the profile for the newly created user"""
     from users.tasks import create_user_identity_in_mongo
     from notifications.models import UserNotification
-    from utils.helpers import call_mailchimp
+
+    # from utils.helpers import call_mailchimp
 
     if created:
         if ContactInformation.objects.filter(

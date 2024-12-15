@@ -38,7 +38,7 @@ from api.exceptions import ErrorPermissions, ErrorBadRequest
 
 from network_settings.models import MemberRole, GROUP_ROLES, FIELD_NAME_MAP
 
-from mailchimp_marketing import Client
+# from mailchimp_marketing import Client
 
 
 logger = logging.getLogger("helpers")
@@ -871,30 +871,40 @@ def get_datetime_from_ts(ts):
     return datetime.utcfromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S+0000")
 
 
-def call_mailchimp(data):
-    """Add new users to mailchimp subscription
-    Resuest body Eg:
-    {
-        "email_address": "user@example.com",
-        "status": "subscribed",
-        "merge_fields": {
-            "FNAME": "John",
-            "LNAME": "Doe",
-            # "WORKSPACE": "Peerbie Workspace",
-            # "TITLE": "Developer",
-            # "DEPT": "IT",
-            # "ULEVEL": "Member"
-        }
-    }
+# def call_mailchimp(data):
+#     """Add new users to mailchimp subscription
+#     Resuest body Eg:
+#     {
+#         "email_address": "user@example.com",
+#         "status": "subscribed",
+#         "merge_fields": {
+#             "FNAME": "John",
+#             "LNAME": "Doe",
+#             # "WORKSPACE": "Peerbie Workspace",
+#             # "TITLE": "Developer",
+#             # "DEPT": "IT",
+#             # "ULEVEL": "Member"
+#         }
+#     }
 
-    """
-    try:
-        print("Calling mailchimp >>>>", data)
-        mailchimp = Client()
-        mailchimp.set_config({"api_key": settings.MAILCHIMP_API_KEY, "server": "us20"})
-        list_id = "4e922a7a1c"
-        response = mailchimp.lists.add_list_member(list_id, data)
-        print(response)
-        print("User Added to Mailchimp")
-    except Exception as e:
-        print("Error calling mailchip : ", e)
+
+#     """
+#     try:
+#         mailchimp = Client()
+#         mailchimp.set_config({"api_key": settings.MAILCHIMP_API_KEY, "server": "us20"})
+#         list_id = "4e922a7a1c"
+#         response = mailchimp.lists.add_list_member(list_id, data)
+#         print(response.text)
+#     except Exception as e:
+#         print("Error calling mailchip : ", e)
+
+# try:
+#     print("Calling mailchimp >>>>", data)
+#     mailchimp = Client()
+#     mailchimp.set_config({"api_key": settings.MAILCHIMP_API_KEY, "server": "us20"})
+#     list_id = "4e922a7a1c"
+#     response = mailchimp.lists.add_list_member(list_id, data)
+#     print(response)
+#     print("User Added to Mailchimp")
+# except Exception as e:
+#     print("Error calling mailchip : ", e)

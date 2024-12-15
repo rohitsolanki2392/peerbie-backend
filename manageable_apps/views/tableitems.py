@@ -138,6 +138,10 @@ class TableItemsListView(BaseView):
                 queryset = queryset.filter(
                     Q(action__assignedUser__username=assigned) | Q(user__isnull=False, user__profile__uid=assigned)
                 )
+        if select_key and select_key in [column["name"] for column in app.columns]:
+            if select_value:
+                select_value = [value for value in select_value.split("|") if value]
+                queryset = queryset.filter(**{f"data__{select_key}__in": select_value})
 
         if select_key and select_key in [column["name"] for column in app.columns]:
             if select_value:

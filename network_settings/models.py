@@ -3068,6 +3068,7 @@ class SubscriptionTemplate(models.Model):
     number_of_admins = models.IntegerField(default=0)
     number_of_custom_flows = models.IntegerField(default=0)
     number_of_customers = models.IntegerField(default=0)
+    is_add_on = models.BooleanField(default=False)
 
     def __str__(self):
         return self.name
@@ -3132,6 +3133,7 @@ class SubscriptionTemplate(models.Model):
             "network": str(self.network_id),
             "network_sub_type": self.get_network_sub_type,
             "network_type": self.get_network_type,
+            "add_on": self.is_add_on,
         }
 
     # def summarized_for_user(self, user):

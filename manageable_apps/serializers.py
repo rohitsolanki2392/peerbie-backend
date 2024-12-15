@@ -67,10 +67,19 @@ class AppSerializer(BaseModelSerializer):
             "status": obj.status_label,
             "workflow": obj.workflow,
             "attachment_details": obj.attachment_details,
+            "industry": self.get_industry(obj),
             "version": obj.version,
             "template_id": obj.get_template_id,
         }
         return data
+
+    def get_industry(self, obj):
+        if obj.industry_id:
+            return {
+                "uid": obj.industry.uid,
+                "name": obj.industry.name,
+            }
+        return None
 
     def get_icon(self, obj):
         return UploadSerializer(obj.icon).data if obj.icon_id else None
@@ -161,7 +170,7 @@ class TableItemSerializer(BaseModelSerializer):
 
     def get_actions(self, obj):
         """
-        If there is any update happend in the workflow the instead of updating the table item obj
+        If there is any update happend in the workflow instead of updating the table item obj
         we are just find the next action and updated actions. Since if there are 1000's of records
         it might be a good idea to update all the table items. Bit odd but there is no other way
         """

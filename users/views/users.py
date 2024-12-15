@@ -61,6 +61,10 @@ from devices.tasks import update_device_badge_count
 from geoip2.errors import AddressNotFoundError
 from payments.models import CouponCode
 from uploads.models import Upload
+from geo.models import Locale, Timezone
+import pytz
+
+
 
 
 class NoUnderscoreBeforeNumberCamelCaseJSONParser(CamelCaseJSONParser):
@@ -312,7 +316,23 @@ class UserDetailView(BaseView):
 
         if zoom_token:
             profile.zoom_token = zoom_token
-
+        
+        language_code = self.data.get("language")
+        if language_code:
+            language = Locale.objects.filter(lcid=language_code).first()
+            if not language:
+                return Response({"error": "Invalid language code"}, status=status.HTTP_400_BAD_REQUEST)
+            profile.language = language
+        
+        timezone_name = self.data.get("timezone")
+        if timezone_name:
+            # Check if the timezone_name is valid by checking its existence in pytz.all_timezones
+            if timezone_name in pytz.all_timezones:
+                profile.timezone = timezone_name
+            else:
+                # Return an error response if the timezone is invalid
+                return Response({"error": "Invalid timezone"}, status=status.HTTP_400_BAD_REQUEST)
+       
         # Update contact information
         contact.email = email or contact.email
         contact.phone1 = phone1 or contact.phone1

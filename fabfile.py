@@ -167,8 +167,8 @@ def prod_deploy():
     with cd(env.dest_path):
         run("git pull")
     #
-    # with virtualenv():
-    #     run('pip install jsonschema')
+    with virtualenv():
+        run("pip install jsonschema")
 
     with virtualenv():
         run("python manage.py migrate")

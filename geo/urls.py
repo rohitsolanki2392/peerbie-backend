@@ -15,6 +15,7 @@ from geo.views import (
     NeighbourhoodListView,
     fetch_cities_openstreet,
     TimezoneListView,
+    LanguageListView
 )
 
 urlpatterns = [
@@ -69,4 +70,5 @@ urlpatterns = [
         name="add-city-neighbourhood",
     ),
     path("timezones/", TimezoneListView.as_view(), name="geo-timezones"),
+    path("languages/", LanguageListView.as_view(), name="language-list"),
 ]

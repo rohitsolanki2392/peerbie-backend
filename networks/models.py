@@ -196,6 +196,11 @@ class Network(GeoObject, CacheableMixin):
         RELAVANT = 1
         NONE = 2
 
+    class AIEnabledConf(CustomEnum):
+        DISABLED = 0
+        ENABLED = 1
+        PENDING = 2
+
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     admin = models.ForeignKey(User, related_name="network_admin", on_delete=models.CASCADE)
     name = models.CharField(max_length=120)
@@ -351,8 +356,41 @@ class Network(GeoObject, CacheableMixin):
     # Used to store albato informations
     integration_data = models.JSONField(null=True, blank=True)
 
+    ai_conf = models.JSONField(
+        null=True,
+        blank=True,
+        help_text=(
+            "Configuration for AI integration. Example: "
+            '{"api_key": "your_api_key_here", "domain_name": "your_domain_name_here"}'
+        ),
+    )
+    ai_enabled = models.IntegerField(default=0, choices=AIEnabledConf.as_user_friendly())
+
     def __str__(self):
         return self.name
+
+    def add_default_ai_configuration(self):
+        """
+        Add default AI configuration and enable AI feature.
+        """
+        default_config = {
+            "api_key": "_mkAt1oXFmCzd4JdayQpAuUkksuvErS2",  # Replace with actual default API key
+            "domain_name": "peerbieinfo36-mpyucv",  # Replace with actual default domain
+        }
+        self.ai_conf = default_config
+        self.ai_enabled = True
+        self.save(update_fields=["ai_conf", "ai_enabled"])
+
+        return True
+
+    def clear_ai_configuration(self):
+        """
+        Clear AI configuration and disable AI feature.
+        """
+        self.ai_conf = None
+        self.ai_enabled = False
+        self.save(update_fields=["ai_conf", "ai_enabled"])
+        return True
 
     @property
     def integration_enabled(self):
@@ -536,6 +574,37 @@ class Network(GeoObject, CacheableMixin):
         )
         msg.save()
 
+    def add_default_ai_configuration(self):
+        """
+        Add default AI configuration and enable AI feature.
+        """
+        try:
+            default_config = {
+                "api_key": "_mkAt1oXFmCzd4JdayQpAuUkksuvErS2",  # Replace with actual default API key
+                "domain_name": "peerbieinfo36-mpyucv",  # Replace with actual default domain
+            }
+            self.ai_conf = default_config
+            self.ai_enabled = 1
+            self.save(update_fields=["ai_conf", "ai_enabled"])
+            return True
+        except Exception as e:
+            print(f"Error enabling AI configuration: {e}")
+            return False
+
+    def clear_ai_configuration(self):
+        """
+        Clear AI configuration and disable AI feature.
+        """
+        try:
+            self.ai_conf = None
+            self.ai_enabled = 0
+            self.save(update_fields=["ai_conf", "ai_enabled"])
+            print(f"AI configuration cleared for network {self.name}")
+            return True
+        except Exception as e:
+            print(f"Error clearing AI configuration: {e}")
+            return False
+
     def downgrade_free_plan(self, force=False):
         from network_settings.models import SubscriptionTemplate
         from payments.models import NetworkCurrentPlan
@@ -566,6 +635,8 @@ class Network(GeoObject, CacheableMixin):
         plan.user = self.admin
         plan.source = plan.OTHER
         plan.save()
+        self.clear_ai_configuration()
+        print(f"AI configuration cleared for network {self.name}")
 
     def create_trial_subscription(self, subscription_template=None, force=False):
         """Create a subscription plan for given network."""
@@ -629,6 +700,8 @@ class Network(GeoObject, CacheableMixin):
                     is_trial=True,
                 )
                 print("Subscription {0} created for {1}".format(subscription_template.name, self.name))
+                self.add_default_ai_configuration()
+                print(f"AI configuration added for network {self.name}")
                 return response
             else:
 
@@ -1371,15 +1444,12 @@ class Member(models.Model, CacheableMixin):
                 notification_method=["phone", "email"],
             )
 
-
-
         create_user_identity_in_mongo.delay(self.user_id, insert=False)
 
     @property
     @cached
     def mute_settings(self):
         return UserNotification.objects.filter(user=self.user, network=self.network).order_by("-created").first()
-
 
     @property
     def user_items(self):

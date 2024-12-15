@@ -34,6 +34,8 @@ from posts.models import Post
 from posts.serializers import PostSerializer
 from users.models import IdentityProvider, Profile
 from utils.oauth import googleoauth, msoauth
+from issues.models import ToDo, Project
+from issues.serializers import ToDoSerializer, ProjectSerializer
 
 try:
     from django_replicated.decorators import use_slave
@@ -791,9 +793,329 @@ def refresh_post_feed_cache(network_id, member_id):
         cache.set(key, post_data, timeout=82800)  # cache for 23 hrs
 
 
+@use_slave
+def refresh_todo_feed_cache(network_id, member_id):
+    from functools import reduce
+
+    member = (
+        Member.objects.select_related("network", "user", "member_role", "member_role__role")
+        .only(
+            "user__id",
+            "user__first_name",
+            "network__uid",
+            "role_details",
+            "membership_level",
+            "posts_last_seen",
+            "state",
+            "member_role",
+            "member_role__role",
+        )
+        .get(uid=member_id)
+    )
+    network = Network.objects.get(uid=network_id)
+    three_months = datetime.now() - timedelta(days=90)
+    today = date.today()
+
+    todo_queryset = (
+        ToDo.objects.filter(network=network, created__gte=three_months)
+        .filter(Q(folder__archived=False) | Q(folder__isnull=True))
+        .filter(Q(user=member.user) | Q(assignee=member.user))
+        .distinct()
+    )
+
+    # assigned=true&date=2023-07-10&active_filter=true
+    filter_conditions = [
+        Q(from_time__date__lte=today, to_time__date__gte=today),
+        Q(status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value, ToDo.Status.PAUSED.value]),
+    ]
+
+    sub_tasks = ToDo.sub_tasks.filter(assignee=member.user, network=network, created__gte=three_months)
+    sub_tasks = sub_tasks.filter(reduce(lambda a, b: a & b, filter_conditions))
+    parent_uids = list(sub_tasks.values_list("content_uid", flat=True))
+    today_queryset = todo_queryset.filter(reduce(lambda a, b: a & b, filter_conditions))
+    parent_uids.extend(today_queryset.values_list("uid", flat=True))
+    today_queryset = ToDo.objects.filter(uid__in=parent_uids)
+    if today_queryset.exists():
+        print(f"Cache todos for member {member.user.first_name}. Post count : {today_queryset}")
+        queryset = today_queryset.select_related("network", "channel", "folder")
+        queryset = queryset.annotate_for_user(member.user).order_by("start_time", "to_time").distinct()
+        queryset = queryset[:20]
+
+        serialized_todos = ToDoSerializer(
+            queryset, many=True, user=member.user, member=member, network=network, log=False
+        ).data
+        serialized_todos = camelize(serialized_todos)
+        todo_data = {"count": today_queryset, "data": serialized_todos}
+        key = f"D:{str(today)}-N:{network.uid}-M:{member.uid}-TODOS"
+        cache.set(key, todo_data, timeout=82800)  # cache for 23 hrs
+
+    # assigned = true & open = true & upcoming = true
+    filter_conditions = [
+        Q(status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value, ToDo.Status.PAUSED.value])
+        & Q(to_time__date__gt=today)
+    ]
+    sub_tasks = ToDo.sub_tasks.filter(assignee=member.user, network=network, created__gte=three_months)
+    sub_tasks = sub_tasks.filter(reduce(lambda a, b: a & b, filter_conditions))
+    parent_uids = list(sub_tasks.values_list("content_uid", flat=True))
+    upcoming_queryset = todo_queryset.filter(reduce(lambda a, b: a & b, filter_conditions))
+    parent_uids.extend(upcoming_queryset.values_list("uid", flat=True))
+    upcoming_queryset = ToDo.objects.filter(uid__in=parent_uids)
+    if upcoming_queryset.exists():
+        print(f"Cache todos for member {member.user.first_name}. Post count : {upcoming_queryset}")
+        queryset = upcoming_queryset.select_related("network", "channel", "folder")
+        queryset = queryset.annotate_for_user(member.user).order_by("start_time", "to_time").distinct()
+        queryset = queryset[:20]
+
+        serialized_todos = ToDoSerializer(
+            queryset, many=True, user=member.user, member=member, network=network, log=False
+        ).data
+        serialized_todos = camelize(serialized_todos)
+        todo_data = {"count": today_queryset, "data": serialized_todos}
+        key = f"UPCOMING-N:{network.uid}-M:{member.uid}-TODOS"
+        cache.set(key, todo_data, timeout=82800)  # cache for 23 hrs
+
+    # assigned = true & past = true
+    filter_conditions = [Q(status=ToDo.Status.OPEN.value) & Q(to_time__date__lt=today)]
+    sub_tasks = ToDo.sub_tasks.filter(assignee=member.user, network=network, created__gte=three_months)
+    sub_tasks = sub_tasks.filter(reduce(lambda a, b: a & b, filter_conditions))
+    parent_uids = list(sub_tasks.values_list("content_uid", flat=True))
+    past_queryset = todo_queryset.filter(reduce(lambda a, b: a & b, filter_conditions))
+    parent_uids.extend(past_queryset.values_list("uid", flat=True))
+    past_queryset = ToDo.objects.filter(uid__in=parent_uids)
+    if past_queryset.exists():
+        print(f"Cache todos for member {member.user.first_name}. Post count : {past_queryset}")
+        queryset = past_queryset.select_related("network", "channel", "folder")
+        queryset = queryset.annotate_for_user(member.user).order_by("start_time", "to_time").distinct()
+        queryset = queryset[:20]
+
+        serialized_todos = ToDoSerializer(
+            queryset, many=True, user=member.user, member=member, network=network, log=False
+        ).data
+        serialized_todos = camelize(serialized_todos)
+        todo_data = {"count": today_queryset, "data": serialized_todos}
+        key = f"PAST-N:{network.uid}-M:{member.uid}-TODOS"
+        cache.set(key, todo_data, timeout=82800)  # cache for 23 hrs
+
+    # assigned = true & completed = true & closed = true
+    filter_conditions = [Q(status=ToDo.Status.CLOSED.value)]
+    sub_tasks = ToDo.sub_tasks.filter(assignee=member.user, network=network, created__gte=three_months)
+    sub_tasks = sub_tasks.filter(reduce(lambda a, b: a & b, filter_conditions))
+    parent_uids = list(sub_tasks.values_list("content_uid", flat=True))
+    completed_queryset = todo_queryset.filter(reduce(lambda a, b: a & b, filter_conditions))
+    parent_uids.extend(completed_queryset.values_list("uid", flat=True))
+    completed_queryset = ToDo.objects.filter(uid__in=parent_uids)
+    if completed_queryset.exists():
+        print(f"Cache todos for member {member.user.first_name}. Post count : {completed_queryset}")
+        queryset = completed_queryset.select_related("network", "channel", "folder")
+        queryset = queryset.annotate_for_user(member.user).order_by("start_time", "to_time").distinct()
+        queryset = queryset[:20]
+
+        serialized_todos = ToDoSerializer(
+            queryset, many=True, user=member.user, member=member, network=network, log=False
+        ).data
+        serialized_todos = camelize(serialized_todos)
+        todo_data = {"count": today_queryset, "data": serialized_todos}
+        key = f"COMPLETED-N:{network.uid}-M:{member.uid}-TODOS"
+        cache.set(key, todo_data, timeout=82800)  # cache for 23 hrs
+
+    assigned_to_queryset = (
+        ToDo.objects.filter(network=network, created__gte=three_months)
+        .filter(Q(folder__archived=False) | Q(folder__isnull=True))
+        .filter(Q(user=member.user) | Q(assignee=member.user))
+        .exclude(~Q(assignee=member.user) & Q(assignee__isnull=False))
+    )
+
+    # assigned_to=true&date=2023-07-10&active_filter=true
+    filter_conditions = [
+        Q(from_time__date__lte=today, to_time__date__gte=today),
+        Q(status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value, ToDo.Status.PAUSED.value]),
+    ]
+
+    sub_tasks = ToDo.sub_tasks.filter(assignee=member.user, network=network, created__gte=three_months)
+    sub_tasks = sub_tasks.filter(reduce(lambda a, b: a & b, filter_conditions))
+    parent_uids = list(sub_tasks.values_list("content_uid", flat=True))
+    today_queryset = assigned_to_queryset.filter(reduce(lambda a, b: a & b, filter_conditions))
+    parent_uids.extend(today_queryset.values_list("uid", flat=True))
+    today_queryset = ToDo.objects.filter(uid__in=parent_uids)
+    if today_queryset.exists():
+        print(f"Cache todos for member {member.user.first_name}. Post count : {today_queryset}")
+        queryset = today_queryset.select_related("network", "channel", "folder")
+        queryset = queryset.annotate_for_user(member.user).order_by("start_time", "to_time").distinct()
+        queryset = queryset[:20]
+
+        serialized_todos = ToDoSerializer(
+            queryset, many=True, user=member.user, member=member, network=network, log=False
+        ).data
+        serialized_todos = camelize(serialized_todos)
+        todo_data = {"count": today_queryset, "data": serialized_todos}
+        key = f"ASSIGNED_TO_D:{str(today)}-N:{network.uid}-M:{member.uid}-TODOS"
+        cache.set(key, todo_data, timeout=82800)  # cache for 23 hrs
+
+    # assigned_to = true & open = true & upcoming = true
+    filter_conditions = [
+        Q(status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value, ToDo.Status.PAUSED.value])
+        & Q(to_time__date__gt=today)
+    ]
+    sub_tasks = ToDo.sub_tasks.filter(assignee=member.user, network=network, created__gte=three_months)
+    sub_tasks = sub_tasks.filter(reduce(lambda a, b: a & b, filter_conditions))
+    parent_uids = list(sub_tasks.values_list("content_uid", flat=True))
+    upcoming_queryset = assigned_to_queryset.filter(reduce(lambda a, b: a & b, filter_conditions))
+    parent_uids.extend(upcoming_queryset.values_list("uid", flat=True))
+    upcoming_queryset = ToDo.objects.filter(uid__in=parent_uids)
+    if upcoming_queryset.exists():
+        print(f"Cache todos for member {member.user.first_name}. Post count : {upcoming_queryset}")
+        queryset = upcoming_queryset.select_related("network", "channel", "folder")
+        queryset = queryset.annotate_for_user(member.user).order_by("start_time", "to_time").distinct()
+        queryset = queryset[:20]
+
+        serialized_todos = ToDoSerializer(
+            queryset, many=True, user=member.user, member=member, network=network, log=False
+        ).data
+        serialized_todos = camelize(serialized_todos)
+        todo_data = {"count": today_queryset, "data": serialized_todos}
+        key = f"ASSIGNED_TO_UPCOMING-N:{network.uid}-M:{member.uid}-TODOS"
+        cache.set(key, todo_data, timeout=82800)  # cache for 23 hrs
+
+    # assigned_to = true & past = true
+    filter_conditions = [Q(status=ToDo.Status.OPEN.value) & Q(to_time__date__lt=today)]
+    sub_tasks = ToDo.sub_tasks.filter(assignee=member.user, network=network, created__gte=three_months)
+    sub_tasks = sub_tasks.filter(reduce(lambda a, b: a & b, filter_conditions))
+    parent_uids = list(sub_tasks.values_list("content_uid", flat=True))
+    past_queryset = assigned_to_queryset.filter(reduce(lambda a, b: a & b, filter_conditions))
+    parent_uids.extend(past_queryset.values_list("uid", flat=True))
+    past_queryset = ToDo.objects.filter(uid__in=parent_uids)
+    if past_queryset.exists():
+        print(f"Cache todos for member {member.user.first_name}. Post count : {past_queryset}")
+        queryset = past_queryset.select_related("network", "channel", "folder")
+        queryset = queryset.annotate_for_user(member.user).order_by("start_time", "to_time").distinct()
+        queryset = queryset[:20]
+
+        serialized_todos = ToDoSerializer(
+            queryset, many=True, user=member.user, member=member, network=network, log=False
+        ).data
+        serialized_todos = camelize(serialized_todos)
+        todo_data = {"count": today_queryset, "data": serialized_todos}
+        key = f"ASSIGNED_TO_PAST-N:{network.uid}-M:{member.uid}-TODOS"
+        cache.set(key, todo_data, timeout=82800)  # cache for 23 hrs
+
+    # assigned_to = true & completed = true & closed = true
+    filter_conditions = [Q(status=ToDo.Status.CLOSED.value)]
+    sub_tasks = ToDo.sub_tasks.filter(assignee=member.user, network=network, created__gte=three_months)
+    sub_tasks = sub_tasks.filter(reduce(lambda a, b: a & b, filter_conditions))
+    parent_uids = list(sub_tasks.values_list("content_uid", flat=True))
+    completed_queryset = assigned_to_queryset.filter(reduce(lambda a, b: a & b, filter_conditions))
+    parent_uids.extend(completed_queryset.values_list("uid", flat=True))
+    completed_queryset = ToDo.objects.filter(uid__in=parent_uids)
+    if completed_queryset.exists():
+        print(f"Cache todos for member {member.user.first_name}. Post count : {completed_queryset}")
+        queryset = completed_queryset.select_related("network", "channel", "folder")
+        queryset = queryset.annotate_for_user(member.user).order_by("start_time", "to_time").distinct()
+        queryset = queryset[:20]
+
+        serialized_todos = ToDoSerializer(
+            queryset, many=True, user=member.user, member=member, network=network, log=False
+        ).data
+        serialized_todos = camelize(serialized_todos)
+        todo_data = {"count": today_queryset, "data": serialized_todos}
+        key = f"ASSIGNED_TO_COMPLETED-N:{network.uid}-M:{member.uid}-TODOS"
+        cache.set(key, todo_data, timeout=82800)  # cache for 23 hrs
+
+
+@use_slave
+def refresh_project_feed_cache(network_id, member_id):
+    member = (
+        Member.objects.select_related("network", "user", "member_role", "member_role__role")
+        .only(
+            "user__id",
+            "user__first_name",
+            "network__uid",
+            "role_details",
+            "membership_level",
+            "posts_last_seen",
+            "state",
+            "member_role",
+            "member_role__role",
+        )
+        .get(uid=member_id)
+    )
+    network = Network.objects.get(uid=network_id)
+
+    archived_projects = (
+        Project.archived_objects.filter(network=network, visible_users__id=member.user.id)
+        .select_related("user", "user__profile", "user__profile__image", "channel")
+        .distinct()
+    )
+    projects = (
+        Project.active_objects.filter(network=network, visible_users__id=member.user.id)
+        .select_related("user", "user__profile", "user__profile__image", "channel")
+        .distinct()
+    )
+    archived_projects_count = archived_projects.count()
+    projects_count = projects.count()
+    if archived_projects_count:
+        print(f"Cache archived projects for member {member.user.first_name}. Post count : {archived_projects_count}")
+        queryset = archived_projects.select_related("network", "channel")
+        queryset = queryset.annotate_for_user(member.user).order_by("-created").distinct()
+        queryset = queryset[:20]
+
+        serialized_projects = ProjectSerializer(
+            queryset, many=True, user=member.user, member=member, network=network, log=False
+        ).data
+        serialized_projects = camelize(serialized_projects)
+        project_data = {"count": archived_projects_count, "data": serialized_projects}
+        key = f"N:{network.uid}-M:{member.uid}-ARCHIVED-PROJECTS"
+        cache.set(key, project_data, timeout=82800)  # cache for 23 hrs
+
+    if projects_count:
+        print(f"Cache archived projects for member {member.user.first_name}. Project count : {projects_count}")
+        queryset = projects.select_related("network", "channel")
+        queryset = queryset.annotate_for_user(member.user).order_by("-created").distinct()
+        queryset = queryset[:20]
+
+        serialized_projects = ProjectSerializer(
+            queryset, many=True, user=member.user, member=member, network=network, log=False
+        ).data
+        serialized_projects = camelize(serialized_projects)
+        project_data = {"count": projects_count, "data": serialized_projects}
+        key = f"N:{network.uid}-M:{member.uid}-PROJECTS"
+        cache.set(key, project_data, timeout=82800)  # cache for 23 hrs
+
+
 @task
 def refresh_post_feed_cache_task(network_id, member_id):
     refresh_post_feed_cache(network_id, member_id)
+
+
+@task
+def refresh_todo_feed_cache_task(network_id, member_id):
+    refresh_todo_feed_cache(network_id, member_id)
+
+
+@task
+def refresh_project_feed_cache_task(network_id, member_id):
+    refresh_project_feed_cache(network_id, member_id)
+
+
+@task
+def update_todo_cache(todo_id):
+    todo = ToDo.objects.get(uid=todo_id)
+    days = datetime.now() - timedelta(days=20)
+    members = Member.objects.filter(
+        user__in=todo.visible_users.filter(last_login__gte=days), network=todo.network, state=1
+    )
+    for member in members:
+        refresh_project_feed_cache(str(member.network_id), str(member.uid))
+
+
+@task
+def update_project_cache(project_id):
+    project = Project.objects.get(uid=project_id)
+    days = datetime.now() - timedelta(days=20)
+    members = Member.objects.filter(
+        user__in=project.visible_users.filter(last_login__gte=days), network=project.network, state=1
+    )
+    for member in members:
+        refresh_project_feed_cache(str(member.network_id), str(member.uid))
 
 
 @task

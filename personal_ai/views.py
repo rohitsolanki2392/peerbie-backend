@@ -759,85 +759,56 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                     {
                         "text": activity["text"],
                         "Day's tasks": len(filtered_tasks),  # Count of tasks
-                        "tasks": filtered_tasks,
+                        # "tasks": filtered_tasks,
                     }
                 )
+            
+            activity_detail_view1 = ActivityLog.objects.filter(
+                    member=member, 
+                    created__gte=time_threshold
+                ).values_list('tasks_uids', flat=True)
+
+            flat_task_uids = [uid for sublist in activity_detail_view1 for uid in sublist]
+            tasks = ToDo.objects.filter(uid__in=flat_task_uids, created__gte=time_threshold)
+        
+            task_details = tasks.values(
+                "title",
+                "description",
+                "created",
+                "priority",
+                "due_time",
+                "open_date",
+                "estimated_time",
+                "status",
+            )
+
             # Get post details
             posts = Post.objects.filter(member=member,created__gte=time_threshold)
             post_count = posts.count()
             post_ids = posts.values_list("uid", flat=True)
             like_count = Like.objects.filter(post_id__in=post_ids).count()
             comment_count = Comment.objects.filter(post_id__in=post_ids).count()
-
-            # # Get project and task details
-            # projects = Project.objects.filter(
-            #     network_id=network_uid,created__gte=time_threshold, visible_users__contains=[request.user.id]
-            # ).annotate_for_user(request.user)
-
-            # project_serializer = ProjectSerializer(projects, many=True).data
-            # project_ids = projects.values_list("uid", flat=True)
-            # fields = [
-            #     "name",
-            #     "formatted_role",
-            #     "open_count",
-            #     "primary_role",
-            #     "total_count",
-            #     "section_count",
-            #     "total_estimate_time",
-            #     "total_elapsed_time",
-            #     "status",
-            #     "off_track",
-            #     "outcome_counts",
-            # ]
-            # Create a new list with filtered project data
-            # filtered_project_data = [
-            #     {field: project.get(field) for field in fields if field in project} for project in project_serializer
-            # ]
-            # Get task details
-            # tasks = ToDo.objects.filter(project_id__in=project_ids,created__gte=time_threshold)
-            # task_details = tasks.values(
-            #     "uid",
-            #     "title",
-            #     "created",
-            #     "priority",
-            #     "due_time",
-            #     "one_off",
-            #     "in_progress_date",
-            #     "number_of_opens",
-            #     "open_date",
-            #     "estimated_time",
-            #     "project_id",
-            #     "development_time",
-            #     "status",
-            # )
             combined_response = {
                 "membership_details": relevant_data,
                 "activity_log": filtered_activity_data,
-                # "Project Names": filtered_project_data,
-                # "Task_details": task_details,
+                "task_details": task_details,
                 "post_count": post_count,
                 "like_count": like_count,
                 "comment_count": comment_count,
             }
-            print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",combined_response)
-
-            Prompt_employee_evaluation ="""
+            Prompt_employee_evaluation =f"""
                 Act like a professional data analyst with expertise in employee performance evaluation, task management metrics, and engagement analysis. 
                 You specialize in reviewing detailed JSON data for workforce insights and trends, ensuring every critical aspect of employee behavior, productivity, and engagement is surfaced for business decision-makers.
-
                 Objective:
                 You will analyze JSON data containing an employee performance metrics and extract comprehensive insights. 
                 Your task is to present your findings in a structured and professional manner. Focus on delivering a clear Expert Evaluation that highlights key trends and actionable recommendations. 
                 Answer explicitly whether the Task Completion Percentage is improving over time.
 
                 Include the following:
-
                 Retrieve the following data directly from the JSON input:
-
                 1. Working Hours:
                 - Start time and end time of the employee's workday.
                 - Total hours worked per day.
-
                 2. Task Data:
                 - Task name and description.
                 - Estimated time for each task.
@@ -847,14 +818,11 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 - Comments associated with tasks:
                     - Exclude system-generated comments (e.g., "Task started," "Task paused," "Task finished").
                     - Include only user-added comments.
-
                 3. Responsiveness Data:
                 - Response times to mentions communication (if available).
                 - Reactions or likes to the employees comments or replies (if applicable).
 
-
                 Sections of Analysis:
-
                 1. Working Hours and Productivity
                 - Daily Metrics:
                     - Summarize daily working hours, task time, and idle time.
@@ -867,18 +835,15 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                     - Insights:
                     - Focus on trends like consistent inefficiencies or steady productivity.
 
-
                 2. Task Performance
                 - Completion Trends:
                     - Summarize task completion patterns across the time frame.
                     - Calculate Task Completion Percentage:
                     \[ Task Completion Percentage = (Tasks Completed ÷ Tasks Started) × 100 \]  
                     - Analyze whether this percentage is improving, steady, or declining over the selected time frame.
-
                 - Task Estimation Accuracy:
                     - Compare actual vs. estimated times for completed tasks.
                     - Focus on trends, mentioning specific tasks only for extreme deviations.
-
                 - Deadline Alignment:
                     - Summarize on-time vs. delayed task completions.
 
@@ -892,24 +857,24 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
 
                 4. Expert Evaluation
                 - Key Observations:
-                    - Deliver a concise evaluation of the employee’s performance, focusing on general trends and behaviors.  
+                    - Deliver a concise evaluation of the employees performance, focusing on general trends and behaviors.  
                     - Address explicitly if the Task Completion Percentage is improving, steady, or declining.  
                 - Recommendations:
                     - Offer 2-3 actionable steps to enhance productivity, engagement, or task performance.
 
                 Important Instructions:
-
                 - Avoid unnecessary details unless highlighting a significant issue or achievement.
                 - Write the analysis as if addressing a senior decision-maker, maintaining professionalism and clarity.
                 - Summarize findings into actionable insights rather than presenting raw data.
                 - Answer explicitly whether the Task Completion Percentage is improving over time.
                 - Ensure the output is concise, structured, and easy to read, avoiding technical jargon.
 
-                Take a deep breath and work on this problem step-by-step.
+                Take a deep breath and work through this problem step-by-step with accurate analysis. 
+                If any information is missing, avoid writing it as if it's required in a JSON format. Instead, remove the mention of such a requirement
                 This is Json data = {combined_response}
             """
             session_id = request.GET.get("SessionId", None)
-            payload = {"Text": Prompt_employee_evaluation, "DomainName": "peerbieinfo36-mpyucv", "SessionId": session_id}
+            payload = {"Text": Prompt_employee_evaluation, "DomainName": domain_name, "SessionId": session_id}
             response = self.send_message(payload)
             if response.status_code == 200:
                 return Response({"original_response": response.json()}, status=status.HTTP_200_OK)

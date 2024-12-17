@@ -77,8 +77,8 @@ class CustomFlowTemplateDetialView(BaseView):
         template.form_title = app.form_title
 
         reports = list(
-            CFReport.objects.filter(app=app, default_report=False).values(
-                "parameter", "operator", "chart_type", "default_filter"
+            CFReport.objects.filter(app=app).values(
+                "parameter", "operator", "chart_type", "default_filter", "default_report"
             )
         )
 
@@ -125,8 +125,8 @@ class CustomFlowTemplateCreateView(BaseView):
             template.parent = app
 
             reports = list(
-                CFReport.objects.filter(app=app, default_report=False).values(
-                    "parameter", "operator", "chart_type", "default_filter"
+                CFReport.objects.filter(app=app).values(
+                    "parameter", "operator", "chart_type", "default_filter", "default_report"
                 )
             )
 

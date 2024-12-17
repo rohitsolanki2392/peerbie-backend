@@ -348,7 +348,9 @@ class CustomApp(ManagementBase):
         CFReport.objects.create(
             **{"app": self, "parameter": "duration", "default_filter": "all-time", "default_report": True}
         )
-
+        CFReport.objects.create(
+            **{"app": self, "parameter": "count", "operator": 0, "default_filter": "all-time", "default_report": True}
+        )
 
 def create_default_report(sender, instance, created, raw, **kwargs):
     if created:

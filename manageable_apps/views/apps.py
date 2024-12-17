@@ -182,6 +182,10 @@ class AppsListView(BaseView):
 
             app.save()
 
+            for report in reports:
+                report['app'] = app
+                CFReport.objects.create(**report)
+
             if not network.plan_quotas:
                 network.plan_quotas = {}
             network.plan_quotas["number_of_custom_flows"] = CustomApp.objects.filter(network=network).count()

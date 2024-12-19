@@ -917,7 +917,7 @@ class CombinedTeamDataView(APIView, APIViewMixin):
             """
             session_id = request.GET.get("SessionId", None)
             payload = {"Text": Prompt_team_analysis, "DomainName": domain_name, "SessionId": session_id}
-            response = self.send_message(payload)
+            response = self.send_message(payload,api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -1100,7 +1100,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
 
             session_id = request.GET.get("SessionId", None)
             payload = {"Text": Prompt_employee_evaluation, "DomainName": domain_name, "SessionId": session_id}
-            response = self.send_message(payload)
+            response = self.send_message(payload,api_key)
             if response.status_code == 200:
                 return Response({"original_response": response.json()}, status=status.HTTP_200_OK)
             else:
@@ -1673,14 +1673,14 @@ class EndDaySummary(BaseView, APIViewMixin, APIView):
             network_uid = request.data.get("network_uid")
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
-            # network = get_object_or_404(Network, uid=network_uid)
-            # if not network.ai_enabled or not network.ai_conf:
-            #     return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
-            # ai_conf = network.ai_conf
-            # api_key = ai_conf.get("api_key")
-            # domain_name = ai_conf.get("domain_name")
-            # if not api_key:
-            #     return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+            network = get_object_or_404(Network, uid=network_uid)
+            if not network.ai_enabled or not network.ai_conf:
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
+            ai_conf = network.ai_conf
+            api_key = ai_conf.get("api_key")
+            domain_name = ai_conf.get("domain_name")
+            if not api_key:
+                return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
             today = datetime.now().date()
             member_data = Member.objects.filter(user = user_id)
             memeber_datials =MemberSerializer(member_data, many=True).data
@@ -1903,7 +1903,7 @@ class EndDaySummary(BaseView, APIViewMixin, APIView):
                        "SessionId": session_id
                        }
             
-            response = self.send_message(payload)
+            response = self.send_message(payload,api_key)
             result = {
                 "original_response": response.json(),
             }

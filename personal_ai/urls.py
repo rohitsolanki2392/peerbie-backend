@@ -57,6 +57,6 @@ urlpatterns = [
     path("askgoogle/", AskGoogle.as_view(), name="askgoogle-api"),
     path("upload_file/", UploadFileMemory.as_view(), name="upload-file"),
     path("network/<network_uid>/import_project_plan/", ImportProjectCreateView.as_view(), name ="Project-plan"),
-    path("network/<network_uid>/end_day_summary/",EndDaySummary.as_view(),name="end-day",)
+    path("users/<username_uid>/end_day_summary/",EndDaySummary.as_view(),name="end-day",)
 
 ]

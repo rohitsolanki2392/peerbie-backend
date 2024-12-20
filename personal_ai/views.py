@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404
 from issues.models import Project, ToDo
 from generic.models import Section
 from issues.serializers import ProjectSerializer, ToDoSerializer
-from generic.serializers import SectionSerializer
+from generic.serializers import SectionSerializer,CommentSerializer
 from networks.views.channels import ChannelMemberListView
 from networks.views.members import Member, MembershipDetailView, UserActivityLog
 from posts.models import Post
@@ -764,88 +764,160 @@ class CombinedTeamDataView(APIView, APIViewMixin):
 
             channel = get_object_or_404(Channel.all_objects.all(), pk=channel_uid)
             channel_data = ChannelSerializer(instance=channel).data
-            channel_members = ChannelMember.objects.filter(channel=channel_uid, created__gte=time_threshold)
-            channel_members_data = ChannelMemberSerializer(channel_members, many=True)
-            filtered_data = [
-                {
-                    "uid": member.get("uid"),
-                    "bio_line": member.get("bio_line"),
-                    "formatted_role": member.get("formatted_role"),
-                    "member_role": {
-                        "primaryRole": member.get("member_role", {}).get("primaryRole"),
-                        "role": member.get("member_role", {}).get("role"),
-                        "info": member.get("member_role", {}).get("info"),
+            channel_members = ChannelMember.objects.filter(channel=channel_uid,created__gte =time_threshold )
+            channel_members_data= ChannelMemberSerializer(channel_members, many=True)
+            formatted_members_data = []
+            for member in channel_members_data.data:
+                user_data = member.get("user", {})
+                member_role_data = member.get("member_role", {})
+                formatted_members_data.append({
+                    "team_member_name":{
+                        "first_name": user_data.get("first_name"),
+                        "last_name": user_data.get("last_name"),
                     },
-                    "user": member.get("user"),
-                    "joined": member.get("joined"),
+                    "team_member_role": {
+                        "title": member_role_data.get("primaryRole"),
+                        "Title or role": member_role_data.get("role"),
+                    },
+                    "Start time": member.get("joined"),
                     "posts_last_seen": member.get("posts_last_seen"),
-                }
-                for member in channel_members_data.data
-            ]
-            tasks = ToDo.objects.filter(channel=channel_uid, created__gte=time_threshold)
-            task_details = tasks.values(
-                "title",
-                "created",
-                "in_progress_date",
-                "number_of_opens",
-                "estimated_time",
-                "status",
-            )
+                    "work_hours": member.get("work_hours", []),  
+                    "messages_sent": member.get("messages_sent", 0),  
+                    "points": member.get("points", 0),  
+                })
 
-            posts = Post.objects.filter(channel=channel_uid, created__gte=time_threshold)
+            tasks = ToDo.objects.filter(channel=channel_uid,created__gte =time_threshold)
+            task_details = ToDoSerializer(tasks,many=True)
+            formatted_task_data = []
+            for task in task_details.data:
+                formatted_task_data.append({
+                    "created": task.get("created"),
+                    "status": task.get("status"),
+                })
+            project = Project.objects.filter(channel=channel,created__gte =time_threshold)
+            project_details = ProjectSerializer(project,many = True)
+            formatted_project_data = []
+            for project in project_details.data:
+                formatted_project_data.append({
+                    "project_name": project.get("name"),
+                    "status": project.get("status"),
+                    "start_date": project.get("start_date"),
+                    "end_date": project.get("end_date"),
+                    "total_estimate_time": project.get("total_estimate_time"),
+                })
+            posts = Post.objects.filter(channel=channel_uid,created__gte =time_threshold)
             post_count = posts.count()
             post_ids = posts.values_list("uid", flat=True)
             like_count = Like.objects.filter(post_id__in=post_ids).count()
             comment_count = Comment.objects.filter(post_id__in=post_ids).count()
-
-            combined_data = {
-                "channel_details": channel_data,
-                "channel_members": filtered_data,
-                "Task_team_details": task_details,
+            Team_Data = {
+                "team_details": channel_data,
+                "team_members_details": formatted_members_data,
+                "task_team_details": formatted_task_data,
+                "project_details":formatted_project_data,
                 "post_count": post_count,
                 "like_count": like_count,
                 "comment_count": comment_count,
             }
+            print("_^^^^^^^^^^^^TEAM_DATA_____________",Team_Data)
 
-            analysis_Team = """
-            Based on the provided Team data (given as a JSON response), please perform the following tasks and the json data is also provide in the based on the time peroid filter:
+            Prompt_team_analysis = f"""
+            Act like a professional data analyst with expertise in team performance evaluation, productivity metrics, and collaboration analysis. You specialize in reviewing detailed JSON data to provide actionable insights into team dynamics and trends, helping managers optimize performance and engagement.
 
-            1. Create a comprehensive Team overview in paragraph form. This overview should include:
-            - Team name 
-            - Team purpose or main objective
-            - Team members (list all members with their roles and responsibilities)
-            - Team structure and hierarchy (if available)
-            - Team's primary challenges and goals
+            Objective:
+            You will analyze JSON data containing team performance metrics and provide a structured evaluation. The analysis will cover team speed, working hours, project engagement, messaging trends, and task completion rates over the selected time frame. Ensure all metrics account for daily data, and adjust calculations accordingly. Highlight active projects and derive working hours based on effective (non-idle) work time.
 
-            2. Extract and summarize 5-6 key points from the Team data, focusing on:
-            - Team composition and expertise
-            - Team planning and management strategies
-            - Team dynamics and collaboration methods
-            - Key achievements or milestones
-            - Areas for improvement or growth
+            Include the following:
 
-            3. Create the task and post overview of the team based in the json data.
-            - Number of task in team 
-            - Number of complete and due task
-            - Task details based on team 
-            - POst detials
+            Retrieve the following data directly from the JSON input and ensure all information is included as specified in this prompt. This is important in same formted:
 
-            Guidelines:
-            - Present all information in clear, concise language suitable for both technical and non-technical readers.
-            - Use complete sentences and avoid jargon unless absolutely necessary.
-            - Before listing the key points, state: "The following key points are extracted and summarized from the provided Team data:"
-            - If any requested information is not available in the team data, clearly indicate its absence.
-            - Avoid using phrases like "Sure," "Certainly," or "Here's the information you requested." Instead, begin directly with the content.
-            - Focus solely on providing the requested analysis without any additional commentary.
-            Please analyze the following JSON response containing Team details and create a comprehensive overview of the Team:
+            1. Team Member Details:
+            - First name and last name of all team members in the team (this is mandatory; always create a list of team members' names).
+            - Title or role of each team member.
+            - Point data for each team member, provided daily for the selected time frame.
 
-            Team data:
-            """ + str(
-                combined_data
-            )
+            2. Working Hours this is important to create:
+            - Start time and end time of each team member's workday.
+            - Total hours worked per day.
+            - Task time (total hours spent on tasks per day).
+            - Idle time (difference between total hours worked and task time).
+
+            3. Messaging Activity:
+            - Total number of posts shared by the team (exclude system-generated posts).
+            - Total comments sent by each team member.
+
+            4. Project Engagement:
+            - List of active projects during the selected time frame.
+            - Task completion data for each active project, including task points.
+
+            Sections of Analysis:
+
+            1. Team Speed
+            - 1.1 Team Speed Over Time:
+                - Calculate the average speed of task completion for the team during the selected time frame based on points:
+                \[ Team Speed = (Total Points Scored ÷ Total Days in Time Frame) \]
+                - Example: "The team achieved an average speed of 150 points per day during the last month."
+
+            - 1.2 Speed Trends:
+                - Compare the team’s point-based speed metric over time to determine if it is improving, steady, or declining.
+                - Example: "Task completion speed increased by 15% in the last two weeks compared to the first two weeks of the month."
+
+            - 1.3 Individual Speed:
+                - Calculate daily average speed for each team member:
+                \[ Individual Speed = (Total Points Scored by Member ÷ Total Days in Time Frame) \]
+                - Identify the highest and lowest speeds:
+                - Example: "John Smith achieved the highest speed with 40 points per day, while Sarah Brown had the lowest at 10 points per day."
+
+            2. Working Hours
+            - Effective Working Hours:
+                - Calculate daily effective working hours for each team member:
+                \[ Effective Hours = Total Hours Worked - Idle Time \]
+                - Identify the team member with the longest effective working hours.
+                - Identify the team member with the shortest effective working hours.
+                - Example: "Alice Johnson worked an average of 9 effective hours per day, while Mike Lee worked 6.5 effective hours per day."
+
+            3. Active Projects
+            - List all active projects during the selected time frame.
+            - Define "active projects" as those with ongoing task completion.
+            - For each project:
+                - Include the number of completed tasks and total points scored.
+                - Example: "Project Alpha: 50 tasks completed, 300 points scored."
+
+            4. Messaging Activity
+            - Calculate the average number of messages sent by the team per day.
+            - Identify the team member with the highest and lowest messaging activity.
+            - Example: "The team averaged 120 messages per day, with Alice Johnson sending 35 and Mike Lee sending 7."
+            - Insights:
+                - Discuss communication trends and identify if messaging is concentrated among a few members or evenly distributed.
+
+            5. Task Completion Rate
+            - Calculate the team's overall task completion percentage for the selected time frame:
+                \[ Task Completion Percentage = (Completed Tasks ÷ Total Tasks) × 100 \]
+            - Analyze if the team's task completion percentage is improving, steady, or declining over time.
+            - Example: "The team's task completion rate increased from 85% to 90% in the last two weeks."
+
+            Expert Evaluation
+
+            Key Observations:
+            - Summarize trends in team speed, effective working hours, active projects, messaging activity, and task completion rates.
+            - Highlight any significant findings, such as standout performers, bottlenecks, or areas needing attention.
+
+            Recommendations:
+            - Offer 2-3 actionable steps based on the analysis, focusing on improving team collaboration, efficiency, or workload balance.
+            
+            Important Instructions:
+            - Use a professional tone and present the findings as if addressing senior management.
+            - Avoid including raw data unless it strongly supports a key point or trend.
+            - Ensure all calculations are based on daily data for the selected time frame.
+            - Focus on trends and actionable insights rather than exhaustive details.
+            - Ensure the report is concise, structured, and easy to read, with headings for each section.
+
+            Take a deep breath and work on this problem step-by-step.
+            This is Team Json data : {Team_Data}
+            """
             session_id = request.GET.get("SessionId", None)
-            payload = {"Text": analysis_Team, "DomainName": domain_name, "SessionId": session_id}
-            response = self.send_message(payload, api_key)
+            payload = {"Text": Prompt_team_analysis, "DomainName": domain_name, "SessionId": session_id}
+            response = self.send_message(payload,api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -887,7 +959,6 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
 
             member = get_object_or_404(Member, network_id=network_uid, uid=member_uid)
-            # member_details = MemberSerializer(member)
             relevant_data = {
                     'primary_role': member.primary_role,
                     'role_details': member.role_details,  # Contains role, title, department
@@ -897,7 +968,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                     'validated': member.validated,
                     'visibility': member.visibility,
                     'paid': member.paid,
-                    'todolist_id': member.todolist_id,
+                    'todolist_id': member.todolist,
                     'responsibility': member.responsibility,
                     'notifications_last_seen': member.notifications_last_seen,
                     'reminders_last_sent': member.reminders_last_sent,
@@ -919,84 +990,49 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                     {
                         "text": activity["text"],
                         "Day's tasks": len(filtered_tasks),  # Count of tasks
-                        "tasks": filtered_tasks,
                     }
-                )
+                )            
+            task_ids = activity_detail_view.values_list('tasks_uids', flat=True)
+            flat_task_uids = [uid for sublist in task_ids for uid in sublist]
+            tasks = ToDo.objects.filter(uid__in=flat_task_uids, created__gte=time_threshold)
+            task_details = tasks.values(
+                "title",
+                "description",
+                "created",
+                "priority",
+                "due_time",
+                "open_date",
+                "estimated_time",
+                "status",
+            )
+
             # Get post details
             posts = Post.objects.filter(member=member, created__gte=time_threshold)
             post_count = posts.count()
             post_ids = posts.values_list("uid", flat=True)
             like_count = Like.objects.filter(post_id__in=post_ids).count()
             comment_count = Comment.objects.filter(post_id__in=post_ids).count()
-
-            # Get project and task details
-            # projects = Project.objects.filter(
-            #     network_id=network_uid, created__gte=time_threshold, visible_users__contains=[request.user.id]
-            # ).annotate_for_user(request.user)
-
-            # project_serializer = ProjectSerializer(projects, many=True).data
-            # project_ids = projects.values_list("uid", flat=True)
-            # fields = [
-            #     "name",
-            #     "formatted_role",
-            #     "open_count",
-            #     "primary_role",
-            #     "total_count",
-            #     "section_count",
-            #     "total_estimate_time",
-            #     "total_elapsed_time",
-            #     "status",
-            #     "off_track",
-            #     "outcome_counts",
-            # ]
-            # Create a new list with filtered project data
-            # filtered_project_data = [
-            #     {field: project.get(field) for field in fields if field in project} for project in project_serializer
-            # ]
-            # Get task details
-            # tasks = ToDo.objects.filter(project_id__in=project_ids, created__gte=time_threshold)
-            # task_details = tasks.values(
-            #     "uid",
-            #     "title",
-            #     "created",
-            #     "priority",
-            #     "due_time",
-            #     "one_off",
-            #     "in_progress_date",
-            #     "number_of_opens",
-            #     "open_date",
-            #     "estimated_time",
-            #     "project_id",
-            #     "development_time",
-            #     "status",
-            # )
             combined_response = {
                 "membership_details": relevant_data,
-                # "activity_log": filtered_activity_data,
-                # "Project Names": filtered_project_data,
-                # "Task_details": task_details,
+                "activity_log": filtered_activity_data,
+                "task_details": task_details,
                 "post_count": post_count,
                 "like_count": like_count,
                 "comment_count": comment_count,
             }
-            print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!", combined_response)
-            Prompt_employee_evaluation ="""
+            Prompt_employee_evaluation =f"""
                 Act like a professional data analyst with expertise in employee performance evaluation, task management metrics, and engagement analysis. 
                 You specialize in reviewing detailed JSON data for workforce insights and trends, ensuring every critical aspect of employee behavior, productivity, and engagement is surfaced for business decision-makers.
-
                 Objective:
                 You will analyze JSON data containing an employee performance metrics and extract comprehensive insights. 
                 Your task is to present your findings in a structured and professional manner. Focus on delivering a clear Expert Evaluation that highlights key trends and actionable recommendations. 
                 Answer explicitly whether the Task Completion Percentage is improving over time.
 
                 Include the following:
-
                 Retrieve the following data directly from the JSON input:
-
                 1. Working Hours:
                 - Start time and end time of the employee's workday.
                 - Total hours worked per day.
-
                 2. Task Data:
                 - Task name and description.
                 - Estimated time for each task.
@@ -1006,14 +1042,11 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 - Comments associated with tasks:
                     - Exclude system-generated comments (e.g., "Task started," "Task paused," "Task finished").
                     - Include only user-added comments.
-
                 3. Responsiveness Data:
                 - Response times to mentions communication (if available).
                 - Reactions or likes to the employees comments or replies (if applicable).
 
-
                 Sections of Analysis:
-
                 1. Working Hours and Productivity
                 - Daily Metrics:
                     - Summarize daily working hours, task time, and idle time.
@@ -1026,18 +1059,15 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                     - Insights:
                     - Focus on trends like consistent inefficiencies or steady productivity.
 
-
                 2. Task Performance
                 - Completion Trends:
                     - Summarize task completion patterns across the time frame.
                     - Calculate Task Completion Percentage:
                     \[ Task Completion Percentage = (Tasks Completed ÷ Tasks Started) × 100 \]  
                     - Analyze whether this percentage is improving, steady, or declining over the selected time frame.
-
                 - Task Estimation Accuracy:
                     - Compare actual vs. estimated times for completed tasks.
                     - Focus on trends, mentioning specific tasks only for extreme deviations.
-
                 - Deadline Alignment:
                     - Summarize on-time vs. delayed task completions.
 
@@ -1051,26 +1081,26 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
 
                 4. Expert Evaluation
                 - Key Observations:
-                    - Deliver a concise evaluation of the employee’s performance, focusing on general trends and behaviors.  
+                    - Deliver a concise evaluation of the employees performance, focusing on general trends and behaviors.  
                     - Address explicitly if the Task Completion Percentage is improving, steady, or declining.  
                 - Recommendations:
                     - Offer 2-3 actionable steps to enhance productivity, engagement, or task performance.
 
                 Important Instructions:
-
                 - Avoid unnecessary details unless highlighting a significant issue or achievement.
                 - Write the analysis as if addressing a senior decision-maker, maintaining professionalism and clarity.
                 - Summarize findings into actionable insights rather than presenting raw data.
                 - Answer explicitly whether the Task Completion Percentage is improving over time.
                 - Ensure the output is concise, structured, and easy to read, avoiding technical jargon.
 
-                Take a deep breath and work on this problem step-by-step.
+                Take a deep breath and work through this problem step-by-step with accurate analysis. 
+                If any information is missing, avoid writing it as if it's required in a JSON format. Instead, remove the mention of such a requirement
                 This is Json data = {combined_response}
             """
 
             session_id = request.GET.get("SessionId", None)
             payload = {"Text": Prompt_employee_evaluation, "DomainName": domain_name, "SessionId": session_id}
-            response = self.send_message(payload, api_key)
+            response = self.send_message(payload,api_key)
             if response.status_code == 200:
                 return Response({"original_response": response.json()}, status=status.HTTP_200_OK)
             else:
@@ -1633,12 +1663,17 @@ class ImportProjectCreateView(APIView):
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-class EndDaySummary(BaseView, APIViewMixin, APIView):
+class EndDaySummary( APIViewMixin, APIView):
     permission_classes = (IsAuthenticated,)
 
-    def get(self, request, network_uid):
+    def get(self, request, username_uid):
         try:
-            network = get_object_or_404(Network, pk=network_uid)
+            profile = get_object_or_404(Profile, uid=username_uid)
+            user_id = profile.user  
+            network_uid = request.GET.get("network_uid")
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+            network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled or not network.ai_conf:
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
@@ -1647,94 +1682,232 @@ class EndDaySummary(BaseView, APIViewMixin, APIView):
             if not api_key:
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
             today = datetime.now().date()
-            member_data = Member.objects.filter(user=self.request.user, network=network)
-            todos = ToDo.objects.filter(network=network).filter(Q(open_date__date=today) | Q(closed_date__date=today))
-            task_data = [
+            member_data = Member.objects.filter(user = user_id)
+            memeber_datials =MemberSerializer(member_data, many=True).data
+            filtered_members = [
                 {
-                    "title": todo["title"],
-                    "status": todo["status"],
+                    "availability_status": member.get("availability_status"),
+                    "user": {
+                        "first_name": member.get("user", {}).get("first_name"),
+                        "last_name": member.get("user", {}).get("last_name"),
+                        "name": member.get("user", {}).get("name"),
+                        "email": member.get("user", {}).get("email"),
+                        "role": member.get("user", {}).get("formatted_role"),
+                    },
+                    "network": {
+                        "name": member.get("network", {}).get("name"),
+                    }
                 }
-                for todo in ToDoSerializer(todos, many=True).data
+                for member in memeber_datials
             ]
-            projects = Project.objects.filter(
-                network=network,
-                created__date=today,
-            ).values("name", "total_count", "section_count")
-            posts = Post.objects.filter(
-                network=network,
-                created__date=today,
+            todos = ToDo.objects.filter(
+            user=user_id
+            ).filter(
+                Q (created__date = today) | Q(modified__date = today) | Q(open_date__date=today) | Q(closed_date__date=today)
             )
-            post_data = [
+            task_details = ToDoSerializer(todos, many=True).data
+            filtered_tasks = [
                 {
-                    "title": post["title"],
-                    "engagement": {
-                        "likes": post["likes_count"]["count"],
-                        "comments": post["comment_count"],
-                        "views": post["view_count"],
+                    "title": todo.get("title"),
+                    "create_date": todo.get("created"),
+                    "status": todo.get("status"),
+                    "estimated_time": todo.get("estimated_time"),
+                    "one_off": todo.get("one_off"),
+                    "closed_date": todo.get("closed_date"),
+                    "due_time": todo.get("due_time"),
+                    "author": {
+                        "name": todo.get("author", {}).get("name"),
+                        "role": todo.get("author", {}).get("role"),
+                    },
+                    "folder_details": {
+                        "name": todo.get("folder_details", {}).get("name"),
                     },
                 }
-                for post in PostSerializer(posts, many=True).data
+                for todo in task_details
             ]
-            response_data = {
-                "members": MemberSerializer(member_data, many=True).data,
-                "todos": task_data,
+            projects = Project.objects.filter(
+                user=user_id,
+                created__date=today).values('name','total_count','section_count','open_count','total_estimate_time','status','created','start_date','end_date')
+            
+            member_id = member_data.values_list("uid", flat=True)
+            posts = Post.objects.filter(
+                member__in=member_id,
+                created__date=today,
+            )
+
+            post_details = PostSerializer(posts, many=True).data
+            filtered_posts = [
+                {
+                    "title": post.get("title"),
+                    "body": post.get("body"),
+                    "create_date": post.get("created"),
+                    "author": {
+                        "name": post.get("author", {}).get("name"),
+                        "role": post.get("author", {}).get("role"),
+                    },
+                    "mentions": [
+                        {
+                            "name": mentioned_user.get("name"),
+                            "role": mentioned_user.get("role"),
+                        }
+                        for mentioned_user in post.get("mentioned_users", [])
+                    ],
+                    "comments": [
+                        {
+                            "text": comment.get("text"),
+                            "created": comment.get("created"),
+                            "is_replied": comment.get("is_replied"),
+                        }
+                        for comment in post.get("comments", [])
+                        if not comment.get("is_auto_generated")  
+                    ],
+                    "reactions": post.get("rating", 0),  
+                }
+                for post in post_details
+            ]
+            commment= Comment.objects.filter(user = user_id,created__date=today)
+            comment_details= CommentSerializer(commment,many= True).data
+            comment_data = [
+                {
+                    "text": comment['text'],
+                    "mentioned_users": [
+                        {
+                            "name": user['name']
+                        } for user in (comment.get('mentioned_users') or [])
+                    ],
+                    "engagement": {
+                        "likes": comment['like_count'],
+                        "replies": comment['reply_count'],
+                        "created": comment['created']
+                    },
+                    "user": {
+                        "name": comment['user']['name'],
+                        "first_name": comment['user']['first_name'],
+                        "last_name": comment['user']['last_name']
+                    },
+                }
+                for comment in comment_details
+            ]
+            like_count = Like.objects.filter(user = user_id,created__date=today).count()
+            end_day_data = {
+                "members": filtered_members,
+                "todos": filtered_tasks,
                 "projects": projects,
-                "posts": post_data,
+                "posts": filtered_posts,
+                "comments" : comment_data,
+                "like" : like_count
             }
-            print("+++++++++++++++++++++++++++++++++", response_data)
-            analysis_project = f""" 
+            print("__________~~~~~~~~~~~~~~~",end_day_data)
+            Prompt_daily_summary =f"""
+            Act like a professional productivity and task management coach. You specialize in analyzing daily performance data to provide actionable feedback and insights for individual employees. Your goal is to summarize an employee’s day by evaluating task management, responsiveness, and overall productivity, and highlighting any areas for improvement.
 
-            Given the following JSON data: {response_data}
+            Objective:
+            You will analyze JSON data containing daily activity metrics for an employee and provide a structured daily summary. 
+            The analysis should focus on task performance, responsiveness, and engagement, specifically addressing mentions in Peerbie posts and comments, and suggest actions to optimize productivity.
 
-            Based on the provided JSON data, generate a concise and insightful end day summary paragraph analyzing the user's daily activities across tasks, projects, posts, and comments. 
-            The summary should provide insights into the user’s overall performance, achievements, and areas for potential improvement.
-            Each section of the summary should be organized as follows:
+            Include the following:
 
-            Task Performance:
-            Summarize the completion status of tasks, noting if the user met or exceeded deadlines.
-            Highlight any tasks that exceeded the estimated time, with brief feedback on time management.
-            If applicable, suggest improvements to enhance productivity or timeliness for future tasks.
-            Project Progress:
-            Identify key projects associated with the completed tasks, briefly summarizing their progress.
-            Note any specific tasks or milestones within projects that require attention to avoid potential delays.
-            Where necessary, recommend actions to keep project timelines on track
-            Engagement and Communication:
-            Summarize the users communication activity, including posts shared and comments made throughout the day.
-            Mention any missed replies or comments that need follow-up, highlighting their relevance to ongoing conversations or projects.
-            Evaluate the users overall engagement level, focusing on the consistency and timeliness of their responses.
+            Retrieve the following data directly from the JSON input:
 
-            Team Discussions:
-            If applicable, summarize the main topics discussed in team conversations or comments, linking them to relevant projects or goals.
-            Advise the user on staying aligned with team objectives by following up on specific points raised during discussions.
-            Each section should focus on providing actionable insights and avoid unnecessary details like IDs or specific data points, 
-            creating a holistic overview of the users day.
+            1. Tasks and Comments:
+            - List of all tasks planned at the start of the day.
+            - List of tasks completed by the end of the day.
+            - Task comments, excluding auto-generated comments (e.g., "Task started," "Task paused," "Task finished").
+            - Comments with mentions and their reply status.
+            - Task estimates and actual completion times.
 
-            Example Output Structure:
+            2. Peerbie Mentions:
+            - List of mentions in Peerbie posts and comments (excluding system-generated mentions).
+            - Reply status for each mention (whether replied or not).
+            - Time taken to reply to each mention.
 
-            Task Performance:
-            “Today, you completed the majority of your tasks on time, although a few tasks exceeded their estimated completion times. 
-            Consider reviewing tomorrow’s schedule to enhance time management.”
-            Project Progress:
-            “Your projects are progressing steadily, but certain tasks may need more attention to avoid delays. 
-            Reviewing these tasks will help ensure on-track project delivery.”
-            Engagement and Communication:
-            “You engaged actively, commenting consistently on posts directed toward you. 
-            There were no missed responses today. Keep up this consistent interaction for stronger team alignment.”
-            Missed Replies:
-            “No responses went unnoticed today.”
-            Team Discussion:
-            “Todays discussions focused on key topics around [core project or goal], aligning with team objectives. 
-            Stay updated to maintain alignment with team priorities.”
+            3. Working Hours:
+            - Total hours worked (A).
+            - Total hours spent on tasks (B).
 
-            Noted = Create the End day summary of the user and also generate the Overall summary in the first postions.
+            4. Engagement Metrics:
+            - Reactions or likes received for comments made by the employee.
+
+            Sections of Analysis:
+
+            1. Task Comments and Suggested Actions
+            - Analyze comments made on tasks during the day.
+            - Highlight any actionable items or unresolved points from the comments.
+            - Insights:
+                - Ignore auto-generated comments.
+                - Example: "A comment on Task X suggests a follow-up with the design team. Consider addressing this tomorrow."
+
+            2. Planned vs. Completed Tasks
+            - Compare the list of tasks planned at the start of the day with tasks completed by the end of the day.
+            - Insights:
+                - Highlight the percentage of planned tasks completed.
+                - Note any planned tasks that were not started or completed.
+                - Example: "You completed 70% of your planned tasks today. Tasks Y and Z are still pending."
+
+            3. Task Completion Percentage
+            - Calculate the percentage of all tasks (planned and unplanned) completed for the day:
+                \[ Task Completion Percentage = (Completed Tasks ÷ Total Tasks) × 100 \]
+            - Highlight the number of overdue tasks and their proportion.
+            - Example: "You completed 80% of your tasks today. Two tasks remain overdue."
+
+            4. Idle Time Analysis
+            - Calculate the difference between total hours worked (A) and time spent on tasks (B):
+                \[ Idle Time = A - B \]
+            - Insights:
+                - The higher the idle time, the worse the efficiency.
+                - Highlight any significant discrepancies and suggest ways to optimize.
+
+            5. Task Estimation Accuracy
+            - Compare estimated time vs. actual time for completed tasks:
+                \[ Estimation Deviation = Actual Time - Estimated Time \]
+            - Insights:
+                - Highlight tasks with significant deviations.
+                - Example: "Task X took 5 hours instead of the estimated 3 hours, indicating potential scope issues."
+
+            6. Responsiveness and Peerbie Mentions
+            - Timeliness:
+                - Calculate the average response time for mentions in Peerbie posts or comments.
+                - Highlight if response times are slow.
+                - Example: "You replied to mentions within an average of 3 hours today."
+            - Forgotten Mentions:
+                - Identify any mentions in Peerbie posts or comments that were not replied to (forgotten mentions).
+                - Example: "You missed replying to a mention on Post Y."
+
+            7. Quality of Responses
+            - Analyze reactions or likes received for the employees comments.
+            - Insights:
+                - Highlight comments with likes as satisfactory responses.
+                - Example: "Your reply on Task X received 3 likes, reflecting well-received engagement."
+
+            Expert Evaluation
+
+            Summary:
+            - Provide a concise summary of the employee’s day, focusing on key highlights and areas needing improvement.
+            - Use a professional tone and include specific examples when relevant.
+
+            Recommendations:
+            - Offer 2-3 actionable steps to improve productivity, task management, or responsiveness.
+
+            Important Instructions:
+            - Mentions analysis must include Peerbie posts and comments and highlight forgotten mentions as well as response times.
+            - Avoid including raw data unless it strongly supports a key point or trend.
+            - Focus on trends, patterns, and actionable insights rather than exhaustive details.
+            - Ensure the summary is concise, structured, and easy to read, with headings for each section.
+
+            Take a deep breath and work on this problem step-by-step and analysis this json data and create the response based on prompt requirement. 
+            This is following JSON data: {end_day_data}
             """
             session_id = request.GET.get("SessionId", None)
-            payload = {"Text": analysis_project, "DomainName": domain_name, "SessionId": session_id}
-
-            response = self.send_message(payload, api_key)
+            payload = {"Text": Prompt_daily_summary, 
+                       "DomainName": domain_name,
+                       "SessionId": session_id
+                       }
+            
+            response = self.send_message(payload,api_key)
             result = {
                 "original_response": response.json(),
             }
             return Response(result, status=response.status_code)
         except Post.DoesNotExist:
             return Response({"error": "Data not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        

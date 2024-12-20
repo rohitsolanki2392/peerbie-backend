@@ -85,4 +85,9 @@ urlpatterns = [
         CFCustomReportView.as_view(),
         name="networks-app-custom-report-data",
     ),
+    path(
+        "<uuid:app_uid>/reports/preview/",
+        CFCustomReportView.as_view(),
+        name="networks-app-custom-report-data",
+    ),
 ]

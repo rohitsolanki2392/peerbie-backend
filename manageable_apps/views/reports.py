@@ -262,14 +262,31 @@ class CFCustomReportView(BaseView, CalculationMixin, CFPermissionMixin):
     serializer_class = None
     http_method_names = ["get"]
 
-    def get(self, request, network_uid, app_uid, report_uid):
+    def get(self, request, network_uid, app_uid, report_uid=None):
         network, app = self.check_access(network_uid, app_uid)
-        report = get_object_or_404(CFReport, pk=report_uid)
 
-        parameter = report.parameter
-        operator = dict(CFReport.OperatorType.as_user_friendly())[report.operator].lower()
-        chart_type = dict(CFReport.ChartType.as_user_friendly())[report.chart_type].lower()
-        time_filter = self.data.get("filter", report.default_filter)
+        if report_uid:
+            report = get_object_or_404(CFReport, pk=report_uid)
+            parameter = report.parameter
+            operator = dict(CFReport.OperatorType.as_user_friendly())[report.operator].lower()
+            chart_type = dict(CFReport.ChartType.as_user_friendly())[report.chart_type].lower()
+            default_filter = report.default_filter
+            title = report.title
+        else:
+            parameter = self.data.get("parameter")
+            operator = self.data.get("operator")
+            chart_type = self.data.get("chart_type")
+            default_filter = 'all'
+            if not (parameter and operator):
+                return Response({"errors": [
+                    {"parameter": "This field is required"}, 
+                    {"operator": "This field is required"}]}, status=status.HTTP_400_BAD_REQUEST)
+            else:
+                if operator not in [i[1].lower() for i in CFReport.OperatorType.as_user_friendly()]:
+                    return Response({"errors": [
+                    {"operator": "Invalid operator"}]}, status=status.HTTP_400_BAD_REQUEST)
+            title = f"{operator.capitalize()} {parameter.capitalize()}"
+        time_filter = self.data.get("filter", default_filter)
         assigned = self.data.get("assigned", None)
 
         if parameter == "duration":
@@ -277,7 +294,11 @@ class CFCustomReportView(BaseView, CalculationMixin, CFPermissionMixin):
         elif parameter == "count":
             data = self.calculate_state_item_counts(app.uid, time_filter, operator, assigned)
         else:
-            data = self.calculate_parameter_stats(app.uid, time_filter, operator, parameter, assigned)
+            try:
+                data = self.calculate_parameter_stats(app.uid, time_filter, operator, parameter, assigned)
+            except:
+                return Response({"errors": [
+                    {"parameter": "Invalid parameter"}]}, status=status.HTTP_400_BAD_REQUEST)
 
-        res = {"data": data, "title": report.title, "chart_type": chart_type}
+        res = {"data": data, "title": title, "chart_type": chart_type}
         return Response(res, status=status.HTTP_200_OK)

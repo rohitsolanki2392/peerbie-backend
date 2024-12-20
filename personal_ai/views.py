@@ -1663,14 +1663,14 @@ class ImportProjectCreateView(APIView):
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-class EndDaySummary(BaseView, APIViewMixin, APIView):
+class EndDaySummary( APIViewMixin, APIView):
     permission_classes = (IsAuthenticated,)
 
     def get(self, request, username_uid):
         try:
             profile = get_object_or_404(Profile, uid=username_uid)
             user_id = profile.user  
-            network_uid = request.data.get("network_uid")
+            network_uid = request.GET.get("network_uid")
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)

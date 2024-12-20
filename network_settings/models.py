@@ -747,7 +747,7 @@ GROUP_ROLES = {
                     "type": "text",
                     "filterable": False,
                     "visible": False,
-                    "mandatory": True,
+                    "mandatory": False,
                     "value": None,
                     "simple": True,
                     "CP": False,

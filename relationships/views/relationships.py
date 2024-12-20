@@ -80,10 +80,18 @@ class RelationShipListView(BaseView):
             follow = True
         if network:
             network = get_object_or_404(Network, pk=network)
+        else:
+            network = self.network
+        if not network:
+            raise ErrorBadRequest(_("Network uid is required"))
+        if not Member.objects.filter(user=self.user, network=network).exists():
+            raise ErrorPermissions("User is not a member of this network")
 
         if add_user is not None:
             profile = get_object_or_404(Profile, uid=add_user)
             add_user = profile.user
+            if not Member.objects.filter(user=add_user, network=network).exists():
+                raise ErrorBadRequest(_("User you are trying to follow is no longer a member of this network"))
 
             if not relationship_status:
                 relationship_status = RelationshipStatus.objects.following()
@@ -95,13 +103,11 @@ class RelationShipListView(BaseView):
                 network=network,
             ).exists():
                 relationship = Relationship(
-                    from_user=self.user, to_user=add_user, follow=follow, state=state
+                    from_user=self.user, to_user=add_user, follow=follow, state=state, network=network
                 )
                 relationship.status = relationship_status
                 if label is not None:
                     relationship.label = label
-                if network is not None:
-                    relationship.network = network
                 relationship.save()
                 inappnotification_type = InAppNotificationType.objects.get(
                     slug="new-follower"
@@ -117,7 +123,7 @@ class RelationShipListView(BaseView):
 
         serializer = RelationshipSerializer(
             instance=relationship,
-            network=self.network,
+            network=network,
             user=self.user,
             request=self.request,
         )

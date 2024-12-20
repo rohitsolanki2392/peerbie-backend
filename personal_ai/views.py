@@ -509,11 +509,11 @@ class Task_planAPIView(APIView, APIViewMixin):
             elif "Re_generate_description" in payload:
                 response_text = self.generate_description(payload)
                 payload["Text"] = response_text
-                response = self.send_message(payload)
+                response = self.send_message(payload,api_key)
             elif "Re_generate_subtask" in payload:
-                response_text = self.generate_sub_task(payload, api_key)
+                response_text = self.generate_sub_task(payload)
                 payload["Text"] = response_text
-                response = self.send_message(payload)
+                response = self.send_message(payload,api_key)
             else:
                 response_text = self.create_task_request_text(payload)
                 payload["Text"] = response_text
@@ -536,7 +536,7 @@ class Task_planAPIView(APIView, APIViewMixin):
             "Provide only:\n"
             "- Updated task name (if needed)\n"
             "- Concise task description\n"
-            "- 2-5 critical, high-impact subtasks\n"
+            "- 2-5 high-impact subtasks under the fixed heading: 'Critical Subtasks'\n"
             "Ensure all elements align with the objective."
             "-conciseness and do not add any additional comments or introductory statements "
         )
@@ -593,12 +593,12 @@ class CombinedProjectDataView(APIView, APIViewMixin):
             sections = Section.objects.filter(project=project)
             todo = ToDo.objects.filter(project=project_uid)
             content_uids = [
-                str(todo.content_uid) for todo in ToDo.objects.filter(project=project) if todo.content_uid is not None
+                str(todo.uid) for todo in todo if todo.uid is not None
             ]
-            comments = Comment.objects.filter(content_uid__in=content_uids, parent__isnull=True)
-            formatted_comments = " | ".join([str(comment) for comment in comments])
-
-
+            comments = Comment.objects.filter(content_uid__in=content_uids, parent__isnull=True,auto_generated = False).values_list('text')
+            # print("!!!!!!!!!!!!!!!!!!!!!!!!!!!",comments)
+            # formatted_comments = " | ".join([str(comment) for comment in comments])
+            # print("@@@@@@@@@@@@@@@@@@@@@@@@@@",formatted_comments)
             project_data = ProjectSerializer(project, user=request.user).data
             sections_data = SectionSerializer(sections, many=True, user=request.user).data
             filtered_sections = []
@@ -644,7 +644,7 @@ class CombinedProjectDataView(APIView, APIViewMixin):
                 "project": project_data,
                 "section": filtered_sections,
                 "todos": todos_data,
-                "comments": formatted_comments,
+                "comments": comments,
             }
 
             Prompt_project = f"""

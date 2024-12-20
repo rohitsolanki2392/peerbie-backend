@@ -26,7 +26,7 @@ class CalculationMixin:
 
     def get_table_items(self, app_id, time_filter, assigned=False):
         # Get all table items for the app
-        table_items = TableItem.objects.filter(app_id=app_id)
+        table_items = TableItem.objects.filter(app_id=app_id).exclude(archive=True)
 
         if assigned:
             table_items = table_items.filter(

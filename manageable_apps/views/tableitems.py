@@ -621,14 +621,14 @@ class TableItemsAssigneeReportView(BaseView):
             TableItem.objects.filter(app=app, network=network)
             .values("action__assignedUser__userId")
             .annotate(count=Count("action__assignedUser__userId"))
-            .exclude(action__assignedUser=None)
+            .exclude(action__assignedUser=None).exclude(archive=True)
         )
 
         without_assigne_task_count = (
             TableItem.objects.filter(app=app, network=network)
             .values("user")
             .annotate(count=Count("user"))
-            .filter(action__assignedUser=None)
+            .filter(action__assignedUser=None).exclude(archive=True)
         )
 
         res_data = []

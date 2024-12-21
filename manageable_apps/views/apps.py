@@ -9,6 +9,7 @@ from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.throttling import AnonRateThrottle
 from django.utils.translation import ugettext as _
+from django.db.models.signals import post_save
 
 import coreapi
 import coreschema
@@ -27,7 +28,7 @@ from issues.serializers import ToDoSerializer, IssueSerializer, CustomerSerializ
 
 # from utils.helpers import get_privacy_filtered_results
 
-from manageable_apps.models import CFReport, CustomAppAttachment, Management, CustomApp, AppTemplate
+from manageable_apps.models import CFReport, CustomAppAttachment, Management, CustomApp, AppTemplate, create_default_report
 from manageable_apps.forms import AppForm
 from manageable_apps.serializers import (
     ManagementSerializer,
@@ -152,6 +153,7 @@ class AppsListView(BaseView):
 
         form = AppForm(self.data, initial={"network_id": network_uid})
         if form.is_valid():
+            post_save.disconnect(create_default_report, sender=CustomApp, dispatch_uid="custom_app_post_save")
             app = form.save(commit=False)
             app.user = self.user
             app.states = [
@@ -181,6 +183,8 @@ class AppsListView(BaseView):
             app.share_url = generate_branch_io_share_url(app)
 
             app.save()
+
+            post_save.connect(create_default_report, sender=CustomApp, dispatch_uid="custom_app_post_save")
 
             for report in reports:
                 report['app'] = app

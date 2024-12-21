@@ -406,11 +406,11 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
         if instance_type == "Comment":
             instance = Comment.objects.filter(uid=instance_id).first()
         elif instance_type == "Like":
-            instance = Member.objects.filter(uid=instance_id).first()
+            instance = Like.objects.filter(uid=instance_id).first()
         elif instance_type == "Invite":
             instance = Member.objects.filter(uid=instance_id).first()
         elif instance_type == "Post":
-            instance = Member.objects.filter(uid=instance_id).first()
+            instance = Post.objects.filter(uid=instance_id).first()
         elif instance_type == "Issue":
             instance = Issue.objects.filter(uid=instance_id).first()
         elif instance_type == "Member":
@@ -423,13 +423,14 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
         user = User.objects.get(id=user_id)
         member = Member.objects.filter(uid=member_id).first()
         try:
-            visible_members = get_privacy_filtered_member(instance)
-            if not visible_members:
-                print("no person to view")
-                return
-            if not visible_members or visible_members.count() == 1:
-                print("single person cp")
-                return
+            if not isinstance(instance, Member):
+                visible_members = get_privacy_filtered_member(instance)
+                if not visible_members:
+                    print("no person to view")
+                    return
+                if not visible_members or visible_members.count() == 1:
+                    print("single person cp")
+                    return
         except:
             cp = getattr(instance, "custom_privacy", []) if instance else None
             if isinstance(cp, list) and len(cp) == 1:
@@ -570,6 +571,8 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
                     )
             elif isinstance(instance, Like):
                 slug = "like" if not slug else slug
+                if slug == "post-like":
+                    slug = "like"
                 reward_trigger = network.reward_trigger.filter(trigger=slug).first()
                 if reward_trigger:
                     extra_rewards = 0

@@ -2551,7 +2551,7 @@ class ActiveMembersListView(BaseView):
                         slug = "closed-todo"
                         validate_assign_reward.delay(
                             instance_id=todo.uid,
-                            instance_type="Issue",
+                            instance_type="ToDo",
                             slug=slug,
                             user_id=todo.user_id,
                             network_id=network.uid,
@@ -2722,7 +2722,7 @@ class ActiveMembersListView(BaseView):
                             slug = "closed-todo"
                             validate_assign_reward.delay(
                                 instance_id=todo.uid,
-                                instance_type="Issue",
+                                instance_type="ToDo",
                                 slug=slug,
                                 user_id=todo.user_id,
                                 network_id=network.uid,

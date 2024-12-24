@@ -422,24 +422,24 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
         network = Network.objects.get(uid=network_id)
         user = User.objects.get(id=user_id)
         member = Member.objects.filter(uid=member_id).first()
-        try:
-            if not isinstance(instance, Member):
-                visible_members = get_privacy_filtered_member(instance)
-                if not visible_members:
-                    print("no person to view")
-                    return
-                if not visible_members or visible_members.count() == 1:
-                    print("single person cp")
-                    return
-        except:
-            cp = getattr(instance, "custom_privacy", []) if instance else None
-            if isinstance(cp, list) and len(cp) == 1:
-                if cp[0] == int(user_id):
-                    print("custom privacy with myself")
-                    return
-                elif len(cp) == 1:
-                    print("single person cp")
-                    return
+        # try:
+        #     if not isinstance(instance, Member):
+        #         visible_members = get_privacy_filtered_member(instance)
+        #         if not visible_members:
+        #             print("no person to view")
+        #             return
+        #         if not visible_members or visible_members.count() == 1:
+        #             print("single person cp")
+        #             return
+        # except:
+        #     cp = getattr(instance, "custom_privacy", []) if instance else None
+        #     if isinstance(cp, list) and len(cp) == 1:
+        #         if cp[0] == int(user_id):
+        #             print("custom privacy with myself")
+        #             return
+        #         elif len(cp) == 1:
+        #             print("single person cp")
+        #             return
 
         if network and network.points_earning:
             if not member:

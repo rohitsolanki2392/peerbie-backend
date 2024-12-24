@@ -529,17 +529,22 @@ class Task_planAPIView(APIView, APIViewMixin):
     def create_task_request_text(self, payload):
         task_name = payload.get("Task_name", "Unnamed Task")
         objective = payload.get("Objective", "No objective provided")
-        response_text = (
-            f"Create a task plan using these details:\n"
-            f"Task name: {task_name}\n"
-            f"Objective: {objective}\n"
-            "Provide only:\n"
-            "- Updated task name (if needed)\n"
-            "- Concise task description\n"
-            "- 2-5 high-impact subtasks under the fixed heading: 'Critical Subtasks'\n"
-            "Ensure all elements align with the objective."
-            "-conciseness and do not add any additional comments or introductory statements "
-        )
+        response_text = f"""Task Plan Requirements:
+        Input:
+        - Task Name: {task_name}
+        - Objective: {objective}
+        Output Format:
+        Task Name: [Updated name if needed, otherwise keep original]
+        Description: [Single concise paragraph describing the task]
+        Critical Subtasks:
+        1. [First high-impact subtask]
+        2. [Second high-impact subtask]
+        [2-5 subtasks total]
+        Rules:
+        - All content must directly support the objective
+        - Provide only the requested sections with their exact headings
+        - No additional text, comments, or formatting
+        """
 
         return response_text
 
@@ -551,19 +556,31 @@ class Task_planAPIView(APIView, APIViewMixin):
         return response_text
 
     def generate_description(self, payload):
-        response_text = f"""Update the Description based on the previous task plan response.
-        Details: generate_description {payload.get('Task_description', '')} 
-        Please provide a new Description based on the previous response and dont send me same descripation and other unwanted informations.
-        Do not include any additional information, comments, or extraneous details. Only the description is needed.
+        response_text = f"""Generate a unique description for the task.
+        Input:
+        - Task Name: {payload.get("Task_name", "Unnamed Task")}
+        - Current Description: {payload.get('Task_description', '')}
+        Requirements:
+        - Create a new, distinct description that differs from the current one
+        - Base the description on either the task name or existing description
+        - Return only the new description without any additional text or formatting
+        - Ensure each generated description is unique for each request
         """
+        print("!~~~~~~~~~~~~~~~~~~~~~~~~~~",response_text)
+
         return response_text
 
     def generate_sub_task(self, payload):
-        response_text = f"""Update the Sub-task based on the previous task plan response.
-        Details:  Re-Generate sub-tasks based on the previous task plan response: {payload.get('Re_generate_subtask', '')}, 
-        Ensure the numbering format remains consistent (e.g., 1, 2, 3, etc.), and do not repeat any existing tasks. 
-        Provide only the new sub-tasks corresponding to the number that needs re-generation—no additional information or comments.
-        """
+        response_text = response_text = f"""Generate New Subtasks:
+        Input:
+        - Previous Subtasks: {payload.get('Re_generate_subtask', '')}
+        Requirements:
+        - Create a new, unique subtasks that differs from existing ones
+        - Use simple numeric format (1, 2, 3,...)
+        - Provide only the new subtask text without numbering or formatting
+        - No additional comments or context needed
+
+        Note: Return only the subtasks itself"""
         return response_text
 
 
@@ -711,7 +728,7 @@ class CombinedProjectDataView(APIView, APIViewMixin):
                - Use clear, concise language suitable for both technical and non-technical users.  
                - If any requested information is missing , state it explicitly.  
                - Provide only the requested information without additional commentary.  
-            Take a deep breath and work on this problem step-by-step.
+            Take a deep breath and work on this problem step-by-step and do not write this Based on the provided JSON data.
             This is Json data = {combined_data}
             """
 
@@ -912,7 +929,7 @@ class CombinedTeamDataView(APIView, APIViewMixin):
             - Focus on trends and actionable insights rather than exhaustive details.
             - Ensure the report is concise, structured, and easy to read, with headings for each section.
 
-            Take a deep breath and work on this problem step-by-step.
+            Take a deep breath and work on this problem step-by-step and do not write this Based on the provided JSON data.
             This is Team Json data : {Team_Data}
             """
             session_id = request.GET.get("SessionId", None)
@@ -1094,7 +1111,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 - Ensure the output is concise, structured, and easy to read, avoiding technical jargon.
 
                 Take a deep breath and work through this problem step-by-step with accurate analysis. 
-                If any information is missing, avoid writing it as if it's required in a JSON format. Instead, remove the mention of such a requirement
+                If any information is missing, avoid writing it as if it's required in a JSON format. Instead, remove the mention of such a requirement and do not write this Based on the provided JSON data.
                 This is Json data = {combined_response}
             """
 
@@ -1210,7 +1227,7 @@ class SummarizeProjectDataView(APIView, APIViewMixin):
                 1. Project overview
                 2. Key sections
                 3. Important tasks within each section
-                noted : PLease summarize this all infomation
+                noted : PLease summarize this all infomation.
                 """ + str(
                 combined_data
             )
@@ -1272,7 +1289,7 @@ class Createcommentai(APIView, APIViewMixin):
                 Mike L. (SEO Specialist): Hulusi Is it possible to trim these text inside the board view. In web such long texts can be afforded but in app we don't have that much luxury to include long texts, icons and values. Text may get break in these cases. So I suggest to use short text in this case.
                 Example Output Comment:
                 Valid point about app layout constraints. We'll explore trimming options like ellipsis or character limits to improve readability. I'll discuss this with the team. What's your preferred text length for the app view?
-                Please Use this prompt and create the response on based on this prompt only.
+                Please Use this prompt and create the response on based on this prompt only and do not write this Based on the provided JSON data.
                 """
 
             payload = {"Text": analysis_project, "DomainName": domain_name}
@@ -1894,7 +1911,7 @@ class EndDaySummary( APIViewMixin, APIView):
             - Focus on trends, patterns, and actionable insights rather than exhaustive details.
             - Ensure the summary is concise, structured, and easy to read, with headings for each section.
 
-            Take a deep breath and work on this problem step-by-step and analysis this json data and create the response based on prompt requirement. 
+            Take a deep breath and work on this problem step-by-step and analysis this json data and create the response based on prompt requirement and do not write this Based on the provided JSON data. 
             This is following JSON data: {end_day_data}
             """
             session_id = request.GET.get("SessionId", None)

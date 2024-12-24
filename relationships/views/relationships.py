@@ -7,7 +7,7 @@ from rest_framework import status
 
 from api.views import BaseView
 from api.exceptions import ErrorBadRequest, ErrorPermissions
-from networks.models import Network
+from networks.models import Network, Member
 from notifications.models import InAppNotificationType, InAppNotifications
 
 from ..models import RelationshipStatus, Relationship

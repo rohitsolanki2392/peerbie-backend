@@ -230,7 +230,7 @@ class Command(BaseCommand):
                                 network_id=member.network_id,
                             )
                             msg.save()
-                        validate_assign_reward.delay(
+                        validate_assign_reward(
                             instance_id=member.uid,
                             instance_type="Member",
                             slug="congrats-end-day",
@@ -431,7 +431,7 @@ class Command(BaseCommand):
                                 post.delete_from_cache()
                                 if post.folder_id:
                                     post.folder.delete_from_cache()
-                                validate_assign_reward.delay(
+                                validate_assign_reward(
                                     instance_id=comment.uid,
                                     instance_type="Comment",
                                     slug="start-end-day",

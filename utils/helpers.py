@@ -408,7 +408,7 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
         elif instance_type == "Like":
             instance = Like.objects.filter(uid=instance_id).first()
         elif instance_type == "Invite":
-            instance = Member.objects.filter(uid=instance_id).first()
+            instance = Invite.objects.filter(uid=instance_id).first()
         elif instance_type == "Post":
             instance = Post.objects.filter(uid=instance_id).first()
         elif instance_type == "Issue":
@@ -459,21 +459,7 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
                     extra_points=extra_rewards,
                 )
 
-            elif slug in ["start-end-day", "add-todo", "add-issue"]:
-                reward_trigger = network.reward_trigger.filter(slug=slug).first()
-                if not reward_trigger:
-                    return
-                credit = Reward.assign_to_user(
-                    user=user,
-                    context=RewardTrigger.Contexts.NETWORK.value,
-                    reward_trigger=reward_trigger,
-                    network=network,
-                    instance=instance,
-                    condition_table=instance,
-                    member=member,
-                    extra_points=extra_rewards,
-                )
-            elif slug == "congrats-end-day":
+            elif slug in ["start-end-day", "add-todo", "add-issue", "congrats-end-day"]:
                 reward_trigger = network.reward_trigger.filter(slug=slug).first()
                 if not reward_trigger:
                     return
@@ -510,13 +496,13 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
                 if not reward_trigger:
                     return
                 if reward_trigger.quick_action:
-                    if instance.repeat_cycle == Issue.RepeatCycles.DAILY.value:
+                    if instance.repeat_cycle == ToDo.RepeatCycles.DAILY.value:
                         if instance.closed_date.date() <= instance.created.date():
                             extra_rewards = reward_trigger.quick_action_points
-                    if instance.repeat_cycle == Issue.RepeatCycles.MONTHLY.value:
+                    if instance.repeat_cycle == ToDo.RepeatCycles.MONTHLY.value:
                         if instance.closed_date.date() <= (instance.created.date() + timedelta(days=30)):
                             extra_rewards = reward_trigger.quick_action_points
-                    if instance.repeat_cycle == Issue.RepeatCycles.WEEKLY.value:
+                    if instance.repeat_cycle == ToDo.RepeatCycles.WEEKLY.value:
                         if instance.closed_date.date() <= (instance.created.date() + timedelta(days=5)):
                             extra_rewards = reward_trigger.quick_action_points
                 credit = Reward.assign_to_user(
@@ -533,6 +519,8 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
                 slug = "comment" if not slug else slug
                 if getattr(instance, "auto_generated", False):
                     return
+                if "comment" in slug:
+                    slug = "comment"
                 reward_trigger = network.reward_trigger.filter(slug=slug).first()
                 if reward_trigger:
                     if reward_trigger.quick_action:

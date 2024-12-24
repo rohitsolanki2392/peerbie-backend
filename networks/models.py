@@ -1773,7 +1773,7 @@ class Member(models.Model, CacheableMixin):
             print("Good Job! You've achieved plenty today :)")
             from utils.helpers import validate_assign_reward
 
-            validate_assign_reward.delay(
+            validate_assign_reward(
                 instance_id=self.uid,
                 instance_type="Member",
                 slug="congrats-end-day",

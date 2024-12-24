@@ -2549,7 +2549,7 @@ class ActiveMembersListView(BaseView):
                         todo.saved_from = "networks/views/networks/ln:1695"
                         todo.save()
                         slug = "closed-todo"
-                        validate_assign_reward.delay(
+                        validate_assign_reward(
                             instance_id=todo.uid,
                             instance_type="ToDo",
                             slug=slug,
@@ -2720,7 +2720,7 @@ class ActiveMembersListView(BaseView):
                             todo.saved_from = "networks/views/networks/ln:1798"
                             todo.save()
                             slug = "closed-todo"
-                            validate_assign_reward.delay(
+                            validate_assign_reward(
                                 instance_id=todo.uid,
                                 instance_type="ToDo",
                                 slug=slug,
@@ -2762,7 +2762,7 @@ class ActiveMembersListView(BaseView):
                     post.delete_from_cache()
                     todolist.delete_from_cache()
 
-                validate_assign_reward.delay(
+                validate_assign_reward(
                     instance_id=comment.uid,
                     instance_type="Comment",
                     slug="start-end-day",

@@ -127,7 +127,7 @@ class InvitesListView(BaseView):
                 slug="network-invite"
             )
             invite.create_inappnotifications(inappnotification_type, self.user)
-            validate_assign_reward.delay(
+            validate_assign_reward(
                 instance_id=invite.uid,
                 instance_type="Invite",
                 user_id=user.id,

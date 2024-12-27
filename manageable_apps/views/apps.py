@@ -165,7 +165,7 @@ class AppsListView(BaseView):
                 }
             ]
             app.network = network
-
+            reports = None
             if template:
                 (actions, states, workflow, columns, icon, colour, form_title, industry, version, reports) = (
                     template.get_template_details
@@ -185,10 +185,10 @@ class AppsListView(BaseView):
             app.save()
 
             post_save.connect(create_default_report, sender=CustomApp, dispatch_uid="custom_app_post_save")
-
-            for report in reports:
-                report['app'] = app
-                CFReport.objects.create(**report)
+            if reports:
+                for report in reports:
+                    report['app'] = app
+                    CFReport.objects.create(**report)
 
             if not network.plan_quotas:
                 network.plan_quotas = {}

@@ -165,12 +165,12 @@ class ZoomEventView(BaseView):
                 ).first()
                 user = profile.user if profile else None
                 if network and user:
-                    validate_assign_reward(
+                    validate_assign_reward.delay(
                         instance_id=None,
                         instance_type=None,
                         slug="zoom-event",
                         user_id=user.id,
-                        network_id=network.uid,
+                        network_id=str(network.uid),
                     )
                 post.meeting_status = 2
                 post.save()

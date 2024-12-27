@@ -79,12 +79,12 @@ class LikeForUserListView(GenericForUserListView):
             #                           context=obj.content.network, reward_trigger=reward_trigger,
             #                           network=obj.content.network)
             if obj.content.network:
-                credit = validate_assign_reward(
-                    instance_id=obj.uid,
+                credit = validate_assign_reward.delay(
+                    instance_id=str(obj.uid),
                     instance_type="Like",
                     slug="post-like",
                     user_id=obj.user.id,
-                    network_id=obj.network_id,
+                    network_id=str(obj.network_id),
                 )
 
         if getattr(obj.content, "network", None):
@@ -106,13 +106,13 @@ class LikeForUserListView(GenericForUserListView):
             #         user=self.user, context=network, reward_trigger=reward_trigger, network=network,
             #         condition_table=obj, member=member)
             member_id = member.uid if member else None
-            credit = validate_assign_reward(
-                instance_id=obj.uid,
+            credit = validate_assign_reward.delay(
+                instance_id=str(obj.uid),
                 instance_type="Like",
                 slug=slug,
-                member_id=member_id,
+                member_id=str(member_id),
                 user_id=obj.user.id,
-                network_id=network.uid,
+                network_id=str(network.uid),
             )
         # else:
         #     if RewardTrigger.objects.filter(slug=slug, context=RewardTrigger.Contexts.SYSTEM.value).exists():

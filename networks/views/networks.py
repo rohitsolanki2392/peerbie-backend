@@ -2491,8 +2491,9 @@ class ActiveMembersListView(BaseView):
         start_time = None
         total_task_hours = 0
         data = self.data.get("data")
-        no_task_uids = self.data.get("no_task_uid", None)
+        no_task_uids = self.data.get("no_task_uid", [])
         end_time = None
+        day_end = self.data.get("end")
         if self.data.get("end"):
             member.end_day = True
             member.start_day = False
@@ -2509,6 +2510,31 @@ class ActiveMembersListView(BaseView):
         data = ast.literal_eval(data)
         if no_task_uids:
             no_task_uids = ast.literal_eval(no_task_uids)
+        if day_end:
+            today = date.today()
+            paused_tasks = ToDo.objects.filter(
+                paused_date__date=today,
+                network=network,
+                status=ToDo.Status.PAUSED.value
+            ).filter(
+                Q(user=self.user) | Q(assignee=self.user)
+            ).exclude(
+                ~Q(assignee=self.user) & Q(assignee__isnull=False)
+            )
+
+            # List where folder is null
+            paused_tasks_without_todolist = paused_tasks.filter(folder__isnull=True)
+            no_task_uids.extend([str(t.uid) for t in paused_tasks_without_todolist])
+
+            # List where folder is not null
+            paused_tasks_with_todolist = paused_tasks.filter(folder__isnull=False)
+            for todo in paused_tasks.filter(folder__isnull=False):
+                if str(todo.folder_id) in data:
+                    data[str(todo.folder_id)].append(str(todo.uid))
+                else:
+                    data[str(todo.folder_id)] = [str(todo.uid)]
+
+        if no_task_uids:
             if UserActivityLog.objects.filter(
                 network=network,
                 post=None,
@@ -2549,12 +2575,12 @@ class ActiveMembersListView(BaseView):
                         todo.saved_from = "networks/views/networks/ln:1695"
                         todo.save()
                         slug = "closed-todo"
-                        validate_assign_reward(
-                            instance_id=todo.uid,
+                        validate_assign_reward.delay(
+                            instance_id=str(todo.uid),
                             instance_type="ToDo",
                             slug=slug,
-                            user_id=todo.user_id,
-                            network_id=network.uid,
+                            user_id=str(todo.user_id),
+                            network_id=str(network.uid),
                         )
                 if todos_uid:
                     user_log.tasks_uids = todos_uid
@@ -2720,12 +2746,12 @@ class ActiveMembersListView(BaseView):
                             todo.saved_from = "networks/views/networks/ln:1798"
                             todo.save()
                             slug = "closed-todo"
-                            validate_assign_reward(
-                                instance_id=todo.uid,
+                            validate_assign_reward.delay(
+                                instance_id=str(todo.uid),
                                 instance_type="ToDo",
                                 slug=slug,
                                 user_id=todo.user_id,
-                                network_id=network.uid,
+                                network_id=str(network.uid),
                             )
                     if todos_uid:
                         user_log.tasks_uids = todos_uid
@@ -2762,13 +2788,13 @@ class ActiveMembersListView(BaseView):
                     post.delete_from_cache()
                     todolist.delete_from_cache()
 
-                validate_assign_reward(
-                    instance_id=comment.uid,
+                validate_assign_reward.delay(
+                    instance_id=str(comment.uid),
                     instance_type="Comment",
                     slug="start-end-day",
-                    member_id=member_id,
+                    member_id=str(member_id),
                     user_id=self.user.id,
-                    network_id=network.uid,
+                    network_id=str(network.uid),
                 )
 
             else:

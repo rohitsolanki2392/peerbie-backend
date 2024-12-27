@@ -230,13 +230,13 @@ class Command(BaseCommand):
                                 network_id=member.network_id,
                             )
                             msg.save()
-                        validate_assign_reward(
-                            instance_id=member.uid,
+                        validate_assign_reward.delay(
+                            instance_id=str(member.uid),
                             instance_type="Member",
                             slug="congrats-end-day",
-                            member_id=member.uid,
+                            member_id=str(member.uid),
                             user_id=user.id,
-                            network_id=member.network_id,
+                            network_id=str(member.network_id),
                         )
                         print("Good Job! You've achieved plenty today :)")
             # profile.save()
@@ -431,13 +431,13 @@ class Command(BaseCommand):
                                 post.delete_from_cache()
                                 if post.folder_id:
                                     post.folder.delete_from_cache()
-                                validate_assign_reward(
-                                    instance_id=comment.uid,
+                                validate_assign_reward.delay(
+                                    instance_id=str(comment.uid),
                                     instance_type="Comment",
                                     slug="start-end-day",
-                                    member_id=member_id,
+                                    member_id=str(member_id),
                                     user_id=user.id,
-                                    network_id=network.uid,
+                                    network_id=str(network.uid),
                                 )
 
                             body = json.dumps(

@@ -446,12 +446,12 @@ class IssueForm(forms.Form):
             issue.status = Issue.Status.from_slug(self.cleaned_data["status"])
             if issue.status == Issue.Status.CLOSED.value:
                 slug = "closed-issue"
-                validate_assign_reward(
-                    instance_id=issue.uid,
+                validate_assign_reward.delay(
+                    instance_id=str(issue.uid),
                     instance_type="Issue",
                     slug=slug,
                     user_id=issue.user_id,
-                    network_id=issue.network_id,
+                    network_id=str(issue.network_id),
                 )
 
         return issue
@@ -1361,12 +1361,12 @@ class ToDoForm(forms.Form):
             todo.status = ToDo.Status.from_slug(self.cleaned_data["status"])
             if todo.status == ToDo.Status.CLOSED.value:
                 slug = "closed-todo"
-                validate_assign_reward(
-                    instance_id=todo.uid,
+                validate_assign_reward.delay(
+                    instance_id=str(todo.uid),
                     instance_type="ToDo",
                     slug=slug,
                     user_id=todo.user_id,
-                    network_id=todo.network_id,
+                    network_id=str(todo.network_id),
                 )
 
         return todo

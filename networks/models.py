@@ -1773,13 +1773,13 @@ class Member(models.Model, CacheableMixin):
             print("Good Job! You've achieved plenty today :)")
             from utils.helpers import validate_assign_reward
 
-            validate_assign_reward(
-                instance_id=self.uid,
+            validate_assign_reward.delay(
+                instance_id=str(self.uid),
                 instance_type="Member",
                 slug="congrats-end-day",
-                member_id=self.uid,
+                member_id=str(self.uid),
                 user_id=self.user.id,
-                network_id=self.network.uid,
+                network_id=str(self.network.uid),
             )
 
     def get_grouped_tasks(self):

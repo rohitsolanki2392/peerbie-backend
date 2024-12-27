@@ -127,11 +127,11 @@ class InvitesListView(BaseView):
                 slug="network-invite"
             )
             invite.create_inappnotifications(inappnotification_type, self.user)
-            validate_assign_reward(
-                instance_id=invite.uid,
+            validate_assign_reward.delay(
+                instance_id=str(invite.uid),
                 instance_type="Invite",
                 user_id=user.id,
-                network_id=invite.network_id,
+                network_id=str(invite.network_id),
             )
 
             # if RewardTrigger.objects.filter(context_uid=str(context_id), trigger='invite',

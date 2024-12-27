@@ -427,13 +427,13 @@ class IssueListView(IssueViewBase):
 
                 issue.save()
                 member_id = self.member.uid if self.member else None
-                validate_assign_reward(
-                    instance_id=issue.uid,
+                validate_assign_reward.delay(
+                    instance_id=str(issue.uid),
                     instance_type="Issue",
                     slug="add-issue",
-                    member_id=member_id,
+                    member_id=str(member_id),
                     user_id=self.user.id,
-                    network_id=issue.network_id,
+                    network_id=str(issue.network_id),
                 )
                 inappnotification_type = InAppNotificationType.objects.get(slug="issue")
                 for p in multiple_issues:

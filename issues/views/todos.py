@@ -654,13 +654,13 @@ class ToDoListView(BaseView):
                 todo.share_url = generate_branch_io_share_url(todo)
                 todo.folder = todolist
                 member_id = self.member.uid if self.member else None
-                validate_assign_reward(
-                    instance_id=todo.uid,
+                validate_assign_reward.delay(
+                    instance_id=str(todo.uid),
                     instance_type="ToDo",
                     slug="add-todo",
-                    member_id=member_id,
+                    member_id=str(member_id),
                     user_id=self.user.id,
-                    network_id=todo.network_id,
+                    network_id=str(todo.network_id),
                 )
                 todo.saved_from = "issues/views/todos/ln:758"
                 todo.save()
@@ -1478,13 +1478,13 @@ class ToDoForUserListView(ToDoListView):
 
                 todo.share_url = generate_branch_io_share_url(todo)
                 member_id = self.member.uid if self.member else None
-                validate_assign_reward(
-                    instance_id=todo.uid,
+                validate_assign_reward.delay(
+                    instance_id=str(todo.uid),
                     instance_type="ToDo",
                     slug="add-todo",
-                    member_id=member_id,
+                    member_id=str(member_id),
                     user_id=self.user.id,
-                    network_id=todo.network_id,
+                    network_id=str(todo.network_id),
                 )
 
                 for assigned_user in valid_assigned_users:

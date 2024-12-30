@@ -2575,7 +2575,7 @@ class ActiveMembersListView(BaseView):
                         todo.saved_from = "networks/views/networks/ln:1695"
                         todo.save()
                         slug = "closed-todo"
-                        validate_assign_reward.delay(
+                        validate_assign_reward(
                             instance_id=str(todo.uid),
                             instance_type="ToDo",
                             slug=slug,
@@ -2633,9 +2633,14 @@ class ActiveMembersListView(BaseView):
                         total_time = "%s.%s hours" % (total_hours, total_minutes)
                         if total_hours == 0:
                             total_time = "%s minutes" % total_minutes
+
+                        task_hours = ToDo.all_objects.filter(uid__in=todos_uid).aggregate(
+                            Sum("elapsed_time")
+                        )["elapsed_time__sum"]
+
                         comment_text = _(
                             "Good Bye! I worked %(total_time)s total today and completed %(task_hours)s hours of tasks. I have completed following tasks:"
-                        ) % {"total_time": total_time, "task_hours": "0"}
+                        ) % {"total_time": total_time, "task_hours": task_hours if task_hours else "0"}
                         comment = Comment(
                             text=comment_text,
                             user=self.user,
@@ -2746,7 +2751,7 @@ class ActiveMembersListView(BaseView):
                             todo.saved_from = "networks/views/networks/ln:1798"
                             todo.save()
                             slug = "closed-todo"
-                            validate_assign_reward.delay(
+                            validate_assign_reward(
                                 instance_id=str(todo.uid),
                                 instance_type="ToDo",
                                 slug=slug,
@@ -2756,7 +2761,10 @@ class ActiveMembersListView(BaseView):
                     if todos_uid:
                         user_log.tasks_uids = todos_uid
                     user_log.save()
-                    comment_text += "\n • %s" % todo.title
+                    todo_title = todo.title
+                    if todo.status == ToDo.Status.PAUSED.value:
+                        todo_title += "(Paused)"
+                    comment_text += "\n • %s" % todo_title
                 user_log.save()
                 comment = Comment(
                     text=comment_text,
@@ -2788,7 +2796,7 @@ class ActiveMembersListView(BaseView):
                     post.delete_from_cache()
                     todolist.delete_from_cache()
 
-                validate_assign_reward.delay(
+                validate_assign_reward(
                     instance_id=str(comment.uid),
                     instance_type="Comment",
                     slug="start-end-day",

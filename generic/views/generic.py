@@ -290,7 +290,7 @@ class GenericForUserListView(GenericListViewBase):
             self.create_hook(gen)
             try:
                 if self.network and self.network.points_earning and gen:
-                    validate_assign_reward.delay(
+                    validate_assign_reward(
                         instance_id=str(gen.uid),
                         instance_type=self.generic_class.__name__,
                         user_id=self.user.id,
@@ -374,7 +374,7 @@ class GenericForContentListView(GenericListViewBase):
 
         try:
             if self.network and self.network.points_earning and gen:
-                credit = validate_assign_reward.delay(
+                credit = validate_assign_reward(
                     instance_id=str(gen.uid),
                     instance_type=self.generic_class.__name__,
                     user_id=self.user.id,

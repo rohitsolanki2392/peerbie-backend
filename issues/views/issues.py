@@ -427,7 +427,7 @@ class IssueListView(IssueViewBase):
 
                 issue.save()
                 member_id = self.member.uid if self.member else None
-                validate_assign_reward.delay(
+                validate_assign_reward(
                     instance_id=str(issue.uid),
                     instance_type="Issue",
                     slug="add-issue",

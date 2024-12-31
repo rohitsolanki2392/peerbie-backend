@@ -366,6 +366,9 @@ class Network(GeoObject, CacheableMixin):
     )
     ai_enabled = models.IntegerField(default=0, choices=AIEnabledConf.as_user_friendly())
 
+    company_size = models.CharField(max_length=50, null=True, blank=True)
+    company_goals = models.CharField(max_length=500, null=True, blank=True)
+
     def __str__(self):
         return self.name
 

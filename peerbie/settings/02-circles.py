@@ -45,6 +45,12 @@ CONFIGURATIONS = {
             "CUSTOMER_GROUP": {"value": "5.6", "target": None, "discovery": None},
             "MUNCIPALITY": {"value": "5.7", "target": "City", "discovery": None},
             "RETAIL": {"value": "5.8", "target": None, "discovery": None},
+            "TECHNOLOGY": {"value": "5.9", "target": None, "discovery": None},
+            "HEALTHCARE": {"value": "5.10", "target": None, "discovery": None},
+            "FINANCE": {"value": "5.11", "target": None, "discovery": None},
+            "REAL_ESTATE": {"value": "5.12", "target": None, "discovery": None},
+            "MANUFACTURING": {"value": "5.13", "target": None, "discovery": None},
+
         },
     },
     "neighborhood": {

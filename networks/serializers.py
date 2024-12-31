@@ -95,6 +95,8 @@ class NetworkSerializer(BaseModelSerializer):
             "integration_enabled": obj.integration_enabled,
             "ai_conf": obj.ai_conf,
             "ai_enabled": obj.AIEnabledConf.to_slug(obj.ai_enabled),
+            "company_goals": obj.company_goals,
+            "company_size": obj.company_size
         }
         return data
 

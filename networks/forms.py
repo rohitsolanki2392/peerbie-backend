@@ -78,6 +78,9 @@ class NetworkForm(forms.Form):
     status_change_notification = forms.BooleanField(required=False, initial=False)
     quick_messages = forms.BooleanField(required=False, initial=False)
 
+    company_size = forms.CharField(max_length=50, required=False)
+    company_goals = forms.CharField(max_length=500, required=False)
+
     FIELD_NAME_MAP = {
         "name": "name",
         # 'short_name': 'short_name',
@@ -96,6 +99,8 @@ class NetworkForm(forms.Form):
         "list_locations": "list_locations",
         "points_table_privacy": "points_table_privacy",
         "status_change_notification": "status_change_notification",
+        "company_size": "company_size",
+        "company_goals": "company_goals"
     }
 
     def _load_initial(self):
@@ -836,6 +841,8 @@ class NetworkCreateForm(forms.Form):
         required=False,
         label="Api Request State",
     )
+    company_size = forms.CharField(max_length=50, required=False)
+    company_goals = forms.CharField(max_length=500, required=False)
 
     class Media:
         js = ("admin/js/admin/RelatedObjectLookups.js",)
@@ -849,6 +856,8 @@ class NetworkCreateForm(forms.Form):
         "verified": "verify",
         "sub_type": "subType",
         "api_request_state": "api_request_state",
+        "company_size": "company_size",
+        "company_goals": "company_goals"
     }
 
     def _load_initial(self):

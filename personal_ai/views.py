@@ -1624,7 +1624,7 @@ class ImportProjectCreateView(APIView):
                                     "network": network_uid,
                                     "project": created_project_uid,
                                     "section": section_uid,
-                                    "assigned_user": task.get("assigned_user", request.user.profile.uid),
+                                    "assigned_user": task.get("assignee", request.user.profile.uid),
                                     "estimated_time": task.get("due_date"),
                                     "status": task.get("status", "open"),
                                 }
@@ -1821,6 +1821,7 @@ class EndDaySummary( APIViewMixin, APIView):
             Objective:
             You will analyze JSON data containing daily activity metrics for an employee and provide a structured daily summary. 
             The analysis should focus on task performance, responsiveness, and engagement, specifically addressing mentions in Peerbie posts and comments, and suggest actions to optimize productivity.
+            Important Note: Ensure that task counts and related metrics are consistent and logical throughout the summary. All calculations must be accurate, and numbers should make sense in the context of the provided data.
 
             Include the following:
 

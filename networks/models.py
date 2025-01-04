@@ -981,7 +981,7 @@ class Network(GeoObject, CacheableMixin):
             self.plan_quotas["number_of_custom_flows"] = CustomApp.objects.filter(network=self).count()
             self.save()
         except:
-            raise
+            pass
         
 class MemberQueryset(gismodels.QuerySet):
     def annotate_for_user(self, user):

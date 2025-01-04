@@ -434,6 +434,8 @@ class NetworkListView(generics.GenericAPIView):
                 "availabilityStatus", default_availability
             )
             member.save()
+
+            network.create_default_apps()
             network.delete_from_cache()
             data = NetworkSerializer(instance=network, user=user).data
             if not data["membership_uid"]:

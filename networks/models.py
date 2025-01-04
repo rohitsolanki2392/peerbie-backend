@@ -942,7 +942,47 @@ class Network(GeoObject, CacheableMixin):
             )
         return sorted_members
 
+    def create_default_apps(self):
+        from manageable_apps.models import AppTemplate, CustomApp, CFReport, create_default_report
+        from utils.views.branchio import generate_branch_io_share_url
 
+        try:
+            DEFAULT_CF_TEMPLATE_IDS = getattr(settings, "DEFAULT_CF_TEMPLATE_IDS", [])
+            default_templates = AppTemplate.objects.filter(uid__in=DEFAULT_CF_TEMPLATE_IDS)
+            for template in default_templates:
+                (
+                    actions, states, workflow, columns, icon, colour, 
+                    form_title, industry, version, reports
+                ) = template.get_template_details
+                app = CustomApp(title=template.title)
+                app.actions = actions
+                app.states = states
+                app.workflow = workflow
+                app.columns = columns
+                app.icon = icon
+                app.version = version
+                app.colour = colour
+                app.form_title = form_title
+                app.industry = industry
+                app.status = 1  # default to published status
+                app.network = self
+                app.user = self.admin
+                post_save.disconnect(create_default_report, sender=CustomApp, dispatch_uid="create_default_report_post_save")
+                app.save()
+                app.share_url = generate_branch_io_share_url(app)
+                app.save()
+                post_save.connect(create_default_report, sender=CustomApp, dispatch_uid="create_default_report_post_save")
+                if reports:
+                    for report in reports:
+                        report['app'] = app
+                        CFReport.objects.create(**report)
+            if not self.plan_quotas:
+                self.plan_quotas = {}
+            self.plan_quotas["number_of_custom_flows"] = CustomApp.objects.filter(network=self).count()
+            self.save()
+        except:
+            raise
+        
 class MemberQueryset(gismodels.QuerySet):
     def annotate_for_user(self, user):
         """Appends the relationships to the users to the results of the queryset"""
@@ -2447,45 +2487,3 @@ def assign_welcome_tasks_new_member(sender, instance, created, raw, **kwargs):
 post_save.connect(assign_welcome_tasks_new_member, sender=Member)
 post_save.connect(update_channel_member, sender=ChannelMember)
 
-
-@receiver(post_save, sender=Network)
-def create_default_apps(sender, instance, created, **kwargs):
-    from manageable_apps.models import AppTemplate, CustomApp, CFReport, create_default_report
-    from utils.views.branchio import generate_branch_io_share_url
-
-    if created:
-        try:
-            DEFAULT_CF_TEMPLATE_IDS = getattr(settings, "DEFAULT_CF_TEMPLATE_IDS", [])
-            default_templates = AppTemplate.objects.filter(id__in=DEFAULT_CF_TEMPLATE_IDS)
-            for template in default_templates:
-                (
-                    actions, states, workflow, columns, icon, colour, 
-                    form_title, industry, version, reports
-                ) = template.get_template_details
-                app = CustomApp(title=template.title)
-                app.actions = actions
-                app.states = states
-                app.workflow = workflow
-                app.columns = columns
-                app.icon = icon
-                app.version = version
-                app.colour = colour
-                app.form_title = form_title
-                app.industry = industry
-                app.status = 1  # default to published status
-                app.user = instance.admin
-                post_save.disconnect(create_default_report, sender=CustomApp, dispatch_uid="create_default_report_post_save")
-                app.save()
-                app.share_url = generate_branch_io_share_url(app)
-                app.save()
-                post_save.connect(create_default_report, sender=CustomApp, dispatch_uid="create_default_report_post_save")
-                if reports:
-                    for report in reports:
-                        report['app'] = app
-                        CFReport.objects.create(**report)
-            if not instance.plan_quotas:
-                instance.plan_quotas = {}
-            instance.plan_quotas["number_of_custom_flows"] = CustomApp.objects.filter(network=instance).count()
-            instance.save()
-        except:
-            pass

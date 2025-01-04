@@ -2483,9 +2483,9 @@ def create_default_apps(sender, instance, created, **kwargs):
                     for report in reports:
                         report['app'] = app
                         CFReport.objects.create(**report)
-            # if not instance.plan_quotas:
-            #     instance.plan_quotas = {}
-            # instance.plan_quotas["number_of_custom_flows"] = CustomApp.objects.filter(network=instance).count()
-            # instance.save()
+            if not instance.plan_quotas:
+                instance.plan_quotas = {}
+            instance.plan_quotas["number_of_custom_flows"] = CustomApp.objects.filter(network=instance).count()
+            instance.save()
         except:
             pass

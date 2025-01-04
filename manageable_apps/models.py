@@ -357,7 +357,7 @@ def create_default_report(sender, instance, created, raw, **kwargs):
         instance.create_default_report()
 
 
-post_save.connect(create_default_report, sender=CustomApp, dispatch_uid="custom_app_post_save")
+post_save.connect(create_default_report, sender=CustomApp, dispatch_uid="create_default_report_post_save")
 
 
 class TableItem(ManagementBase):

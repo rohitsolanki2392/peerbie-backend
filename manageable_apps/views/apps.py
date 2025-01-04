@@ -153,7 +153,6 @@ class AppsListView(BaseView):
 
         form = AppForm(self.data, initial={"network_id": network_uid})
         if form.is_valid():
-            post_save.disconnect(create_default_report, sender=CustomApp, dispatch_uid="custom_app_post_save")
             app = form.save(commit=False)
             app.user = self.user
             app.states = [
@@ -167,6 +166,7 @@ class AppsListView(BaseView):
             app.network = network
             reports = None
             if template:
+                post_save.disconnect(create_default_report, sender=CustomApp, dispatch_uid="create_default_report_post_save")
                 (actions, states, workflow, columns, icon, colour, form_title, industry, version, reports) = (
                     template.get_template_details
                 )
@@ -179,12 +179,13 @@ class AppsListView(BaseView):
                 app.colour = colour
                 app.form_title = form_title
                 app.industry = industry
+                app.status = 1  # default to published status
 
             app.share_url = generate_branch_io_share_url(app)
 
             app.save()
-
-            post_save.connect(create_default_report, sender=CustomApp, dispatch_uid="custom_app_post_save")
+            if template:
+                post_save.connect(create_default_report, sender=CustomApp, dispatch_uid="create_default_report_post_save")
             if reports:
                 for report in reports:
                     report['app'] = app

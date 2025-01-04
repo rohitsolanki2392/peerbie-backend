@@ -639,3 +639,9 @@ UU_API_URL = "https://api-enterprise.personal.ai/v1/upload"
 UF_API_URL = "https://api-enterprise.personal.ai/v1/upload-file"
 AC_API_URL = "https://api-enterprise.personal.ai/v1/instruction?cmd=chatgpt"
 AG_API_URL = "https://api-enterprise.personal.ai/v1/instruction?cmd=search"
+
+DEFAULT_CF_TEMPLATE_IDS = [
+    'd7cf67d6-9212-41d8-870a-81f4df787da5', 
+    '9c6a04ed-d66f-4cad-88d4-09f8d69d08ee', 
+    '3242cbfa-cbc1-475b-abae-a8a8283d4411'
+]

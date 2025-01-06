@@ -1686,7 +1686,7 @@ class EndDaySummary( APIViewMixin, APIView):
     def get(self, request, username_uid):
         try:
             profile = get_object_or_404(Profile, uid=username_uid)
-            user_id = profile.user  
+            user_id = profile.user 
             network_uid = request.GET.get("network_uid")
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
@@ -1717,10 +1717,13 @@ class EndDaySummary( APIViewMixin, APIView):
                 }
                 for member in memeber_datials
             ]
+            startdays_task = UserActivityLog.objects.filter( Q(start_time__date = today) & Q(user = user_id)).values_list("tasks_uids")
+            task_ids = [task_id for sublist in startdays_task for task_id in sublist[0]]
+            startday_task_names = ToDo.objects.filter(uid__in=task_ids).values_list("title", flat=True)                        
             todos = ToDo.objects.filter(
             user=user_id
             ).filter(
-                Q (created__date = today) | Q(modified__date = today) | Q(open_date__date=today) | Q(closed_date__date=today)
+                Q (created__date = today) | Q(modified__date = today) | Q(open_date__date=today) | Q(closed_date__date=today) | Q(one_off__date = today)
             )
             task_details = ToDoSerializer(todos, many=True).data
             filtered_tasks = [
@@ -1808,6 +1811,7 @@ class EndDaySummary( APIViewMixin, APIView):
             like_count = Like.objects.filter(user = user_id,created__date=today).count()
             end_day_data = {
                 "members": filtered_members,
+                "Startday_task" : startday_task_names,
                 "todos": filtered_tasks,
                 "projects": projects,
                 "posts": filtered_posts,

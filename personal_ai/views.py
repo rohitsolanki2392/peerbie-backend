@@ -1846,8 +1846,8 @@ class EndDaySummary( APIViewMixin, APIView):
             Retrieve the following data directly from the JSON input:
 
             1. Tasks and Comments:
-            - List of all tasks planned at the start of the day.
-            - List of tasks completed by the end of the day.
+            - List of all tasks planned at the start of the day. please fetch the startday_task field in this data
+            - List of tasks completed by the end of the day. please fetch the endday_task field in this data
             - Task comments, excluding auto-generated comments (e.g., "Task started," "Task paused," "Task finished").
             - Comments with mentions and their reply status.
             - Task estimates and actual completion times.

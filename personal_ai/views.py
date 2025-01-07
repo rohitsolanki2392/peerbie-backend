@@ -1839,7 +1839,7 @@ class EndDaySummary( APIViewMixin, APIView):
             Objective:
             You will analyze JSON data containing daily activity metrics for an employee and provide a structured daily summary. 
             The analysis should focus on task performance, responsiveness, and engagement, specifically addressing mentions in Peerbie posts and comments, and suggest actions to optimize productivity.
-            Important Note: Ensure that task counts and related metrics are consistent and logical throughout the summary. All calculations must be accurate, and numbers should make sense in the context of the provided data.
+            Important Note: Ensure that task counts and related metrics are consistent and logical throughout the summary. All calculations must be accurate, and numbers should make sense in the context of the provided data and also return the Day worked time please.
 
             Include the following:
 
@@ -1858,8 +1858,8 @@ class EndDaySummary( APIViewMixin, APIView):
             - Time taken to reply to each mention.
 
             3. Working Hours:
-            - Total hours worked (A).
-            - Total hours spent on tasks (B).
+            - Total hours worked (A) Important*.
+            - Total hours spent on tasks (B) Important*.
 
             4. Engagement Metrics:
             - Reactions or likes received for comments made by the employee.

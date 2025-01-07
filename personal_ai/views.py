@@ -1717,9 +1717,23 @@ class EndDaySummary( APIViewMixin, APIView):
                 }
                 for member in memeber_datials
             ]
-            startdays_task = UserActivityLog.objects.filter( Q(start_time__date = today) & Q(user = user_id)).values_list("tasks_uids")
-            task_ids = [task_id for sublist in startdays_task for task_id in sublist[0]]
-            startday_task_names = ToDo.objects.filter(uid__in=task_ids).values_list("title", flat=True)                        
+            startday_tasks = UserActivityLog.objects.filter(
+                start_time__date=today, user=user_id
+            ).values_list("tasks_uids", flat=True)
+            endday_tasks = UserActivityLog.objects.filter(
+                end_time__date=today, user=user_id
+            ).values_list("tasks_uids", flat=True)
+            startday_task_ids = []
+            for tasks in startday_tasks:
+                if tasks:
+                    startday_task_ids.extend(tasks)
+            endday_task_ids = []
+            for tasks in endday_tasks:
+                if tasks:
+                        endday_task_ids.extend(tasks)            
+            startday_task_name = ToDo.objects.filter(uid__in=startday_task_ids).values_list("title", flat=True)
+            endday_task_names = ToDo.objects.filter(uid__in=endday_task_ids).values_list("title", flat=True)
+
             todos = ToDo.objects.filter(
             user=user_id
             ).filter(
@@ -1811,14 +1825,14 @@ class EndDaySummary( APIViewMixin, APIView):
             like_count = Like.objects.filter(user = user_id,created__date=today).count()
             end_day_data = {
                 "members": filtered_members,
-                "Startday_task" : startday_task_names,
+                "startday_task" : startday_task_name,
+                "endday_task" : endday_task_names,
                 "todos": filtered_tasks,
                 "projects": projects,
                 "posts": filtered_posts,
                 "comments" : comment_data,
                 "like" : like_count
             }
-            print("__________~~~~~~~~~~~~~~~",end_day_data)
             Prompt_daily_summary =f"""
             Act like a professional productivity and task management coach. You specialize in analyzing daily performance data to provide actionable feedback and insights for individual employees. Your goal is to summarize an employee’s day by evaluating task management, responsiveness, and overall productivity, and highlighting any areas for improvement.
 
@@ -1915,8 +1929,9 @@ class EndDaySummary( APIViewMixin, APIView):
             - Avoid including raw data unless it strongly supports a key point or trend.
             - Focus on trends, patterns, and actionable insights rather than exhaustive details.
             - Ensure the summary is concise, structured, and easy to read, with headings for each section.
+            - Make sure to analyze and correct the task information, create an accurate task summary, and remove any duplicate tasks from the todos details fields.
 
-            Take a deep breath and work on this problem step-by-step and analysis this json data and create the response based on prompt requirement and do not write this Based on the provided JSON data. 
+            Take a deep breath and work on this problem step-by-step and analysis this json data and create the response based on prompt requirement and do not write this Based on the provided JSON data . 
             This is following JSON data: {end_day_data}
             """
             session_id = request.GET.get("SessionId", None)

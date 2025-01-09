@@ -34,6 +34,8 @@ spec:
         envFrom:
         - secretRef:
             name: peerbie-secret
+        -secretRef:
+            name: peerbie-db-secret
         imagePullPolicy: IfNotPresent
         readinessProbe:
           httpGet:

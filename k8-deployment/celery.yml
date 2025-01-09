@@ -36,6 +36,8 @@ spec:
         envFrom:
         - secretRef:
             name: peerbie-secret
+        -secretRef:
+            name: peerbie-db-secret
         imagePullPolicy: Always
         command: ["celery"]
         args: ["-A", "peerbie", "worker", "--loglevel=info"]

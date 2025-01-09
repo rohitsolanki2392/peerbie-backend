@@ -1,6 +1,6 @@
 # Dockerfile
 
-FROM python:3.8-slim-buster
+FROM python:3.9-slim-buster
 
 RUN apt-get update && apt-get install curl vim -y --no-install-recommends --fix-missing
 RUN apt install build-essential python3-dev zlib1g-dev libjpeg-dev libgeos-dev libncurses5-dev libgdal-dev  -y --no-install-recommends --fix-missing

@@ -34,7 +34,7 @@ spec:
         - name: REDIS_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: redis-secret
+              name: peerbie-redis-secret
               key: REDIS_PASSWORD
         volumeMounts:
         - name: redis-data
@@ -74,14 +74,4 @@ spec:
     requests:
       storage: 10Gi  # Specify desired storage size
 
-
----
-apiVersion: v1
-kind: Secret
-metadata:
-  namespace: peerbie-prod
-  name: peerbie-redis-secret
-
-stringData:
-  REDIS_PASSWORD: ${{ secrets. REDIS_PASSWORD }}
 

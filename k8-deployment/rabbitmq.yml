@@ -23,17 +23,17 @@ spec:
         - name: RABBITMQ_DEFAULT_USER
           valueFrom:
             secretKeyRef:
-              name: rabbitmq-secret
+              name: peerbie-rabbitmq-secret
               key: RABBITMQ_DEFAULT_USER
         - name: RABBITMQ_DEFAULT_PASS
           valueFrom:
             secretKeyRef:
-              name: rabbitmq-secret
+              name: peerbie-rabbitmq-secret
               key: RABBITMQ_DEFAULT_PASS
         - name: RABBITMQ_ERLANG_COOKIE
           valueFrom:
             secretKeyRef:
-              name: rabbitmq-secret
+              name: peerbie-rabbitmq-secret
               key: RABBITMQ_ERLANG_COOKIE
         resources:
           limits:
@@ -82,18 +82,3 @@ spec:
   resources:
     requests:
       storage: 10Gi  # Specify desired storage size
-
-
----
-apiVersion: v1
-kind: Secret
-metadata:
-  namespace: peerbie-prod
-  name: peerbie-rabbitmq-secret
-
-stringData:
-  API_URL: ${{ secrets.API_URL }}
-  RABBITMQ_DEFAULT_PASS: ${{ secrets.RABBITMQ_DEFAULT_PASS }}
-  RABBITMQ_DEFAULT_USER: ${{ secrets.RABBITMQ_DEFAULT_USER }}
-  RABBITMQ_ERLANG_COOKIE: ${{ secrets.RABBITMQ_ERLANG_COOKIE }}
-  RABBITMQ_URL: ${{ secrets.RABBITMQ_URL }}

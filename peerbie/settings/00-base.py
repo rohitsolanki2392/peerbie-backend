@@ -1,4 +1,5 @@
 import os
+import socket
 import sys
 from datetime import timedelta
 
@@ -12,17 +13,26 @@ from django.utils.translation import ugettext_lazy as _
 # SECURITY WARNING: keep the secret key used in production secret!
 from sentry_sdk.integrations.celery import CeleryIntegration
 from sentry_sdk.integrations.django import DjangoIntegration
+import urllib.parse
 
-SECRET_KEY = "+bu==dpe(7-@g410u0b@_5u_$m&sr$gi&ew@hi=vxne8(iq=25"
+
+SECRET_KEY = os.getenv("SECRET_KEY", "+bu==dpe(7-@g410u0b@_5u_$m&sr$gi&ew@hi=vxne8(iq=25")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+DEBUG = os.environ.get("DEBUG", "0") == "1"
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost,api.peerbie.com").split(",")
+
+hostname = socket.gethostname()
+ip_address = socket.gethostbyname(hostname)
+ALLOWED_HOSTS.append(ip_address)
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Application definition
+
+IS_DOCKER_ENV = os.getenv("IS_DOCKER_ENV", "0") == "1"
+
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -78,6 +88,11 @@ MIDDLEWARE = [
     "simple_history.middleware.HistoryRequestMiddleware",
 ]
 
+if IS_DOCKER_ENV:
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+    STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+
+
 ROOT_URLCONF = "peerbie.urls"
 
 
@@ -120,6 +135,25 @@ AUTHENTICATION_BACKENDS = [
 ]
 
 
+DATABASES = {
+    "default": {
+        "ENGINE": "django.contrib.gis.db.backends.postgis",
+        "NAME": os.getenv("DB_NAME", "peerbiedb"),
+        "USER": os.getenv("DB_USER", "peerbie"),  # Not used with sqlite3.
+        "PASSWORD": os.getenv("DB_PASSWORD", "qwerty"),  # Not used with sqlite3.
+        "HOST": os.getenv("DB_HOST", "localhost"),
+        "PORT": os.getenv("DB_PORT", "5432"),
+    },
+    "reportdb": {
+        "ENGINE": "django.contrib.gis.db.backends.postgis",
+        "NAME": os.getenv("DB_NAME", "peerbiedb"),
+        "USER": os.getenv("DB_USER", "peerbie"),  # Not used with sqlite3.
+        "PASSWORD": os.getenv("DB_PASSWORD", "qwerty"),  # Not used with sqlite3.
+        "HOST": os.getenv("DB_HOST", "localhost"),
+        "PORT": os.getenv("DB_PORT", "5432"),
+    },
+}
+
 REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.LimitOffsetPagination",
     "PAGE_SIZE": 10,
@@ -160,7 +194,6 @@ SWAGGER_SETTINGS = {
     "LOGIN_URL": "/accounts/login/",
     "LOGOUT_URL": "/accounts/logout/",
 }
-
 
 # Authentication/Login configuration
 AUTH_PROFILE_MODULE = "users.Profile"
@@ -247,16 +280,30 @@ LOGGING = {
 XDOMAIN_ALLOW_HEADERS = ["content-type", "X-Access-Level", "Authorization"]
 
 # Session cookie
-CSRF_COOKIE_DOMAIN = ".peerbie.com"
+CSRF_COOKIE_DOMAIN = os.getenv("CSRF_COOKIE_DOMAIN", ".peerbie.com")
 SESSION_COOKIE_DOMAIN = CSRF_COOKIE_DOMAIN
 
+CSRF_TRUSTED_ORIGINS = [CSRF_COOKIE_DOMAIN]
+
+
 # Cache settings
-CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.memcached.MemcachedCache",
-        "LOCATION": "127.0.0.1:11211",
+
+if not IS_DOCKER_ENV:
+    CACHES = {
+        "default": {
+            "BACKEND": os.getenv("CACHE_BACKEND", "django.core.cache.backends.memcached.MemcachedCache"),
+            "LOCATION": [os.getenv("CACHE_LOC", "127.0.0.1:11211")],
+        }
     }
-}
+
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django_redis.cache.RedisCache",
+            "LOCATION": os.getenv("REDIS_CACHE_LOC", "redis://peerbie-redis:6379/1"),
+            "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
+        }
+    }
 
 # Set file permissions for uploads
 FILE_UPLOAD_PERMISSIONS = 0o644
@@ -399,7 +446,7 @@ CURRENT_API_VERSION = "alpha"
 API_DEFAULT_LIMIT = 10
 API_MAX_LIMIT = 100
 
-ZOOM_CALLBACK_URL = "https://my.peerbie.com/zoom-auth"
+ZOOM_CALLBACK_URL = os.getenv("ZOOM_CALLBACK_URL", "https://dev1.peerbie.com/zoom-auth")
 
 
 # Define the values as miles
@@ -418,8 +465,7 @@ DEVICE_RECORD_LOCATION_DISTANCE_M = 100
 DEFAULT_MESSAGE_RADIUS_MI = 15
 
 
-CELERY_BROKER_URL = "amqp://peerbie:peerbie@localhost:5672/peerbie"
-
+CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "amqp://peerbie:peerbie@localhost:5672/peerbie")
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
@@ -441,7 +487,7 @@ SERIALIZER_VERSIONS = [1, 2, 3, 4, 5]
 
 SOCIAL_AUTH_URL_NAMESPACE = "social"
 
-SOCIAL_AUTH_SAML_SP_ENTITY_ID = "https://my.peerbie.com/network"
+SOCIAL_AUTH_SAML_SP_ENTITY_ID = os.getenv("SOCIAL_AUTH_SAML_SP_ENTITY_ID", "https://dev1.peerbie.com/network")
 
 SOCIAL_AUTH_SAML_SP_PUBLIC_CERT = """
 MIIDazCCAlOgAwIBAgIUFR1ahqkn8e/9GPJPiTi/km2Rb5cwDQYJKoZIhvcNAQEL
@@ -516,14 +562,18 @@ SOCIAL_AUTH_SAML_SUPPORT_CONTACT = {
 SOCIAL_AUTH_SAML_SECURITY_CONFIG = {"wantAttributeStatement": False}
 
 
-SOCIAL_AUTH_LOGIN_REDIRECT_URL = "https://my.peerbie.com/"
+SOCIAL_AUTH_LOGIN_REDIRECT_URL = os.getenv("SOCIAL_AUTH_LOGIN_REDIRECT_URL", "https://dev1.peerbie.com/")
 
 SOCIAL_AUTH_STRATEGY = "utils.strategy.JWTDjangoStrategy"
 
-BASE_URL = "https://api.peerbie.com"
+BASE_URL = os.getenv("BASE_URL", "https://api.peerbie.com")
 
-WEB_URL = "https://my.peerbie.com"
+WEB_URL = os.getenv("WEB_URL", "https://dev1.peerbie.com")
 
+
+ADMIN_HEADER = os.getenv("ADMIN_HEADER", "Peerbie Administration")
+ADMIN_TITTLE = os.getenv("ADMIN_TITTLE", "Peerbie")
+ADMIN_INDEX_TITTLE = os.getenv("ADMIN_INDEX_TITTLE", "Peerbie Site Management")
 
 # Overriding pipeline to skip user auto registration
 
@@ -569,7 +619,7 @@ SOCIAL_AUTH_APPLE_ID_PIPELINE = (
     # 'peerbie.pipeline.save_avatar',
 )
 
-SOCIAL_AUTH_LOGIN_ERROR_URL = "https://my.peerbie.com/authentication/error"
+SOCIAL_AUTH_LOGIN_ERROR_URL = os.getenv("SOCIAL_AUTH_LOGIN_ERROR_URL", "https://my.neaty.io/authentication/error")
 LOGIN_ERROR_URL = SOCIAL_AUTH_LOGIN_ERROR_URL
 
 # SCIM
@@ -602,9 +652,9 @@ OAUTH2_PROVIDER_REFRESH_TOKEN_MODEL = "oauth2_provider.RefreshToken"
 
 FILE_UPLOAD_MAX_MEMORY_SIZE = 41943040
 
-SECURE_SSL_REDIRECT = True
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
+SECURE_SSL_REDIRECT = os.getenv("SECURE_SSL_REDIRECT", "0") == "1"
+SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "0") == "1"
+CSRF_COOKIE_SECURE = os.getenv("CSRF_COOKIE_SECURE", "0") == "1"
 
 HASH_SECRET_KEY = "peerbie"
 
@@ -625,9 +675,96 @@ EXCEPTION_URL_NAMES = [
 
 SLAVE_DB_NAME = "proxy_slave"
 
+
+MONGO_USER = os.getenv("MONGO_USER")
+MONGO_PWD = os.getenv("MONGO_PWD", "test")
+MONGO_HOST = os.getenv("MONGO_HOST")
+MONGO_PASS = urllib.parse.quote(MONGO_PWD)
+MONGO_DB_NAME = os.getenv("MONGO_DB_NAME")
+
+MONGO_MESSAGE_URI = f"mongodb://{MONGO_USER}:{MONGO_PASS}@{MONGO_HOST}/{MONGO_DB_NAME}"
+
+
+IMPORT_EMAIL_RECIPIENTS = [os.getenv("IMPORT_EMAIL_RECIPIENTS", "test@peerbie.com")]
+
+ACCESS_LOG_EMAIL_RECIPIENTS = [os.getenv("ACCESS_LOG_EMAIL_RECIPIENTS", "test@peerbie.com")]
+ACCESS_LOG_FILE = os.getenv("ACCESS_LOG_FILE", "api.log")
+
+REPLICATED_VIEWS_OVERRIDES = {
+    "networks-search": "master",
+    #'circle-messages-root': 'master',
+    #'user-messages-root': 'master',
+    #'user-posts': 'master',
+    #'network-posts': 'master',
+    "django.contrib.admin.options.delete_view": "master",
+    "/admin/*": "master",
+    "payment_validate": "master",
+    "subscriptions": "master",
+    "user_transactions": "master",
+    #'user-networks-root': 'master',
+    "role-details": "master",
+    #'networks-detail': 'master',
+    "/staff/*": "master",
+    "stripe_customer": "master",
+    "email-verification": "master",
+    "/complete/google-oauth2/": "master",
+}
+
+WEBUSERNAME = "910000000000"
+JWT_EXPIRATION_DELTA = timedelta(seconds=int(os.getenv("JWT_EXPIRATION_DELTA", "2592000")))
+
+STATIC_ROOT = os.getenv("STATIC_ROOT", os.path.join(BASE_DIR, ".collected_static"))
+
+USE_X_FORWARDED_HOST = True
+USE_X_FORWARDED_PORT = True
+
+INTERNAL_IPS = os.getenv("INTERNAL_IPS", "127.0.0.1").split(",")
+
+
+MEDIA_ROOT = os.path.join(BASE_DIR, "uploads")
+
+MEDIA_URL = os.getenv("MEDIA_URL", "https://media.peerbie.com")
+
+if IS_DOCKER_ENV:
+
+    DEFAULT_FILE_STORAGE = os.getenv("DEFAULT_FILE_STORAGE", "storages.backends.s3boto3.S3Boto3Storage")
+    # STATICFILES_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
+
+    GS_BUCKET_NAME = os.environ.get("BUCKET_NAME", "peerbie-media-prod")
+
+    # GS_ENDPOINT_URL = "https://storage.googleapis.com/"
+    # AWS_ACCESS_KEY_ID = LINODE_BUCKET_ACCESS_KEY
+    # AWS_SECRET_ACCESS_KEY = LINODE_BUCKET_SECRET_KEY
+    # AWS_S3_REGION_NAME = LINODE_BUCKET_REGION
+    # AWS_S3_USE_SSL = True
+    # GS_STORAGE_BUCKET_NAME = "uploads"
+    GS_DEFAULT_ACL = "publicRead"
+
+    # AWS_S3_ENDPOINT_URL = MEDIA_URL
+
+    UPLOADS_URL = MEDIA_URL + "uploads/"
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    THUMBNAIL_DEFAULT_STORAGE = os.getenv("DEFAULT_FILE_STORAGE", "storages.backends.gcloud.GoogleCloudStorage")
+    # AWS_S3_CUSTOM_DOMAIN = "neatymedia.peerbie.com"
+    # AWS_S3_SECURE_URLS = True  # Ensure HTTPS URLs
+    # AWS_S3_ADDRESSING_STYLE = "path"
+    GS_CREDENTIALS = os.environ.get("GS_CREDENTIALS")
+
+
+THUMBNAIL_SIZES = [112, 120]
+THUMBNAIL_MEDIA_ROOT = ""
+
+
+ADMINS = (("Anoop PS", "psforwork2021@gmail.com"),)
+
+MANAGERS = ADMINS
+
+
+if DEBUG:
+    USE_TZ = False  # in local settings after timezone setting
 ALBATO_WEBHOOK_URL = "https://h.albato.com/h/20043/IFDLNJda6KRDnaRYZGJIpw/"
 
-FCM_SERVER_KEY_PATH = "/home/peerbie/peerbie-89383-firebase-adminsdk-v4r6c-2ffac980bf.json"
+FCM_SERVER_KEY_PATH = "/home/user/peerbie-firebase-adminsdk.json"
 # Personal ai API Credentials
 
 # API_KEY = "_mkAt1oXFmCzd4JdayQpAuUkksuvErS2"

@@ -1,5 +1,11 @@
 # STRIPE_PUBLISHABLE_KEY_test = 'pk_test_RCVWkTcOu4rB5cYwa9m0EFTV00x7qlD735'  # test mode peer
 # STRIPE_SECRET_KEY_test = 'sk_test_tOBHIv9X9rXXFgY2R20UIzeD00myRvDFdG'
+import os
+
+STRIPE_PUBLISHABLE_KEY = os.getenv(
+    "STRIPE_PUBLISHABLE_KEY", "pk_test_RCVWkTcOu4rB5cYwa9m0EFTV00x7qlD735"
+)  # test mode peer
+STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "sk_test_tOBHIv9X9rXXFgY2R20UIzeD00myRvDFdG")
 
 
 ALBATO_TOKEN = "Tzd5ZHpaWk9JZkxKYXh5SnNRTzZ0TWFVMFlGQUk0Tzk6"

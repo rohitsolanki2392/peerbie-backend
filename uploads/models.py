@@ -22,6 +22,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 
 # from uuidfield.fields import UUIDField
 from utils.datastructures.hashpath import HashPathStorage
+from storages.backends.s3boto3 import S3Boto3Storage
 
 from easy_thumbnails.files import get_thumbnailer
 
@@ -138,15 +139,25 @@ class Upload(models.Model):
     def _gen_thumbnails(self, edge_color=None):
         """Returns a dictionary of thumbnails"""
         thumbnails = {}
-        thumbnailer = get_thumbnailer(self.full_path)
+        _path = self.full_path
+
+        if settings.IS_DOCKER_ENV:
+            thumbnailer = get_thumbnailer(S3Boto3Storage(), self.path)
+        else:
+            thumbnailer = get_thumbnailer(_path)
         thumbnail_options = {"crop": True}
         for size in THUMBNAIL_SIZES:
             thumbnail_options.update({"size": (size, size)})
             try:
-                rel_name = thumbnailer.get_thumbnail(thumbnail_options).url.split(
-                    MEDIA_ROOT
-                )[1]
-                thumbnails[size] = UPLOADS_URL + rel_name.lstrip("/")
+                if settings.IS_DOCKER_ENV:
+                    rel_name = thumbnailer.get_thumbnail(thumbnail_options).url.split(
+                        "?"
+                    )[0]
+                else:
+                    rel_name = thumbnailer.get_thumbnail(thumbnail_options).url.split(
+                        MEDIA_ROOT
+                    )[1]
+                thumbnails[size] = rel_name
             except:
                 thumbnails[size] = None
         # manager = ThumbnailManager(self.full_path, THUMBNAIL_SIZES, MEDIA_ROOT, edge_color)
@@ -220,6 +231,8 @@ class Upload(models.Model):
         upload.content_type = content_type
         upload.file_size = file_size
         upload.save()
+
+        upload._gen_thumbnails()
 
         return upload
 

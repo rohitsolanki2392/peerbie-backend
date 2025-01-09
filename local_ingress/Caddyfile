@@ -1,0 +1,17 @@
+{
+    # Gerneral Options
+    http_port 8001
+
+    #debug
+
+    # TLS Options
+    auto_https off
+}
+
+
+:8001 {
+    reverse_proxy /static/* http://django:8000
+    reverse_proxy /alpha* http://django:8000
+    reverse_proxy /admin* http://django:8000
+    reverse_proxy /accounts* http://django:8000
+}

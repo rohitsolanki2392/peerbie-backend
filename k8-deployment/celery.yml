@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: peerbie-prod
+  name: peerbie-celery
+  labels:
+    k8s-app: peerbie-celery
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      k8s-app: peerbie-celery
+  template:
+    metadata:
+      labels:
+        k8s-app: peerbie-celery
+    spec:
+      serviceAccountName: peerbie-gcr-sa
+      containers:
+      - name: worker
+        image: europe-west3-docker.pkg.dev/${{ secrets.PROJECT_ID }}/IMAGE_LABEL 
+        volumeMounts:
+            - name: firebase-volume
+              mountPath: /home/user/peerbie-firebase-adminsdk.json
+              subPath: firebase-admin-sdk # Match this with the key in your secret
+            - name: gcs-credentials-volume
+              mountPath: /home/user/service-account-key.json
+              subPath: gcs-credentials # Match this with the key in your secret
+            - name: google-cloud-key
+              mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              readOnly: true
+        env:
+        - name: GOOGLE_APPLICATION_CREDENTIALS
+          value: /var/run/secrets/kubernetes.io/serviceaccount/token # Important for some SDKs
+
+        envFrom:
+        - secretRef:
+            name: peerbie-secret
+        imagePullPolicy: Always
+        command: ["celery"]
+        args: ["-A", "peerbie", "worker", "--loglevel=info"]
+        resources:
+          limits:
+            memory: 3Gi
+            cpu: 1000m
+          requests:
+            cpu: 1000m
+            memory: 3Gi
+      # imagePullSecrets:
+      # - name: peerbieregsec
+      volumes:
+        - name: firebase-volume
+          secret:
+            secretName: firebase-admin-sdk-secret
+        - name: gcs-credentials-volume
+          secret:
+            secretName: gcs-credentials-secret
+        - name: google-cloud-key
+          projected:
+            sources:
+            - serviceAccountToken:
+                path: token
+                expirationSeconds: 3600 #adjust as needed
+---
+# Auto scaling
+apiVersion: autoscaling/v1
+kind: HorizontalPodAutoscaler
+metadata:
+  namespace: peerbie-prod
+  name: peerbie-celery
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: peerbie-celery
+  minReplicas: 1
+  maxReplicas: 2
+  targetCPUUtilizationPercentage: 50

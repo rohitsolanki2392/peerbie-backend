@@ -1,0 +1,98 @@
+version: '3.9'
+services:
+  ingress:
+    build:
+      context: .
+      dockerfile: local_ingress/Dockerfile
+
+    ports:
+      - 8001:8001
+  
+  db:
+    image: postgis/postgis:12-3.4
+    environment:
+      - POSTGRES_DB=peerbiedb
+      - POSTGRES_USER=peerbie
+      - POSTGRES_PASSWORD=qwerty
+    ports:
+      - "5432:5432"
+
+  # db:
+  #   image: postgres:12-alpine
+  #   environment:
+  #     - POSTGRES_DB=peerbiedb
+  #     - POSTGRES_USER=peerbie
+  #     - POSTGRES_PASSWORD=qwerty
+  #   ports:
+  #     - "5434:5434"
+
+  #   restart: always
+  #   command: -p 5434
+  #   expose:
+  #     - 5434
+
+  django:
+    build:
+      context: .
+    ports:
+      - 8000:8000
+    
+    environment:
+      - DB_HOST=db
+      - CELERY_BROKER_URL="redis://127.0.0.1:6388/0"
+      - CACHE_LOC="redis://127.0.0.1:6388/1"
+      - DEBUG=0
+      - CSRF_COOKIE_DOMAIN=127.0.0.1
+      - IS_DOCKER_ENV=1
+
+
+    env_file:
+      - ./peerbie/.env
+
+    depends_on:
+      - db
+      - redis
+
+  redis:
+    image: redis:alpine
+    restart: always
+    expose:
+      - 6388
+    ports:
+      - "6388:6388"
+    entrypoint: redis-server --appendonly yes --port 6388
+
+  rabbitmq:
+    image: rabbitmq:3.10.10-management  # Use image with management plugin
+    ports:
+      - "5672:5672"  # Expose AMQP port
+      - "15672:15672"  # Expose management UI port
+    environment:
+      - RABBITMQ_DEFAULT_USER=peerbie  # Set username
+      - RABBITMQ_DEFAULT_PASS=peerbie  # Set password
+      - RABBITMQ_ERLANG_COOKIE=peerbie  # Set secure Erlang cookie
+  #   volumes:
+  #     - rabbitmq-data:/var/lib/rabbitmq  # Persist data
+
+  # volumes:
+  #   rabbitmq-data:  # Define volume for data persistence
+
+  # # Deploy the worker
+  # worker:
+  #   # Build using the worker Dockerfile
+  #   build:
+  #     context: .
+  #   command: celery -A peerbie worker --loglevel=INFO
+  #   depends_on:
+  #     - django 
+  #     - redis
+  #     - db
+  
+  #   environment:
+  #     - DB_HOST=db
+  #     - CELERY_BROKER_URL="redis://127.0.0.1:6388/0"
+  #     - CACHE_BACKEND='django.core.cache.backends.redis.RedisCache',
+  #     - CACHE_LOC="redis://127.0.0.1:6388/1"
+  #     - DEBUG=0
+  #     - CSRF_COOKIE_DOMAIN=127.0.0.1
+  #     - IS_DOCKER_ENV=1

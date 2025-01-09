@@ -1,0 +1,99 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: peerbie-prod
+  name: peerbie-rabbitmq
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: peerbie-rabbitmq
+  template:
+    metadata:
+      labels:
+        app: peerbie-rabbitmq
+    spec:
+      containers:
+      - name: peerbie-rabbitmq
+        image: rabbitmq:3.10.10-alpine
+        ports:
+        - containerPort: 5672
+        - containerPort: 15672
+        env:
+        - name: RABBITMQ_DEFAULT_USER
+          valueFrom:
+            secretKeyRef:
+              name: rabbitmq-secret
+              key: RABBITMQ_DEFAULT_USER
+        - name: RABBITMQ_DEFAULT_PASS
+          valueFrom:
+            secretKeyRef:
+              name: rabbitmq-secret
+              key: RABBITMQ_DEFAULT_PASS
+        - name: RABBITMQ_ERLANG_COOKIE
+          valueFrom:
+            secretKeyRef:
+              name: rabbitmq-secret
+              key: RABBITMQ_ERLANG_COOKIE
+        resources:
+          limits:
+            memory: 1024Mi
+            cpu: 1000m
+          requests:
+            cpu: 1000m
+            memory: 1024Mi
+          # ... other container settings
+        volumeMounts:
+        - name: rabbitmq-data
+          mountPath: /var/lib/rabbitmq
+      volumes:
+      - name: rabbitmq-data
+        persistentVolumeClaim:
+          claimName: peerbie-rabbitmq-pvc  # Reference a separate PVC
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: peerbie-prod
+  name: peerbie-rabbitmq
+spec:
+  selector:
+    app: peerbie-rabbitmq
+  ports:
+  - name: amqp
+    port: 5672
+    targetPort: 5672
+  - name: management
+    port: 15672
+    targetPort: 15672
+  type: ClusterIP
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  namespace: peerbie-prod
+  name: peerbie-rabbitmq-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce  # Adjust access mode if needed
+  resources:
+    requests:
+      storage: 10Gi  # Specify desired storage size
+
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  namespace: peerbie-prod
+  name: peerbie-rabbitmq-secret
+
+stringData:
+  API_URL: ${{ secrets.API_URL }}
+  RABBITMQ_DEFAULT_PASS: ${{ secrets.RABBITMQ_DEFAULT_PASS }}
+  RABBITMQ_DEFAULT_USER: ${{ secrets.RABBITMQ_DEFAULT_USER }}
+  RABBITMQ_ERLANG_COOKIE: ${{ secrets.RABBITMQ_ERLANG_COOKIE }}
+  RABBITMQ_URL: ${{ secrets.RABBITMQ_URL }}

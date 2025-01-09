@@ -123,7 +123,7 @@ urlpatterns = [
 ]
 
 
-if settings.DEBUG:
+if settings.DEBUG and not settings.IS_DOCKER_ENV:
     import debug_toolbar
 
     urlpatterns = [
@@ -143,7 +143,7 @@ if settings.DEBUG:
         ),
     ]
 
-admin.site.site_header = "Peerbie Administration"
-admin.site.site_title = "Peerbie"
-admin.site.index_title = "Peerbie Site Management"
-admin.site.site_url = "https://my.peerbie.com"
+admin.site.site_header = settings.ADMIN_HEADER
+admin.site.site_title = settings.ADMIN_TITTLE
+admin.site.index_title = settings.ADMIN_INDEX_TITTLE
+admin.site.site_url = settings.WEB_URL

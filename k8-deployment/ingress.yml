@@ -1,0 +1,39 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  namespace: peerbie-prod
+  name: peerbie-ingress
+  labels:
+    name: peerbie-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/use-forwarded-headers: "true"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-ssl-proto-header: "HTTPS"
+    nginx.ingress.kubernetes.io/proxy-ssl-port: "443"
+    nginx.ingress.kubernetes.io/proxy-protocol: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: 20m
+    nginx.ingress.kubernetes.io/client_max_body_size: 30m
+    nginx.ingress.kubernetes.io/limit-rps: "20"
+    nginx.ingress.kubernetes.io/limit-rpm: "1000"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "600"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "600"
+spec:
+  ingressClassName: nginx  # Replace with the appropriate Ingress class name
+  rules:
+  - host: api-v2.peerbie.com
+    http:
+      paths:
+      - pathType: Prefix
+        path: /
+        backend:
+          service:
+            name: peerbie-service
+            port:
+              number: 80
+
+
+  tls:
+    - hosts:
+        - api-v2.peerbie.com
+      secretName: peerbietlssecret

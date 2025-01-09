@@ -6,6 +6,8 @@ from django.conf import settings
 from django.core.files.storage import FileSystemStorage
 from django.utils.encoding import force_str
 
+from storages.backends.s3boto3 import S3Boto3Storage
+
 
 class HashPathStorage(FileSystemStorage):
     """
@@ -39,7 +41,11 @@ class HashPathStorage(FileSystemStorage):
                 raise e
 
         # Save the file
-        name = self._save(name, content)
+        if settings.IS_DOCKER_ENV:
+            obj_storage = S3Boto3Storage()
+            name = obj_storage.save(f"{name}", content)
+        else:
+            name = self._save(name, content)
 
         # Store filenames with forward slashes, even on Windows
         return force_str(name.replace("\\", "/"))

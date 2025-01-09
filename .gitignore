@@ -2,10 +2,15 @@
 *.pyc
 *__pycache__/
 peerbie/settings/01-local.py
-peerbie/settings/03-apps.py
 peerbie/settings/99-overrides.py
+
+peerbie/common_settings/01-local.py
+peerbie/common_settings/99-overrides.py
 .collected_static
 *.zip
 .idea
 utils/node_socket/
+
+.env
+
 .vscode

@@ -1,0 +1,59 @@
+apiVersion: batch/v1
+kind: CronJob
+
+metadata:
+  name: peerbie-cron-5-min
+  namespace: peerbie-prod
+spec:
+  schedule: "*/5 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: peerbie-gcr-sa
+          containers:
+          - name: peerbie-cron-5-min
+            image: europe-west3-docker.pkg.dev/${{ secrets.PROJECT_ID }}/IMAGE_LABEL
+            volumeMounts:
+                - name: firebase-volume
+                  mountPath: /home/user/peerbie-firebase-adminsdk.json
+                  subPath: firebase-admin-sdk # Match this with the key in your secret
+                - name: gcs-credentials-volume
+                  mountPath: /home/user/service-account-key.json
+                  subPath: gcs-credentials # Match this with the key in your secret
+                - name: google-cloud-key
+                  mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+                  readOnly: true
+            env:
+            - name: GOOGLE_APPLICATION_CREDENTIALS
+              value: /var/run/secrets/kubernetes.io/serviceaccount/token # Important for some SDKs
+            envFrom:
+            - secretRef:
+                name: peerbie-secret
+            imagePullPolicy: Always
+            command:
+              - python
+              - manage.py
+              - combined_crons
+          # imagePullSecrets:
+          # - name: peerbieregsec
+          restartPolicy: OnFailure
+          securityContext:
+            runAsUser: 1000
+          volumes:
+            - name: firebase-volume
+              secret:
+                secretName: firebase-admin-sdk-secret
+            - name: gcs-credentials-volume
+              secret:
+                secretName: gcs-credentials-secret
+            - name: google-cloud-key
+              projected:
+                sources:
+                - serviceAccountToken:
+                    path: token
+                    expirationSeconds: 3600 #adjust as needed
+      backoffLimit: 1
+
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1

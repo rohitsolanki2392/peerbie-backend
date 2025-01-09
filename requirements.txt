@@ -1,5 +1,5 @@
 aiohttp
-asgiref==3.7.2
+asgiref
 beautifulsoup4==4.9.0
 billiard
 CacheControl==0.12.6

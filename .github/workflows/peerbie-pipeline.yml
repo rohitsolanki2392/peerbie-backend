@@ -23,26 +23,37 @@ jobs:
         with:
           project_id: ${{ secrets.GCP_PROJECT_ID }}
           workload_identity_provider: 'projects/${{ secrets.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/github-cicd/providers/github-cicd-provider'
-          # service_account: 'github-cicd-sa@${{ secrets.GCP_PROJECT_ID }}.iam.gserviceaccount.com'
 
       - name: Build Docker image
-        run: docker build -t ${{ secrets.ARTIFACT_REGISTRY_LOCATION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ secrets.ARTIFACT_REGISTRY_NAME }}/${{ secrets.IMAGE_NAME }}:${{ github.sha }} .
-
-      # - name: Login to GAR
-      #   uses: docker/login-action@v3
-      #   with:
-      #     registry: ${{ secrets.ARTIFACT_REGISTRY_LOCATION }}-docker.pkg.dev
-      #     username: oauth2accesstoken
-      #     password: ${{ steps.gcpauth.outputs.access_token }}
+        run: docker build -t europe-wes3-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/peerbie-cr/peerbie-prod:${{ github.sha }} .
 
       - name: Push Docker image to Artifact Registry
-        run: docker push ${{ secrets.ARTIFACT_REGISTRY_LOCATION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ secrets.ARTIFACT_REGISTRY_NAME }}/${{ secrets.IMAGE_NAME }}:${{ github.sha }}
+        run: docker push DOCKER_IMG_URL:${{ github.sha }}
 
-      - name: Tag and push with latest (on push to peerbie-v2)
+      - name: Deploy to GKE cluster
         if: github.ref == 'refs/heads/peerbie-v2'
         run: |
-          docker tag ${{ secrets.ARTIFACT_REGISTRY_LOCATION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ secrets.ARTIFACT_REGISTRY_NAME }}/${{ secrets.IMAGE_NAME }}:${{ github.sha }} ${{ secrets.ARTIFACT_REGISTRY_LOCATION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ secrets.ARTIFACT_REGISTRY_NAME }}/${{ secrets.IMAGE_NAME }}:latest
-          docker push ${{ secrets.ARTIFACT_REGISTRY_LOCATION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ secrets.ARTIFACT_REGISTRY_NAME }}/${{ secrets.IMAGE_NAME }}:latest
-          sed -i'' -e 's/IMAGE_LABEL/${{ github.sha }}/g'" k8s.yaml
+          # Find all .yml files in k8-deployment
+          files=$(find k8-deployment -name "*.yml")
+
+          # Loop through each file and perform replacements
+          for file in $files; do
+            sed -i'' -e 's/IMAGE_LABEL/${{ secrets.DOCKER_IMG_URL }}:${{ github.sha }}/g'" "$file"
+            sed -i'' -e 's/vALLOWED_HOSTS/${{ secrets.ALLOWED_HOSTS }}/g'" "$file"
+            sed -i'' -e 's/vCACHE_LOC/${{ secrets.CACHE_LOC }}/g'" "$file"
+            sed -i'' -e 's/vCELERY_BROKER_URL/${{ secrets.CELERY_BROKER_URL }}/g'" "$file"
+            sed -i'' -e 's/vCSRF_COOKIE_SECURE/${{ secrets.CSRF_COOKIE_SECURE }}/g'" "$file"
+            sed -i'' -e 's/vDEBUG/${{ secrets.vDEBUG }}/g'" "$file"
+            sed -i'' -e 's/vIS_DOCKER_ENV/${{ secrets.IS_DOCKER_ENV }}/g'" "$file"
+            sed -i'' -e 's/vDEFAULT_FILE_STORAGE/${{ secrets.DEFAULT_FILE_STORAGE }}/g'" "$file"
+            sed -i'' -e 's/vBUCKET_NAME/${{ secrets.BUCKET_NAME }}/g'" "$file"
+            sed -i'' -e 's/vMONGO_DB_NAME/${{ secrets.MONGO_DB_NAME }}/g'" "$file"
+            sed -i'' -e 's/vMONGO_HOST/${{ secrets.MONGO_HOST }}/g'" "$file"
+            sed -i'' -e 's/vMONGO_PWD/${{ secrets.MONGO_PWD }}/g'" "$file"
+            sed -i'' -e 's/vMONGO_USER/${{ secrets.MONGO_USER }}/g'" "$file"
+            sed -i'' -e 's/vSECURE_SSL_REDIRECT/${{ secrets.SECURE_SSL_REDIRECT }}/g'" "$file"
+            sed -i'' -e 's/vSESSION_COOKIE_SECURE/${{ secrets.SESSION_COOKIE_SECURE }}/g'" "$file"
+            sed -i'' -e 's/vSTAGING/${{ secrets.STAGING }}/g'" "$file"
+          done
           kubectl apply -f ingress.yml pb-service.yml rabbitmq.yml redis.yml django.yml celery.yml 
           #k8-deployment/*.yml  

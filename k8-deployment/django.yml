@@ -17,7 +17,7 @@ spec:
       serviceAccountName: peerbie-gcr-sa
       containers:
       - name: app
-        image: europe-west3-docker.pkg.dev/${{ secrets.PROJECT_ID }}/IMAGE_LABEL
+        image: IMAGE_LABEL
         volumeMounts:
             - name: firebase-volume
               mountPath: /home/user/peerbie-firebase-adminsdk.json
@@ -80,18 +80,18 @@ metadata:
   name: peerbie-secret
 
 stringData:
-  ALLOWED_HOSTS: ${{ secrets.ALLOWED_HOSTS }}
-  CACHE_LOC: ${{ secrets.CACHE_LOC }}
-  CELERY_BROKER_URL: ${{ secrets.CELERY_BROKER_URL }}
-  CSRF_COOKIE_SECURE: ${CSRF_COOKIE_SECURE}
-  DEBUG: ${{ secrets.DEBUG }}
-  IS_DOCKER_ENV: ${{ secrets.IS_DOCKER_ENV }}
-  DEFAULT_FILE_STORAGE: ${{ secrets.DEFAULT_FILE_STORAGE }}
-  BUCKET_NAME: ${{ secrets.BUCKET_NAME }}
-  MONGO_DB_NAME: ${{ secrets.MONGO_DB_NAME }}
-  MONGO_HOST: ${{ secrets.MONGO_HOST }}
-  MONGO_PWD: ${{ secrets.MONGO_PWD }}
-  MONGO_USER: ${{ secrets.MONGO_USER }}
-  SECURE_SSL_REDIRECT: ${{ secrets.SECURE_SSL_REDIRECT }}
-  SESSION_COOKIE_SECURE: ${{ secrets.SESSION_COOKIE_SECURE }}
-  STAGING: ${{ secrets.STAGING }}
+  ALLOWED_HOSTS: vALLOWED_HOSTS
+  CACHE_LOC: vCACHE_LOC
+  CELERY_BROKER_URL: vCELERY_BROKER_URL
+  CSRF_COOKIE_SECURE: vCSRF_COOKIE_SECURE
+  DEBUG: vDEBUG
+  IS_DOCKER_ENV: vIS_DOCKER_ENV
+  DEFAULT_FILE_STORAGE: vDEFAULT_FILE_STORAGE
+  BUCKET_NAME: vBUCKET_NAME
+  MONGO_DB_NAME: vMONGO_DB_NAME
+  MONGO_HOST: vMONGO_HOST
+  MONGO_PWD: vMONGO_PWD
+  MONGO_USER: vMONGO_USER
+  SECURE_SSL_REDIRECT: vSECURE_SSL_REDIRECT
+  SESSION_COOKIE_SECURE: vSESSION_COOKIE_SECURE
+  STAGING: vSTAGING

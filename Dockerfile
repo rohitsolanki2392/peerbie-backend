@@ -9,6 +9,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends --fix-missing \
     pkg-config libxmlsec1-dev libxmlsec1-openssl && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
+# Create a user
+RUN useradd -m user -u 4711 -g 0 && \
+    chmod g=u /etc/passwd
+
 # Upgrade pip and install essential Python packages
 RUN pip install --upgrade pip setuptools wheel
 
@@ -16,6 +20,7 @@ RUN pip install --upgrade pip setuptools wheel
 COPY requirements.txt /home/user/requirements.txt
 WORKDIR /home/user
 RUN pip install -r requirements.txt && pip install PyJWT==1.7.1
+COPY --chown=user:root . /home/user/
 
 # Stage 2: Final stage
 FROM python:3.9-slim-buster

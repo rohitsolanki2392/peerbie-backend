@@ -25,10 +25,10 @@ jobs:
           workload_identity_provider: 'projects/${{ secrets.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/github-cicd/providers/github-cicd-provider'
 
       - name: Build Docker image
-        run: docker build -t europe-wes3-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/peerbie-cr/peerbie-prod:${{ github.sha }} .
+        run: docker build -t ${{ secrets.DOCKER_IMG_URL }}:${{ github.sha }} .
 
       - name: Push Docker image to Artifact Registry
-        run: docker push DOCKER_IMG_URL:${{ github.sha }}
+        run: docker push ${{ secrets.DOCKER_IMG_URL }}:${{ github.sha }}
 
       - name: Deploy to GKE cluster
         if: github.ref == 'refs/heads/peerbie-v2'

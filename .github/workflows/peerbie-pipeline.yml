@@ -20,8 +20,8 @@ jobs:
       - name: Configure Workload Identity Federation
         uses: google-github-actions/auth@v1
         with:
-          workload_identity_provider: projects/${{ secrets.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/github-cicd/providers/github-cicd-provider
-          service_account: github-cicd-sa@${{ secrets.GCP_PROJECT_ID }}.iam.gserviceaccount.com
+          workload_identity_provider: 'projects/${{ secrets.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/github-cicd/providers/github-cicd-provider'
+          service_account: 'github-cicd-sa@${{ secrets.GCP_PROJECT_ID }}.iam.gserviceaccount.com'
 
       - name: Build Docker image
         run: docker build -t ${{ secrets.ARTIFACT_REGISTRY_LOCATION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ secrets.ARTIFACT_REGISTRY_NAME }}/${{ secrets.IMAGE_NAME }}:${{ github.sha }} .

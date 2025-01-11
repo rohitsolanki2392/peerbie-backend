@@ -2,7 +2,7 @@ import json
 import requests
 from datetime import datetime
 from django.conf import settings
-from celery.task import task
+import peerbie.celery as peerbie_celery
 
 from django.contrib.contenttypes.models import ContentType
 from djangorestframework_camel_case.util import camelize
@@ -12,7 +12,7 @@ from issues.serializers import ProjectSerializer, ToDoSerializer
 from networks.serializers import MemberListSerializer
 
 
-@task
+@peerbie_celery.app.task
 def post_to_albato_web_hook(content_type, content_uid):
     pass
     # ct_type = ContentType.objects.get(model=content_type)

@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from celery.task import task
+import peerbie.celery as peerbie_celery
 from django.conf import settings
 # from django.contrib.auth.models import User
 from django.core.mail import EmailMessage
@@ -18,19 +18,19 @@ from notifications.models import InAppNotificationType
 from users.models import ActivityLog
 
 
-@task
+@peerbie_celery.app.task
 def create_assign_member_tasks(member_uid):
     """Trigger from async."""
     DefaultTodoHelper(member_uid, is_admin=False).create_sample_project_tasks()
 
 
-@task
+@peerbie_celery.app.task
 def create_assign_admin_tasks(member_uid):
     """Trigger from async."""
     DefaultTodoHelper(member_uid, is_admin=True).create_sample_project_tasks()
 
 
-@task
+@peerbie_celery.app.task
 def send_project_update(project_uid, update_data):
     """Send project updates"""
 
@@ -71,7 +71,7 @@ def send_project_update(project_uid, update_data):
     translation.deactivate()
 
 
-@task
+@peerbie_celery.app.task
 def update_todo_relations(todo_uid, image_saved, attachment_type, member_uid):
     todo = ToDo.all_objects.get(uid=todo_uid)
     member = Member.objects.get(uid=member_uid)

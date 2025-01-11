@@ -727,7 +727,7 @@ MEDIA_URL = os.getenv("MEDIA_URL", "https://media.peerbie.com")
 
 if IS_DOCKER_ENV:
 
-    DEFAULT_FILE_STORAGE = os.getenv("DEFAULT_FILE_STORAGE", "storages.backends.s3boto3.S3Boto3Storage")
+    DEFAULT_FILE_STORAGE = os.getenv("DEFAULT_FILE_STORAGE", "storages.backends.gcloud.GoogleCloudStorage")
     # STATICFILES_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
 
     GS_BUCKET_NAME = os.environ.get("BUCKET_NAME", "peerbie-media-prod")

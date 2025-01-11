@@ -6,7 +6,7 @@ import itertools
 
 from datetime import datetime, timedelta, date
 
-from celery.task import task
+import peerbie.celery as peerbie_celery
 from dateutil import parser
 
 # import dateutil.parser as dparser
@@ -394,7 +394,7 @@ def update_role_details(member, role, data):
     return member
 
 
-@task()
+@peerbie_celery.app.task()
 def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug=None, member_id=None):
     from payments.models import RewardTrigger, Reward
     from generic.models import Comment, Invite, Like
@@ -685,7 +685,7 @@ def populate_from_rewards():
         point_total.save()
 
 
-@task()
+@peerbie_celery.app.task()
 def remove_reward(instance_id, instance_type):
     if instance_type == "issue":
         from issues.models import Issue
@@ -756,7 +756,7 @@ def update_visible_users(content):
         content.visible_users = user_ids
 
 
-@task
+@peerbie_celery.app.task
 def update_visible_users_with_member_creation(member_uid, channel_uid):
     from manageable_apps.models import CustomApp
 

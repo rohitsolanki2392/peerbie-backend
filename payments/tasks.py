@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from celery.decorators import task
+import peerbie.celery as peerbie_celery
 from django.core.mail import EmailMessage, send_mail
 from django.template.loader import get_template
 from django.conf import settings
@@ -8,7 +8,7 @@ from django.conf import settings
 from payments.partnerstack_helpers import PartnerStack
 
 
-@task
+@peerbie_celery.app.task
 def send_sales_mail(
     network_name,
     admin_name,
@@ -49,7 +49,7 @@ def send_sales_mail(
     msg.send()
 
 
-@task
+@peerbie_celery.app.task
 def send_invoice_email(data):
     from_email = settings.DEFAULT_FROM_EMAIL
     template_name = "email/email_template.html"
@@ -178,7 +178,7 @@ def send_invoice_email(data):
         msg.send()
 
 
-@task
+@peerbie_celery.app.task
 def send_request_dump_email(
     host, request_path, request_headers, request_body, response
 ):
@@ -204,7 +204,7 @@ def send_request_dump_email(
     )
 
 
-@task
+@peerbie_celery.app.task
 def send_manual_payment_receipt(plan_id, interval, seats, amount_paid, invoice_number):
     from_email = settings.DEFAULT_FROM_EMAIL
     template_name = "email/email_template.html"

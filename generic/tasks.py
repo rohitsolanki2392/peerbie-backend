@@ -1,12 +1,12 @@
 import ast
-from celery.task import task
+import peerbie.celery as peerbie_celery
 from django.contrib.auth.models import User
 
 from posts.models import Post
 from generic.models import Comment
 
 
-@task()
+@peerbie_celery.app.task
 def create_multiple_comments(username, data):
     """
     import requests

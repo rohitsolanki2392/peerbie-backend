@@ -6,7 +6,8 @@ from django.conf import settings
 from django.core.files.storage import FileSystemStorage
 from django.utils.encoding import force_str
 
-from storages.backends.s3boto3 import S3Boto3Storage
+from storages.backends.gcloud import GoogleCloudStorage
+
 
 
 class HashPathStorage(FileSystemStorage):
@@ -42,7 +43,7 @@ class HashPathStorage(FileSystemStorage):
 
         # Save the file
         if settings.IS_DOCKER_ENV:
-            obj_storage = S3Boto3Storage()
+            obj_storage = GoogleCloudStorage()
             name = obj_storage.save(f"{name}", content)
         else:
             name = self._save(name, content)

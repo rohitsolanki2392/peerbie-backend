@@ -11,7 +11,7 @@ from googleapiclient.discovery import build
 from google.oauth2.credentials import Credentials
 
 from twilio.rest import Client, TwilioException
-from celery.decorators import task
+import peerbie.celery as peerbie_celery
 
 from django.utils.translation import ugettext as _
 from django.db import transaction, IntegrityError
@@ -66,7 +66,7 @@ BASE_URL = settings.BASE_URL
 logger = logging.getLogger("networks.tasks")
 
 
-@task
+@peerbie_celery.app.task
 def membership_verification_email(context, email, network_uid):
     # subject = "Membership, email verification"
 
@@ -78,7 +78,7 @@ def membership_verification_email(context, email, network_uid):
     msg.send()
 
 
-@task
+@peerbie_celery.app.task
 def membership_invite_email(context, email):
 
     message = get_template("email/membership_invite_email.html").render(context)
@@ -87,7 +87,7 @@ def membership_invite_email(context, email):
     msg.send()
 
 
-@task
+@peerbie_celery.app.task
 def membership_verification_sms(message, phone_number):
     try:
         client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
@@ -101,7 +101,7 @@ def membership_verification_sms(message, phone_number):
         return {"status": "failed", "message": e.msg}
 
 
-@task
+@peerbie_celery.app.task
 def update_membership(member_uid):
     for i in settings.LANGUAGES:
         translation.activate(i[0])
@@ -122,7 +122,7 @@ def update_membership(member_uid):
             print("Member is found in db.. skipping save.. ")
 
 
-@task
+@peerbie_celery.app.task
 def verify_member(member_uid):
     from .models import push_to_queue, UUIDEncoder
     from users.serializers import UserSerializer
@@ -177,7 +177,7 @@ def verify_member(member_uid):
             )
 
 
-@task
+@peerbie_celery.app.task
 def update_notification_last_read(member_uid=None, user_id=None):
     if user_id:
         user = User.objects.get(id=user_id)
@@ -189,7 +189,7 @@ def update_notification_last_read(member_uid=None, user_id=None):
         member.save()
 
 
-@task
+@peerbie_celery.app.task
 def send_welcome_mail(email, language="tr"):
 
     template_name = "email/email_template.html"
@@ -220,7 +220,7 @@ def send_welcome_mail(email, language="tr"):
     msg.send()
 
 
-@task
+@peerbie_celery.app.task
 def send_new_network_mail(network_name, admin_name, admin_phone, admin_email):
 
     to_email = ["sales@peerbie.com"]
@@ -335,7 +335,7 @@ def get_creds(network_id, provider):
     return creds, spt
 
 
-@task
+@peerbie_celery.app.task
 def provision_user(network_id, invite=False, provider="google", sync=False):
     """Import user from google workplace and AD."""
 
@@ -690,7 +690,7 @@ def send_reminder_invite_email(member):
     membership_invite_email.delay(context, email)
 
 
-@task
+@peerbie_celery.app.task
 def mark_member_invited(member_uid):
     """Mark a member as invited"""
     member = Member.objects.get(uid=member_uid)
@@ -699,7 +699,7 @@ def mark_member_invited(member_uid):
     member.save()
 
 
-@task
+@peerbie_celery.app.task
 def send_task_reminder_mail(member_id, to_email=None):
     """Send task reminder."""
     member = Member.objects.get(uid=member_id)
@@ -1081,22 +1081,22 @@ def refresh_project_feed_cache(network_id, member_id):
         cache.set(key, project_data, timeout=82800)  # cache for 23 hrs
 
 
-@task
+@peerbie_celery.app.task
 def refresh_post_feed_cache_task(network_id, member_id):
     refresh_post_feed_cache(network_id, member_id)
 
 
-@task
+@peerbie_celery.app.task
 def refresh_todo_feed_cache_task(network_id, member_id):
     refresh_todo_feed_cache(network_id, member_id)
 
 
-@task
+@peerbie_celery.app.task
 def refresh_project_feed_cache_task(network_id, member_id):
     refresh_project_feed_cache(network_id, member_id)
 
 
-@task
+@peerbie_celery.app.task
 def update_todo_cache(todo_id):
     todo = ToDo.objects.get(uid=todo_id)
     days = datetime.now() - timedelta(days=20)
@@ -1107,7 +1107,7 @@ def update_todo_cache(todo_id):
         refresh_project_feed_cache(str(member.network_id), str(member.uid))
 
 
-@task
+@peerbie_celery.app.task
 def update_project_cache(project_id):
     project = Project.objects.get(uid=project_id)
     days = datetime.now() - timedelta(days=20)
@@ -1118,7 +1118,7 @@ def update_project_cache(project_id):
         refresh_project_feed_cache(str(member.network_id), str(member.uid))
 
 
-@task
+@peerbie_celery.app.task
 def update_visible_contents_of_channel(channel_id):
     import time
 
@@ -1156,7 +1156,7 @@ def update_visible_contents_of_channel(channel_id):
         obj.save_visible_users()
 
 
-@task
+@peerbie_celery.app.task
 def add_member_to_mailchimp(member_id):
     from utils.helpers import call_mailchimp
     from network_settings.models import Department

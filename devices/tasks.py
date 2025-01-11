@@ -6,7 +6,7 @@ import pymongo
 from bson import ObjectId
 from datetime import datetime
 
-from celery.decorators import task
+import peerbie.celery as peerbie_celery
 from django.contrib.contenttypes.models import ContentType
 from django.conf import settings
 
@@ -63,7 +63,7 @@ logger = logging.getLogger("celery.tasks.device_tasks")
 RECORD_LOCATION_DISTANCE = getattr(settings, "DEVICE_RECORD_LOCATION_DISTANCE_M", 100)
 
 
-@task
+@peerbie_celery.app.task
 def login_alert_email(content, email):
     subject = content.get("subject")
 
@@ -93,7 +93,7 @@ def login_alert_email(content, email):
     msg.send()
 
 
-@task
+@peerbie_celery.app.task
 def send_ondemand_notification(user_id, ondemand_noti_uid, network, user=None):
     "Sends notifications to all relevant devices"
 
@@ -121,7 +121,7 @@ def log_notification(user, notification):
         un.save()
 
 
-@task
+@peerbie_celery.app.task
 def send_notifications(content):
     content = InAppNotifications.objects.get(uid=content)
     network = content.network
@@ -347,7 +347,7 @@ def send_notifications(content):
     return
 
 
-@task
+@peerbie_celery.app.task
 def send_reminders(content):
     content = InAppNotifications.objects.get(uid=content)
     devices = content.user.devices.filter(network=content.network)
@@ -356,7 +356,7 @@ def send_reminders(content):
         send_individual_message(device, data)
 
 
-@task
+@peerbie_celery.app.task
 def send_layer_notification(username, conversation_id, message_type, message):
     URL_SCHEMA = "otspeerbie://%(intent)s/%(data)s"
     sender = User.objects.get(username=username)
@@ -414,7 +414,7 @@ def send_layer_notification(username, conversation_id, message_type, message):
         send_individual_message(device, data)
 
 
-@task
+@peerbie_celery.app.task
 def update_device_badge_count(data):
 
     string = data.get("near", "")
@@ -447,7 +447,7 @@ def update_device_badge_count(data):
     return None
 
 
-@task
+@peerbie_celery.app.task
 def log_device(create_record, os, udid, token, user, email, city, network, location):
     if os is None:
         os = Device.OperatingSystems.DESKTOP.value

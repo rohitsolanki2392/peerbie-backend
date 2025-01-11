@@ -22,8 +22,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 
 # from uuidfield.fields import UUIDField
 from utils.datastructures.hashpath import HashPathStorage
-from storages.backends.s3boto3 import S3Boto3Storage
-
+from storages.backends.gcloud import GoogleCloudStorage
 from easy_thumbnails.files import get_thumbnailer
 
 # from  easy_thumbnails.exceptions import InvalidImageFormatError
@@ -142,7 +141,7 @@ class Upload(models.Model):
         _path = self.full_path
 
         if settings.IS_DOCKER_ENV:
-            thumbnailer = get_thumbnailer(S3Boto3Storage(), self.path)
+            thumbnailer = get_thumbnailer(GoogleCloudStorage(), self.path)
         else:
             thumbnailer = get_thumbnailer(_path)
         thumbnail_options = {"crop": True}

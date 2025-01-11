@@ -9,7 +9,6 @@ from datetime import datetime, date, timedelta
 
 # from decimal import Decimal
 import stripe
-from celery import task
 from django.contrib.admin.models import LogEntry, DELETION
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.core.cache import cache
@@ -41,6 +40,7 @@ from users.models import get_system_user, Profile
 
 # from users.models import Profile
 from generic.models import Purchase
+import peerbie.celery as peerbie_celery
 
 # from uploads.models import Upload
 # from notifications.models import InAppNotifications
@@ -2506,7 +2506,7 @@ def delete_from_cache(sender, instance, created, raw, **kwargs):
 post_save.connect(delete_from_cache, sender=NetworkCurrentPlan)
 
 
-@task
+@peerbie_celery.app.task
 def update_from_plan_from_stripe(plan_id, subscription, parsed_subscription):
     current_plan = NetworkCurrentPlan.objects.get(uid=plan_id)
     current_plan.number_of_seats = parsed_subscription.get("quantity")

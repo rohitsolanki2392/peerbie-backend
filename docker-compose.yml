@@ -1,4 +1,3 @@
-version: '3.9'
 services:
   ingress:
     build:
@@ -36,16 +35,16 @@ services:
       context: .
     ports:
       - 8000:8000
-    
+    volumes: 
+      - /home/anoop/Downloads/sdk/peerbie-firebase-adminsdk.json:/home/user/peerbie-firebase-adminsdk.json    
     environment:
       - DB_HOST=db
-      - CELERY_BROKER_URL="redis://127.0.0.1:6388/0"
-      - CACHE_LOC="redis://127.0.0.1:6388/1"
+      - CELERY_BROKER_URL="redis://127.0.0.1:6389/0"
+      - CACHE_LOC="redis://127.0.0.1:6389/1"
       - DEBUG=0
       - CSRF_COOKIE_DOMAIN=127.0.0.1
       - IS_DOCKER_ENV=1
-
-
+    
     env_file:
       - ./peerbie/.env
 
@@ -57,10 +56,10 @@ services:
     image: redis:alpine
     restart: always
     expose:
-      - 6388
+      - 6389
     ports:
-      - "6388:6388"
-    entrypoint: redis-server --appendonly yes --port 6388
+      - "6389:6389"
+    entrypoint: redis-server --appendonly yes --port 6389
 
   rabbitmq:
     image: rabbitmq:3.10.10-management  # Use image with management plugin

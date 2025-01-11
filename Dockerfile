@@ -30,6 +30,8 @@ COPY --from=builder /usr/local/lib/python3.9 /usr/local/lib/python3.9
 COPY --from=builder /usr/local/bin /usr/local/bin
 COPY --from=builder /home/user /home/user
 
+RUN apt update && apt install -y libgdal-dev && apt-get clean
+
 # Create a user
 RUN useradd -m user -u 4711 -g 0 && \
     chmod g=u /etc/passwd
@@ -46,7 +48,7 @@ USER user
 
 # Set environment variables
 ENV HOME=/home/user PYTHONUNBUFFERED=1 
-
+WORKDIR /home/user
 # Expose the application port
 EXPOSE 8000
 

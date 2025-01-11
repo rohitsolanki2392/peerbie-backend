@@ -2,7 +2,7 @@
 
 import time
 
-from celery.decorators import task
+import peerbie.celery as peerbie_celery
 
 from django.contrib.gis.geos import Point
 from django.db.models import Q
@@ -149,7 +149,7 @@ def get_states(iso_country):
     return states_list
 
 
-@task
+@peerbie_celery.app.task
 def get_state_cities(state, admin_level="6"):
     """Get parent cities in a state."""
     state.fetched = False
@@ -230,7 +230,7 @@ def get_state_cities(state, admin_level="6"):
     return city_list
 
 
-@task
+@peerbie_celery.app.task
 def get_nearby_cities(parent_city, parent_cities=[], admin_level="6"):
     """Get neighbourhood cities for a given parent city."""
     parent_city.fetched = False

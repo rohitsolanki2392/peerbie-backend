@@ -5,7 +5,7 @@ import pymongo
 from datetime import datetime
 from email.mime.image import MIMEImage
 
-from celery.task import task
+import peerbie.celery as peerbie_celery
 
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -77,7 +77,7 @@ def remove_duplicate_messages(messages):
     return message_list
 
 
-@task()
+@peerbie_celery.app.task()
 def send_daily_digest_email(context, user_email, network=False):
     try:
         subject = "PeerBie Daily Digest"
@@ -106,7 +106,7 @@ def send_daily_digest_email(context, user_email, network=False):
             print("%s, Error while sending email for email %s" % (e, user_email))
 
 
-@task()
+@peerbie_celery.app.task()
 def update_last_seen(content_id, content_type="member"):
     from networks.models import Member
 
@@ -127,7 +127,7 @@ def update_last_seen(content_id, content_type="member"):
             profile.save()
 
 
-@task
+@peerbie_celery.app.task
 def password_reset_sms(message, phone_number):
     try:
         client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
@@ -143,7 +143,7 @@ def password_reset_sms(message, phone_number):
         return {"status": "failed", "error": e.msg}
 
 
-@task()
+@peerbie_celery.app.task()
 def send_welcome_email(user, network, password, country, lang=None):
     from networks.models import Network
     from geo.models import Country
@@ -204,7 +204,7 @@ def send_welcome_email(user, network, password, country, lang=None):
     print("Welcome email succefully sent for %s" % user.email)
 
 
-@task
+@peerbie_celery.app.task
 def create_user_identity_in_mongo(user, insert=True):
     from users.serializers import ImageSerializer
 
@@ -250,7 +250,7 @@ def create_user_identity_in_mongo(user, insert=True):
     return resp
 
 
-@task
+@peerbie_celery.app.task
 def delete_user_info_from_mongo(user_id, network_id=None):
     """Remove user info from mongodb"""
 
@@ -277,7 +277,7 @@ def delete_user_info_from_mongo(user_id, network_id=None):
         # db.conversations.remove({ "networkId": network_id, "user": mongo_user._id})
 
 
-@task
+@peerbie_celery.app.task
 def send_no_activity_email(content, email, index):
     subject = content.get("subject")
     template = content.get("template")
@@ -295,7 +295,7 @@ def send_no_activity_email(content, email, index):
     msg.send()
 
 
-@task
+@peerbie_celery.app.task
 def send_onboard_activity_email(content, email):
     subject = content.get("subject")
     template = content.get("template")
@@ -309,7 +309,7 @@ def send_onboard_activity_email(content, email):
     return send_count
 
 
-@task
+@peerbie_celery.app.task
 def unsubscribe_email(email):
     user = User.objects.filter(email=email).first()
     if user and user.profile:
@@ -317,7 +317,7 @@ def unsubscribe_email(email):
         user.profile.save()
 
 
-@task
+@peerbie_celery.app.task
 def payment_reminder_email(email, network, language="tr"):
     from_email = settings.DEFAULT_FROM_EMAIL
 
@@ -333,7 +333,7 @@ def payment_reminder_email(email, network, language="tr"):
     msg.send()
 
 
-@task
+@peerbie_celery.app.task
 def account_deletion_reminder_email(email, network, language="tr"):
     """To remind users with networks whose plan expired 85 days ago."""
     from_email = settings.DEFAULT_FROM_EMAIL
@@ -349,7 +349,7 @@ def account_deletion_reminder_email(email, network, language="tr"):
     msg.send()
 
 
-@task
+@peerbie_celery.app.task
 def send_info_email(data):
     subject = "Task updated by user: %s" % data.get("updated_user")
     message = "Task %s has been updated from %s to %s\nLine no: %s" % (
@@ -362,7 +362,7 @@ def send_info_email(data):
     email.send()
 
 
-@task
+@peerbie_celery.app.task
 def update_visible_user_count(data):
     from posts.models import Post
     from generic.models import Comment
@@ -385,7 +385,7 @@ def update_visible_user_count(data):
             comment.visited_users.add(user)
 
 
-@task
+@peerbie_celery.app.task
 def send_email_re_verify_mail(username, email, language="tr", network_uid=""):
 
     from_email = settings.DEFAULT_FROM_EMAIL
@@ -450,13 +450,13 @@ def send_email_re_verify_mail(username, email, language="tr", network_uid=""):
     msg.send()
 
 
-@task
+@peerbie_celery.app.task
 def verify_email(user_id):
     """Verify email of a user."""
     Profile.objects.filter(user__id=user_id).update(email_verified=True)
 
 
-# @task
+# @peerbie_celery.app.task
 def send_verification_email(context, email):
     try:
         from_email = settings.DEFAULT_FROM_EMAIL

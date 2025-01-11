@@ -1,5 +1,5 @@
 # Stage 1: Build stage
-FROM python:3.9-slim-buster as builder
+FROM python:3.9-slim-buster AS builder
 
 # Install necessary dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends --fix-missing \

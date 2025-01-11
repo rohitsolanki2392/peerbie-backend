@@ -1,5 +1,6 @@
 import inspect
 
+from django.http import HttpResponse
 from django.urls import reverse
 
 # from django.db.models import Max
@@ -311,3 +312,6 @@ class SupportView(generics.GenericAPIView):
                 "TextField",
             ]
         }
+    
+def health_check(request):
+    return HttpResponse("ok")

@@ -34,6 +34,7 @@ from django.urls import re_path
 from payments.views.payments import CouponVerifyView
 from users.views.custom_auth_helpers import CustomAuthorizationView, CustomTokenView
 from social_core.utils import setting_name
+from utils.views.support import health_check
 
 
 urlpatterns = [
@@ -120,6 +121,7 @@ urlpatterns = [
         GetToDoView.as_view(),
         name="get-todo-member",
     ),
+    path("health-check/", health_check, name="health_check"),
 ]
 
 

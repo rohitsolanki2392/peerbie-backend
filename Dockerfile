@@ -28,6 +28,7 @@ FROM python:3.9-slim-buster
 # Copy only the necessary artifacts from the build stage
 COPY --from=builder /usr/local/lib/python3.9 /usr/local/lib/python3.9
 COPY --from=builder /usr/local/bin /usr/local/bin
+COPY --from=builder /usr/lib/ /usr/lib/
 COPY --from=builder /home/user /home/user
 
 RUN apt update && apt install -y libgdal-dev && apt-get clean

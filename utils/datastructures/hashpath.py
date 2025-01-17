@@ -6,8 +6,7 @@ from django.conf import settings
 from django.core.files.storage import FileSystemStorage
 from django.utils.encoding import force_str
 
-from storages.backends.gcloud import GoogleCloudStorage
-
+from utils.datastructures.gcp_storage import GCPStorage
 
 
 class HashPathStorage(FileSystemStorage):
@@ -15,7 +14,7 @@ class HashPathStorage(FileSystemStorage):
     Creates a hash from the uploaded file to build the path.
     """
 
-    def save(self, name, content):
+    def save(self, name, content, content_type):
         # Get the content name if name is not given
         if name is None:
             name = content.name
@@ -41,10 +40,13 @@ class HashPathStorage(FileSystemStorage):
             if e.errno is not errno.EEXIST:
                 raise e
 
-        # Save the file
+        # Save the filename
         if settings.IS_DOCKER_ENV:
-            obj_storage = GoogleCloudStorage()
-            name = obj_storage.save(f"{name}", content)
+            obj_storage = GCPStorage()
+            if 'uploads' not in name:
+                name = f"uploads/{name}"
+            # print(name, "---------")
+            name = obj_storage.save(name, content, content_type=content_type)
         else:
             name = self._save(name, content)
 

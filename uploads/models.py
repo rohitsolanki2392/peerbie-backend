@@ -6,6 +6,7 @@ import uuid
 import os.path
 from urllib.request import urlopen, Request, URLError
 from urllib.parse import quote
+import mimetypes
 
 # import json
 from PIL import Image
@@ -22,7 +23,8 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 
 # from uuidfield.fields import UUIDField
 from utils.datastructures.hashpath import HashPathStorage
-from storages.backends.gcloud import GoogleCloudStorage
+from utils.datastructures.gcp_storage import GCPStorage
+
 from easy_thumbnails.files import get_thumbnailer
 
 # from  easy_thumbnails.exceptions import InvalidImageFormatError
@@ -48,6 +50,37 @@ STOCK_IMAGE_THUMBNAIL_SIZES = getattr(settings, "STOCK_IMAGE_THUMBNAIL_SIZES", [
 #
 # Model
 #
+
+# Example content type mappings
+CONTENT_TYPE_MAPPINGS = {
+    '.txt': 'text/plain',
+    '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    '.csv': 'text/csv',
+    '.zip': 'application/zip',
+    '.rar': 'application/vnd.rar',
+    '.gz': 'application/gzip',
+    '.bz2': 'application/x-bzip2',
+    '.mp4': 'video/mp4',
+    '.webm': 'video/webm',
+    '.ogg': 'video/ogg',
+    '.ogv': 'video/ogg',
+    '.avi': 'video/x-msvideo',
+    '.mov': 'video/quicktime',
+    '.wmv': 'video/x-ms-wmv',
+    '.mkv': 'video/x-matroska',
+    '.flac': 'audio/flac',
+    '.ogg': 'audio/ogg',
+    '.mp3': 'audio/mpeg',
+    '.wav': 'audio/x-wav',
+    '.pdf': 'application/pdf',
+    '.html': 'text/html',
+    '.css': 'text/css',
+    '.js': 'text/javascript',
+    '.json': 'application/json',
+    '.xml': 'application/xml',
+}
 
 
 class BaseManager(models.Manager):
@@ -106,6 +139,9 @@ class Upload(models.Model):
     def url(self):
         # Make sure we don't send back spaces or weird characters
         quoted_path = quote(self.path)
+
+        if not str(quoted_path).startswith("uploads"):
+            return os.path.join(f"{UPLOADS_URL}/uploads/", quoted_path)
         return os.path.join(UPLOADS_URL, quoted_path)
 
     #
@@ -139,9 +175,8 @@ class Upload(models.Model):
         """Returns a dictionary of thumbnails"""
         thumbnails = {}
         _path = self.full_path
-
         if settings.IS_DOCKER_ENV:
-            thumbnailer = get_thumbnailer(GoogleCloudStorage(), self.path)
+            thumbnailer = get_thumbnailer(GCPStorage(), self.path)
         else:
             thumbnailer = get_thumbnailer(_path)
         thumbnail_options = {"crop": True}
@@ -173,6 +208,42 @@ class Upload(models.Model):
     def thumbnail_with_edge_color(self, edge_color):
         return self._gen_thumbnails(edge_color)
 
+    @staticmethod
+    def get_content_type(file_obj) -> str:
+        """
+        Gets the content type of an UploadedFile object, using a combination of
+        the `content_type` attribute and the `mimetypes` library for accuracy.
+
+        Args:
+            file_obj: The UploadedFile object.
+
+        Returns:
+            The content type of the file, or 'application/octet-stream' if the
+            content type cannot be determined.
+        """
+
+        # 1. Prioritize content_type attribute (if available)
+        try:
+            content_type = file_obj.content_type
+            if content_type:
+                return content_type
+        except AttributeError:
+            pass
+
+        # Try to determine content type from file extension
+        _, ext = os.path.splitext(file_obj.name)
+        if ext.lower() in CONTENT_TYPE_MAPPINGS:
+            return CONTENT_TYPE_MAPPINGS[ext.lower()]
+
+        # 2. Use mimetypes library for more comprehensive detection
+        content_type, _ = mimetypes.guess_type(file_obj.name)
+        if content_type:
+            return content_type
+
+        # 3. Fallback to 'application/octet-stream' for unknown types
+        return 'application/octet-stream'
+
+
     #
     # Creation methods
     # #
@@ -187,10 +258,10 @@ class Upload(models.Model):
 
         # Params
         name = file_obj.name if file_obj.name else "createdfromfile"
-        path = storage.save(name, file_obj)
+        content_type = cls.get_content_type(file_obj)
+        path = storage.save(name, file_obj, content_type)
         file_size = file_obj.size
         uid = os.path.basename(path)
-        content_type = getattr(file_obj, "content_type", "image/jpeg")
         try:
             upload = Upload.objects.get(uid=uid, owner=owner)
         except Upload.DoesNotExist:

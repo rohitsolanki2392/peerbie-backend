@@ -32,8 +32,22 @@ spec:
             port:
               number: 80
 
+  - host: media1.peerbie.com
+    http:
+      paths:
+      - pathType: Prefix
+        path: /
+        backend:
+          service:
+            name: media-service
+            port:
+              number: 80
+
 
   tls:
     - hosts:
         - api-v2.peerbie.com
+      secretName: peerbietlssecret
+    - hosts: 
+        - media1.peerbie.com 
       secretName: peerbietlssecret

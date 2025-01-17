@@ -724,32 +724,15 @@ INTERNAL_IPS = os.getenv("INTERNAL_IPS", "127.0.0.1").split(",")
 MEDIA_ROOT = os.path.join(BASE_DIR, "uploads")
 
 MEDIA_URL = os.getenv("MEDIA_URL", "https://media.peerbie.com")
+IS_DOCKER_ENV = 1
 
 if IS_DOCKER_ENV:
-
-    DEFAULT_FILE_STORAGE = os.getenv("DEFAULT_FILE_STORAGE", "storages.backends.gcloud.GoogleCloudStorage")
-    # STATICFILES_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
-
-    GS_BUCKET_NAME = os.environ.get("BUCKET_NAME", "peerbie-media-prod")
-
-    # GS_ENDPOINT_URL = "https://storage.googleapis.com/"
-    # AWS_ACCESS_KEY_ID = LINODE_BUCKET_ACCESS_KEY
-    # AWS_SECRET_ACCESS_KEY = LINODE_BUCKET_SECRET_KEY
-    # AWS_S3_REGION_NAME = LINODE_BUCKET_REGION
-    # AWS_S3_USE_SSL = True
-    # GS_STORAGE_BUCKET_NAME = "uploads"
-    GS_DEFAULT_ACL = "publicRead"
-
-    # AWS_S3_ENDPOINT_URL = MEDIA_URL
-
-    UPLOADS_URL = MEDIA_URL + "uploads/"
+    DEFAULT_FILE_STORAGE = os.getenv("DEFAULT_FILE_STORAGE", "utils.datastructures.gcp_storage.GCPStorage")
+    GS_BUCKET_NAME = os.environ.get("BUCKET_NAME", "media1.peerbie.com")
+    UPLOADS_URL = MEDIA_URL
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-    THUMBNAIL_DEFAULT_STORAGE = os.getenv("DEFAULT_FILE_STORAGE", "storages.backends.gcloud.GoogleCloudStorage")
-    # AWS_S3_CUSTOM_DOMAIN = "neatymedia.peerbie.com"
-    # AWS_S3_SECURE_URLS = True  # Ensure HTTPS URLs
-    # AWS_S3_ADDRESSING_STYLE = "path"
+    THUMBNAIL_DEFAULT_STORAGE = os.getenv("DEFAULT_FILE_STORAGE", "utils.datastructures.gcp_storage.GCPStorage")
     GS_CREDENTIALS = os.environ.get("GS_CREDENTIALS")
-
 
 THUMBNAIL_SIZES = [112, 120]
 THUMBNAIL_MEDIA_ROOT = ""

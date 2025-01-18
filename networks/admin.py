@@ -416,7 +416,7 @@ class NetworkAdmin(admin.ModelAdmin):
                 )
                 member.save()
                 update_visible_users_with_member_creation.delay(
-                    member.uid, channel_uid=None
+                    str(member.uid), channel_uid=None
                 )
                 folder = Folder.objects.get_or_create(
                     name=_("My Favorites"),

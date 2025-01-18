@@ -539,9 +539,13 @@ class PostDetailView(PostViewBase):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
 
-        if self.user != post.author:
+        member = self.member if self.member else Member.objects.filter(user=self.user, network=post.network).first()
+        if not member:
             raise ErrorPermissions()
-
+        # Correct the condition to raise error if member is not admin
+        # and user is not the author of the post.
+        if member.type != Member.Types.Admin.value and self.user != post.author:
+            raise ErrorPermissions()
         return
 
     def get(self, request, post_uid):

@@ -22,6 +22,7 @@ from ..models import Network, Member, Channel, ChannelMember
 from ..forms import ChannelForm
 from issues.models import ToDo
 from folders.models import ToDoList
+from networks.tasks import update_visible_contents_of_channel
 
 # from users.models import ContactInformation, Tag
 from ..serializers import ChannelSerializer, ChannelMemberSerializer, MemberSerializer
@@ -236,7 +237,7 @@ class ChannelListView(BaseView):
             channel_member.member.delete_from_cache()
             channel_member.member.user.profile.delete_from_cache()
             update_visible_users_with_member_creation.delay(
-                member.uid, channel_uid=channel.uid
+                str(member.uid), channel_uid=channel.uid
             )
             Post.create_channel_post(channel)
             inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
@@ -360,6 +361,9 @@ class ChannelDetailView(ChannelListView):
         for channel_member in ChannelMember.objects.filter(channel=channel):
             member = channel_member.member
             channel_member.delete()
+            update_visible_contents_of_channel.delay(
+                str(channel_member.channel_id), channel_member.member.user_id
+            )
             if (
                 member.role.slug == "external"
                 and not ChannelMember.objects.filter(member=member).exists()
@@ -513,7 +517,7 @@ class ChannelMemberListView(BaseView):
                             )
                             channel_member.save()
                             update_visible_users_with_member_creation.delay(
-                                member.uid, channel_uid=channel.uid
+                                str(member.uid), channel_uid=channel.uid
                             )
 
                             if Invite.objects.filter(
@@ -583,9 +587,12 @@ class ChannelMemberListView(BaseView):
                 ).values_list("id", flat=True)
                 for channel_member in ChannelMember.objects.filter(
                     channel=channel, member__user__id__in=user_ids
-                ):
+                ).select_related("member"):
                     member = channel_member.member
                     channel_member.delete()
+                    update_visible_contents_of_channel.delay(
+                        str(channel_member.channel_id), channel_member.member.user_id
+                    )
                     if (
                         member.role.slug == "external"
                         and not ChannelMember.objects.filter(member=member).exists()
@@ -626,7 +633,7 @@ class ChannelMemberListView(BaseView):
                         )
                         channel_member.save()
                         update_visible_users_with_member_creation.delay(
-                            member.uid, channel_uid=channel.uid
+                            str(member.uid), channel_uid=channel.uid
                         )
                         inappnotification_type = InAppNotificationType.objects.get(
                             slug="new-channel-member"
@@ -651,7 +658,7 @@ class ChannelMemberListView(BaseView):
                     )
                     channel_member.save()
                     update_visible_users_with_member_creation.delay(
-                        member.uid, channel_uid=channel.uid
+                        str(member.uid), channel_uid=channel.uid
                     )
 
                     inappnotification_type = InAppNotificationType.objects.get(
@@ -675,7 +682,7 @@ class ChannelMemberListView(BaseView):
                     )
                     channel_member.save()
                     update_visible_users_with_member_creation.delay(
-                        member.uid, channel_uid=channel.uid
+                        str(member.uid), channel_uid=channel.uid
                     )
 
                     inappnotification_type = InAppNotificationType.objects.get(
@@ -700,7 +707,7 @@ class ChannelMemberListView(BaseView):
                     )
                     channel_member.save()
                     update_visible_users_with_member_creation.delay(
-                        member.uid, channel_uid=channel.uid
+                        str(member.uid), channel_uid=channel.uid
                     )
 
                     inappnotification_type = InAppNotificationType.objects.get(
@@ -851,7 +858,7 @@ class ChannelMemberUserListView(BaseView):
         channel_member = ChannelMember(channel=channel, member=member)
         channel_member.save()
         update_visible_users_with_member_creation.delay(
-            member.uid, channel_uid=channel.uid
+            str(member.uid), channel_uid=channel.uid
         )
 
         if channel_member.state == ChannelMember.States.Active.value:
@@ -1002,6 +1009,9 @@ class ChannelMemberDetailView(BaseView):
         channel_member.member.delete_from_cache()
         channel_member.member.user.profile.delete_from_cache()
         channel_member.delete()
+        update_visible_contents_of_channel.delay(
+            str(channel_member.channel_id), channel_member.member.user_id
+        )
         if (
             member.role.slug == "external"
             and not ChannelMember.objects.filter(member=member).exists()

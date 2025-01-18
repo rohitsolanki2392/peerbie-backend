@@ -207,18 +207,6 @@ class ProjectsListView(BaseView):
                 .first()
             )
             serializer = ProjectSerializer(instance=project, user=self.user)
-            section = Section(
-                network=network, project=project, user=self.user, name=_("ToDos")
-            )
-            section.save()
-            section = Section(
-                network=network, project=project, user=self.user, name=_("Doing")
-            )
-            section.save()
-            section = Section(
-                network=network, project=project, user=self.user, name=_("Done")
-            )
-            section.save()
             return Response(serializer.data, status=status.HTTP_200_OK)
 
 

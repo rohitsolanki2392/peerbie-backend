@@ -388,7 +388,7 @@ class NetworkListView(generics.GenericAPIView):
                 member.state = int(state)
             member.save()
             update_visible_users_with_member_creation.delay(
-                member.uid, channel_uid=None
+                str(member.uid), channel_uid=None
             )
 
             folder = Folder.objects.get_or_create(
@@ -2529,7 +2529,6 @@ class ActiveMembersListView(BaseView):
             no_task_uids.extend([str(t.uid) for t in paused_tasks_without_todolist])
 
             # List where folder is not null
-            paused_tasks_with_todolist = paused_tasks.filter(folder__isnull=False)
             for todo in paused_tasks.filter(folder__isnull=False):
                 if str(todo.folder_id) in data:
                     data[str(todo.folder_id)].append(str(todo.uid))

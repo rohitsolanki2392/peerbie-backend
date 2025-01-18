@@ -7,7 +7,7 @@ from django.template.defaultfilters import slugify
 from django.contrib.postgres.fields import ArrayField
 from django.db.models.signals import post_save
 
-from manageable_apps.utils import WorkFlow
+from manageable_apps.utils import WorkFlow, preprocess_cf_data
 from uploads.models import Upload
 from utils.cache.mixins import CacheableMixin
 from utils.cache.utils import cached
@@ -64,11 +64,19 @@ class Management(ManagementBase):
         super(Management, self).save(*args, **kwargs)
 
 
+class CustomAppManager(models.Manager):
+    def create_from_ai(self, user, network, data):
+        app_data = preprocess_cf_data(user, network, data)
+        return self.create(**app_data)
+    
+
 class CustomApp(ManagementBase):
     class Status(CustomEnum):
         DRAFT = 0
         PUBLISHED = 1
         CREATED = 2
+
+    objects = CustomAppManager()
 
     assignee = models.ForeignKey(
         User,

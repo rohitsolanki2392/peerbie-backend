@@ -1119,41 +1119,72 @@ def update_project_cache(project_id):
 
 
 @peerbie_celery.app.task
-def update_visible_contents_of_channel(channel_id):
-    import time
+def update_visible_contents_of_channel(channel_id, user_id):
 
-    time.sleep(3)
     from networks.models import Channel
     from folders.models import Folder, ToDoList
     from issues.models import Issue, ToDo, Product, Project, Customer
     from posts.models import Post
 
-    last_ninty_days = datetime.now() - timedelta(days=90)
+    if isinstance(user_id, str):
+        user_id = int(user_id)
 
     channel = Channel.objects.get(uid=channel_id)
+    obj_list = []
     for obj in Folder.objects.filter(network=channel.network, channel=channel):
-        obj.save_visible_users()
+        if user_id in obj.visible_users:
+            obj.visible_users.remove(user_id)
+            obj_list.append(obj)
+    Folder.objects.bulk_update(obj_list, ["visible_users"], batch_size=500)
 
+    obj_list = []
     for obj in ToDoList.objects.filter(network=channel.network, channel=channel):
-        obj.save_visible_users()
+        if user_id in obj.visible_users:
+            obj.visible_users.remove(user_id)
+            obj_list.append(obj)
+    ToDoList.objects.bulk_update(obj_list, ["visible_users"], batch_size=500)
 
+    obj_list = []
     for obj in Issue.objects.filter(network=channel.network, channel=channel):
-        obj.save_visible_users()
+        if user_id in obj.visible_users:
+            obj.visible_users.remove(user_id)
+            obj_list.append(obj)
+    Issue.objects.bulk_update(obj_list, ["visible_users"], batch_size=500)
 
+    obj_list = []
     for obj in Project.objects.filter(network=channel.network, channel=channel):
-        obj.save_visible_users()
+        if user_id in obj.visible_users:
+            obj.visible_users.remove(user_id)
+            obj_list.append(obj)
+    Project.objects.bulk_update(obj_list, ["visible_users"], batch_size=500)
 
+    obj_list = []
     for obj in Product.objects.filter(network=channel.network, channel=channel):
-        obj.save_visible_users()
+        if user_id in obj.visible_users:
+            obj.visible_users.remove(user_id)
+            obj_list.append(obj)
+    Product.objects.bulk_update(obj_list, ["visible_users"], batch_size=500)
 
+    obj_list = []
     for obj in ToDo.objects.filter(network=channel.network, channel=channel):
-        obj.save_visible_users()
+        if user_id in obj.visible_users:
+            obj.visible_users.remove(user_id)
+            obj_list.append(obj)
+    ToDo.objects.bulk_update(obj_list, ["visible_users"], batch_size=500)
 
+    obj_list = []
     for obj in Customer.objects.filter(network=channel.network, channel=channel):
-        obj.save_visible_users()
+        if user_id in obj.visible_users:
+            obj.visible_users.remove(user_id)
+            obj_list.append(obj)
+    Customer.objects.bulk_update(obj_list, ["visible_users"], batch_size=500)
 
-    for obj in Post.objects.filter(network=channel.network, channel=channel, created__gte=last_ninty_days):
-        obj.save_visible_users()
+    obj_list = []
+    for obj in Post.objects.filter(network=channel.network, channel=channel):
+        if user_id in obj.visible_users:
+            obj.visible_users.remove(user_id)
+            obj_list.append(obj)
+    Post.objects.bulk_update(obj_list, ["visible_users"], batch_size=500)
 
 
 @peerbie_celery.app.task

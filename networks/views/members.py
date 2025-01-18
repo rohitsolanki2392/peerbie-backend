@@ -704,7 +704,7 @@ class UserMembershipDetailView(BaseView):
         update_membership(str(member.uid))
         member.delete_from_cache()
         member.network.delete_from_cache()
-        update_visible_users_with_member_creation.delay(member.uid, channel_uid=None)
+        update_visible_users_with_member_creation.delay(str(member.uid), channel_uid=None)
         # member = Member.objects.get(uid=member.uid)
         serializer = MemberSerializer(
             instance=member, network=member.network, user=member.user
@@ -1084,7 +1084,7 @@ class UserMembershipListView(UserMembershipDetailView):
                 update_membership.delay(str(member.uid))
                 member.network.delete_from_cache()
                 update_visible_users_with_member_creation.delay(
-                    member.uid, channel_uid=None
+                    str(member.uid), channel_uid=None
                 )
                 serializer = MemberSerializer(
                     instance=member, network=member.network, user=member.user

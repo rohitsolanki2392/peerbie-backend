@@ -2398,13 +2398,14 @@ def membership_removal_cleanup(sender, instance, using, **kwargs):
 def membership_removal_cleanup(sender, instance, using, **kwargs):
     from networks.tasks import update_visible_contents_of_channel
 
-    update_visible_contents_of_channel.delay(instance.channel_id)
+    update_visible_contents_of_channel.delay(str(instance.channel_id), instance.member.user_id)
 
 
 def update_channel_member(sender, instance, created, raw, **kwargs):
     from networks.tasks import update_visible_contents_of_channel
+    from utils.helpers import update_visible_users_with_member_creation
 
-    update_visible_contents_of_channel.delay(instance.channel_id)
+    update_visible_users_with_member_creation.delay(str(instance.member_id), str(instance.channel_id))
 
 
 def assign_welcome_tasks_new_member(sender, instance, created, raw, **kwargs):

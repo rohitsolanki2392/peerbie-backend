@@ -1,5 +1,6 @@
 import json
 import requests
+import pymongo
 
 from django.conf import settings
 from rest_framework.views import APIView
@@ -34,6 +35,21 @@ from api.views import BaseView
 from django.db.models import Q
 from django.utils.timezone import now
 from django.http import StreamingHttpResponse
+from manageable_apps.views.apps import AppsListView
+
+from django.db.models.signals import post_save
+from api.exceptions import (
+    ErrorCredentials,
+    ErrorPermissions,
+)
+from manageable_apps.models import CFReport, CustomAppAttachment, CustomApp, AppTemplate, create_default_report
+import uuid
+from utils.views.branchio import generate_branch_io_share_url
+from manageable_apps.forms import AppForm
+from manageable_apps.serializers import (
+    AppSerializer,
+)
+from django.conf import settings
 
 
 # API_KEY = settings.API_KEY
@@ -1679,7 +1695,6 @@ class ImportProjectCreateView(APIView):
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-
 class EndDaySummary( APIViewMixin, APIView):
     permission_classes = (IsAuthenticated,)
 
@@ -1698,6 +1713,28 @@ class EndDaySummary( APIViewMixin, APIView):
             domain_name = ai_conf.get("domain_name")
             if not api_key:
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+            
+            try:
+                client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
+                db = client.PeerbieChatDB
+
+                mongo_user = db.users.find_one({"username": str(profile.uid)})
+                if not mongo_user:
+                    return Response({"error": "User not found in MongoDB."}, status=status.HTTP_404_NOT_FOUND)
+                mongo_user_id = str(mongo_user["_id"])
+
+                mentions_url = f"{settings.CHAT_BASE_URL}/users/{mongo_user_id}/mentions?network={network_uid}"
+                mentions_data = self.fetch_data_from_api(mentions_url)
+
+                replies_messages_url = f"{settings.CHAT_BASE_URL}/users/{mongo_user_id}/replies?network={network_uid}"
+                reply_data = self.fetch_data_from_api(replies_messages_url)
+
+                print("<<<<<<<<<<<<<<<<<<<<<<<<<<<",mentions_data ,">>>>>>>>>>>>>>>>>>",reply_data)
+            except Exception as e:
+                print(f"Error: {e}")
+                mentions_data = None
+                reply_data = None
+
             today = datetime.now().date()
             member_data = Member.objects.filter(user = user_id)
             memeber_datials =MemberSerializer(member_data, many=True).data
@@ -1717,22 +1754,10 @@ class EndDaySummary( APIViewMixin, APIView):
                 }
                 for member in memeber_datials
             ]
-            startday_tasks = UserActivityLog.objects.filter(
-                start_time__date=today, user=user_id
-            ).values_list("tasks_uids", flat=True)
-            endday_tasks = UserActivityLog.objects.filter(
-                end_time__date=today, user=user_id
-            ).values_list("tasks_uids", flat=True)
-            startday_task_ids = []
-            for tasks in startday_tasks:
-                if tasks:
-                    startday_task_ids.extend(tasks)
-            endday_task_ids = []
-            for tasks in endday_tasks:
-                if tasks:
-                        endday_task_ids.extend(tasks)            
-            startday_task_name = ToDo.objects.filter(uid__in=startday_task_ids).values_list("title", flat=True)
-            endday_task_names = ToDo.objects.filter(uid__in=endday_task_ids).values_list("title", flat=True)
+            member_id = member_data.values_list("uid", flat=True)
+
+            task_and_workingtime = ActivityLog.objects.filter(member__in=member_id,created__date = today).order_by("-created")
+            start_and_end =ActivityLogSerializer(task_and_workingtime, many=True).data
 
             todos = ToDo.objects.filter(
             user=user_id
@@ -1749,10 +1774,6 @@ class EndDaySummary( APIViewMixin, APIView):
                     "one_off": todo.get("one_off"),
                     "closed_date": todo.get("closed_date"),
                     "due_time": todo.get("due_time"),
-                    "author": {
-                        "name": todo.get("author", {}).get("name"),
-                        "role": todo.get("author", {}).get("role"),
-                    },
                     "folder_details": {
                         "name": todo.get("folder_details", {}).get("name"),
                     },
@@ -1825,41 +1846,55 @@ class EndDaySummary( APIViewMixin, APIView):
             like_count = Like.objects.filter(user = user_id,created__date=today).count()
             end_day_data = {
                 "members": filtered_members,
-                "startday_task" : startday_task_name,
-                "endday_task" : endday_task_names,
-                "todos": filtered_tasks,
+                "start_end_day_and_Working_time": start_and_end,
+                "tasks": filtered_tasks,
                 "projects": projects,
                 "posts": filtered_posts,
                 "comments" : comment_data,
+                "chat_mention" : mentions_data,
+                "chat_reply": reply_data,
                 "like" : like_count
             }
             Prompt_daily_summary =f"""
-            Act like a professional productivity and task management coach. You specialize in analyzing daily performance data to provide actionable feedback and insights for individual employees. Your goal is to summarize an employee’s day by evaluating task management, responsiveness, and overall productivity, and highlighting any areas for improvement.
+            Act like a professional productivity and task management coach. You specialize in analyzing daily performance data to provide actionable feedback and insights for individual employees. 
+            Your goal is to summarize an employee’s day by evaluating task management, responsiveness, and overall productivity, and highlighting any areas for improvement in the json data.
 
             Objective:
             You will analyze JSON data containing daily activity metrics for an employee and provide a structured daily summary. 
             The analysis should focus on task performance, responsiveness, and engagement, specifically addressing mentions in Peerbie posts and comments, and suggest actions to optimize productivity.
-            Important Note: Ensure that task counts and related metrics are consistent and logical throughout the summary. All calculations must be accurate, and numbers should make sense in the context of the provided data and also return the Day worked time please.
+            Important Note: Ensure that task counts and related metrics are consistent and logical throughout the summary. 
+            All calculations must be accurate, and numbers should make sense in the context of the provided data and also return the Day worked time please and Do not mix the task counts keep them separate.
+            and also firstly please check all json data than create the response and please create all points.
+            Please make sure that the data for start_end_day_and_Working_time is never such that the start date and end day differ by more than 1 day. 
+            If there are multiple entries, use the latest created start and end day to generate the response.
+
 
             Include the following:
 
             Retrieve the following data directly from the JSON input:
 
             1. Tasks and Comments:
-            - List of all tasks planned at the start of the day. please fetch the startday_task field in this data
-            - List of tasks completed by the end of the day. please fetch the endday_task field in this data
+            - **Start Day Tasks:** List all tasks planned at the beginning of the day. Use the `start_end_day_and_Working_time` field for this data.
+            - **End Day Tasks:** List all tasks completed by the end of the day using the same field.
             - Task comments, excluding auto-generated comments (e.g., "Task started," "Task paused," "Task finished").
             - Comments with mentions and their reply status.
-            - Task estimates and actual completion times.
+            - Task estimates and actual completion times Based on the start_End_Day_And_Working_Time this data and check this (elapsedTime,estimate) for..
 
-            2. Peerbie Mentions:
-            - List of mentions in Peerbie posts and comments (excluding system-generated mentions).
-            - Reply status for each mention (whether replied or not).
-            - Time taken to reply to each mention.
+            2. Peerbie Mentions(Posts and Chats)**:
+            - **Post Mentions**:
+                - Mentions received in Peerbie posts or task comments.
+                - Reply status for each mention (replied or not replied).
+                - Time taken to reply to each mention (if applicable).
+            - **Chat Mentions**:
+                - Mentions and replies within Peerbie chats.
+                - Unread mentions or replies that have not been addressed.
+                - Time taken to reply to chat mentions or replies.
 
-            3. Working Hours:
-            - Total hours worked (A) Important*.
-            - Total hours spent on tasks (B) Important*.
+            3. User Working Hours(please fetch this in start_end_day_and_Working_time in this data like (textWorked,textDuration) in this field):
+            - **Total Hours Worked:** Retrieve `textWorked` and `textDuration` from the `start_end_day_and_Working_time` field.
+            - **Time Spent on Tasks:** Calculate task time based on the `elapsedTime` and `estimate` fields.
+            - **Idle Time:** Calculate idle time as:
+                \[ Idle Time = Total Hours Worked - Time Spent on Tasks \]
 
             4. Engagement Metrics:
             - Reactions or likes received for comments made by the employee.
@@ -1874,13 +1909,13 @@ class EndDaySummary( APIViewMixin, APIView):
                 - Example: "A comment on Task X suggests a follow-up with the design team. Consider addressing this tomorrow."
 
             2. Planned vs. Completed Tasks
-            - Compare the list of tasks planned at the start of the day with tasks completed by the end of the day.
+            - Compare the list of tasks planned at the start of the day with tasks completed by the end of the day (start_end_day_and_Working_time data for this).
             - Insights:
                 - Highlight the percentage of planned tasks completed.
                 - Note any planned tasks that were not started or completed.
                 - Example: "You completed 70% of your planned tasks today. Tasks Y and Z are still pending."
 
-            3. Task Completion Percentage
+            3. Task Completion Percentage(To find this start_end_day_and_Working_time and tasks for this data)
             - Calculate the percentage of all tasks (planned and unplanned) completed for the day:
                 \[ Task Completion Percentage = (Completed Tasks ÷ Total Tasks) × 100 \]
             - Highlight the number of overdue tasks and their proportion.
@@ -1899,15 +1934,16 @@ class EndDaySummary( APIViewMixin, APIView):
             - Insights:
                 - Highlight tasks with significant deviations.
                 - Example: "Task X took 5 hours instead of the estimated 3 hours, indicating potential scope issues."
-
+                
             6. Responsiveness and Peerbie Mentions
-            - Timeliness:
-                - Calculate the average response time for mentions in Peerbie posts or comments.
-                - Highlight if response times are slow.
-                - Example: "You replied to mentions within an average of 3 hours today."
-            - Forgotten Mentions:
-                - Identify any mentions in Peerbie posts or comments that were not replied to (forgotten mentions).
-                - Example: "You missed replying to a mention on Post Y."
+            - **Post Mentions**:
+                - Identify mentions that were replied to and those that were missed (forgotten mentions).
+                - Calculate average response time for mentions in posts or task comments.
+                - Provide the content of unread mentions, ensuring the employee is aware of the messages that require attention.
+            - **Chat Mentions**:
+                - Identify unread mentions and replies within Peerbie chats.
+                - Calculate response time for chat mentions and highlight delays.
+                - Provide the content of unread mentions or replies in chats for better context.
 
             7. Quality of Responses
             - Analyze reactions or likes received for the employees comments.
@@ -1929,12 +1965,18 @@ class EndDaySummary( APIViewMixin, APIView):
             - Avoid including raw data unless it strongly supports a key point or trend.
             - Focus on trends, patterns, and actionable insights rather than exhaustive details.
             - Ensure the summary is concise, structured, and easy to read, with headings for each section.
+            - Use structured headings and a professional tone.
             - Make sure to analyze and correct the task information, create an accurate task summary, and remove any duplicate tasks from the todos details fields.
 
-            Take a deep breath and work on this problem step-by-step and analysis this json data and create the response based on prompt requirement and do not write this Based on the provided JSON data . 
+            Take a deep breath and work on this problem step-by-step and analysis this json data and create the response based on prompt requirement and do not write this Based on the provided JSON data .
+            Note: Please analyze all the data and create the following fields:
+            Start Day Task: Based on the start_End_Day_And_Working_Time field and check the label for verification.
+            End Day Task: Based on the start_End_Day_And_Working_Time field and check the label for verification.
+            Working Time: Based on the start_End_Day_And_Working_Time field and check the label for verification like (textWorked,textDuration).
+            Additionally, calculate the Total Task based on the Start Day Task and the tasks field. Ensure that duplicate tasks are not counted.
             This is following JSON data: {end_day_data}
             """
-            session_id = request.GET.get("SessionId", None)
+            session_id = request.GET.get("SessionId", None) 
             payload = {"Text": Prompt_daily_summary, 
                        "DomainName": domain_name,
                        "SessionId": session_id
@@ -1947,4 +1989,353 @@ class EndDaySummary( APIViewMixin, APIView):
             return Response(result, status=response.status_code)
         except Post.DoesNotExist:
             return Response({"error": "Data not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    def fetch_data_from_api(self,url, api_key):
+        try:
+            token = self.request.auth
+            headers = {
+                "accept": "application/json, text/plain, */*",
+                "authorization": f"Bearer {token}",
+                "content-type": "application/json",
+            }
+            response = requests.get(url, headers=headers)
+
+            if response.status_code == 200:
+                return response.json()
+            else:
+                print(f"Error fetching data from {url}: {response.status_code} - {response.text}")
+                return None
+        except requests.exceptions.RequestException as e:
+            raise ValueError(f"API request failed: {e}")
         
+        
+class CreateApplicationAPIView(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request,network_uid):
+        """
+        API endpoint to Ai Create Application.
+        """
+
+        if not network_uid:
+            return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+        network = get_object_or_404(Network, uid=network_uid)
+
+        user = request.user
+        if not user.is_authenticated:
+            raise ErrorCredentials()
+
+        member = Member.objects.filter(network=network, user=user).first()
+        if not member:
+            raise ErrorPermissions()
+
+        if not network.ai_enabled:
+            return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
+        
+        ai_conf = network.ai_conf
+        api_key = ai_conf.get("api_key")
+        domain_name = ai_conf.get("domain_name")
+        if not api_key:
+            return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+        
+        payload = request.data
+        title = payload.get("title", "Unnamed title")
+        description = payload.get("description", "Unnamed description")
+
+        if not title or not description:
+            return Response({"error": "title and description are missing."}, status=status.HTTP_400_BAD_REQUEST)
+        
+        Prompt_generic_cf = f"""
+        You are Peerbie AI, a workflow automation assistant with expertise in creating detailed and professional workflows. 
+        Your task is to process minimal input data to generate a comprehensive Custom Workflow (CF) for direct implementation within the Peerbie system. 
+        Using only the **CF Name = {title}** and **CF Description = {description}**, design a fully detailed workflow that includes form design, a mandatory starting state, comprehensive states with relationship-based positioning, and multi-directional triggers. 
+        Validate the workflow output before providing it to the user to ensure it meets all the rules and guidelines.
+        Important* = Please create the only Use-full inforamtion and use the same formed for all time and also not create any other informations and start with proper json formetd.
+
+        ---
+
+        ### **Rules and Guidelines**:
+
+        #### **1. Mandatory Starting State: 'New'**
+        - All workflows **must start with the 'New' state**:
+        - **State Name**: "New" (The name cannot be changed and must always remain "New").
+        - **State Color**: #ADD8E6 (light blue, fixed color for consistency).
+        - **From**: For triggers involving the "New" state, the `from` field must always be `"New"`.
+        - **Position**:
+            - `top: 240px`
+            - `left: 40px`
+        - The "New" state represents the entry point into the workflow and is required for all workflows.
+
+        ---
+
+        #### **2. State Definition Rules**:
+        - Define additional states for positive, neutral, and negative outcomes:
+        - **Positive**: Represent progress or success (e.g., "In Progress", "Completed").
+        - **Neutral**: Represent intermediate stages or pending conditions (e.g., "Under Review").
+        - **Negative**: Handle rejections, failures, or cancellations (e.g., "Rejected", "Cancelled").
+        - Each state must include:
+        - **State Name**: A unique and descriptive name (excluding the "New" state, which is mandatory and fixed).
+        - **State Color**: Hex code for visual distinction.
+        - **Actions**: Allowed actions (`create-tasks`, `notification`, `archive`, `delete`).
+        - **Position**:
+            - Assign `top` and `left` values based on relationship-based positioning rules.
+            - Ensure **minimum 80px spacing** between states in **all directions**.
+
+        ---
+
+        #### **3. State Positioning Rules (Minimum Spacing of 80px)**:
+        - **Horizontal (left)**:
+        - Child states (`to`) of the same parent (`from`) must have their `left` value incremented by **200px** from the parent's `left` value.
+        - **Vertical (top)**:
+        - Child states are distributed vertically around their parent state:
+            - Positive states (e.g., `"Won"`) appear **above** the parent state.
+            - Negative states (e.g., `"Lost"`) appear **below** the parent state.
+        - Maintain a **minimum vertical spacing of 80px** between child states.
+        - **Global Margin Rule**:
+        - Regardless of relationship or direction, ensure that no two states overlap or are spaced closer than **80px** in any direction.
+
+        ---
+
+        #### **4. Single Trigger per Originating State**:
+        - Each state (`from`) must appear **only once** across all triggers.
+        - If multiple transitions exist from the same `from` state, consolidate them into a **single trigger** with multiple destinations (`to`).
+        - Example:
+        - ✅ Allowed:
+            ```json
+            {{
+            "trigger_name": "manage-lead",
+            "from": "New",
+            "to": ["Contacted", "Disqualified"]
+            }}
+            ```
+        - ❌ Not Allowed:
+            ```json
+            {{
+            "trigger_name": "contact-lead",
+            "from": "New",
+            "to": ["Contacted"]
+            }},
+            {{
+            "trigger_name": "disqualify-lead",
+            "from": "New",
+            "to": ["Disqualified"]
+            }}
+            ```
+
+        ---
+
+        #### **5. Validation Logic (Test Section)**:
+        Before providing the output to the user:
+        1. Validate that:
+        - The "New" state is always the first state with `"from": "New"`.
+        - The "New" state cannot be renamed or moved from its starting position.
+        - **Each state appears only once as a `from` value** in the triggers.
+        - There are no duplicate triggers for a single originating state.
+        2. Ensure proper formatting rules for field names and actions:
+        - **Field Name**: Use proper capitalization with spaces (e.g., `"Contact Info"`).
+        - **Field Types**: Lowercase with underscores (e.g., `"multi_line_text"`).
+        - **Action Names**: Lowercase with hyphens (e.g., `"create-tasks"`).
+
+        ---
+
+        ### **Field Type Rules and Options**:
+        1. **Allowed Field Types**:
+        - `"field_type": "text"`
+        - `"field_type": "multi_line_text"`
+        - `"field_type": "single_select"`
+        - `"field_type": "multi_select"`
+        - `"field_type": "email"`
+        - `"field_type": "number"`
+        - `"field_type": "date"`
+        - `"field_type": "attachment"`
+
+        2. **Special Rules for `multi_select` and `single_select`**:
+        - Both `multi_select` and `single_select` must include an `"options"` array:
+            - Example:
+            ```json
+            {{
+                "field_name": "Priority",
+                "field_type": "single_select",
+                "required": true,
+                "options": ["High", "Medium", "Low"]
+            }}
+            ```
+
+        3. **Attachment Field Rules**:
+        - Fields with `"field_type": "attachment"` must specify `"attachment_type"`:
+            - Allowed values: `"documents"` or `"image"`.
+            - Example:
+            ```json
+            {{
+                "field_name": "Project Plan",
+                "field_type": "attachment",
+                "attachment_type": "documents",
+                "required": true
+            }}
+            ```
+
+        ---
+
+        ### **Workflow Components to Generate**:
+
+        #### **1. Form Design**:
+        - Design the form required for item creation.
+        - Infer fields dynamically from the CF Description.
+        - Include detailed fields marked as **required** or **optional**.
+        - Each field must include:
+        - **field_name**: The label displayed to the user for the field (e.g., "Contact Info").
+        - **field_type**: The type of the field (e.g., text, multi_line_text, etc.).
+        - **required**: Boolean indicating whether the field is required or optional.
+        - For `multi_select` and `single_select`, include `"options"` where applicable.
+        - For `attachment`, include `"attachment_type"` where applicable.
+
+        ---
+
+        #### **2. States Definition**:
+        - Start with the mandatory "New" state.
+        - Define additional states for positive, neutral, and negative outcomes.
+        - Assign `top` and `left` values based on relationship-based positioning rules and ensure a minimum spacing of **80px** between all states.
+
+        ---
+
+        #### **3. Triggers Definition**:
+        - Define a single trigger for each originating state, ensuring **each state appears only once as a `from` value**.
+        - Each trigger must include:
+        - **Trigger Name**: A descriptive name.
+        - **From**: Use `"New"` for the initial trigger from the "New" state. For other states, include the originating state name.
+        - **To**: One or more destination states.
+        - **Additional Fields**: Optional form fields for data collection during transitions.  
+            - Each field must include:
+            - **field_name**: The label displayed to the user for the field (e.g., "Reason for Cancellation").
+            - **field_type**: The type of the field (e.g., text, multi_line_text, etc.).
+            - **required**: Boolean indicating whether the field is required or optional.
+            - Include `"options"` for `multi_select` and `single_select` fields if applicable.
+            - Include `"attachment_type"` for `attachment` fields where applicable.
+
+        ---
+
+        Take a deep breath and work on this problem step-by-step.
+
+        For your reference, I have also sent an output example for reference only. I need the output formatted in this way.
+
+        {{
+
+        "cf_name": "Sales Pipeline Management",
+        "cf_description": "A workflow to streamline sales processes, from lead acquisition to deal closure. Track lead progress, manage sales stages, and enhance collaboration with clear task assignments and notifications.",
+        "form_design": [
+            {{
+            "field_name": "Lead Name",
+            "field_type": "text",
+            "required": true
+            }},
+            {{
+            "field_name": "Contact Info",
+            "field_type": "multi_line_text",
+            "required": true
+            }},
+            {{
+            "field_name": "Lead Source",
+            "field_type": "single_select",
+            "required": true,
+            "options": ["Website", "Referral", "Social Media", "Cold Call"]
+            }},
+            {{
+            "field_name": "Priority",
+            "field_type": "single_select",
+            "required": true,
+            "options": ["High", "Medium", "Low"]
+            }},
+            {{
+            "field_name": "Status Notes",
+            "field_type": "multi_line_text",
+            "required": false
+            }},
+            {{
+            "field_name": "Expected Closure Date",
+            "field_type": "date",
+            "required": false
+            }}
+        ],
+        "states": [
+            {{
+            "state_name": "New",
+            "state_color": "#ADD8E6",
+            "top": 240,
+            "left": 40,
+            "actions": []
+            }},
+            {{
+            "state_name": "Contacted",
+            "state_color": "#FFD700",
+            "top": 240,
+            "left": 240,
+            "actions": ["notification", "create-tasks"]
+            }},
+            {{
+            "state_name": "Qualified",
+            "state_color": "#32CD32",
+            "top": 160,
+            "left": 440,
+            "actions": ["notification"]
+            }},
+            {{
+            "state_name": "Unqualified",
+            "state_color": "#FFA07A",
+            "top": 320,
+            "left": 440,
+            "actions": ["delete"]
+            }},
+            {{
+            "state_name": "Closed - Won",
+            "state_color": "#006400",
+            "top": 120,
+            "left": 640,
+            "actions": ["archive"]
+            }},
+            {{
+            "state_name": "Closed - Lost",
+            "state_color": "#FF6347",
+            "top": 280,
+            "left": 640,
+            "actions": ["delete"]
+            }}
+        ],
+        "triggers": [
+            {{
+            "trigger_name": "Contact Lead",
+            "from": "New",
+            "to": ["Contacted"]
+            }},
+            {{
+            "trigger_name": "Qualify Lead",
+            "from": "Contacted",
+            "to": ["Qualified", "Unqualified"]
+            }},
+            {{
+            "trigger_name": "Close Deal",
+            "from": "Qualified",
+            "to": ["Closed - Won", "Closed - Lost"]
+            }}
+        ]
+        }}
+
+        """
+
+        session_id = request.GET.get("SessionId", None)
+        payload = {"Text": Prompt_generic_cf, 
+                    "DomainName": domain_name,
+                    "SessionId": session_id
+                    }
+        
+        ai_response = self.send_message(payload,api_key)
+  
+        try:
+            ai_generated_data = json.loads(ai_response.json()['ai_message'])
+            app = CustomApp.objects.create_from_ai(self.request.user, network, ai_generated_data)
+            app.share_url = generate_branch_io_share_url(app)
+            app.save()
+        except Exception as e:
+            print(f"Error creating App from AI : {e}")
+            return Response({"error": "Error in creating the app"}, status=status.HTTP_400_BAD_REQUEST)
+        serializer = AppSerializer(app)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)

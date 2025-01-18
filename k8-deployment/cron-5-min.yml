@@ -24,15 +24,20 @@ spec:
                 - name: google-cloud-key
                   mountPath: /var/run/secrets/kubernetes.io/serviceaccount
                   readOnly: true
-            env:
-            - name: GOOGLE_APPLICATION_CREDENTIALS
-              value: /var/run/secrets/kubernetes.io/serviceaccount/token # Important for some SDKs
+
             envFrom:
             - secretRef:
                 name: peerbie-secret
-            -secretRef:
+            - secretRef:
                 name: peerbie-db-secret
-            imagePullPolicy: Always
+            imagePullPolicy: IfNotPresent
+            resources:
+              limits:
+                memory: 3Gi
+                cpu: 1000m
+              requests:
+                cpu: 500m
+                memory: 2Gi
             command:
               - python
               - manage.py
@@ -56,6 +61,8 @@ spec:
                     path: token
                     expirationSeconds: 3600 #adjust as needed
       backoffLimit: 1
+      ttlSecondsAfterFinished: 360
 
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 1
+  

@@ -1,29 +1,16 @@
-
-# from multiprocessing import Pool
-# import subprocess
-
-# def run_command(command):
-#     subprocess.run(["python", "manage.py", command])
-
-# commands = [
-#     "created_todolist_posts", "create_repeated_todos", 
-#     "create_or_update_todo_report", "process_visited_logs",
-#     "update_product_indicator"
-#     ]
-
-# with Pool(processes=len(commands)) as pool:
-#     pool.map(run_command, commands)
-
-
+from concurrent.futures import ThreadPoolExecutor
+from django.core.management.base import BaseCommand
 from django.core.management import call_command
-
 
 commands = [
     "send_reminders", "created_todolist_posts", "create_repeated_todos", 
     "create_or_update_todo_report", "process_visited_logs",
-    "update_product_indicator"
-    ]
+    # "update_product_indicator"
+]
 
+class Command(BaseCommand):
+    """Command baseclass."""
 
-for command in commands:
-    call_command(command)
+    def handle(self, *args, **kwargs):
+        with ThreadPoolExecutor(max_workers=len(commands)) as executor:
+            executor.map(call_command, commands)

@@ -293,16 +293,20 @@ class BaseView(generics.GenericAPIView):
         """
         # Performs device logging
 
-        try:
-            user = self.user if self.user and self.user.is_authenticated else None
-            Logger.log(self, user=user)
-        except:
+        # Restricting device logs to for limited urls to avoid celery loads
+        # Remove it, if it create issues
+        if request.resolver_match.url_name in ["user-networks-root", "networks-detail" , "network-posts"]:
+
             try:
-                if request.user:
-                    user = request.user
-                    Logger.log(self, user=user)
+                user = self.user if self.user and self.user.is_authenticated else None
+                Logger.log(self, user=user)
             except:
-                pass
+                try:
+                    if request.user:
+                        user = request.user
+                        Logger.log(self, user=user)
+                except:
+                    pass
 
 
         return super(BaseView, self).finalize_response(

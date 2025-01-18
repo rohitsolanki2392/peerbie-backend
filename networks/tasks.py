@@ -814,7 +814,7 @@ def refresh_todo_feed_cache(network_id, member_id):
     )
     network = Network.objects.get(uid=network_id)
     three_months = datetime.now() - timedelta(days=90)
-    today = date.today()
+    today = datetime.today()
 
     todo_queryset = (
         ToDo.objects.filter(network=network, created__gte=three_months)
@@ -1041,12 +1041,12 @@ def refresh_project_feed_cache(network_id, member_id):
     network = Network.objects.get(uid=network_id)
 
     archived_projects = (
-        Project.archived_objects.filter(network=network, visible_users__id=member.user.id)
+        Project.archived_objects.filter(network=network, visible_users__in=member.user.id)
         .select_related("user", "user__profile", "user__profile__image", "channel")
         .distinct()
     )
     projects = (
-        Project.active_objects.filter(network=network, visible_users__id=member.user.id)
+        Project.active_objects.filter(network=network, visible_users__in=member.user.id)
         .select_related("user", "user__profile", "user__profile__image", "channel")
         .distinct()
     )

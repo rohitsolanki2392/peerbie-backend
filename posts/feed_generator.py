@@ -43,5 +43,5 @@ class FeedGenerator:
         for member in self.members:
             print(f"Cache posts for member {member.user.first_name}")
             refresh_post_feed_cache_task.delay(str(self.network.uid), str(member.uid))
-            refresh_project_feed_cache_task.delay(str(self.network.uid), str(member.uid))
-            refresh_todo_feed_cache_task.delay(str(self.network.uid), str(member.uid))
+            # refresh_project_feed_cache_task.delay(str(self.network.uid), str(member.uid))
+            # refresh_todo_feed_cache_task.delay(str(self.network.uid), str(member.uid))

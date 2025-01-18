@@ -673,7 +673,7 @@ EXCEPTION_URL_NAMES = [
 ]
 
 
-SLAVE_DB_NAME = "proxy_slave"
+SLAVE_DB_NAME = "reportdb"
 
 
 MONGO_USER = os.getenv("MONGO_USER")
@@ -723,7 +723,7 @@ INTERNAL_IPS = os.getenv("INTERNAL_IPS", "127.0.0.1").split(",")
 
 MEDIA_ROOT = os.path.join(BASE_DIR, "uploads")
 
-MEDIA_URL = os.getenv("MEDIA_URL", "https://media.peerbie.com")
+MEDIA_URL = os.getenv("MEDIA_URL", "https://media.peerbie.com/")
 IS_DOCKER_ENV = 1
 
 if IS_DOCKER_ENV:

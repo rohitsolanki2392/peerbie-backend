@@ -141,7 +141,7 @@ class Upload(models.Model):
         quoted_path = quote(self.path)
 
         if not str(quoted_path).startswith("uploads"):
-            return os.path.join(f"{UPLOADS_URL}/uploads/", quoted_path)
+            return os.path.join(f"{UPLOADS_URL}uploads/", quoted_path)
         return os.path.join(UPLOADS_URL, quoted_path)
 
     #

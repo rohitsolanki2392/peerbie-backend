@@ -25,7 +25,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from utils.datastructures.hashpath import HashPathStorage
 from utils.datastructures.gcp_storage import GCPStorage
 
-from easy_thumbnails.files import get_thumbnailer
+from utils.thumbnailer import get_thumbnailer
 
 # from  easy_thumbnails.exceptions import InvalidImageFormatError
 # from api.interfaces import ISerializable
@@ -124,7 +124,7 @@ class Upload(models.Model):
             "url": self.url,
             "owner": self.owner.username,
             "type": self.content_type,
-            "thumbnails": self._gen_thumbnails(),
+            "thumbnails": self.get_thumbnails,
             "sizes": self.sizes,
             "name": self.name,
             "created": str(self.created),
@@ -170,13 +170,24 @@ class Upload(models.Model):
     @property
     def get_sizes(self):
         return self.sizes
+    
+    @property
+    def get_thumbnails(self):
+        thumbnails = {}
+        for size in THUMBNAIL_SIZES:
+            thumbnails[size] = self.get_thumbnail_name(size)
+        return thumbnails
+
+    def get_thumbnail_name(self, size):
+        return f"{settings.MEDIA_URL}/uploads/thumbnails/{self.path.split('/')[-1]}_{size}x{size}.jpg"
 
     def _gen_thumbnails(self, edge_color=None):
         """Returns a dictionary of thumbnails"""
         thumbnails = {}
         _path = self.full_path
         if settings.IS_DOCKER_ENV:
-            thumbnailer = get_thumbnailer(GCPStorage(), self.path)
+            file_path = f"uploads/{self.path}" if not str(self.path).startswith("uploads") else self.path
+            thumbnailer = get_thumbnailer(GCPStorage(), file_path)
         else:
             thumbnailer = get_thumbnailer(_path)
         thumbnail_options = {"crop": True}
@@ -184,9 +195,8 @@ class Upload(models.Model):
             thumbnail_options.update({"size": (size, size)})
             try:
                 if settings.IS_DOCKER_ENV:
-                    rel_name = thumbnailer.get_thumbnail(thumbnail_options).url.split(
-                        "?"
-                    )[0]
+                    thumbnailer.get_thumbnail(thumbnail_options)
+                    rel_name = self.get_thumbnail_name(size)
                 else:
                     rel_name = thumbnailer.get_thumbnail(thumbnail_options).url.split(
                         MEDIA_ROOT

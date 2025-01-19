@@ -733,7 +733,8 @@ if IS_DOCKER_ENV:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     THUMBNAIL_DEFAULT_STORAGE = os.getenv("DEFAULT_FILE_STORAGE", "utils.datastructures.gcp_storage.GCPStorage")
     GS_CREDENTIALS = os.environ.get("GS_CREDENTIALS")
-
+    THUMBNAIL_BASEDIR = 'thumbnails'
+    
 THUMBNAIL_SIZES = [112, 120]
 THUMBNAIL_MEDIA_ROOT = ""
 

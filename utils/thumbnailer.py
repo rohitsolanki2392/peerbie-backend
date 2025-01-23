@@ -1,18 +1,17 @@
 import os
 import os
 
-from django.core.files.base import File, ContentFile
+from django.core.files.base import File
 from django.core.files.storage import (
     default_storage, Storage)
-from django.db.models.fields.files import ImageFieldFile, FieldFile
+from django.db.models.fields.files import FieldFile
 
 from easy_thumbnails.files import Thumbnailer, ThumbnailerFieldFile
-from easy_thumbnails import utils
+from django.utils.module_loading import import_string
 
 
 class PeerbieThumbnailer(Thumbnailer):
-    def get_thumbnail_name(self, thumbnail_options, transparent=False,
-                           high_resolution=False):
+    def get_thumbnail_name(self, thumbnail_options, transparent=False):
         """
         Return a thumbnail filename for the given ``thumbnail_options``
         dictionary and ``source_name`` (which defaults to the File's ``name``
@@ -20,11 +19,10 @@ class PeerbieThumbnailer(Thumbnailer):
         """
         thumbnail_options = self.get_options(thumbnail_options)
         path, source_filename = os.path.split(self.name)
-        source_extension = os.path.splitext(source_filename)[1][1:]
+        source_extension = os.path.splitext(source_filename)[1][1:].lower()
         preserve_extensions = self.thumbnail_preserve_extensions
-        if preserve_extensions and (
-                preserve_extensions is True or
-                source_extension.lower() in preserve_extensions):
+        if preserve_extensions is True or isinstance(preserve_extensions, (list, tuple)) and \
+                source_extension in preserve_extensions:
             extension = source_extension
         elif transparent:
             extension = self.thumbnail_transparency_extension
@@ -35,12 +33,12 @@ class PeerbieThumbnailer(Thumbnailer):
         prepared_opts = thumbnail_options.prepared_options()
         opts_text = '_'.join(prepared_opts)
 
-        data = {'opts': opts_text}
-        basedir = self.thumbnail_basedir % data
-        subdir = self.thumbnail_subdir % data
+        # data = {'opts': opts_text}
+        # basedir = self.thumbnail_basedir % data
+        # subdir = self.thumbnail_subdir % data
 
         if isinstance(self.thumbnail_namer, str):
-            namer_func = utils.dynamic_import(self.thumbnail_namer)
+            namer_func = import_string(self.thumbnail_namer)
         else:
             namer_func = self.thumbnail_namer
         filename = namer_func(
@@ -50,10 +48,7 @@ class PeerbieThumbnailer(Thumbnailer):
             thumbnail_options=thumbnail_options,
             prepared_options=prepared_opts,
         )
-        if high_resolution:
-            filename = self.thumbnail_highres_infix.join(
-                os.path.splitext(filename))
-        filename = '%s%s' % (self.thumbnail_prefix, filename)
+        filename = '{}{}'.format(self.thumbnail_prefix, filename)
         filename, sizes, extention = filename.split('.')
         final_file_name = f"uploads/thumbnails/{filename}_{sizes.split('_')[0]}.{extention}"
         print(final_file_name)

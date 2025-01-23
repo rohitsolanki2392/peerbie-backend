@@ -194,20 +194,10 @@ class Upload(models.Model):
         for size in THUMBNAIL_SIZES:
             thumbnail_options.update({"size": (size, size)})
             try:
-                if settings.IS_DOCKER_ENV:
-                    thumbnailer.get_thumbnail(thumbnail_options)
-                    rel_name = self.get_thumbnail_name(size)
-                else:
-                    rel_name = thumbnailer.get_thumbnail(thumbnail_options).url.split(
-                        MEDIA_ROOT
-                    )[1]
-                thumbnails[size] = rel_name
+                thumbnailer.get_thumbnail(thumbnail_options)
             except:
-                thumbnails[size] = None
-        # manager = ThumbnailManager(self.full_path, THUMBNAIL_SIZES, MEDIA_ROOT, edge_color)
-        # result = {}
-        # for size, rel_name in manager.thumbnails.items():
-        #     result[str(size)] = os.path.join(UPLOADS_URL, rel_name)
+                pass
+            thumbnails[size] = None
 
         return thumbnails
 

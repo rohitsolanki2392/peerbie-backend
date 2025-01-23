@@ -37,11 +37,11 @@ spec:
               key: RABBITMQ_ERLANG_COOKIE
         resources:
           limits:
-            memory: 1024Mi
-            cpu: 1000m
+            memory: 4Gi
+            cpu: "2000m"
           requests:
-            cpu: 1000m
-            memory: 1024Mi
+            cpu: "2000m"
+            memory: 3Gi
           # ... other container settings
         volumeMounts:
         - name: rabbitmq-data

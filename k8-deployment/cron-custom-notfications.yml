@@ -35,7 +35,7 @@ spec:
                 memory: 3Gi
                 cpu: 1000m
               requests:
-                cpu: 500m
+                cpu: "1000m"
                 memory: 2Gi
             command:
               - python

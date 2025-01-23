@@ -33,9 +33,9 @@ spec:
             resources:
               limits:
                 memory: 4Gi
-                cpu: 2000m
+                cpu: "2000m"
               requests:
-                cpu: 500m
+                cpu: "1000m"
                 memory: 2Gi
             command:
               - python

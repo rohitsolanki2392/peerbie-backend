@@ -38,15 +38,15 @@ spec:
             name: peerbie-secret
         - secretRef:
             name: peerbie-db-secret
-        imagePullPolicy: Always
+        imagePullPolicy: IfNotPresent
         command: ["celery"]
         args: ["-A", "peerbie", "worker", "--loglevel=info"]
         resources:
           limits:
             memory: 3Gi
-            cpu: 1000m
+            cpu: 3000m
           requests:
-            cpu: 1000m
+            cpu: 2000m
             memory: 2Gi
       # imagePullSecrets:
       # - name: peerbieregsec

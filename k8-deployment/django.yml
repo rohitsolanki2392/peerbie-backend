@@ -5,7 +5,7 @@ metadata:
   namespace: peerbie-prod
   name: peerbie
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: peerbie
@@ -14,9 +14,10 @@ spec:
       labels:
         app: peerbie
     spec:
+      serviceAccountName: peerbie-gcr-sa
       containers:
       - name: app
-        image: europe-west3-docker.pkg.dev/sage-nucleus-347914/peerbie-cr/peerbie-prod:v1
+        image: europe-west3-docker.pkg.dev/sage-nucleus-347914/peerbie-cr/peerbie-prod:v1.8.3
         volumeMounts:
             - name: firebase-volume
               mountPath: /home/user/peerbie-firebase-adminsdk.json
@@ -44,11 +45,11 @@ spec:
           periodSeconds: 10
         resources:
           limits:
-            memory: 4Gi
-            cpu: 2000m
+            memory: 8Gi
+            cpu: 4000m
           requests:
-            cpu: 1000m
-            memory: 3Gi
+            cpu: 3000m
+            memory: 6Gi
         ports:
         - containerPort: 8000
           name: api-port
@@ -71,26 +72,19 @@ spec:
                 path: token
                 expirationSeconds: 3600 #adjust as needed
 
-# ---
-# apiVersion: v1
-# kind: Secret
-# metadata:
-#   namespace: peerbie-prod
-#   name: peerbie-secret
 
-# stringData:
-#   ALLOWED_HOSTS: vALLOWED_HOSTS
-#   CACHE_LOC: vCACHE_LOC
-#   CELERY_BROKER_URL: vCELERY_BROKER_URL
-#   CSRF_COOKIE_SECURE: vCSRF_COOKIE_SECURE
-#   DEBUG: vDEBUG
-#   IS_DOCKER_ENV: vIS_DOCKER_ENV
-#   DEFAULT_FILE_STORAGE: vDEFAULT_FILE_STORAGE
-#   BUCKET_NAME: vBUCKET_NAME
-#   MONGO_DB_NAME: vMONGO_DB_NAME
-#   MONGO_HOST: vMONGO_HOST
-#   MONGO_PWD: vMONGO_PWD
-#   MONGO_USER: vMONGO_USER
-#   SECURE_SSL_REDIRECT: vSECURE_SSL_REDIRECT
-#   SESSION_COOKIE_SECURE: vSESSION_COOKIE_SECURE
-#   STAGING: vSTAGING
+---
+# Auto scaling
+apiVersion: autoscaling/v1
+kind: HorizontalPodAutoscaler
+metadata:
+  namespace: peerbie-prod
+  name: peerbie-api
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: peerbie
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 40

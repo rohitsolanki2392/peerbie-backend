@@ -431,7 +431,7 @@ def update_device_badge_count(data):
     Device.objects.filter(udid=udid).update(badge_count=0)
     device = Device.objects.filter(token=token, udid=udid).first()
     username = data.get("username")
-    user = User.objects.get(username=username)
+    user = Profile.objects.get(uid=username).user
     update_last_login(None, user)
     if not device:
         device = Device.retrieve(os, udid, token, user, user.email, None, None)

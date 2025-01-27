@@ -34,7 +34,7 @@ metadata:
     # service.beta.kubernetes.io/linode-loadbalancer-default-proxy-protocol: "v1"
 spec:
   selector:
-    app:  
+    app: peerbie-prod-media
   ports:
     - name: http
       protocol: TCP

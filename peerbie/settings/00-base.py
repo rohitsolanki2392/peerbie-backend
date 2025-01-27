@@ -3,16 +3,17 @@ import socket
 import sys
 from datetime import timedelta
 
-import sentry_sdk
+# import sentry_sdk
 from django.utils.translation import ugettext_lazy as _
+from django_replicated.settings import *
 
 # BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/3.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-from sentry_sdk.integrations.celery import CeleryIntegration
-from sentry_sdk.integrations.django import DjangoIntegration
+# from sentry_sdk.integrations.celery import CeleryIntegration
+# from sentry_sdk.integrations.django import DjangoIntegration
 import urllib.parse
 
 
@@ -141,19 +142,48 @@ DATABASES = {
         "NAME": os.getenv("DB_NAME", "peerbiedb"),
         "USER": os.getenv("DB_USER", "peerbie"),  # Not used with sqlite3.
         "PASSWORD": os.getenv("DB_PASSWORD", "qwerty"),  # Not used with sqlite3.
-        "HOST": os.getenv("DB_HOST", "localhost"),
-        "PORT": os.getenv("DB_PORT", "5432"),
+        "HOST": "pgbouncer",
+        "PORT": os.getenv("DB_PORT", "6432"),
     },
     "reportdb": {
         "ENGINE": "django.contrib.gis.db.backends.postgis",
         "NAME": os.getenv("DB_NAME", "peerbiedb"),
         "USER": os.getenv("DB_USER", "peerbie"),  # Not used with sqlite3.
         "PASSWORD": os.getenv("DB_PASSWORD", "qwerty"),  # Not used with sqlite3.
-        "HOST": os.getenv("DB_HOST", "localhost"),
-        "PORT": os.getenv("DB_PORT", "5432"),
+        "HOST": "pgbouncer",
+        "PORT": os.getenv("DB_PORT", "6432"),
     },
 }
 
+HAS_READ_DB = os.getenv("HAS_READ_DB", "1") == "1"
+SLAVE_DB_NAME = "reportdb"
+
+if HAS_READ_DB:
+
+    REPLICATED_DATABASE_SLAVES = ['proxy_slave1', 'proxy_slave2']
+    DATABASE_ROUTERS = ['utils.router.ReplicationRouter']
+    REPLICATED_DATABASE_DOWNTIME = 20
+
+    DATABASES["proxy_slave1"] = {
+        "ENGINE": "django.contrib.gis.db.backends.postgis",
+        "NAME": os.getenv("DB_NAME", "peerbiedb"),
+        "USER": os.getenv("DB_USER", "peerbie"),  # Not used with sqlite3.
+        "PASSWORD": os.getenv("DB_PASSWORD", "qwerty"),  # Not used with sqlite3.
+        "HOST": "pgbouncer-read1",
+        "PORT": os.getenv("DB_PORT", "6432"),
+    }
+    DATABASES["proxy_slave2"] = {
+        "ENGINE": "django.contrib.gis.db.backends.postgis",
+        "NAME": os.getenv("DB_NAME", "peerbiedb"),
+        "USER": os.getenv("DB_USER", "peerbie"),  # Not used with sqlite3.
+        "PASSWORD": os.getenv("DB_PASSWORD", "qwerty"),  # Not used with sqlite3.
+        "HOST": "pgbouncer-read2",
+        "PORT": os.getenv("DB_PORT", "6432"),
+    }
+    MIDDLEWARE += ('django_replicated.middleware.ReplicationMiddleware',)
+    SLAVE_DB_NAME = "proxy_slave1"
+
+    
 REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.LimitOffsetPagination",
     "PAGE_SIZE": 10,
@@ -671,10 +701,6 @@ EXCEPTION_URL_NAMES = [
     "user-networks-root",
     "list-members",
 ]
-
-
-SLAVE_DB_NAME = "reportdb"
-
 
 MONGO_USER = os.getenv("MONGO_USER")
 MONGO_PWD = os.getenv("MONGO_PWD", "test")

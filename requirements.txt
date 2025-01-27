@@ -157,3 +157,4 @@ PyPDF2
 python-docx
 Markdown
 gunicorn
+git+https://github.com/yandex/django_replicated.git

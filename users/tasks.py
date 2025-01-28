@@ -112,19 +112,13 @@ def update_last_seen(content_id, content_type="member"):
 
     if content_type == "member":
         if Member.objects.filter(uid=content_id).exists():
-            member = Member.objects.get(uid=content_id)
-            member.posts_last_seen = datetime.utcnow()
-            member.save()
+            Member.objects.filter(uid=content_id).update(posts_last_seen=datetime.utcnow())
     elif content_type == "profile":
         if Profile.objects.filter(id=content_id).exists():
-            profile = Profile.objects.get(id=content_id)
-            profile.posts_last_seen = datetime.utcnow()
-            profile.save()
+            Profile.objects.filter(id=content_id).update(posts_last_seen=datetime.utcnow())
     elif content_type == "profile_last_seen":
         if Profile.objects.filter(id=content_id).exists():
-            profile = Profile.objects.get(id=content_id)
-            profile.last_seen = datetime.utcnow()
-            profile.save()
+            Profile.objects.filter(id=content_id).update(last_seen=datetime.utcnow())
 
 
 @peerbie_celery.app.task

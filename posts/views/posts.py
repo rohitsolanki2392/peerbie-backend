@@ -947,7 +947,7 @@ class PostForNetworkView(PostListView):
 
                 posts = post_data["data"][offset : limit + offset]
                 for post in posts:
-                    VisitLogger().visited(
+                    VisitLogger().visited( 
                         {
                             "content_type": "Post",
                             "content_uid": post["uid"],

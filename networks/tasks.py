@@ -181,12 +181,9 @@ def verify_member(member_uid):
 def update_notification_last_read(member_uid=None, user_id=None):
     if user_id:
         user = User.objects.get(id=user_id)
-        user.profile.notifications_last_seen = datetime.now()
-        user.profile.save()
+        Profile.objects.filter(user=user).update(notifications_last_seen=datetime.now())
     elif member_uid:
-        member = Member.objects.get(uid=member_uid)
-        member.notifications_last_seen = datetime.now()
-        member.save()
+        Member.objects.filter(uid=member_uid).update(notifications_last_seen=datetime.now())
 
 
 @peerbie_celery.app.task

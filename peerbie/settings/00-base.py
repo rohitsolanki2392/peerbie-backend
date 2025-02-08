@@ -795,3 +795,4 @@ DEFAULT_CF_TEMPLATE_IDS = [
 ]
 
 CHAT_BASE_URL = os.environ.get("CHAT_BASE_URL", "https://chat.peerbie.com")
+PEEBIE_AI_API_KEY = os.environ.get("PEEBIE_AI_API_KEY","_mkAt1oXFmCzd4JdayQpAuUkksuvErS2")

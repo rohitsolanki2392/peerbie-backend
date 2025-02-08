@@ -45,3 +45,4 @@ class MyTwinConversation(models.Model):
 
     def __str__(self):
         return f"Conversation {self.conversation_id}: {self.user_message} -> {self.ai_message}"
+    

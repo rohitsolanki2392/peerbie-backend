@@ -49,6 +49,7 @@ from manageable_apps.forms import AppForm
 from manageable_apps.serializers import (
     AppSerializer,
 )
+from .serializers import PeerbieAiAssistantSerializer,MyTwinConversationSerializer
 from django.conf import settings
 
 PEERBIE_AI_API_KEY = settings.PEEBIE_AI_API_KEY
@@ -2345,7 +2346,7 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
-class PeerbieAIAssistantAPIView(APIView, APIViewMixin):
+class PeerbieAIAssistantAPIView(BaseView, APIViewMixin):
     permission_classes = (IsAuthenticated,)
 
     """
@@ -2393,6 +2394,8 @@ class PeerbieAIAssistantAPIView(APIView, APIViewMixin):
             return Response({"error": "Invalid JSON format."}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    serializer_class = PeerbieAiAssistantSerializer
         
     def get(self, request, username_uid):
         try:
@@ -2401,26 +2404,21 @@ class PeerbieAIAssistantAPIView(APIView, APIViewMixin):
             network_uid = request.GET.get("network_uid")
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
-            network = get_object_or_404(Network, uid=network_uid)    
+            network = get_object_or_404(Network, uid=network_uid)  
+            message_search = request.GET.get("message_search", "").strip()  
             conversations = Peerbie_ai_assistant.objects.filter(user=user_id,network=network).order_by('-created_at')
-            data = [
-                {
-                    "user_message": conv.user_message,
-                    "ai_message": conv.ai_message,
-                    "created_at": conv.created_at,
-                    "conversation_id" : conv.conversation_id
-                }
-                for conv in conversations
-            ]
-
-            return Response({"Peebie_ai_chat": data}, status=status.HTTP_200_OK)
-
+            if message_search:
+                conversations = conversations.filter(
+                    Q(user_message__icontains=message_search) | 
+                    Q(ai_message__icontains=message_search)
+                )
+            return self.paginate(conversations)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
 
 
-class MyTwinAssistantAPIView(APIView,APIViewMixin):
+class MyTwinAssistantAPIView(BaseView,APIViewMixin):
     permission_classes = (IsAuthenticated,)
     """
     AI Chat API that works only if the member has a twin assigned.
@@ -2474,7 +2472,9 @@ class MyTwinAssistantAPIView(APIView,APIViewMixin):
                 return Response({"error": "Failed to get a response from the AI service."}, status=response.status_code)
         except Exception as e:
                 return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
+        
+    serializer_class = MyTwinConversationSerializer
+    
     def get(self, request, member_uid):
 
         try:
@@ -2485,19 +2485,16 @@ class MyTwinAssistantAPIView(APIView,APIViewMixin):
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
             network = get_object_or_404(Network, uid=network_uid)    
-
+            message_search = request.GET.get("message_search", "").strip()
             conversations = MyTwinConversation.objects.filter(network = network, member = member).order_by('-created_at')
-            data = [
-                {
-                    "user_message": conv.user_message,
-                    "ai_message": conv.ai_message,
-                    "created_at": conv.created_at,
-                    "conversation_id": conv.conversation_id
-                }
-                for conv in conversations
-            ]
+            if message_search:
+                conversations = conversations.filter(
+                    Q(user_message__icontains=message_search) | 
+                    Q(ai_message__icontains=message_search)
+                )
+            return self.paginate(conversations)
 
-            return Response({"MyTwin_message_conversations": data}, status=status.HTTP_200_OK)
+            # return Response({"MyTwin_message_conversations": data}, status=status.HTTP_200_OK)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         

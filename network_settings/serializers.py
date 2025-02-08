@@ -139,6 +139,7 @@ class LocationSerializer(BaseModelSerializer):
             "average_rating": obj.average_rating,
             "user_ratings_count": obj.user_ratings_count,
             "checkin_count": self.get_checkin_count(obj),
+            "image_urls": obj.image_urls,
         }
         return data
 

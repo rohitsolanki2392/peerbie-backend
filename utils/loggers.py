@@ -230,8 +230,12 @@ class VisitLogger(MetricLogger):
                 post_visit_list = Post.visited_users.through.objects.bulk_create(
                     data_list
                 )
+                data_list = []
                 for post_visit in post_visit_list.select_related("post"):
-                    refresh_post_cache(post_visit.post)
+                    if post_visit.post.uid not in data_list:
+                        refresh_post_cache(post_visit.post)
+                    else:
+                        data_list.append(post_visit.post.uid)
 
         for comment_id, user_ids in comment_visits.items():
             visited_user_ids = Comment.visited_users.through.objects.filter(

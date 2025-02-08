@@ -65,7 +65,7 @@ from notifications.models import (
 )
 
 from posts.models import Post, Category
-from ..models import Network, Member, ChannelMember, Channel, UserActivityLog
+from ..models import DigitalTwin, Network, Member, ChannelMember, Channel, UserActivityLog
 from network_settings.models import NetworkRole, MemberRole, Role
 from ..forms import NetworkForm, NetworkCreateForm, LocationForm
 
@@ -742,6 +742,17 @@ class NetworkDetailView(BaseView):
                 "points_table_privacy"
             ] += Network.PointsTablePrivacyChoices.EveryOne.as_slugs()
         raise ErrorBadRequest(form.errors)
+
+    def delete(self, request, network_uid):
+        network = self.load_and_check_ownership(network_uid)
+        if network.admin != self.user:
+            raise ErrorPermissions()
+        Member.objects.filter(network=network).delete()
+        Post.objects.filter(network=network).delete()
+        ToDo.objects.filter(network=network).delete()
+        Issue.objects.filter(network=network).delete()
+        network.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class GalleryForNetworkListView(GalleryListView):
@@ -4462,3 +4473,62 @@ class NetworkInvite(BaseView):
         return Response(
             {"success": "email sent successfully"}, status=status.HTTP_200_OK
         )
+
+class AssignDigitalTwin(BaseView):
+
+    def post(self, request, network_uid, member_uid):
+
+        network = get_object_or_404(Network, pk=network_uid)
+        member = get_object_or_404(Member, pk=member_uid)
+
+        if not network.ai_enabled.ENABLED.value == 1:
+            return Response(
+                    {"success": False, "Message": _("Please buy PeerBie AI")}, status=status.HTTP_400_BAD_REQUEST
+                )
+        if DigitalTwin.objects.filter(network=network, member__isnull=True).exists():
+            return Response(
+                    {"success": False, "Message": _("There are no digital twins left")}, status=status.HTTP_400_BAD_REQUEST
+                )
+        
+        # Check if user is either super admin or admin role
+        if not (
+            Member.objects.filter(network=network, type=Member.Types.Admin.value, user=self.user).exists()
+            or network.admin == self.user
+        ):
+            raise ErrorPermissions()
+
+  
+        twin = DigitalTwin.objects.filter(network=network, member__isnull=True).first()
+        member.twin = twin
+        member.save()
+
+        count = DigitalTwin.objects.filter(network=network, member__isnull=True).count()
+        return Response(
+            {"success": True, "twin_left": count}, status=status.HTTP_200_OK
+        )
+
+class UnAssignDigitalTwin(BaseView):
+
+    def post(self, request, network_uid, member_uid):
+
+        network = get_object_or_404(Network, pk=network_uid)
+        member = get_object_or_404(Member, pk=member_uid)
+
+        if not network.ai_enabled.ENABLED.value == 1:
+            return Response(
+                    {"success": False, "Message": _("Please buy PeerBie AI")}, status=status.HTTP_400_BAD_REQUEST
+                )
+        # Check if user is either super admin or admin role
+        if not (
+            Member.objects.filter(network=network, type=Member.Types.Admin.value, user=self.user).exists()
+            or network.admin == self.user
+        ):
+            raise ErrorPermissions()
+  
+        Member.objects.filter(uid=member.uid).update(twin=None)
+
+        count = DigitalTwin.objects.filter(network=network, member__isnull=True).count()
+        return Response(
+            {"success": True, "twin_left": count}, status=status.HTTP_200_OK
+        )
+    

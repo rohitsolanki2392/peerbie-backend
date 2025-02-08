@@ -1,11 +1,13 @@
 from django.urls import path, include
 from ..views.networks import (
+    AssignDigitalTwin,
     NetworkListView,
     NetworkDetailView,
     GalleryForNetworkListView,
     PostCategoryListViewBase,
     NetworksSearchListView,
     NetworksReportView,
+    UnAssignDigitalTwin,
     get_network_report,
     get_user_network_engagement_report,
     NetworkReferalReports,
@@ -31,6 +33,7 @@ from ..views.networks import (
     NetworkCategoryDetailView,
     UserDailyMessageListView,
     NetworkInvite,
+    
 )
 from ..views.members import (
     MembershipListView,
@@ -530,5 +533,15 @@ urlpatterns = [
         "<uuid:network_uid>/get-albato-token/",
         GetAlbatoTokenView.as_view(),
         name="get-albato-token",
+    ),
+    path(
+        "<uuid:network_uid>/members/<member_uid>/assign-twin/",
+        AssignDigitalTwin.as_view(),
+        name="assign-twin",
+    ),
+    path(
+        "<uuid:network_uid>/members/<member_uid>/unassign-twin/",
+        UnAssignDigitalTwin.as_view(),
+        name="unassign-twin",
     ),
 ]

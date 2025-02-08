@@ -15,6 +15,7 @@ from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.template.defaultfilters import slugify
+from django.utils.translation import ugettext as _
 
 from utils.cache.mixins import CacheableMixin
 
@@ -36,6 +37,31 @@ class FolderBaseManager(models.Manager):
 
     def get_queryset(self):
         return super(FolderBaseManager, self).get_queryset()
+
+    def create_llm_collection(self, network):
+        system_user = User.objects.get(username="system")
+        self.create(
+            network=network,
+            visible=True,
+            user=system_user,
+            collaboration=True,
+            name=_("Knowledge Base"),
+            collection_type=Folder.CollectionTypes.LLM_KNOWLEDGE_BASE.value,
+            description=_("Knowledge Base for traning LLM")
+        )
+
+    def create_plm_collection(self, network, user):
+        system_user = User.objects.get(username="system")
+        self.create(
+            network=network,
+            user=system_user,
+            visible=True,
+            custom_privacy=[user.id],
+            collaboration=True,
+            name=_("My Twin Knowledge Base"),
+            collection_type=Folder.CollectionTypes.PLM_KNOWLEDGE_BASE.value,
+            description=_("Knowledge Base for traning Digital Twin")
+        )
 
 
 class FolderManager(models.Manager):
@@ -161,7 +187,9 @@ class Folder(models.Model, CacheableMixin):
         NONE = 0
         FOLDER = 1
         TODOLIST = 2
-
+        LLM_KNOWLEDGE_BASE = 3
+        PLM_KNOWLEDGE_BASE = 4
+        
     active_objects = FolderManager.from_queryset(FolderQuerySet)()
     archived_objects = ArchivedManager.from_queryset(FolderQuerySet)()
     objects = FolderBaseManager.from_queryset(FolderQuerySet)()

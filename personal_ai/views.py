@@ -20,7 +20,7 @@ from users.serializers import ActivityLogSerializer
 from generic.models import Like, Comment
 from posts.serializers import PostSerializer
 from django.contrib.contenttypes.models import ContentType
-from .models import Conversation, Message
+from .models import Conversation, Message,Peerbie_ai_assistant,MyTwinConversation
 from django.contrib.auth.models import User
 from rest_framework.generics import ListAPIView
 from users.models import Profile
@@ -51,8 +51,7 @@ from manageable_apps.serializers import (
 )
 from django.conf import settings
 
-
-# API_KEY = settings.API_KEY
+PEERBIE_AI_API_KEY = settings.PEEBIE_AI_API_KEY
 MM_API_URL = settings.MM_API_URL
 MS_API_URL = settings.MS_API_URL
 AIMS_API_URL = settings.AIMS_API_URL
@@ -89,23 +88,29 @@ class MemoryAPIView(APIView, APIViewMixin):
     permission_classes = (IsAuthenticated,)
     """API endpoint to store text in memory."""
 
-    def post(self, request):
+    def post(self, request,member_uid):
         try:
-            network_uid = request.data.get("network_uid")
-            if not network_uid:
-                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
-            network = get_object_or_404(Network, uid=network_uid)
-            if not network.ai_enabled:
-                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
-            ai_conf = network.ai_conf
+            members = get_object_or_404(Member, uid=member_uid)
+            ai_twin = members.twin
+            if not ai_twin:
+                return Response({"error": "Digital twin not assigned"}, status=status.HTTP_400_BAD_REQUEST)
+            twin_enabled = ai_twin.status
+            if twin_enabled == 0:
+                return Response({"error": "Please buy digital twin."}, status=status.HTTP_400_BAD_REQUEST)
+            elif twin_enabled == 2:
+                return Response({"error": "Pending digital twin."}, status=status.HTTP_400_BAD_REQUEST)
+            ai_conf = ai_twin.ai_conf
             api_key = ai_conf.get("api_key")
-            domain_name = ai_conf.get("domain_name")
-            if not api_key:
-                return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+            domain_name = ai_conf.get("domain")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
             payload["DomainName"] = domain_name
             response = self.send_request(MM_API_URL, payload, api_key)
-            return Response(response.json(), status=response.status_code)
+            if response.status_code == 200:
+                return Response({"message": "Successfully Stored"}, status=status.HTTP_200_OK)
+            else:
+                return Response(response.json(), status=response.status_code)
         except Exception as e:
             return Response(
                 {"error": "Text field is required"},
@@ -116,26 +121,30 @@ class MemoryAPIView(APIView, APIViewMixin):
 class MessageAPIView(APIView, APIViewMixin):
     permission_classes = (IsAuthenticated,)
 
-    def post(self, request):
+    def post(self, request, member_uid):
         """
         API endpoint to send messages.
         """
         try:
-            network_uid = request.data.get("network_uid")
-            if not network_uid:
-                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
-            network = get_object_or_404(Network, uid=network_uid)
-            if not network.ai_enabled:
-                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
-            ai_conf = network.ai_conf
+            members = get_object_or_404(Member, uid=member_uid)
+            ai_twin = members.twin
+            if not ai_twin:
+                return Response({"error": "Digital twin not assigned"}, status=status.HTTP_400_BAD_REQUEST)
+            twin_enabled = ai_twin.status
+            if twin_enabled == 0:
+                return Response({"error": "Please buy digital twin."}, status=status.HTTP_400_BAD_REQUEST)
+            elif twin_enabled == 2:
+                return Response({"error": "Pending digital twin."}, status=status.HTTP_400_BAD_REQUEST)
+            ai_conf = ai_twin.ai_conf
             api_key = ai_conf.get("api_key")
-            domain_name = ai_conf.get("domain_name")
-            if not api_key:
-                return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+            domain_name = ai_conf.get("domain")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
             payload["DomainName"] = domain_name
             response = self.send_request(MS_API_URL, payload, api_key)
-            return Response(response.json(), status=response.status_code)
+            ai_response = response.json().get("ai_message")
+            return Response({"twin_ai_message": ai_response}, status=response.status_code)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         except json.JSONDecodeError as e:
@@ -162,11 +171,9 @@ class AIMessageAPIView(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            domain_name = ai_conf.get("domain_name")
             if not api_key:
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
-            payload["DomainName"] = domain_name
             response = self.send_request(AIMS_API_URL, payload, api_key)
             return Response(response.json(), status=response.status_code)
         except Exception as e:
@@ -185,19 +192,22 @@ class UrlAPIView(APIView, APIViewMixin):
         API endpoint to upload the URL.
     """
 
-    def post(self, request):
+    def post(self, request,member_uid):
         try:
-            network_uid = request.data.get("network_uid")
-            if not network_uid:
-                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
-            network = get_object_or_404(Network, uid=network_uid)
-            if not network.ai_enabled:
-                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
-            ai_conf = network.ai_conf
+            members = get_object_or_404(Member, uid=member_uid)
+            ai_twin = members.twin
+            if not ai_twin:
+                return Response({"error": "Digital twin not assigned"}, status=status.HTTP_400_BAD_REQUEST)
+            twin_enabled = ai_twin.status
+            if twin_enabled == 0:
+                return Response({"error": "Please buy digital twin."}, status=status.HTTP_400_BAD_REQUEST)
+            elif twin_enabled == 2:
+                return Response({"error": "Pending digital twin."}, status=status.HTTP_400_BAD_REQUEST)
+            ai_conf = ai_twin.ai_conf
             api_key = ai_conf.get("api_key")
-            domain_name = ai_conf.get("domain_name")
-            if not api_key:
-                return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+            domain_name = ai_conf.get("domain")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
             payload["DomainName"] = domain_name
             response = self.send_request(UU_API_URL, payload, api_key)
@@ -222,11 +232,9 @@ class SummarizeAPIView(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            domain_name = ai_conf.get("domain_name")
             if not api_key:
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
-            payload["DomainName"] = domain_name
             if payload.get("store", False):
                 response = self.memory_store(payload, api_key)
             else:
@@ -260,11 +268,9 @@ class BetterTextAPIView(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            domain_name = ai_conf.get("domain_name")
             if not api_key:
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
-            payload["DomainName"] = domain_name
             if payload.get("store", False):
                 response = self.memory_store(payload, api_key)
             else:
@@ -297,11 +303,9 @@ class WritePostAPIView(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            domain_name = ai_conf.get("domain_name")
             if not api_key:
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
-            payload["DomainName"] = domain_name
             if payload.get("store", False):
                 response = self.memory_store(payload, api_key)
             else:
@@ -334,11 +338,9 @@ class Project_planAPIView(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            domain_name = ai_conf.get("domain_name")
             if not api_key:
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
-            payload["DomainName"] = domain_name
             current_date = datetime.now().strftime("%Y-%m-%d")
             if "Re_generate_name" in payload:
                 response_text = self.Re_generate_name(payload)
@@ -513,11 +515,9 @@ class Task_planAPIView(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            domain_name = ai_conf.get("domain_name")
             if not api_key:
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
-            payload["DomainName"] = domain_name
             if "Re_generate_name" in payload:
                 response_text = self.re_generate_name(payload)
                 payload["Text"] = response_text
@@ -552,7 +552,7 @@ class Task_planAPIView(APIView, APIViewMixin):
         Output Format:
         Task Name: [Updated name if needed, otherwise keep original]
         Description: [Single concise paragraph describing the task]
-        Critical Subtasks:
+        Critical Subtasks(Only create the subtask not create points):
         1. [First high-impact subtask]
         2. [Second high-impact subtask]
         [2-5 subtasks total]
@@ -614,7 +614,6 @@ class CombinedProjectDataView(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            domain_name = ai_conf.get("domain_name")
             if not api_key:
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
             project = get_object_or_404(
@@ -749,7 +748,7 @@ class CombinedProjectDataView(APIView, APIViewMixin):
             """
 
             session_id = request.GET.get("SessionId", None)
-            payload = {"Text": Prompt_project, "DomainName": domain_name, "SessionId": session_id}
+            payload = {"Text": Prompt_project, "SessionId": session_id}
             response = self.send_message(payload, api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
 
@@ -791,7 +790,6 @@ class CombinedTeamDataView(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            domain_name = ai_conf.get("domain_name")
             if not api_key:
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -949,7 +947,7 @@ class CombinedTeamDataView(APIView, APIViewMixin):
             This is Team Json data : {Team_Data}
             """
             session_id = request.GET.get("SessionId", None)
-            payload = {"Text": Prompt_team_analysis, "DomainName": domain_name, "SessionId": session_id}
+            payload = {"Text": Prompt_team_analysis,"SessionId": session_id}
             response = self.send_message(payload,api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
         except Exception as e:
@@ -987,7 +985,6 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            domain_name = ai_conf.get("domain_name")
             if not api_key:
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -1132,7 +1129,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
             """
 
             session_id = request.GET.get("SessionId", None)
-            payload = {"Text": Prompt_employee_evaluation, "DomainName": domain_name, "SessionId": session_id}
+            payload = {"Text": Prompt_employee_evaluation, "SessionId": session_id}
             response = self.send_message(payload,api_key)
             if response.status_code == 200:
                 return Response({"original_response": response.json()}, status=status.HTTP_200_OK)
@@ -1159,7 +1156,6 @@ class SuggestProjectTask(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            domain_name = ai_conf.get("domain_name")
             if not api_key:
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
             project = get_object_or_404(
@@ -1182,7 +1178,7 @@ class SuggestProjectTask(APIView, APIViewMixin):
             """ + str(
                 project_data
             )
-            payload = {"Text": analysis_project, "DomainName": domain_name}
+            payload = {"Text": analysis_project}
             response = self.send_message(payload, api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
 
@@ -1204,7 +1200,6 @@ class SummarizeProjectDataView(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            domain_name = ai_conf.get("domain_name")
             if not api_key:
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
             project = get_object_or_404(
@@ -1247,7 +1242,7 @@ class SummarizeProjectDataView(APIView, APIViewMixin):
                 """ + str(
                 combined_data
             )
-            payload = {"Text": analysis_project, "DomainName": domain_name}
+            payload = {"Text": analysis_project}
             response = self.send_message(payload, api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
         except Exception as e:
@@ -1260,24 +1255,26 @@ class Createcommentai(APIView, APIViewMixin):
     def post(self, request, post_uid):
         try:
             comment = request.data.get("comment")
-            username = request.data.get("user_name")
-            network_uid = request.data.get("network_uid")
-            if not network_uid:
-                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
-            network = get_object_or_404(Network, uid=network_uid)
-            if not network.ai_enabled:
-                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
-            ai_conf = network.ai_conf
-            api_key = ai_conf.get("api_key")
-            domain_name = ai_conf.get("domain_name")
-            if not api_key:
-                return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
             if not comment:
                 return Response({"error": "comment field is required"}, status=status.HTTP_400_BAD_REQUEST)
+            username = request.data.get("user_name")
+            member_uid = request.data.get("member_uid")
+            members = get_object_or_404(Member, uid=member_uid)
+            ai_twin = members.twin
+            if not ai_twin:
+                return Response({"error": "Digital twin not assigned"}, status=status.HTTP_400_BAD_REQUEST)
+            twin_enabled = ai_twin.status
+            if twin_enabled == 0:
+                return Response({"error": "Please buy digital twin."}, status=status.HTTP_400_BAD_REQUEST)
+            elif twin_enabled == 2:
+                return Response({"error": "Pending digital twin."}, status=status.HTTP_400_BAD_REQUEST)
+            ai_conf = ai_twin.ai_conf
+            api_key = ai_conf.get("api_key")
+            domain_name = ai_conf.get("domain")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
             post = get_object_or_404(Post, uid=post_uid)
-
             serializer = PostSerializer(post)
-
             content_type = ContentType.objects.get_for_model(Post)
             comments = Comment.objects.filter(
                 content_type=content_type, content_uid=post.uid, parent__isnull=True
@@ -1305,16 +1302,13 @@ class Createcommentai(APIView, APIViewMixin):
                 Mike L. (SEO Specialist): Hulusi Is it possible to trim these text inside the board view. In web such long texts can be afforded but in app we don't have that much luxury to include long texts, icons and values. Text may get break in these cases. So I suggest to use short text in this case.
                 Example Output Comment:
                 Valid point about app layout constraints. We'll explore trimming options like ellipsis or character limits to improve readability. I'll discuss this with the team. What's your preferred text length for the app view?
-                Please Use this prompt and create the response on based on this prompt only and do not write this Based on the provided JSON data.
+                Please Use this prompt and create the response on based on this prompt only and do not write this Based on the provided JSON data and generate only userfull reply with small message.
                 """
 
             payload = {"Text": analysis_project, "DomainName": domain_name}
             response = self.send_message(payload, api_key)
-            result = {
-                "original_response": response.json(),
-            }
-
-            return Response(result, status=response.status_code)
+            ai_response = response.json().get("ai_message")
+            return Response({"ai_comment": ai_response}, status=response.status_code)
         except Post.DoesNotExist:
             return Response({"error": "Comment not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -1457,20 +1451,30 @@ class UploadFileMemory(APIView, APIViewMixin):
     permission_classes = (IsAuthenticated,)
     """API endpoint to store the file in he personal ai memory stack"""
 
-    def post(self, request):
+    def post(self, request,member_uid):
         try:
-            network_uid = request.data.get("network_uid")
-            if not network_uid:
-                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
-            network = get_object_or_404(Network, uid=network_uid)
-            if not network.ai_enabled:
-                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
-            files = request.FILES.get("file")
-            payload = request.data.get("message_request")
-            ai_conf = network.ai_conf
+            members = get_object_or_404(Member, uid=member_uid)
+            ai_twin = members.twin
+            if not ai_twin:
+                return Response({"error": "Digital twin not assigned"}, status=status.HTTP_400_BAD_REQUEST)
+            twin_enabled = ai_twin.status
+            if twin_enabled == 0:
+                return Response({"error": "Please buy digital twin."}, status=status.HTTP_400_BAD_REQUEST)
+            elif twin_enabled == 2:
+                return Response({"error": "Pending digital twin."}, status=status.HTTP_400_BAD_REQUEST)
+            ai_conf = ai_twin.ai_conf
             api_key = ai_conf.get("api_key")
-            if not api_key:
-                return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+            domain_name = ai_conf.get("domain")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
+            
+            files = request.FILES.get("file")
+            if not files:
+                return Response({"error": "File is required."}, status=status.HTTP_400_BAD_REQUEST)
+            # payload = request.data.get("message_request")
+            payload = {
+                "DomainName": domain_name
+            }
             response = self.send_to_memory_api(files, payload, api_key)
             return Response(response.json(), status=response.status_code)
         except Exception as e:
@@ -1482,7 +1486,7 @@ class UploadFileMemory(APIView, APIViewMixin):
     def send_to_memory_api(self, files, payload, api_key):
         url = UF_API_URL
         headers = {"x-api-key": api_key}
-        data = {"message_request": payload}
+        data = {"message_request": json.dumps(payload)}
         files = {"file": (files.name, files, files.content_type)}
         response = requests.post(url, headers=headers, data=data, files=files)
         return response
@@ -1491,25 +1495,31 @@ class UploadFileMemory(APIView, APIViewMixin):
 class AskChatGpt(APIView, APIViewMixin):
     permission_classes = (IsAuthenticated,)
 
-    def post(self, request):
+    def post(self, request,member_uid):
         """
         Ask ChatGpt API endpoint to send messages askchatgpt/.
         """
         try:
-            network_uid = request.data.get("network_uid")
-
-            if not network_uid:
-                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
-            network = get_object_or_404(Network, uid=network_uid)
-            if not network.ai_enabled:
-                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
-            ai_conf = network.ai_conf
+            members = get_object_or_404(Member, uid=member_uid)
+            ai_twin = members.twin
+            if not ai_twin:
+                return Response({"error": "Digital twin not assigned"}, status=status.HTTP_400_BAD_REQUEST)
+            twin_enabled = ai_twin.status
+            if twin_enabled == 0:
+                return Response({"error": "Please buy digital twin."}, status=status.HTTP_400_BAD_REQUEST)
+            elif twin_enabled == 2:
+                return Response({"error": "Pending digital twin."}, status=status.HTTP_400_BAD_REQUEST)
+            
+            ai_conf = ai_twin.ai_conf
             api_key = ai_conf.get("api_key")
-            if not api_key:
-                return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+            domain_name = ai_conf.get("domain")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
+            payload["DomainName"] = domain_name
             response = self.send_request(AC_API_URL, payload, api_key)
-            return Response(response.json(), status=response.status_code)
+            ai_response = response.json().get("ai_message")
+            return Response({"Chatgpt": ai_response}, status=response.status_code)
         except Exception as e:
             return Response(
                 {"error": "Please Enter the Text in the field"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
@@ -1519,35 +1529,33 @@ class AskChatGpt(APIView, APIViewMixin):
 class AskGoogle(APIView, APIViewMixin):
     permission_classes = (IsAuthenticated,)
 
-    def post(self, request):
+    def post(self, request, member_uid):
         """
         AskGoogle API endpoint 'askgoogle/' to send messages.
         """
         try:
-            network_uid = request.data.get("network_uid")
-
-            if not network_uid:
-                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
-
-            network = get_object_or_404(Network, uid=network_uid)
-            if not network.ai_enabled:
-                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
-            ai_conf = network.ai_conf
+            members = get_object_or_404(Member, uid=member_uid)
+            ai_twin = members.twin
+            if not ai_twin:
+                return Response({"error": "Digital twin not assigned"}, status=status.HTTP_400_BAD_REQUEST)
+            twin_enabled = ai_twin.status
+            if twin_enabled == 0:
+                return Response({"error": "Please buy digital twin."}, status=status.HTTP_400_BAD_REQUEST)
+            elif twin_enabled == 2:
+                return Response({"error": "Pending digital twin."}, status=status.HTTP_400_BAD_REQUEST)
+            
+            ai_conf = ai_twin.ai_conf
             api_key = ai_conf.get("api_key")
-            if not api_key:
-                return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+            domain_name = ai_conf.get("domain")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
-
             if not payload:
                 return Response({"error": "Please enter the text to ask Google."}, status=status.HTTP_400_BAD_REQUEST)
-
+            payload["DomainName"] = domain_name
             response = self.send_request(AG_API_URL, payload, api_key)
-
-            if response.status_code == 200:
-                return Response(response.json(), status=response.status_code)
-            else:
-                return Response(response.json(), status=response.status_code)
-
+            ai_response = response.json().get("ai_message")
+            return Response({"twin_ai_message": ai_response}, status=response.status_code)
         except json.JSONDecodeError:
             return Response({"error": "Invalid JSON format."}, status=status.HTTP_400_BAD_REQUEST)
         except requests.exceptions.RequestException as e:
@@ -1710,7 +1718,6 @@ class EndDaySummary( APIViewMixin, APIView):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            domain_name = ai_conf.get("domain_name")
             if not api_key:
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
             
@@ -1977,8 +1984,7 @@ class EndDaySummary( APIViewMixin, APIView):
             This is following JSON data: {end_day_data}
             """
             session_id = request.GET.get("SessionId", None) 
-            payload = {"Text": Prompt_daily_summary, 
-                       "DomainName": domain_name,
+            payload = {"Text": Prompt_daily_summary,
                        "SessionId": session_id
                        }
             
@@ -2034,7 +2040,6 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
         
         ai_conf = network.ai_conf
         api_key = ai_conf.get("api_key")
-        domain_name = ai_conf.get("domain_name")
         if not api_key:
             return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
         
@@ -2323,7 +2328,6 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
 
         session_id = request.GET.get("SessionId", None)
         payload = {"Text": Prompt_generic_cf, 
-                    "DomainName": domain_name,
                     "SessionId": session_id
                     }
         
@@ -2339,3 +2343,161 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
             return Response({"error": "Error in creating the app"}, status=status.HTTP_400_BAD_REQUEST)
         serializer = AppSerializer(app)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class PeerbieAIAssistantAPIView(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+
+    """
+    API endpoint for Peerbie AI Assistant chatbot functionality.
+    """
+    def post(self, request, username_uid):
+        try:
+            profile = get_object_or_404(Profile, uid=username_uid)
+            user_id = profile.user 
+            network_uid = request.GET.get("network_uid")
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+            network = get_object_or_404(Network, uid=network_uid)    
+            user_message = request.data.get("user_message")
+            if not user_message:
+                return Response({"error": "Message is required."}, status=status.HTTP_400_BAD_REQUEST)
+            
+            peerbie_ai_prompt = f"""
+                            You are Peerbie AI Assistant. Your task is to generate helpful responses to user_messages as a company's AI assistant. Always aim to assist users effectively. 
+                            If someone asks who you are, respond with: 'I am Peerbie AI Assistant.' Only reveal your identity when explicitly asked.
+                            user_messages: {user_message}
+                            Remember to stay consistent with Peerbie's values while providing helpful assistance.
+                                """
+            conversation_id = request.data.get("conversation_id", None)
+            payload = {
+                "DomainName": "peerbieinfo36-personal",
+                "Text": peerbie_ai_prompt,
+                "SessionId": conversation_id
+            }
+            response = self.send_message(payload, PEERBIE_AI_API_KEY)
+            if response.status_code == 200:
+                ai_response = response.json().get("ai_message")
+                Peerbie_ai_assistant.objects.create(
+                    network=network,
+                    user=user_id,
+                    user_message=user_message,
+                    ai_message=ai_response,
+                    conversation_id = conversation_id
+
+                )
+                return Response({"peerbie_ai_message": ai_response}, status=status.HTTP_200_OK)
+            else:
+                return Response({"error": "Failed to get a response from the AI service."}, status=response.status_code)
+        except json.JSONDecodeError:
+            return Response({"error": "Invalid JSON format."}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+    def get(self, request, username_uid):
+        try:
+            profile = get_object_or_404(Profile, uid=username_uid)
+            user_id = profile.user 
+            network_uid = request.GET.get("network_uid")
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+            network = get_object_or_404(Network, uid=network_uid)    
+            conversations = Peerbie_ai_assistant.objects.filter(user=user_id,network=network).order_by('-created_at')
+            data = [
+                {
+                    "user_message": conv.user_message,
+                    "ai_message": conv.ai_message,
+                    "created_at": conv.created_at,
+                    "conversation_id" : conv.conversation_id
+                }
+                for conv in conversations
+            ]
+
+            return Response({"Peebie_ai_chat": data}, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+
+
+class MyTwinAssistantAPIView(APIView,APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+    """
+    AI Chat API that works only if the member has a twin assigned.
+    """
+    def post(self, request, member_uid):
+
+        try:
+            member = get_object_or_404(Member, uid=member_uid)
+            # Check if member has a twin
+            if not member.twin:
+                return Response({"error": "Digital Twin is disabled. Twin ID is not assigned."}, status=status.HTTP_403_FORBIDDEN)
+            network_uid = request.data.get("network_uid")
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+            network = get_object_or_404(Network, uid=network_uid)  
+
+            user_message = request.data.get("user_message")
+            if not user_message:
+                return Response({"error": "Message is required."}, status=status.HTTP_400_BAD_REQUEST)
+            
+            ai_twin = member.twin
+            twin_enabled = ai_twin.status
+            if twin_enabled == 0:
+                return Response({"error": "Please buy digital twin."}, status=status.HTTP_400_BAD_REQUEST)
+            elif twin_enabled == 2:
+                return Response({"error": "Pending digital twin."}, status=status.HTTP_400_BAD_REQUEST)
+            
+            ai_conf = ai_twin.ai_conf
+            api_key = ai_conf.get("api_key")
+            domain_name = ai_conf.get("domain")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)            
+            conversation_id = request.data.get("conversation_id", None)
+            payload = {
+                    "DomainName": domain_name,
+                    "Text": user_message,
+                    "SessionId": conversation_id
+                }
+            response = self.send_message(payload, api_key)
+            if response.status_code == 200:
+                ai_response = response.json().get("ai_message")
+                MyTwinConversation.objects.create(
+                    network=network,
+                    member=member,
+                    user_message=user_message,
+                    ai_message=ai_response,
+                    conversation_id = conversation_id
+                )
+                return Response({"MyTwin_message": ai_response}, status=status.HTTP_200_OK)
+            else:
+                return Response({"error": "Failed to get a response from the AI service."}, status=response.status_code)
+        except Exception as e:
+                return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+    def get(self, request, member_uid):
+
+        try:
+            member = get_object_or_404(Member, uid=member_uid)
+            if not member.twin:
+                return Response({"error": "AI chat is disabled. Twin ID is not assigned."}, status=status.HTTP_403_FORBIDDEN)
+            network_uid = request.GET.get("network_uid")
+            if not network_uid:
+                return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
+            network = get_object_or_404(Network, uid=network_uid)    
+
+            conversations = MyTwinConversation.objects.filter(network = network, member = member).order_by('-created_at')
+            data = [
+                {
+                    "user_message": conv.user_message,
+                    "ai_message": conv.ai_message,
+                    "created_at": conv.created_at,
+                    "conversation_id": conv.conversation_id
+                }
+                for conv in conversations
+            ]
+
+            return Response({"MyTwin_message_conversations": data}, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        

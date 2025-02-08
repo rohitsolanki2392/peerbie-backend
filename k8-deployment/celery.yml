@@ -6,7 +6,7 @@ metadata:
   labels:
     k8s-app: peerbie-celery
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       k8s-app: peerbie-celery
@@ -18,7 +18,7 @@ spec:
       serviceAccountName: peerbie-gcr-sa
       containers:
       - name: worker
-        image: europe-west3-docker.pkg.dev/sage-nucleus-347914/peerbie-cr/peerbie-prod:v1
+        image: europe-west3-docker.pkg.dev/sage-nucleus-347914/peerbie-cr/peerbie-prod:v1.9
         volumeMounts:
             - name: firebase-volume
               mountPath: /home/user/peerbie-firebase-adminsdk.json
@@ -75,6 +75,6 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: peerbie-celery
-  minReplicas: 1
+  minReplicas: 2
   maxReplicas: 3
   targetCPUUtilizationPercentage: 35

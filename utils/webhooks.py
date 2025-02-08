@@ -41,6 +41,7 @@ def post_to_albato_web_hook(content_type, content_uid):
     content = None
     if model.objects.filter(pk=content_uid).exists():
         content = model.objects.filter(pk=content_uid).first()
+    response = None
     if content:
         network = content.network
         if content_type == "project":

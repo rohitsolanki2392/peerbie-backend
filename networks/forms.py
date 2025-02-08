@@ -1397,17 +1397,21 @@ class LocationForm(forms.Form):
         return instance
 
     def save_details(self, instance):
-        if instance.phone and instance.website:
-            return
-        url = (
-            "https://api.foursquare.com/v2/venues/%s?client_id=%s&client_secret=%s&v=20160830&section="
-            % (
-                instance.venue_id,
-                settings.FOUR_SQ_CLIENT_ID,
-                settings.FOUR_SQ_CLIENT_SECRET,
-            )
+        venue_details_url = (
+                "https://api.foursquare.com/v2/venues/%s?client_id=%s&client_secret=%s&v=20160830"
+                % (
+                    instance.venue_id,
+                    settings.FOUR_SQ_CLIENT_ID,
+                    settings.FOUR_SQ_CLIENT_SECRET,
+                )
         )
-        resp = requests.get(url).json()
+        try:
+            response = requests.get(venue_details_url)
+            response.raise_for_status()
+            resp = response.json()
+        except requests.exceptions.RequestException as e:
+            print(f"Error fetching venue details: {e}")
+            return instance
         if "response" in resp and "venue" in resp["response"]:
             result = resp["response"]["venue"]
         else:
@@ -1415,6 +1419,28 @@ class LocationForm(forms.Form):
         if "contact" in result and "phone" in result["contact"]:
             instance.phone = result["contact"]["phone"]
         instance.website = result.get("url", None)
+        # Fetch photos
+        photos_url = (
+                "https://api.foursquare.com/v2/venues/%s/photos?client_id=%s&client_secret=%s&v=20160830"
+                % (
+                    instance.venue_id,
+                    settings.FOUR_SQ_CLIENT_ID,
+                    settings.FOUR_SQ_CLIENT_SECRET,
+                )
+        )
+        try:
+            photos_response = requests.get(photos_url)
+            photos_response.raise_for_status()
+            photos_data = photos_response.json()
+            if "response" in photos_data and "photos" in photos_data["response"]:
+                items = photos_data["response"]["photos"]["items"]
+                photo_urls = [
+                    f"{item['prefix']}original{item['suffix']}" for item in items
+                ]
+                # Assuming you have a field to store these URLs
+                instance.image_urls = photo_urls  # You may need to convert it to string if it's a CharField
+        except requests.exceptions.RequestException as e:
+            print(f"Error fetching venue photos: {e}")
         instance.save()
         return instance
 

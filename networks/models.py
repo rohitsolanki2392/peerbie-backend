@@ -982,7 +982,31 @@ class Network(GeoObject, CacheableMixin):
             self.save()
         except:
             pass
-        
+
+    @property
+    def llm_collection(self):
+        from folders.models import Folder
+        return (
+            Folder.objects.filter(
+                network=self, 
+                collection_type=Folder.CollectionTypes.LLM_KNOWLEDGE_BASE.value
+            )
+        ).first()
+
+    def create_llm_collection(self):
+        from folders.models import Folder
+
+        Folder.objects.create_llm_collection(self)   
+
+    @property
+    def digital_twin_total_count(self):
+        return DigitalTwin.objects.filter(network=self).count()
+    
+    @property
+    def digital_twin_left(self):
+        return DigitalTwin.objects.filter(network=self, member__isnull=True).count()
+    
+
 class MemberQueryset(gismodels.QuerySet):
     def annotate_for_user(self, user):
         """Appends the relationships to the users to the results of the queryset"""
@@ -1176,6 +1200,8 @@ class Member(models.Model, CacheableMixin):
     workplace_today = models.CharField(max_length=100, null=True, blank=True)
     start_day = models.BooleanField(default=False)
     end_day = models.BooleanField(default=False)
+
+    twin = models.ForeignKey("DigitalTWin", null=True, blank=True, on_delete=models.SET_NULL)
 
     @property
     def my_relations(self):
@@ -1922,6 +1948,36 @@ class Member(models.Model, CacheableMixin):
             return services
 
 
+    @property
+    def plm_collection(self):
+        from folders.models import Folder
+        return (
+            Folder.objects.filter(
+                network=self.network, 
+                collection_type=Folder.CollectionTypes.PLM_KNOWLEDGE_BASE.value, 
+                custom_privacy__icontains=self.user_id
+            ).first()
+        )
+
+    def create_plm_collection(self):
+        from folders.models import Folder
+
+        Folder.objects.create_plm_collection(self.network, self.user)
+    
+    def save(self, *args, **kwargs):
+        """
+        Before saving, check if the twin field was removed.
+        If removed, delete all related AI conversations.
+        """
+        if self.pk and Member.objects.filter(pk=self.pk).exists():  # Ensure the instance already exists
+            old_instance = Member.objects.filter(pk=self.pk).first()
+            if old_instance.twin and not self.twin:
+                from personal_ai.models import MyTwinConversation
+                MyTwinConversation.objects.filter(member=self).delete()  # Delete all conversations
+
+        super().save(*args, **kwargs)  
+
+
 class ChannelBaseManager(models.Manager):
     """Filter objects that are Promotions"""
 
@@ -2469,6 +2525,10 @@ def assign_welcome_tasks_new_member(sender, instance, created, raw, **kwargs):
 
         add_member_to_mailchimp.delay(str(instance.uid))
 
+    if instance.twin:
+        if not instance.plm_collection:
+            instance.create_plm_collection()
+
         # if instance.type == Member.Types.Admin.value or instance.network.admin == instance.user:
         #     from issues.tasks import create_assign_admin_tasks
         #     create_assign_admin_tasks.delay(instance.uid)
@@ -2484,6 +2544,26 @@ def assign_welcome_tasks_new_member(sender, instance, created, raw, **kwargs):
     # else:
     #     print("updated")
 
+
+class DigitalTwin(models.Model):
+    class Status(CustomEnum):
+        DISABLED = 0
+        ENABLED = 1
+        PENDING = 2
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    network = models.ForeignKey(Network, related_name="twins", on_delete=models.CASCADE)
+    name = models.CharField(max_length=200, null=True)
+    status = models.IntegerField(default=0, choices=Status.as_user_friendly())
+    ai_conf = models.JSONField(
+        null=True,
+        blank=True,
+        help_text=(
+            "Configuration for AI integration. Example: "
+            '{"api_key": "your_api_key_here", "domain": "domain name"}'
+        ),
+    )
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
 
 post_save.connect(assign_welcome_tasks_new_member, sender=Member)
 post_save.connect(update_channel_member, sender=ChannelMember)

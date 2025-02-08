@@ -23,6 +23,7 @@ from networks.models import (
     NetworkSSOConfig,
     Domain,
     SCIMApplication,
+    DigitalTwin,
 )
 from network_settings.models import NetworkRole, Department, Role, Service
 from networks.forms import NetworkCreateForm
@@ -268,17 +269,17 @@ class NetworkAdmin(admin.ModelAdmin):
             {
                 "fields": [
                     "contributor",
-                    "and_app_url",
-                    "ios_app_url",
-                    "ios_app_id",
-                    "and_app_id",
+                    # "and_app_url",
+                    # "ios_app_url",
+                    # "ios_app_id",
+                    # "and_app_id",
                     "app_logo",
                     "upload_app_logo",
                     "splash_page",
-                    "upload_splash_page",
-                    "and_package_name",
-                    "ios_package_name",
-                    "app_url",
+                    # "upload_splash_page",
+                    # "and_package_name",
+                    # "ios_package_name",
+                    # "app_url",
                     "ai_conf",
                     "ai_enabled",
                 ]
@@ -732,7 +733,7 @@ class MemberAdmin(admin.ModelAdmin):
         JoinedDateFilter,
         LastSignInUserFilter,
     ]
-    raw_id_fields = ["network", "user", "referred_by_content_type", "member_role"]
+    raw_id_fields = ["network", "user", "referred_by_content_type", "member_role", "twin"]
     fieldsets = (
         (
             "Basic",
@@ -765,6 +766,7 @@ class MemberAdmin(admin.ModelAdmin):
                     "current_location",
                     "hometown_location",
                     "zapier",
+                    "twin"
                 ]
             },
         ),
@@ -852,6 +854,55 @@ class SCIMApplicationAdmin(admin.ModelAdmin):
     raw_id_fields = ["network", "user"]
 
 
+
+class DigitalTwinAdmin(admin.ModelAdmin):
+    search_fields = ["network__name", "name"]
+    list_display = (
+        "name",
+        "network",
+        "assigned_to",
+        "status",
+        "created",
+        "modified",
+    )
+    date_hierarchy = "created"
+    list_filter = [
+        "status",
+        Created,
+    ]
+    readonly_fields = ["created"]
+    raw_id_fields = [
+        "network",
+    ]
+    # filter_horizontal = ("department", "reward_trigger")
+    # inlines = [
+    #     NetworkRoleInline,
+    # ]
+    fieldsets = (
+        (
+            "Basic",
+            {
+                "fields": [
+                    "network",
+                    "name",
+                    "ai_conf",
+                    "status",
+                    "created",
+                ]
+            },
+        ),
+    )
+    def assigned_to(self, obj):
+        return_obj = None
+        if obj.member_set.exists():
+            return_obj = obj.member_set.first()
+            return mark_safe(
+                "<a target='_blank' href='/admin/networks/member/%s/change/'>%s</a>"
+                % (return_obj.uid,return_obj)
+            )
+        return return_obj
+    
+
 admin.site.register(Network, NetworkAdmin)
 admin.site.register(Member, MemberAdmin)
 admin.site.register(Channel, ChannelAdmin)
@@ -859,3 +910,4 @@ admin.site.register(ChannelMember, ChannelMemberAdmin)
 admin.site.register(NetworkSSOConfig, NetworkSSOConfigAdmin)
 admin.site.register(Domain, DomainAdmin)
 admin.site.register(SCIMApplication, SCIMApplicationAdmin)
+admin.site.register(DigitalTwin, DigitalTwinAdmin)

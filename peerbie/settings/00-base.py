@@ -160,28 +160,23 @@ SLAVE_DB_NAME = "reportdb"
 
 if HAS_READ_DB:
 
-    REPLICATED_DATABASE_SLAVES = ['proxy_slave1', 'proxy_slave2']
+    REPLICATED_DATABASE_SLAVES = ['proxy_slave']
     DATABASE_ROUTERS = ['utils.router.ReplicationRouter']
     REPLICATED_DATABASE_DOWNTIME = 20
 
-    DATABASES["proxy_slave1"] = {
+    DATABASES["proxy_slave"] = {
         "ENGINE": "django.contrib.gis.db.backends.postgis",
         "NAME": os.getenv("DB_NAME", "peerbiedb"),
         "USER": os.getenv("DB_USER", "peerbie"),  # Not used with sqlite3.
         "PASSWORD": os.getenv("DB_PASSWORD", "qwerty"),  # Not used with sqlite3.
-        "HOST": "pgbouncer-read1",
+        "HOST": "haproxy-service",
         "PORT": os.getenv("DB_PORT", "6432"),
     }
-    DATABASES["proxy_slave2"] = {
-        "ENGINE": "django.contrib.gis.db.backends.postgis",
-        "NAME": os.getenv("DB_NAME", "peerbiedb"),
-        "USER": os.getenv("DB_USER", "peerbie"),  # Not used with sqlite3.
-        "PASSWORD": os.getenv("DB_PASSWORD", "qwerty"),  # Not used with sqlite3.
-        "HOST": "pgbouncer-read2",
-        "PORT": os.getenv("DB_PORT", "6432"),
-    }
+
+    DATABASES["reportdb"]["HOST"] = "haproxy-service"
+
     MIDDLEWARE += ('django_replicated.middleware.ReplicationMiddleware',)
-    SLAVE_DB_NAME = "proxy_slave1"
+    SLAVE_DB_NAME = "proxy_slave"
 
     
 REST_FRAMEWORK = {

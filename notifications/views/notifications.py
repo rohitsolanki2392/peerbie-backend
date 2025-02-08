@@ -325,8 +325,8 @@ class InAppNotificationsForNetworkListView(BaseView):
         if member.role and member.role.slug == "external":
             queryset = queryset.filter(external_notification=True)
         queryset = queryset.exclude(user=self.user)
-
-        update_notification_last_read.delay(member_uid=member.uid)
+        if member:
+            update_notification_last_read.delay(member_uid=str(member.uid))
         return self.paginate(queryset)
 
 

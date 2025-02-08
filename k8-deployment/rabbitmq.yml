@@ -49,7 +49,8 @@ spec:
       volumes:
       - name: rabbitmq-data
         persistentVolumeClaim:
-          claimName: peerbie-rabbitmq-pvc  # Reference a separate PVC
+          claimName: peerbie-rabbitmq-pvc-ssd  # Reference a separate PVC
+        
 
 ---
 
@@ -58,7 +59,10 @@ kind: Service
 metadata:
   namespace: peerbie-prod
   name: peerbie-rabbitmq
+  annotations:
+    cloud.google.com/load-balancer-type: "Internal"  # Use "External" for public access
 spec:
+  type: LoadBalancer
   selector:
     app: peerbie-rabbitmq
   ports:
@@ -68,17 +72,17 @@ spec:
   - name: management
     port: 15672
     targetPort: 15672
-  type: ClusterIP
 
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   namespace: peerbie-prod
-  name: peerbie-rabbitmq-pvc
+  name: peerbie-rabbitmq-pvc-ssd
 spec:
   accessModes:
     - ReadWriteOnce  # Adjust access mode if needed
   resources:
     requests:
       storage: 10Gi  # Specify desired storage size
+  storageClassName: ssd-storage # Important: Use the SSD StorageClass

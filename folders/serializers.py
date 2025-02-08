@@ -125,6 +125,12 @@ class FolderListSerializer(BaseModelSerializer):
             "follow": obj.follow,
             "visible": obj.visible,
             "status_post": obj.status_post,
+            "workspace_knowledge_base": (
+                obj.collection_type == obj.CollectionTypes.LLM_KNOWLEDGE_BASE.value
+            ),
+            "twin_knowledge_base": (
+                obj.collection_type == obj.CollectionTypes.PLM_KNOWLEDGE_BASE.value
+            ),
         }
 
 

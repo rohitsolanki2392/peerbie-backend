@@ -2596,6 +2596,7 @@ class Location(GeoObject, CacheableMixin):
     rating = models.DecimalField(max_digits=10, decimal_places=1, null=True)
     website = models.URLField(max_length=255, blank=True, null=True)
     phone = models.CharField(max_length=20, blank=True, null=True)
+    image_urls = ArrayField(models.CharField(max_length=500), null=True, blank=True)
 
     def __str__(self):
         return self.name

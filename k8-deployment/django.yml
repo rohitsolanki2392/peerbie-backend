@@ -5,7 +5,7 @@ metadata:
   namespace: peerbie-prod
   name: peerbie
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: peerbie
@@ -17,7 +17,7 @@ spec:
       serviceAccountName: peerbie-gcr-sa
       containers:
       - name: app
-        image: europe-west3-docker.pkg.dev/sage-nucleus-347914/peerbie-cr/peerbie-prod:v1.8.3
+        image: europe-west3-docker.pkg.dev/sage-nucleus-347914/peerbie-cr/peerbie-prod:v1.9
         volumeMounts:
             - name: firebase-volume
               mountPath: /home/user/peerbie-firebase-adminsdk.json
@@ -41,8 +41,8 @@ spec:
           httpGet:
             path: /health-check/
             port: api-port
-          initialDelaySeconds: 5
-          periodSeconds: 10
+          initialDelaySeconds: 40
+          periodSeconds: 30
         resources:
           limits:
             memory: 6Gi
@@ -87,4 +87,4 @@ spec:
     name: peerbie
   minReplicas: 2
   maxReplicas: 4
-  targetCPUUtilizationPercentage: 40
+  targetCPUUtilizationPercentage: 50

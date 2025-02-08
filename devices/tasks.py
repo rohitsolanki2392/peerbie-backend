@@ -340,6 +340,7 @@ def send_notifications(content):
                 if content.custom_privacy and contact.user.id not in content.custom_privacy:
                     continue
                 if contact.user:
+                    users = [user for user in users if user != content.user]
                     devices = contact.user.devices.filter(network=network)
                     for device in devices:
                         data = content.prepare_notification_payload(device)

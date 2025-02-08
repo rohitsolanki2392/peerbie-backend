@@ -96,7 +96,10 @@ class NetworkSerializer(BaseModelSerializer):
             "ai_conf": obj.ai_conf,
             "ai_enabled": obj.AIEnabledConf.to_slug(obj.ai_enabled),
             "company_goals": obj.company_goals,
-            "company_size": obj.company_size
+            "company_size": obj.company_size,
+            "knowledge_base": obj.llm_collection.uid if obj.llm_collection else None,
+            "twin_count": obj.digital_twin_total_count,
+            "twin_left": obj.digital_twin_left
         }
         return data
 
@@ -248,7 +251,9 @@ class MemberListSerializer(BaseModelSerializer):
             # 'account_notification_count': obj.account_notification_count,
             "privacy_settings": obj.privacy_settings,
             "apps_used": obj.apps_used,
-            "workplace_today": obj.workplace_today
+            "workplace_today": obj.workplace_today,
+            "knowledge_base": obj.plm_collection.uid if obj.plm_collection else None,
+            "twin": obj.twin_id
         }
 
     def get_role_slug(self, obj):
@@ -322,6 +327,8 @@ class MemberSerializer(BaseModelSerializer):
             "apps_used": obj.apps_used,
             "is_manager": self.get_manager(obj),
             "workplace_today": obj.workplace_today,
+            "knowledge_base": obj.plm_collection.uid if obj.plm_collection else None,
+            "twin": obj.twin_id
         }
 
     def get_muted(self, obj):

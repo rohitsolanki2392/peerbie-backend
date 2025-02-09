@@ -179,7 +179,18 @@ class Upload(models.Model):
         return thumbnails
 
     def get_thumbnail_name(self, size):
-        return f"{settings.MEDIA_URL}/uploads/thumbnails/{self.path.split('/')[-1]}_{size}x{size}.jpg"
+        extention = None
+        if self.content_type and 'image/png' in self.content_type.lower():
+            extention = 'png'
+        elif self.content_type and 'image/jpeg' in self.content_type.lower():
+            extention = 'jpg'
+        elif self.content_type and 'image/gif' in self.content_type.lower():
+            extention = 'gif'
+        elif self.content_type and 'image/svg' in self.content_type.lower():
+            extention = 'svg'
+        if extention:
+            return f"{settings.MEDIA_URL}/uploads/thumbnails/{self.path.split('/')[-1].split('.')[0]}_{size}x{size}.{extention}"
+        return None
 
     def _gen_thumbnails(self, edge_color=None):
         """Returns a dictionary of thumbnails"""
@@ -203,7 +214,7 @@ class Upload(models.Model):
 
     @property
     def thumbnails(self):
-        return self._gen_thumbnails()
+        return self.get_thumbnails
 
     def thumbnail_with_edge_color(self, edge_color):
         return self._gen_thumbnails(edge_color)

@@ -63,9 +63,11 @@ spec:
             - serviceAccountToken:
                 path: token
                 expirationSeconds: 3600 #adjust as needed
+
+
 ---
 # Auto scaling
-apiVersion: autoscaling/v1
+apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
   namespace: peerbie-prod
@@ -77,4 +79,16 @@ spec:
     name: peerbie-celery
   minReplicas: 2
   maxReplicas: 3
-  targetCPUUtilizationPercentage: 35
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 50  # Scale when CPU usage exceeds 40%
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 70  # Scale when memory usage exceeds 70%

@@ -796,3 +796,9 @@ DEFAULT_CF_TEMPLATE_IDS = [
 
 CHAT_BASE_URL = os.environ.get("CHAT_BASE_URL", "https://chat.peerbie.com")
 PEEBIE_AI_API_KEY = os.environ.get("PEEBIE_AI_API_KEY","_mkAt1oXFmCzd4JdayQpAuUkksuvErS2")
+
+
+STRIPE_PUBLISHABLE_KEY = os.getenv(
+    "STRIPE_PUBLISHABLE_KEY", "pk_test_RCVWkTcOu4rB5cYwa9m0EFTV00x7qlD735"
+)  # test mode peer
+STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "sk_test_tOBHIv9X9rXXFgY2R20UIzeD00myRvDFdG")

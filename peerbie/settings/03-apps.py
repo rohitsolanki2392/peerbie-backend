@@ -121,10 +121,5 @@ SOCIAL_AUTH_APPLE_ID_SCOPE = ["email", "name"]
 SOCIAL_AUTH_APPLE_ID_EMAIL_AS_USERNAME = True  # If you want to use email as username
 
 
-STRIPE_PUBLISHABLE_KEY = os.getenv(
-    "STRIPE_PUBLISHABLE_KEY", "pk_test_RCVWkTcOu4rB5cYwa9m0EFTV00x7qlD735"
-)  # test mode peer
-STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "sk_test_tOBHIv9X9rXXFgY2R20UIzeD00myRvDFdG")
-
 ALBATO_TOKEN = os.getenv("ALBATO_TOKEN", "")
 MAILCHIMP_API_KEY = os.getenv("MAILCHIMP_API_KEY", "")

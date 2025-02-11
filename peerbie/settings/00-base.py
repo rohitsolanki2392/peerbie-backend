@@ -444,7 +444,7 @@ USE_I18N = True
 
 USE_L10N = True
 
-USE_TZ = True
+USE_TZ = False
 
 
 # Static files (CSS, JavaScript, Images)
@@ -806,3 +806,8 @@ STRIPE_PUBLISHABLE_KEY = os.getenv(
 STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "sk_test_tOBHIv9X9rXXFgY2R20UIzeD00myRvDFdG")
 
 SERVER_EMAIL = os.environ.get("SERVER_EMAIL", "noreply@peerbie.com")
+
+POINT_CONVERSION_RATE = 100
+
+TRANSLATABLE_MODEL_MODULES = []
+DEFAULT_REQUEST_TIME = 1

@@ -159,3 +159,4 @@ Markdown
 gunicorn
 gevent
 git+https://github.com/yandex/django_replicated.git
+python-dotenv

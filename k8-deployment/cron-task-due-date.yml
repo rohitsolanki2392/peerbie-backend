@@ -13,7 +13,7 @@ spec:
           serviceAccountName: peerbie-gcr-sa
           containers:
           - name: peerbie-task-due
-            image: europe-west3-docker.pkg.dev/sage-nucleus-347914/peerbie-cr/peerbie-prod:v1.9.3
+            image: europe-west3-docker.pkg.dev/sage-nucleus-347914/peerbie-cr/peerbie-prod:v1.9.6
             volumeMounts:
                 - name: firebase-volume
                   mountPath: /home/user/peerbie-firebase-adminsdk.json

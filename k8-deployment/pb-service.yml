@@ -3,10 +3,10 @@ kind: Service
 metadata:
   namespace: peerbie-prod
   name: peerbie-service
-  annotations:
-    service.beta.kubernetes.io/linode-loadbalancer-port-443: '{ "tls-secret-name": "peerbietlssecret", "protocol": "https" }'
-    # service.beta.kubernetes.io/linode-loadbalancer-default-protocol: "tcp"
-    # service.beta.kubernetes.io/linode-loadbalancer-default-proxy-protocol: "v1"
+  # annotations:
+  #   service.beta.kubernetes.io/linode-loadbalancer-port-443: '{ "tls-secret-name": "peerbietlssecret", "protocol": "https" }'
+  # service.beta.kubernetes.io/linode-loadbalancer-default-protocol: "tcp"
+  # service.beta.kubernetes.io/linode-loadbalancer-default-proxy-protocol: "v1"
 spec:
   selector:
     app: peerbie
@@ -19,7 +19,7 @@ spec:
       protocol: TCP
       port: 443
       targetPort: 8000  # Replace with the actual target port for HTTPS
-  type: LoadBalancer
+  type: ClusterIP
 
 
 ---

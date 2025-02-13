@@ -40,7 +40,7 @@ spec:
             command:
               - python
               - manage.py
-              - cron_custom_notifications
+              - send_custom_notifications
           # imagePullSecrets:
           # - name: peerbieregsec
           restartPolicy: OnFailure

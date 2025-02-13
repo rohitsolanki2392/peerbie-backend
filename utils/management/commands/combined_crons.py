@@ -4,8 +4,8 @@ from django.core.management import call_command
 
 commands = [
     "send_reminders", "created_todolist_posts", "create_repeated_todos", 
-    "create_or_update_todo_report", "process_visited_logs",
-    # "update_product_indicator"
+    "create_or_update_todo_report", "process_visited_logs", 
+    "send_customised_messages"
 ]
 
 class Command(BaseCommand):

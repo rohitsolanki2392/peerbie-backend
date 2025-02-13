@@ -40,7 +40,7 @@ spec:
             command:
               - python
               - manage.py
-              - cache_posts
+              - cache_posts_and_clean_db
           # imagePullSecrets:
           # - name: peerbieregsec
           restartPolicy: OnFailure

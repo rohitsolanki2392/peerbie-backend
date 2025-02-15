@@ -65,7 +65,7 @@ BRANCH_IO = {
 PAYMENTS_SCRIPTS_SECRET = os.getenv("PAYMENTS_SCRIPTS_SECRET", "")
 
 
-GOOGLE_OAUTH_REDIRECT_URI = os.getenv("GOOGLE_OAUTH_REDIRECT_URI", "https://dev1.peerbie.com/oauth")
+GOOGLE_OAUTH_REDIRECT_URI = os.getenv("GOOGLE_OAUTH_REDIRECT_URI", "https://my.peerbie.com/oauth")
 GOOGLE_OAUTH_CLIENT_ID = os.getenv("GOOGLE_OAUTH_CLIENT_ID", "")
 GOOGLE_OAUTH_CLIENT_SECRET = os.getenv("GOOGLE_OAUTH_CLIENT_SECRET", "")
 
@@ -78,7 +78,7 @@ SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = GOOGLE_OAUTH_CLIENT_SECRET
 
 # GOOGLE_OAUTH_AUTHORIZE_URL = ""
 
-AZURE_OAUTH_REDIRECT_URI = os.getenv("AZURE_OAUTH_REDIRECT_URI", "https://dev1.peerbie.com/oauth")
+AZURE_OAUTH_REDIRECT_URI = os.getenv("AZURE_OAUTH_REDIRECT_URI", "https://my.peerbie.com/oauth")
 # AZURE_CLIENT_ID = "0a0e83e5-af1f-4997-80f0-d3ee0739214f"
 # AZURE_OBJECT_ID = "b273132d-8cfd-4c59-b3a3-b05114f1e83e"
 # AZURE_SCOPE = ["https://graph.microsoft.com/Directory.Read.All"]
@@ -93,7 +93,7 @@ AZURE_TENANT_ID = os.getenv("AZURE_TENANT_ID", "")
 AZURE_CLIENT_SECRET = os.getenv("AZURE_CLIENT_SECRET", "")
 
 ACS_URL = os.getenv("ACS_URL", "https://api.peerbie.com/complete/saml/")
-IDENTITY_URL = os.getenv("IDENTITY_URL", "https://dev1.peerbie.com/network")
+IDENTITY_URL = os.getenv("IDENTITY_URL", "https://my.peerbie.com/network")
 
 
 SOCIAL_AUTH_APPLE_ID_CLIENT = os.getenv("SOCIAL_AUTH_APPLE_ID_CLIENT", "")  # Your client_id com.application.your, aka "Service ID"

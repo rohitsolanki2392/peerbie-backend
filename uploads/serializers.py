@@ -14,7 +14,7 @@ class UploadSerializer(BaseModelSerializer):
     def _simplified(self, obj):
         return {
             "url": obj.url,
-            "thumbnails": obj._gen_thumbnails(),
+            "thumbnails": obj.get_thumbnails,
             "uid": obj.uid,
             "sizes": obj.get_sizes,
             "name": obj.name,

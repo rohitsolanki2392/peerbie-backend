@@ -179,7 +179,7 @@ class Upload(models.Model):
         return thumbnails
 
     def get_thumbnail_name(self, size):
-        extention = None
+        extention = 'jpg'
         if self.content_type and 'image/png' in self.content_type.lower():
             extention = 'png'
         elif self.content_type and 'image/jpeg' in self.content_type.lower():
@@ -240,16 +240,17 @@ class Upload(models.Model):
                 return content_type
         except AttributeError:
             pass
+        
+        if file_obj and file_obj.name:
+            # Try to determine content type from file extension
+            _, ext = os.path.splitext(file_obj.name)
+            if ext.lower() in CONTENT_TYPE_MAPPINGS:
+                return CONTENT_TYPE_MAPPINGS[ext.lower()]
 
-        # Try to determine content type from file extension
-        _, ext = os.path.splitext(file_obj.name)
-        if ext.lower() in CONTENT_TYPE_MAPPINGS:
-            return CONTENT_TYPE_MAPPINGS[ext.lower()]
-
-        # 2. Use mimetypes library for more comprehensive detection
-        content_type, _ = mimetypes.guess_type(file_obj.name)
-        if content_type:
-            return content_type
+            # 2. Use mimetypes library for more comprehensive detection
+            content_type, _ = mimetypes.guess_type(file_obj.name)
+            if content_type:
+                return content_type
 
         # 3. Fallback to 'application/octet-stream' for unknown types
         return 'application/octet-stream'

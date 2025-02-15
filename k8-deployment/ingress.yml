@@ -22,7 +22,7 @@ metadata:
 spec:
   ingressClassName: nginx  # Replace with the appropriate Ingress class name
   rules:
-  - host: api-v2.peerbie.com
+  - host: api.peerbie.com
     http:
       paths:
       - pathType: Prefix
@@ -33,7 +33,7 @@ spec:
             port:
               number: 80
 
-  - host: media1.peerbie.com
+  - host: media.peerbie.com
     http:
       paths:
       - pathType: Prefix
@@ -47,8 +47,8 @@ spec:
 
   tls:
     - hosts:
-        - api-v2.peerbie.com
+        - api.peerbie.com
       secretName: peerbietlssecret
     - hosts: 
-        - media1.peerbie.com 
+        - media.peerbie.com 
       secretName: peerbietlssecret

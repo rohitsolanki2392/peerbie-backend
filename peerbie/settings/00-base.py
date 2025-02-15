@@ -479,7 +479,7 @@ CURRENT_API_VERSION = "alpha"
 API_DEFAULT_LIMIT = 10
 API_MAX_LIMIT = 100
 
-ZOOM_CALLBACK_URL = os.getenv("ZOOM_CALLBACK_URL", "https://dev1.peerbie.com/zoom-auth")
+ZOOM_CALLBACK_URL = os.getenv("ZOOM_CALLBACK_URL", "https://my.peerbie.com/zoom-auth")
 
 
 # Define the values as miles
@@ -520,7 +520,7 @@ SERIALIZER_VERSIONS = [1, 2, 3, 4, 5]
 
 SOCIAL_AUTH_URL_NAMESPACE = "social"
 
-SOCIAL_AUTH_SAML_SP_ENTITY_ID = os.getenv("SOCIAL_AUTH_SAML_SP_ENTITY_ID", "https://dev1.peerbie.com/network")
+SOCIAL_AUTH_SAML_SP_ENTITY_ID = os.getenv("SOCIAL_AUTH_SAML_SP_ENTITY_ID", "https://my.peerbie.com/network")
 
 SOCIAL_AUTH_SAML_SP_PUBLIC_CERT = """
 MIIDazCCAlOgAwIBAgIUFR1ahqkn8e/9GPJPiTi/km2Rb5cwDQYJKoZIhvcNAQEL
@@ -595,13 +595,13 @@ SOCIAL_AUTH_SAML_SUPPORT_CONTACT = {
 SOCIAL_AUTH_SAML_SECURITY_CONFIG = {"wantAttributeStatement": False}
 
 
-SOCIAL_AUTH_LOGIN_REDIRECT_URL = os.getenv("SOCIAL_AUTH_LOGIN_REDIRECT_URL", "https://dev1.peerbie.com/")
+SOCIAL_AUTH_LOGIN_REDIRECT_URL = os.getenv("SOCIAL_AUTH_LOGIN_REDIRECT_URL", "https://my.peerbie.com/")
 
 SOCIAL_AUTH_STRATEGY = "utils.strategy.JWTDjangoStrategy"
 
 BASE_URL = os.getenv("BASE_URL", "https://api.peerbie.com")
 
-WEB_URL = os.getenv("WEB_URL", "https://dev1.peerbie.com")
+WEB_URL = os.getenv("WEB_URL", "https://my.peerbie.com")
 
 
 ADMIN_HEADER = os.getenv("ADMIN_HEADER", "Peerbie Administration")
@@ -652,7 +652,7 @@ SOCIAL_AUTH_APPLE_ID_PIPELINE = (
     # 'peerbie.pipeline.save_avatar',
 )
 
-SOCIAL_AUTH_LOGIN_ERROR_URL = os.getenv("SOCIAL_AUTH_LOGIN_ERROR_URL", "https://my.neaty.io/authentication/error")
+SOCIAL_AUTH_LOGIN_ERROR_URL = os.getenv("SOCIAL_AUTH_LOGIN_ERROR_URL", "https://my.peerbie.com/authentication/error")
 LOGIN_ERROR_URL = SOCIAL_AUTH_LOGIN_ERROR_URL
 
 # SCIM

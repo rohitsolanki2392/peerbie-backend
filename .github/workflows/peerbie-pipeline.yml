@@ -49,10 +49,15 @@ jobs:
         run: |
           export IMAGE_URL=${{ secrets.GCP_DOCKER_IMG_URL }}
           export TAG=${{ env.TAG }}
-          for template in /home/runner/work/peerbie-backend/peerbie-backend/k8-deployment/*.yaml; do
-            echo "Applying $template..."
-            envsubst < "$template" | kubectl apply -f - -n peerbie-prod || exit 1
-          done
+          if [ -d "k8-deployment" ] && [ "$(ls -A k8-deployment/*.yml 2>/dev/null)" ]; then
+            for template in k8-deployment/*.yml; do
+              echo "Applying $template..."
+              envsubst < "$template" | tee /dev/tty | kubectl apply -f - -n pb-prod || exit 1            
+            done
+          else
+            echo "No YAML files found in k8-deployment/"
+            exit 1
+          fi
 
       - name: Rollback Deployment on Failure
         if: failure()
@@ -64,7 +69,7 @@ jobs:
           done
 
           echo "Reverting all CronJobs in peerbie-prod namespace..."
-          for cronjob in /home/runner/work/peerbie-backend/peerbie-backend/k8s-templates/k8-deployment/cron-*.yaml; do
+          for cronjob in k8-deployment/cron-*.yml; do
             echo "Reapplying $cronjob..."
             kubectl apply -f "$cronjob" -n peerbie-prod
           done

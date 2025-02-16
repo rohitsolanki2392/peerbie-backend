@@ -46,7 +46,7 @@ jobs:
 
       - name: Authenticate with GKE
         run: |
-          gcloud container clusters get-credentials ${{ secrets.GCP_CLUSTER_NAME }} --region ${{ secres.ARTIFACT_REGISTRY_LOCATION }} --project ${{ secrets.GCP_PROJECT_ID }}
+          gcloud container clusters get-credentials ${{ secrets.GCP_CLUSTER_NAME }} --region ${{ secrets.ARTIFACT_REGISTRY_LOCATION }} --project ${{ secrets.GCP_PROJECT_ID }}
           
       - name: Deploy to GKE cluster
         if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/')

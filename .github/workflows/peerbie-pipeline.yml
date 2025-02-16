@@ -15,7 +15,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v3
         with:
-          ref: peerbie-v2 # Specify the branch directly
+          ref: ${{ github.ref }} # Specify the branch directly
 
       - name: Configure Workload Identity Federation
         id: auth
@@ -24,36 +24,45 @@ jobs:
           project_id: ${{ secrets.GCP_PROJECT_ID }}
           workload_identity_provider: 'projects/${{ secrets.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/github-cicd/providers/github-cicd-provider'
 
+      - name: Extract Git Tag
+        id: extract_tag
+        run: |
+          if [[ $GITHUB_REF == refs/tags/* ]]; then
+            echo "Tag detected: ${GITHUB_REF#refs/tags/}"
+            echo "TAG=${GITHUB_REF#refs/tags/}" >> $GITHUB_ENV
+          else
+            echo "No tag detected, using 'latest'"
+            echo "TAG=latest" >> $GITHUB_ENV
+          fi
+
       - name: Build Docker image
-        run: docker build -t ${{ secrets.DOCKER_IMG_URL }}:${{ github.sha }} .
+        run: docker build -t ${{ secrets.DOCKER_IMG_URL }}:${{ env.TAG }} .
 
       - name: Push Docker image to Artifact Registry
-        run: docker push ${{ secrets.DOCKER_IMG_URL }}:${{ github.sha }}
+        run: docker push ${{ secrets.DOCKER_IMG_URL }}:${{ env.TAG }}
 
       - name: Deploy to GKE cluster
-        if: github.ref == 'refs/heads/peerbie-v2'
+        if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/')
         run: |
-          # Find all .yml files in k8-deployment
-          files=$(find k8-deployment -name "*.yml")
-
-          # Loop through each file and perform replacements
-          for file in $files; do
-            sed -i'' -e 's/IMAGE_LABEL/${{ secrets.DOCKER_IMG_URL }}:${{ github.sha }}/g'" "$file"
-            sed -i'' -e 's/vALLOWED_HOSTS/${{ secrets.ALLOWED_HOSTS }}/g'" "$file"
-            sed -i'' -e 's/vCACHE_LOC/${{ secrets.CACHE_LOC }}/g'" "$file"
-            sed -i'' -e 's/vCELERY_BROKER_URL/${{ secrets.CELERY_BROKER_URL }}/g'" "$file"
-            sed -i'' -e 's/vCSRF_COOKIE_SECURE/${{ secrets.CSRF_COOKIE_SECURE }}/g'" "$file"
-            sed -i'' -e 's/vDEBUG/${{ secrets.vDEBUG }}/g'" "$file"
-            sed -i'' -e 's/vIS_DOCKER_ENV/${{ secrets.IS_DOCKER_ENV }}/g'" "$file"
-            sed -i'' -e 's/vDEFAULT_FILE_STORAGE/${{ secrets.DEFAULT_FILE_STORAGE }}/g'" "$file"
-            sed -i'' -e 's/vBUCKET_NAME/${{ secrets.BUCKET_NAME }}/g'" "$file"
-            sed -i'' -e 's/vMONGO_DB_NAME/${{ secrets.MONGO_DB_NAME }}/g'" "$file"
-            sed -i'' -e 's/vMONGO_HOST/${{ secrets.MONGO_HOST }}/g'" "$file"
-            sed -i'' -e 's/vMONGO_PWD/${{ secrets.MONGO_PWD }}/g'" "$file"
-            sed -i'' -e 's/vMONGO_USER/${{ secrets.MONGO_USER }}/g'" "$file"
-            sed -i'' -e 's/vSECURE_SSL_REDIRECT/${{ secrets.SECURE_SSL_REDIRECT }}/g'" "$file"
-            sed -i'' -e 's/vSESSION_COOKIE_SECURE/${{ secrets.SESSION_COOKIE_SECURE }}/g'" "$file"
-            sed -i'' -e 's/vSTAGING/${{ secrets.STAGING }}/g'" "$file"
+          export IMAGE_URL=${{ secrets.DOCKER_IMG_URL }}
+          export TAG=${{ env.TAG }}
+          for template in k8-deployment/*.yaml; do
+            echo "Applying $template..."
+            envsubst < "$template" | kubectl apply -f - -n peerbie-prod || exit 1
           done
-          kubectl apply -f ingress.yml pb-service.yml rabbitmq.yml redis.yml django.yml celery.yml 
-          #k8-deployment/*.yml  
+
+      - name: Rollback Deployment on Failure
+        if: failure()
+        run: |
+          echo "Rolling back all Deployments in peerbie-prod namespace..."
+          kubectl get deployments -n peerbie-prod -o name | while read deployment; do
+            echo "Rolling back $deployment..."
+            kubectl rollout undo "$deployment" -n peerbie-prod
+          done
+
+          echo "Reverting all CronJobs in peerbie-prod namespace..."
+          git checkout HEAD~1 -- k8s-templates/cronjob-*.yaml
+          for cronjob in k8-deployment/cron-*.yaml; do
+            echo "Reapplying $cronjob..."
+            kubectl apply -f "$cronjob" -n peerbie-prod
+          done

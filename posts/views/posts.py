@@ -943,7 +943,9 @@ class PostForNetworkView(PostListView):
                 pager = PageUtil(request, post_data["count"])
                 posts = post_data["data"][offset : limit + offset]
                 update_user_details = params.get("update_user_details", False)
-                post_last_seen_interverl = (datetime.now()-member.posts_last_seen).total_seconds()
+                post_last_seen_interverl = 61
+                if member.posts_last_seen:
+                    post_last_seen_interverl = (datetime.now()-member.posts_last_seen).total_seconds()
                 if not update_user_details and post_last_seen_interverl > 60:
                     update_last_seen.delay(str(member.uid), content_type="member")
                     for post in posts:

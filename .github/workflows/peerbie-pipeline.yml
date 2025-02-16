@@ -36,11 +36,6 @@ jobs:
             echo "TAG=${{ github.sha }}" >> $GITHUB_ENV
           fi
 
-      # Step 4: Debug DOCKER_IMG_URL
-      - name: Debug DOCKER_IMG_URL
-        run: |
-          echo "GCP_DOCKER_IMG_URL: ${{ secrets.GCP_DOCKER_IMG_URL }}"
-
       - name: Build Docker image
         run: docker build -t ${{ secrets.GCP_DOCKER_IMG_URL }}:${{ env.TAG }} .
 
@@ -54,7 +49,7 @@ jobs:
         run: |
           export IMAGE_URL=${{ secrets.GCP_DOCKER_IMG_URL }}
           export TAG=${{ env.TAG }}
-          for template in k8-deployment/*.yaml; do
+          for template in /home/runner/work/peerbie-backend/peerbie-backend/k8-deployment/*.yaml; do
             echo "Applying $template..."
             envsubst < "$template" | kubectl apply -f - -n peerbie-prod || exit 1
           done
@@ -69,8 +64,7 @@ jobs:
           done
 
           echo "Reverting all CronJobs in peerbie-prod namespace..."
-          git checkout HEAD~1 -- k8s-templates/cronjob-*.yaml
-          for cronjob in k8-deployment/cron-*.yaml; do
+          for cronjob in /home/runner/work/peerbie-backend/peerbie-backend/k8s-templates/k8-deployment/cron-*.yaml; do
             echo "Reapplying $cronjob..."
             kubectl apply -f "$cronjob" -n peerbie-prod
           done

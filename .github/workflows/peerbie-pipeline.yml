@@ -23,6 +23,7 @@ jobs:
         with:
           project_id: ${{ secrets.GCP_PROJECT_ID }}
           workload_identity_provider: 'projects/${{ secrets.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/github-cicd/providers/github-cicd-provider'
+          service_account: '${{ secrets.GCP_SA }}'
 
       - name: Extract Git Tag
         id: extract_tag
@@ -32,7 +33,7 @@ jobs:
             echo "TAG=${GITHUB_REF#refs/tags/}" >> $GITHUB_ENV
           else
             echo "No tag detected, using 'latest'"
-            echo "TAG=latest" >> $GITHUB_ENV
+            echo "TAG=${{ github.sha }}" >> $GITHUB_ENV
           fi
 
       - name: Build Docker image

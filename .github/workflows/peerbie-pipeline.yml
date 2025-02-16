@@ -23,7 +23,7 @@ jobs:
         with:
           project_id: ${{ secrets.GCP_PROJECT_ID }}
           workload_identity_provider: 'projects/${{ secrets.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/github-cicd/providers/github-cicd-provider'
-          service_account: '${{ secrets.GCP_SA }}'
+          # service_account: '${{ secrets.GCP_SA }}'
 
       - name: Extract Git Tag
         id: extract_tag
@@ -37,15 +37,15 @@ jobs:
           fi
 
       - name: Build Docker image
-        run: docker build -t ${{ secrets.DOCKER_IMG_URL }}:${{ env.TAG }} .
+        run: docker build -t ${{ secrets.GCP_DOCKER_IMG_URL }}:${{ env.TAG }} .
 
       - name: Push Docker image to Artifact Registry
-        run: docker push ${{ secrets.DOCKER_IMG_URL }}:${{ env.TAG }}
+        run: docker push ${{ secrets.GCP_DOCKER_IMG_URL }}:${{ env.TAG }}
 
       - name: Deploy to GKE cluster
         if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/')
         run: |
-          export IMAGE_URL=${{ secrets.DOCKER_IMG_URL }}
+          export IMAGE_URL=${{ secrets.GCP_DOCKER_IMG_URL }}
           export TAG=${{ env.TAG }}
           for template in k8-deployment/*.yaml; do
             echo "Applying $template..."

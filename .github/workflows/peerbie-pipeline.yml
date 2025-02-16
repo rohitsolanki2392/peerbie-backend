@@ -46,7 +46,7 @@ jobs:
 
       - name: Push Docker image to Artifact Registry
         run: |
-          gcloud auth configure-docker ${{ env.ARTIFACT_REGISTRY_LOCATION }}-docker.pkg.dev --quiet
+          gcloud auth configure-docker ${{ secrets.ARTIFACT_REGISTRY_LOCATION }}-docker.pkg.dev --quiet
           docker push ${{ secrets.GCP_DOCKER_IMG_URL }}:${{ env.TAG }}
 
       - name: Deploy to GKE cluster

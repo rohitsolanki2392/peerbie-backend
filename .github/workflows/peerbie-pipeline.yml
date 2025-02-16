@@ -36,11 +36,18 @@ jobs:
             echo "TAG=${{ github.sha }}" >> $GITHUB_ENV
           fi
 
+      # Step 4: Debug DOCKER_IMG_URL
+      - name: Debug DOCKER_IMG_URL
+        run: |
+          echo "GCP_DOCKER_IMG_URL: ${{ secrets.GCP_DOCKER_IMG_URL }}"
+
       - name: Build Docker image
         run: docker build -t ${{ secrets.GCP_DOCKER_IMG_URL }}:${{ env.TAG }} .
 
       - name: Push Docker image to Artifact Registry
-        run: docker push ${{ secrets.GCP_DOCKER_IMG_URL }}:${{ env.TAG }}
+        run: |
+          gcloud auth configure-docker ${{ env.ARTIFACT_REGISTRY_LOCATION }}-docker.pkg.dev --quiet
+          docker push ${{ secrets.GCP_DOCKER_IMG_URL }}:${{ env.TAG }}
 
       - name: Deploy to GKE cluster
         if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/')

@@ -753,7 +753,7 @@ INTERNAL_IPS = os.getenv("INTERNAL_IPS", "127.0.0.1").split(",")
 MEDIA_ROOT = os.path.join(BASE_DIR, "uploads")
 
 MEDIA_URL = os.getenv("MEDIA_URL", "https://media.peerbie.com/")
-IS_DOCKER_ENV = 1
+IS_DOCKER_ENV = os.getenv("IS_DOCKER_ENV", "1") == "1"
 
 if IS_DOCKER_ENV:
     DEFAULT_FILE_STORAGE = os.getenv("DEFAULT_FILE_STORAGE", "utils.datastructures.gcp_storage.GCPStorage")

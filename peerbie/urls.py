@@ -125,25 +125,25 @@ urlpatterns = [
 ]
 
 
-# if settings.DEBUG and not settings.IS_DOCKER_ENV:
-#     import debug_toolbar
+if settings.DEBUG and not settings.IS_DOCKER_ENV:
+    import debug_toolbar
 
-#     urlpatterns = [
-#         path("__debug__/", include(debug_toolbar.urls)),
-#     ] + urlpatterns
+    urlpatterns = [
+        path("__debug__/", include(debug_toolbar.urls)),
+    ] + urlpatterns
 
-#     # urlpatterns + static(settings.STATIC_URL,
-#     #                      document_root=settings.STATIC_ROOT)
+    # urlpatterns + static(settings.STATIC_URL,
+    #                      document_root=settings.STATIC_ROOT)
 
-#     urlpatterns += [
-#         re_path(
-#             r"^static/(?P<path>.*)$",
-#             serve,
-#             {
-#                 "document_root": settings.STATIC_ROOT,
-#             },
-#         ),
-#     ]
+    urlpatterns += [
+        re_path(
+            r"^static/(?P<path>.*)$",
+            serve,
+            {
+                "document_root": settings.STATIC_ROOT,
+            },
+        ),
+    ]
 
 admin.site.site_header = settings.ADMIN_HEADER
 admin.site.site_title = settings.ADMIN_TITTLE

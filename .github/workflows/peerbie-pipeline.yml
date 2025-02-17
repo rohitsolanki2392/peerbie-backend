@@ -57,7 +57,7 @@ jobs:
       - name: Deploy to GKE cluster
         if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/')
         run: |
-          export IMAGE_URL=${{ secrets.GCP_DOCKER_IMG_URL }}:${{ env.TAG }}
+          export IMAGE_URL=${{ secrets.GCP_DOCKER_IMG_URL }}
           export TAG=${{ env.TAG }}
           if [ -d "k8-deployment" ] && [ "$(ls -A k8-deployment/*.yml 2>/dev/null)" ]; then
             for template in k8-deployment/*.yml; do

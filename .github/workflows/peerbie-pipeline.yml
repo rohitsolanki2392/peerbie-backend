@@ -22,7 +22,7 @@ jobs:
         with:
           project_id: ${{ secrets.GCP_PROJECT_ID }}
           install_components: "gke-gcloud-auth-plugin"
-          
+
       - name: Configure Workload Identity Federation
         id: auth
         uses: google-github-actions/auth@v2
@@ -62,7 +62,7 @@ jobs:
           if [ -d "k8-deployment" ] && [ "$(ls -A k8-deployment/*.yml 2>/dev/null)" ]; then
             for template in k8-deployment/*.yml; do
               echo "Applying $template..."
-              envsubst < "$template" |  kubectl apply -f - -n pb-prod || exit 1            
+              envsubst < "$template" |  kubectl apply -f - -n peerbie-prod || exit 1            
             done
           else
             echo "No YAML files found in k8-deployment/"

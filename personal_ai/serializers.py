@@ -3,6 +3,7 @@ from api.serializers import BaseModelSerializer
 class PeerbieAiAssistantSerializer(BaseModelSerializer):
     def base_data(self, obj):
         return {
+            "id": obj.id,
             "conversation_id": str(obj.conversation_id),
             "user": str(obj.user),
             "network": str(obj.network_id),
@@ -13,6 +14,7 @@ class PeerbieAiAssistantSerializer(BaseModelSerializer):
 
     def _summarized(self, obj):
         data = {
+            "id": obj.id,
             "conversation_id": str(obj.conversation_id),
             "user": str(obj.user),
             "network": str(obj.network_id),
@@ -29,6 +31,7 @@ class PeerbieAiAssistantSerializer(BaseModelSerializer):
 class MyTwinConversationSerializer(BaseModelSerializer):
     def base_data(self, obj):
         return {
+            "id": obj.id,
             "conversation_id": str(obj.conversation_id),
             "member": str(obj.member_id),
             "network": str(obj.network_id),
@@ -39,6 +42,7 @@ class MyTwinConversationSerializer(BaseModelSerializer):
 
     def _summarized(self, obj):
         return {
+            "id": obj.id,
             "conversation_id": str(obj.conversation_id),
             "member": str(obj.member_id),
             "network": str(obj.network_id),

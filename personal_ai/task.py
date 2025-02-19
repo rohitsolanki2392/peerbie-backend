@@ -61,8 +61,6 @@ def sync_llm_data(network_uid):
 
         llm_post_data = PostSerializer(llm_collection_content, many=True).data
         posts_data = PostSerializer(posts, many=True).data
-
-        # Combine both data sets
         combined_posts = llm_post_data + posts_data
 
         filtered_combined_posts = [
@@ -110,37 +108,35 @@ def sync_llm_data(network_uid):
             }
             for project in projects_data
             ]
-        attachment_urls = ", ".join(attachment.get("url") for post in filtered_combined_posts for attachment in post.get("attachment_details", {}).get("url", []))
-        
+                
         pdf_urls_list, other_urls_list = [], []
 
         for post in combined_posts:
             for attachment_list in post.get("attachment_details", {}).values():
                 for attachment in attachment_list:
                     (pdf_urls_list if attachment.get("type") == "application/pdf" else other_urls_list).append(attachment["url"])
-
-        attachment_pdf_url = ", ".join(pdf_urls_list)
-        attachment_urls = ", ".join(other_urls_list)
         
-        if attachment_urls:
-            uu_payload = {
-                "Title": workspace_name,
-                "Url": attachment_urls,
-                "is_stack": "true",
-            }
-            send_request(UU_API_URL, uu_payload, api_key)
-
-        if attachment_pdf_url:
-            response = requests.get(attachment_pdf_url)
-            if response.status_code == 200:
-                pdf_file = BytesIO(response.content)
-                pdf_file.name = "downloaded.pdf"
-                pdf_file.content_type = "application/pdf"
-
-                payload = {
+        if other_urls_list:
+            for url in other_urls_list:
+                uu_payload = {
                     "Title": workspace_name,
+                    "Url": url,
+                    "is_stack": "true",
                 }
-                send_to_pdf_api(pdf_file, payload, api_key)
+                response = send_request(UU_API_URL, uu_payload, api_key)
+
+        if pdf_urls_list:
+            for pdf_url in pdf_urls_list:
+                response = requests.get(pdf_url)
+                if response.status_code == 200:
+                    pdf_file = BytesIO(response.content)
+                    pdf_file.name = "downloaded.pdf"
+                    pdf_file.content_type = "application/pdf"
+
+                    payload = {
+                        "Title": workspace_name,
+                    }
+                    send_to_pdf_api(pdf_file, payload, api_key)
         
         LLM_Collection_data= {
                 "projects": filtered_projects,
@@ -231,30 +227,29 @@ def sync_twin_data(member_uid):
                 for attachment in attachment_list:
                     (pdf_urls_list if attachment.get("type") == "application/pdf" else other_urls_list).append(attachment["url"])
 
-        attachment_pdf_url = ", ".join(pdf_urls_list)
-        attachment_urls = ", ".join(other_urls_list)
-        
-        if attachment_urls:
-            uu_payload = {
-                "Title": member_uid,
-                "Url": attachment_urls,
-                "is_stack": "true",
-                "DomainName": domain_name,
-            }
-            send_request(UU_API_URL, uu_payload, api_key)
-
-        if attachment_pdf_url:
-            response = requests.get(attachment_pdf_url)
-            if response.status_code == 200:
-                pdf_file = BytesIO(response.content)
-                pdf_file.name = "downloaded.pdf"
-                pdf_file.content_type = "application/pdf"
-
-                payload = {
+        if other_urls_list:
+            for url in other_urls_list:
+                uu_payload = {
+                    "Title": str(member_uid),
+                    "Url": url,  
+                    "is_stack": "true",
                     "DomainName": domain_name,
-                    "Title": member_uid,
                 }
-                send_to_pdf_api(pdf_file, payload, api_key)
+                response = send_request(UU_API_URL, uu_payload, api_key)
+
+        if pdf_urls_list:
+            for pdf_url in pdf_urls_list:
+                response = requests.get(pdf_url)
+                if response.status_code == 200:
+                    pdf_file = BytesIO(response.content)
+                    pdf_file.name = "downloaded.pdf"
+                    pdf_file.content_type = "application/pdf"
+
+                    payload = {
+                        "DomainName": domain_name,
+                        "Title": member_uid,
+                    }
+                    send_to_pdf_api(pdf_file, payload, api_key)
 
         tu_payload = {
                     "Title" : str(member_uid),

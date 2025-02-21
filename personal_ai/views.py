@@ -1742,7 +1742,8 @@ class EndDaySummary( APIViewMixin, APIView):
                 print(f"Error: {e}")
                 mentions_data = None
                 reply_data = None
-
+            
+            user_timezone = profile.timezone if profile.timezone else "UTC"
             today = datetime.now().date()
             member_data = Member.objects.filter(user = user_id)
             memeber_datials =MemberSerializer(member_data, many=True).data
@@ -1977,7 +1978,7 @@ class EndDaySummary( APIViewMixin, APIView):
             - Make sure to analyze and correct the task information, create an accurate task summary, and remove any duplicate tasks from the todos details fields.
 
             Take a deep breath and work on this problem step-by-step and analysis this json data and create the response based on prompt requirement and do not write this Based on the provided JSON data .
-            Note: Please analyze all the data and create the following fields:
+            Noted: Please analyze all the data and create the following fields and use the user's timezone {user_timezone} to create the timeline for all tasks like (Start day,End day and Working Time) and not show the timezone name*
             Start Day Task: Based on the start_End_Day_And_Working_Time field and check the label for verification.
             End Day Task: Based on the start_End_Day_And_Working_Time field and check the label for verification.
             Working Time: Based on the start_End_Day_And_Working_Time field and check the label for verification like (textWorked,textDuration).

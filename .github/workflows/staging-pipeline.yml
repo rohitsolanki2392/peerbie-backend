@@ -10,13 +10,6 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # Step 1: Checkout the repository
-      - name: Checkout code
-        uses: actions/checkout@v3
-        with:
-          ref: staging 
-
-      # Step 2: SSH into the remote server and execute deployment commands
       - name: Deploy to Remote Server
         uses: appleboy/ssh-action@v1.2.1
         with:

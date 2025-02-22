@@ -1,0 +1,46 @@
+name: Deploy to GCP Staging Server
+
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy to Staging Server
+    runs-on: ubuntu-latest
+
+    steps:
+      # Step 1: Checkout the repository
+      - name: Checkout code
+        uses: actions/checkout@v3
+        with:
+          ref: staging 
+
+      # Step 2: SSH into the remote server and execute deployment commands
+      - name: Deploy to Remote Server
+        uses: appleboy/ssh-action@v1.2.1
+        with:
+          host: ${{ secrets.GCP_STG_HOST }}  
+          username: ${{ secrets.GCP_STG_USER }} 
+          key: ${{ secrets.GCP_STG_KEY }}  
+          port: 22  
+          script: |
+            # Navigate to the project directory
+            cd /home/peerbie/peerbie_upgrade
+
+            #Activate venv
+            /home/peerbie/.venv/bin/activate
+            
+            # Pull the latest changes from the Git repository
+            git pull origin staging
+            
+            # Install Python dependencies
+            pip install -r requirements.txt
+
+            #run migration
+            python manage.py migrate
+            
+            # Restart the Nginx service
+            sudo systemctl restart wsgi-api 
+            sudo /etc/init.d/celeryd restart
+            sudo systemctl restart nginx

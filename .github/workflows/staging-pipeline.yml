@@ -35,10 +35,10 @@ jobs:
             git pull origin staging
             
             # Install Python dependencies
-            pip install -r requirements.txt
+            /home/peerbie/.venv/bin/pip install -r requirements.txt
 
             #run migration
-            python manage.py migrate
+            /home/peerbie/.venv/bin/python3.9 manage.py migrate
             
             # Restart the Nginx service
             sudo systemctl restart wsgi-api 

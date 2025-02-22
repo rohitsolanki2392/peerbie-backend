@@ -1,17 +1,18 @@
 
-from django.utils.timezone import now
 import json
+import requests 
+from io import BytesIO
 from datetime import timedelta
+from django.conf import settings
+from django.utils.timezone import now
 from django.shortcuts import get_object_or_404
 from networks.models import Network,Member
+
 from issues.models import Project
 from posts.models import Post
 from issues.serializers import ProjectSerializer
 from folders.models import Folder, FolderContents
 from posts.serializers import PostSerializer
-from io import BytesIO
-import requests 
-from django.conf import settings
 
 TU_API_URL = settings.TU_API_URL
 UU_API_URL = settings.UU_API_URL
@@ -19,26 +20,25 @@ UF_API_URL = settings.UF_API_URL
 
 
 def send_request(url, payload, api_key, streaming=False):
-        payload = json.dumps(payload)
-        headers = {"Content-Type": "application/json", "x-api-key": api_key}
-        response = requests.post(url, headers=headers, data=payload, stream=streaming)
-        return response
+    payload = json.dumps(payload)
+    headers = {"Content-Type": "application/json", "x-api-key": api_key}
+    response = requests.post(url, headers=headers, data=payload, stream=streaming)
+    return response
 
 def send_to_pdf_api(file_obj, payload, api_key):
-        url = UF_API_URL
-        headers = {"x-api-key": api_key}
-        data = {"message_request": json.dumps(payload)}
-        files = {"file": (file_obj.name, file_obj, file_obj.content_type)}
-        response = requests.post(url, headers=headers, data=data, files=files)
-        return response
+    url = UF_API_URL
+    headers = {"x-api-key": api_key}
+    data = {"message_request": json.dumps(payload)}
+    files = {"file": (file_obj.name, file_obj, file_obj.content_type)}
+    response = requests.post(url, headers=headers, data=data, files=files)
+    return response
 
 
-def sync_llm_data(network_uid):
+def sync_llm_data(network):
     try:
-        if not network_uid:
+        if not network:
             return {"error": "Network UID is required."}
 
-        network = get_object_or_404(Network, uid=network_uid)
         one_hour_ago = now() - timedelta(hours=1)
         workspace_name = network.name or "Unknown Workspace"
 
@@ -140,7 +140,7 @@ def sync_llm_data(network_uid):
         
         LLM_Collection_data= {
                 "projects": filtered_projects,
-                "collections_posts_and_posts_data" :filtered_combined_posts,
+                "collections_posts_and_posts_data": filtered_combined_posts,
                 # "posts": filtered_posts1,
                 }
         payload = {
@@ -158,13 +158,12 @@ def sync_llm_data(network_uid):
     
 
 
-def sync_twin_data(member_uid):
+def sync_twin_data(member):
     """Fetch and send Twin Knowledge Base data for a Member."""
     try:
-        members = get_object_or_404(Member, uid=member_uid)
-        if not members:
+        if not member:
             return {"error": "Member not found"}
-        ai_twin = members.twin
+        ai_twin = member.twin
         if not ai_twin:
             return {"error": "Digital twin not assigned"}
         twin_enabled = ai_twin.status
@@ -181,16 +180,19 @@ def sync_twin_data(member_uid):
             return {"error": "Please enter AI configuration."}
         one_hour_ago = now() - timedelta(hours=1)
         
-        network_ids = members.network_id
-        user_id = members.user_id
+        network_id = member.network_id
+        user_id = member.user_id
         
         twin_knowledge_base_folders = Folder.objects.filter(
-        network_id=network_ids,user = user_id,
-        collection_type=Folder.CollectionTypes.PLM_KNOWLEDGE_BASE.value
+            network_id=network_id, user=user_id,
+            collection_type=Folder.CollectionTypes.PLM_KNOWLEDGE_BASE.value
         ).values_list("uid", flat=True)
-        twin_KB = FolderContents.objects.filter(folder__uid__in= twin_knowledge_base_folders,created__gte=one_hour_ago).values_list("content_uid", flat=True)
+        twin_KB = FolderContents.objects.filter(
+            folder__uid__in=twin_knowledge_base_folders,
+            created__gte=one_hour_ago
+        ).values_list("content_uid", flat=True)
         twin_collection_content = Post.objects.filter(uid__in=twin_KB)
-        twin_post_data = PostSerializer(twin_collection_content, many = True).data
+        twin_post_data = PostSerializer(twin_collection_content, many=True).data
         filtered_posts = [
                 {
                     "title": post.get("title"),
@@ -230,7 +232,7 @@ def sync_twin_data(member_uid):
         if other_urls_list:
             for url in other_urls_list:
                 uu_payload = {
-                    "Title": str(member_uid),
+                    "Title": str(member.uid),
                     "Url": url,  
                     "is_stack": "true",
                     "DomainName": domain_name,
@@ -247,18 +249,21 @@ def sync_twin_data(member_uid):
 
                     payload = {
                         "DomainName": domain_name,
-                        "Title": member_uid,
+                        "Title": member.uid,
                     }
                     send_to_pdf_api(pdf_file, payload, api_key)
 
         tu_payload = {
-                    "Title" : str(member_uid),
+                    "Title": str(member.uid),
                     "Text": str(filtered_posts),
                     "is_stack": 'true',
                     "DomainName": domain_name
                 }
         response = send_request(TU_API_URL, tu_payload, api_key)
 
-        return {"message": "Data processed and sent successfully.", "status_code": response.status_code}
+        return {
+            "message": "Data processed and sent successfully.", 
+            "status_code": response.status_code
+        }
     except Exception as e:
-            return {"error": f"Data retrieval processing failed: {str(e)}"}
+        return {"error": f"Data retrieval processing failed: {str(e)}"}

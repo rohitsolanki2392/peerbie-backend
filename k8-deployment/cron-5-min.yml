@@ -63,6 +63,6 @@ spec:
       backoffLimit: 1
       ttlSecondsAfterFinished: 360
 
-  successfulJobsHistoryLimit: 1
+  successfulJobsHistoryLimit: 0
   failedJobsHistoryLimit: 1
   

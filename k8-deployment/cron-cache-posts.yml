@@ -32,7 +32,7 @@ spec:
             imagePullPolicy: IfNotPresent
             resources:
               limits:
-                memory: 4Gi
+                memory: 2Gi
                 cpu: "2000m"
               requests:
                 cpu: "1000m"
@@ -61,5 +61,5 @@ spec:
                     expirationSeconds: 3600 #adjust as needed
       backoffLimit: 1
 
-  successfulJobsHistoryLimit: 1
+  successfulJobsHistoryLimit: 0
   failedJobsHistoryLimit: 1

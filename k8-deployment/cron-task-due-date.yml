@@ -32,11 +32,11 @@ spec:
             imagePullPolicy: IfNotPresent
             resources:
               limits:
-                memory: 3Gi
+                memory: 2Gi
                 cpu: 1000m
               requests:
                 cpu: 500m
-                memory: 2Gi
+                memory: 1Gi
             command:
               - python
               - manage.py
@@ -61,5 +61,5 @@ spec:
                     expirationSeconds: 3600 #adjust as needed
       backoffLimit: 1
 
-  successfulJobsHistoryLimit: 1
+  successfulJobsHistoryLimit: 0
   failedJobsHistoryLimit: 1

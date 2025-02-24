@@ -245,7 +245,7 @@ class Command(BaseCommand):
             Profile.objects.exclude(timezone__isnull=True)
             .annotate(local_time=ConvertToTimezone(Now(), "timezone"))
             .filter(
-                local_time__hour__gte=23,
+                local_time__hour__range=[5, 6],
                 user__network_member__network__network_type=5,
                 user__last_login__gte=datetime.datetime.now()
                 - datetime.timedelta(days=60),
@@ -254,15 +254,14 @@ class Command(BaseCommand):
             .distinct()
         ):
             user = profile.user
-            print("23", user)
+            print("5", user)
             for member in (
                 Member.objects.filter(user=user, network__network_type=5)
                 .exclude(member_role__role__slug="external")
                 .select_related("network")
             ):
                 network = member.network
-                if not member.is_working_day:
-                    continue
+
                 start_day = member.start_day
                 end_day = member.end_day
                 if start_day and not end_day:
@@ -304,16 +303,6 @@ class Command(BaseCommand):
                             .first()
                         )
 
-                        last_todo = (
-                            ToDo.objects.filter(
-                                user=user,
-                                network=network,
-                                created__date=datetime.date.today(),
-                            )
-                            .order_by("-created")
-                            .first()
-                        )
-
                         last_issue = (
                             Issue.objects.filter(
                                 user=user,
@@ -335,7 +324,7 @@ class Command(BaseCommand):
                         for user_log in UserActivityLog.objects.filter(
                             user=user,
                             network=network,
-                            start_time__date=profile.local_time.date(),
+                            start_time__date=profile.local_time.date() - timedelta(days=1),
                             end_time__isnull=True,
                         ).select_related("post", "post__folder"):
                             last_seen = user_log.start_time

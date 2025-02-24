@@ -1641,12 +1641,12 @@ class ToDo(models.Model, CacheableMixin):
             else:
                 one_off = datetime.now()
             hour = minute = 0
-            if "work_day_starts" in settings:
-                starts = settings["work_day_starts"]
-                if len(starts.split(":")) == 2:
-                    hour, minute = starts.split(":")
-                else:
-                    hour = starts.split(":")[0]
+            # if "work_day_starts" in settings:
+            #     starts = settings["work_day_starts"]
+            #     if len(starts.split(":")) == 2:
+            #         hour, minute = starts.split(":")
+            #     else:
+            #         hour = starts.split(":")[0]
             if self.repeat_freequency == self.RepeatFreequency.DAILY.value:
                 one_off = one_off.replace(hour=int(hour), minute=int(minute), second=0) + timedelta(days=1)
             elif self.repeat_freequency == self.RepeatFreequency.WEEKLY.value:

@@ -2486,8 +2486,9 @@ def assign_welcome_tasks_new_member(sender, instance, created, raw, **kwargs):
                 "Welcome to Peerbie! 🎉",
                 "We're excited to have you join our community, and we're here to help you make the most of your experience.",
                 "To get started, we've put together a few resources and key actions for you:",
-                """1. Learn Peerbie in 2 Minutes! 🚀 Check out our quick "Learn Peerbie in 2 Minutes" video to get an overview of our platform and its features.""",
-                "This brief introduction will help you understand the basics and get started right away. Watch it here: https://youtu.be/KG3xg4LMGlg",
+                "Check out our quick 'Peerbie Solutions' video series to explore how our platform streamlines collaboration, boosts productivity, and enhances workflows.",
+                "These short videos showcase real-world applications to help you get started effortlessly.",
+                "Watch them here: https://youtube.com/playlist?list=PLnC-HIYYbPoqvB4_vPs3IEzzAe9PrJVPo&si=GiLvlo5TUx-4SstX",
                 "2. Visit Peerbie Academy 🎓 Dive deeper into Peerbie's features and functionalities by exploring our Peerbie Academy.",
                 "Here, you'll find comprehensive articles, guides, and tips to help you master the platform and enhance your collaboration experience.",
                 "Start learning now: http://www.peerbie.com",
@@ -2567,4 +2568,3 @@ class DigitalTwin(models.Model):
 
 post_save.connect(assign_welcome_tasks_new_member, sender=Member)
 post_save.connect(update_channel_member, sender=ChannelMember)
-

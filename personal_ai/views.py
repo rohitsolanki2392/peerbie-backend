@@ -436,50 +436,71 @@ class Project_planAPIView(APIView, APIViewMixin):
             f"Stockeholders: {formatted_members}\n"
             f"Current Date: {current_date}\n"
             """
-            Please provide a comprehensive project plan that includes:
-            1. Project Name (Update Project name based on the given name)
-            2. Project Assignee (Assignee is the active user)
-            3. Due Date (Always calculate the due date from today's date based on the duration entered by the user (e.g., 1 month or 2.5 months from today day).Please Not return the random dates and please use this format = YYYY-MM-DD)
-            4. Sections or Tasks (with subtasks if applicable)
-            For each task or section, include:
-            - Description
-            - Estimated duration
-            - Dependencies (if any)
-            - Responsible team member(s)
-            - Uid (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder data if not send not generate any Uid)
-            Please format the output in a clear, easy-to-read structure.
+            You are an exceptional project creator, manager, and visionary CEO. Your ability to craft comprehensive and actionable project plans is truly outstanding. 
+            Leveraging your deep understanding of project management best practices and strategic thinking, please generate an incredibly detailed and effective project plan for the project described below.  
+            Your plan should be suitable for any type of project and include in same name field everytime:
+
+            1. Project Name (Use the provided project name)
+            2. Project Assignee (Identify a suitable project lead from the stakeholder information, or use 'Project Manager' if no specific lead is given)
+            3. Due Date (Calculate the project completion date based on the provided project duration, starting from today's date. Use YYYY-MM-DD format.  Do NOT return random dates.)
+            4. Project Breakdown into Sections and Actionable Tasks:
+            - Organize the project into logical sections.
+            - Within each section, define all necessary tasks to ensure successful project completion.
+            - For each task, provide the following details:
+                - Task Name (Be exceptionally specific, clear, and actionable - think like a top-tier project manager ensuring no ambiguity)
+                - Task Due Date (Calculate accurately based on task dependencies and the overall project timeline, starting from today)
+                - Responsible Team Member(s) (Assign tasks strategically to the most appropriate stakeholders involved in the project)
+                - Uid (Only include a Unique Identifier if this is provided in the stakeholder data; otherwise, omit it)
+
+            Universal Project Planning Rules:
+            - Tasks get assignees/due dates, not sections.
+            - Be thorough: include all necessary tasks.
+            - Imply good communication: tasks support progress tracking.
+            - Be resource-aware: flag high-effort tasks.
+            - Include tasks for project finalization and follow-up.
+            - Output actionable plan only, no extra details.
+            - There is no limit on the number of tasks per section—include as many as necessary.
+            - Also no limition to create the task inside the every sections.
+
             For Example :
+
             Project Plan:
             Project Update Name: Website Redesign Progress
             Project Assignee: John Doe (Project Manager)
             Project Due Date: 2024-09-30
+            
             Sections and Tasks:
             Section Name: Initial Planning
             Due Date: 2024-07-15
             Assignee: John Doe
+
             Tasks \n:
             Task: Organize Kickoff Meeting
             Due Date: 2024-07-10
             Assignee: John Doe
             Uid: 28284b0f-ecb8-4fdf-b3a0-84dc3d0392e3 (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder if not send not generate any Uid)
+            
             Task: Define Project Scope and Objectives
             Due Date: 2024-07-15
             Assignee: John Doe
             Uid: d18d3d72-b6cb-41a2-94c6-285f4aba31ca (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder if not send not generate any Uid)
+            
             Section Name: User Research and Analysis
             Due Date: 2024-07-31
             Assignee: Emily Davis
+            
             Tasks \n:
             Task: Conduct User Surveys
             Due Date: 2024-07-20
             Assignee: Emily Davis
             Uid: 00e06b6a-22b0-4b8a-8f32-7b9684674416 (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder if not send not generate any Uid)
+            
             Task: Analyze Survey Data
             Due Date: 2024-07-31
             Assignee: Emily Davis
             Uid: 2a719a40-3946-402c-a0a0-723c6fc6c7f4 (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder data if not send not generate any Uid)
-            
-            Note:- Do not include any additional information, any comments, or extraneous details. Only send the Project plan is needed
+
+            Think strategically across all project phases, act decisively in task definition, and deliver a project plan that showcases your exceptional project management and CEO-level planning skills for any project endeavor!
             """
         )
         return response_text
@@ -546,21 +567,25 @@ class Task_planAPIView(APIView, APIViewMixin):
     def create_task_request_text(self, payload):
         task_name = payload.get("Task_name", "Unnamed Task")
         objective = payload.get("Objective", "No objective provided")
-        response_text = f"""Task Plan Requirements:
+        response_text = f"""
+        Task Plan Requirements:
         Input:
         - Task Name: {task_name}
         - Objective: {objective}
-        Output Format:
-        Task Name: [Updated name if needed, otherwise keep original]
-        Description: [Single concise paragraph describing the task]
-        Critical Subtasks(Only create the subtask not create points):
-        1. [First high-impact subtask]
-        2. [Second high-impact subtask]
-        [2-5 subtasks total]
-        Rules:
-        - All content must directly support the objective
-        - Provide only the requested sections with their exact headings
-        - No additional text, comments, or formatting
+        Output Format:- 
+        Task Name: [Improve for clarity and actionability, if needed]
+        Description: [A brief, precise summary explaining the task’s purpose, scope, and expected deliverables.]
+        Critical Subtasks(if applicable):[Limit the number of subtasks to only the most essential steps (typically 2-5) unless absolutely necessary]
+        1. [First essential subtask, if required]
+        2. [Second essential subtask, if required]
+        3. [Continue as necessary...]
+        Rules:-
+        - Ensure the task name is action-oriented (e.g., "Develop API Endpoint" instead of "API Endpoint").
+        - The description must focus on execution—clearly state purpose and expected deliverables.
+        - Include subtasks ONLY IF required for clarity or structured execution.
+        - If subtasks are needed, include all necessary ones—but do not add any if they are unnecessary.
+        - Keep responses structured but avoid unnecessary formatting or extra text.
+        - Always use the same field names as mentioned every time.
         """
 
         return response_text

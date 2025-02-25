@@ -2,16 +2,17 @@ from django.core.management.base import BaseCommand
 from networks.models import Network,Member
 from personal_ai.task import sync_llm_data,sync_twin_data
 from concurrent.futures import ThreadPoolExecutor
+
 class Command(BaseCommand):
     help = "Syncs LLM data every hour"
 
     def handle(self, *args, **kwargs):
-        networks = list(Network.objects.filter(ai_enabled=True))  
-        members = list(Member.objects.filter(twin__isnull=False))  
+        networks = Network.objects.filter(ai_enabled=True)  
+        members = Member.objects.filter(twin__isnull=False)
 
         # Dynamic max_workers calculation
-        network_workers = max(1, min(10, len(networks)))  
-        member_workers = max(1, min(10, len(members)))
+        network_workers = max(1, min(4, networks.count()))  
+        member_workers = max(1, min(4, members.count()))
 
         with ThreadPoolExecutor(max_workers=network_workers) as executor:
             executor.map(self.process_network, networks)

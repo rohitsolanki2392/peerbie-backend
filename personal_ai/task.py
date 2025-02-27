@@ -143,15 +143,18 @@ def sync_llm_data(network):
                 "collections_posts_and_posts_data": filtered_combined_posts,
                 # "posts": filtered_posts1,
                 }
-        payload = {
-            "Title": workspace_name,
-            "Text": str(LLM_Collection_data),
-            "is_stack": 'true'
-        }
+        if filtered_projects or filtered_combined_posts:
+            payload = {
+                "Title": workspace_name,
+                "Text": str(LLM_Collection_data),
+                "is_stack": 'true'
+            }
 
-        response = send_request(TU_API_URL, payload, api_key)
+            response = send_request(TU_API_URL, payload, api_key)
 
-        return {"message": "Data processed and sent successfully.", "status_code": response.status_code}
+            return {"message": "Data processed and sent successfully.", "status_code": response.status_code}
+        else:
+            return {"message": "No data to send."}
         
     except Exception as e:
         return {"error": f"Data retrieval processing failed: {str(e)}"}
@@ -253,17 +256,18 @@ def sync_twin_data(member):
                     }
                     send_to_pdf_api(pdf_file, payload, api_key)
 
-        tu_payload = {
-                    "Title": str(member.uid),
-                    "Text": str(filtered_posts),
-                    "is_stack": 'true',
-                    "DomainName": domain_name
-                }
-        response = send_request(TU_API_URL, tu_payload, api_key)
+        if filtered_posts:
+            tu_payload = {
+                        "Title": str(member.uid),
+                        "Text": str(filtered_posts),
+                        "is_stack": 'true',
+                        "DomainName": domain_name
+                    }
+            response = send_request(TU_API_URL, tu_payload, api_key)
 
-        return {
-            "message": "Data processed and sent successfully.", 
-            "status_code": response.status_code
-        }
+            return {"message": "Data processed and sent successfully.", "status_code": response.status_code}
+        else:
+            return {"message": "No data to send."}
+    
     except Exception as e:
         return {"error": f"Data retrieval processing failed: {str(e)}"}

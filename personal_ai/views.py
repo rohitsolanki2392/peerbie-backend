@@ -106,8 +106,26 @@ class MemoryAPIView(APIView, APIViewMixin):
             if not api_key or not domain_name:
                 return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
-            payload["DomainName"] = domain_name
-            response = self.send_request(MM_API_URL, payload, api_key)
+            message_id = payload.get("id")
+            message_type = payload.get("message_type")
+            text = payload.get("Text")
+
+            if not message_id or not message_type:
+                return Response({"error": "Message ID and Message Type are required."}, status=status.HTTP_400_BAD_REQUEST)
+            conversation = MyTwinConversation.objects.filter(id=message_id).first()
+            if not conversation:
+                return Response({"error": "Conversation not found."}, status=status.HTTP_404_NOT_FOUND)
+            if conversation.save_message:
+                if message_type not in conversation.save_message.split(","):
+                    conversation.save_message += f",{message_type}"
+            else:
+                conversation.save_message = message_type
+            conversation.save()
+            new_payload = {
+                "Text": text,
+                "DomainName": domain_name
+            }
+            response = self.send_request(MM_API_URL, new_payload, api_key)
             if response.status_code == 200:
                 return Response({"message": "Successfully Stored"}, status=status.HTTP_200_OK)
             else:

@@ -38,6 +38,7 @@ class MyTwinConversationSerializer(BaseModelSerializer):
             "user_message": obj.user_message,
             "ai_message": obj.ai_message,
             "created_at": str(obj.created_at),
+            "save_message": obj.save_message
         }
 
     def _summarized(self, obj):
@@ -49,6 +50,7 @@ class MyTwinConversationSerializer(BaseModelSerializer):
             "user_message": obj.user_message,
             "ai_message": obj.ai_message,
             "created_at": obj.created_at,
+            "save_message": obj.save_message
         }
 
     def _simplified(self, obj):

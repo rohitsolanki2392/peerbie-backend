@@ -42,6 +42,7 @@ class MyTwinConversation(models.Model):
     ai_message = models.TextField()
     conversation_id = models.UUIDField(default=uuid.uuid4, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    save_message = models.CharField(max_length=50, blank=True, null=True)
 
     def __str__(self):
         return f"Conversation {self.conversation_id}: {self.user_message} -> {self.ai_message}"

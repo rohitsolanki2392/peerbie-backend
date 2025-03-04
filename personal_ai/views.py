@@ -391,7 +391,7 @@ class Project_planAPIView(APIView, APIViewMixin):
         project_name = payload.get("Project_name", "Unnamed Project")
         objective = payload.get("Objective", "No objective provided")
         due_date = payload.get("Due_date", "No Due_date provided")
-        stakeholder_ids = payload.get("Stockeholders", "No stakeholder provided")
+        stakeholder_ids = payload.get("Stakeholders", "No stakeholder provided")
         member_details = []
         # Check if stakeholder_ids is provided and split by commas for multiple IDs
         if stakeholder_ids:
@@ -451,7 +451,7 @@ class Project_planAPIView(APIView, APIViewMixin):
             f"Name: {project_name}\n"
             f"Objective: {objective}\n"
             f"Due Date: {due_date}\n"
-            f"Stockeholders: {formatted_members}\n"
+            f"Stakeholders: {formatted_members}\n"
             f"Current Date: {current_date}\n"
             """
             You are an exceptional project creator, manager, and visionary CEO. Your ability to craft comprehensive and actionable project plans is truly outstanding. 

@@ -1677,6 +1677,7 @@ class ToDo(models.Model, CacheableMixin):
                     )
             else:
                 one_off = self.one_off if self.one_off else self.created
+            one_off = one_off.astimezone(pytz.utc)
             self.repeat_time = one_off
             self.already_repeated = False
         if self.start_time:

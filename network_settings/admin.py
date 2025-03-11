@@ -115,6 +115,11 @@ class DepartmentAdminForm(forms.ModelForm):
                 ("CUSTOMER_GROUP", "--Customer Group"),
                 ("MUNCIPALITY", "--Muncipality"),
                 ("RETAIL", "--Retail"),
+                ("TECHNOLOGY", "--Technology"),
+                ("HEALTHCARE", "--Healthcare"),
+                ("FINANCE", "--Finance"),
+                ("REAL_ESTATE", "--Real Estate"),
+                ("MANUFACTURING", "--Manufacturing")
             ),
         ),
         ("public", (("public", "Public"),)),

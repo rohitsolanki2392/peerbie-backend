@@ -4481,7 +4481,7 @@ class AssignDigitalTwin(BaseView):
         network = get_object_or_404(Network, pk=network_uid)
         member = get_object_or_404(Member, pk=member_uid)
 
-        if not network.ai_enabled.ENABLED.value == 1:
+        if not network.ai_enabled == 1:
             return Response(
                     {"success": False, "Message": _("Please buy PeerBie AI")}, status=status.HTTP_400_BAD_REQUEST
                 )
@@ -4514,7 +4514,7 @@ class UnAssignDigitalTwin(BaseView):
         network = get_object_or_404(Network, pk=network_uid)
         member = get_object_or_404(Member, pk=member_uid)
 
-        if not network.ai_enabled.ENABLED.value == 1:
+        if not network.ai_enabled == 1:
             return Response(
                     {"success": False, "Message": _("Please buy PeerBie AI")}, status=status.HTTP_400_BAD_REQUEST
                 )

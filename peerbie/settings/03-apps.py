@@ -54,7 +54,7 @@ ZOOM_VARIFICATION = os.getenv("ZOOM_VARIFICATION", "")
 
 BRANCH_IO = {
     "university": "key_live_mpOUMcC2dXVfFWW2OCK7johcqxg4CTQI",
-    "enterprise": "key_live_oxlHUtVrLK3QfTbflv4XChopxtko7uJy",
+    "enterprise": "key_live_nnRTMhyc6m4tzB10XZTNUkkhsulN3ZZt",
     "8e41ca150430462fa44a0092272cef32": "key_live_biINPfDWeZC5YMs07xPAdbeiztnXjBYC",
     "d4a83e5557114c38b03a282e363e36b8": "key_live_agQKTvfUyi0PeaH0wuenBnhbwyjXXPQz",
     "43c71bff-19bb-42fa-bbdc-eb2bdb46d7cb": "key_live_eeZgEZ0seDxB9TZQtrS16abdvAmUOjgz",

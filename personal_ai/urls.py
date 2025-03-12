@@ -26,7 +26,8 @@ from .views import (
     EndDaySummary,
     CreateApplicationAPIView,
     PeerbieAIAssistantAPIView,
-    MyTwinAssistantAPIView
+    MyTwinAssistantAPIView,
+    UpdateAICommentAPIView
 
 )
 
@@ -63,6 +64,7 @@ urlpatterns = [
     path("users/<username_uid>/end_day_summary/",EndDaySummary.as_view(),name="end-day",),
     path("networks/<network_uid>/ai_app/",CreateApplicationAPIView.as_view(),name = "Ai_App"),
     path("users/<username_uid>/peerbie_ai_assistant/",PeerbieAIAssistantAPIView.as_view(), name = "Peerbie_AI_Assistant"),
-    path("members/<str:member_uid>/mytwin_assistant/",MyTwinAssistantAPIView.as_view(), name="mytwinassistant")
+    path("members/<str:member_uid>/mytwin_assistant/",MyTwinAssistantAPIView.as_view(), name="mytwinassistant"),
+    path("members/<str:member_uid>/ai_comment/",UpdateAICommentAPIView.as_view(), name = 'ai_comment')
 
 ]

@@ -13,10 +13,15 @@ from posts.models import Post
 from issues.serializers import ProjectSerializer
 from folders.models import Folder, FolderContents
 from posts.serializers import PostSerializer
+from generic.models import Comment
+from django.contrib.contenttypes.models import ContentType
+from notifications.models import InAppNotifications, InAppNotificationType
+
 
 TU_API_URL = settings.TU_API_URL
 UU_API_URL = settings.UU_API_URL
 UF_API_URL = settings.UF_API_URL
+MS_API_URL = settings.MS_API_URL
 
 
 def send_request(url, payload, api_key, streaming=False):
@@ -271,3 +276,107 @@ def sync_twin_data(member):
     
     except Exception as e:
         return {"error": f"Data retrieval processing failed: {str(e)}"}
+
+class CommentMentionProcessor:
+    def __init__(self, comment):
+        self.comment = comment
+
+    def process_mentions(self):
+        mentioned_users = list(self.comment.mentioned_users.all())
+        if not mentioned_users:
+            return
+        for mentioned_user in mentioned_users:
+            members = Member.objects.filter(user=mentioned_user, network=self.comment.network)
+            for member in members:
+                if not member.ai_comment:  
+                    continue  
+                ai_twin = member.twin
+                if not ai_twin:
+                    continue  
+
+                ai_conf = ai_twin.ai_conf
+                api_key = ai_conf.get("api_key")
+                domain_name = ai_conf.get("domain")
+                comment_text = self.comment.text
+                user_name = f"{member.user.first_name} {member.user.last_name}".strip()
+                post = self.comment.post_id
+                posts = Post.objects.filter(uid=post)
+                filtered_post_details = [
+                    {
+                        "uid": post.get("uid"),
+                        "title": post.get("title"),
+                        "body": post.get("body"),
+                        "author": {
+                            "name": post.get("author", {}).get("name"),
+                            "userId": post.get("author", {}).get("userId"),
+                        },
+                        "mentioned_users": [
+                            {
+                                "name": user.get("name"),
+                                "userId": user.get("userId"),
+                            }
+                            for user in post.get("mentioned_users", [])
+                        ],
+                        "last_comment": {
+                            "uid": post.get("last_comments", {}).get("uid"),
+                            "text": post.get("last_comments", {}).get("text"),
+                            "mentioned_users": [
+                                {
+                                    "name": user.get("name"),
+                                    "userId": user.get("userId"),
+                                }
+                                for user in post.get("last_comments", {}).get("mentioned_users", [])
+                            ],
+                        },
+                    }
+                    for post in PostSerializer(posts, many=True).data
+                ]
+                all_comments = Comment.objects.filter(post=post).values("text")
+                ai_comment_prompt = f"""
+                    You are tasked with generating ONLY a reply comment as if written by {user_name}.
+                    The reply should be to this comment: "{comment_text}" on this post: "{filtered_post_details}"
+
+                    Context:
+                    - Previous discussion: {list(all_comments)}
+
+                    Guidelines:
+                    - IMPORTANT: Return ONLY the reply text itself, nothing else
+                    - The reply must be 1-2 sentences MAXIMUM
+                    - Make it directly relevant to the specific points in the comment
+                    - Match the tone of previous interactions
+                    - No generic statements, greetings, or signatures
+                    - For inappropriate content, provide a respectful redirection
+
+                    REMEMBER: Return ONLY the comment text that {user_name} would write, nothing more.
+                    """
+
+                payload = {"Text": ai_comment_prompt, "DomainName": domain_name}
+                response = send_request(MS_API_URL, payload, api_key)
+                ai_response = response.json().get("ai_message")
+
+                post_content_type = ContentType.objects.get_for_model(Post)
+                ai_comment = Comment.objects.create(
+                    text=ai_response,
+                    post=self.comment.post,
+                    parent=self.comment,
+                    user_id=mentioned_user.id,  
+                    content_type=post_content_type,
+                    content_uid=post
+                )
+                try:
+                    notification_type = InAppNotificationType.objects.get(slug="comment-mention")
+
+                    InAppNotifications.objects.create(
+                        user=mentioned_user,
+                        title="Your Twin commented in the Post.",
+                        body=f"Your Twin commented",  
+                        inappnotification_type=notification_type,
+                        content_type=post_content_type,
+                        content_uid=ai_comment.uid,
+                        network=self.comment.network,  
+                        state=1 
+                    )
+                except InAppNotificationType.DoesNotExist:
+                    print(f" Notification type 'comment-mention' not found")
+
+        return True

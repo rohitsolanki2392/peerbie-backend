@@ -253,7 +253,8 @@ class MemberListSerializer(BaseModelSerializer):
             "apps_used": obj.apps_used,
             "workplace_today": obj.workplace_today,
             "knowledge_base": obj.plm_collection.uid if obj.plm_collection else None,
-            "twin": obj.twin_id
+            "twin": obj.twin_id,
+            "ai_comment": obj.ai_comment
         }
 
     def get_role_slug(self, obj):
@@ -328,7 +329,8 @@ class MemberSerializer(BaseModelSerializer):
             "is_manager": self.get_manager(obj),
             "workplace_today": obj.workplace_today,
             "knowledge_base": obj.plm_collection.uid if obj.plm_collection else None,
-            "twin": obj.twin_id
+            "twin": obj.twin_id,
+            "ai_comment": obj.ai_comment
         }
 
     def get_muted(self, obj):

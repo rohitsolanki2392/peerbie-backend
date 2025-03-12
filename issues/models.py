@@ -1433,6 +1433,8 @@ class ToDo(models.Model, CacheableMixin):
         self.development_time = None
         self.from_time = None
         self.to_time = None
+        self.due_time = None
+        self.estimated_time = None
         return self
 
     @property
@@ -1678,13 +1680,12 @@ class ToDo(models.Model, CacheableMixin):
             else:
                 one_off = self.one_off if self.one_off else self.created
             one_off = one_off.astimezone(pytz.utc)
-            self.repeat_time = one_off
+            self.repeat_time = self.one_off = one_off
             self.already_repeated = False
         if self.start_time:
             self.start_time = self.start_time.replace(year=one_off.year, month=one_off.month, day=one_off.day)
         if self.estimated_time:
             self.estimated_time = self.estimated_time.replace(year=one_off.year, month=one_off.month, day=one_off.day)
-
         return self
 
     @property

@@ -510,14 +510,15 @@ class BulkUploadForm(forms.Form):
         csv_file = self.cleaned_data["csv_file"]
 
         try:
-            csv.Sniffer().sniff(csv_file.read(102400).decode("UTF-8"))
+            dialect = csv.Sniffer().sniff(csv_file.read(102400).decode("UTF-8"))
             csv_file.seek(0)
         except Exception as e:
             print(e)
             raise forms.ValidationError("Upload a valid CSV file!")
         try:
             records = csv.DictReader(
-                codecs.iterdecode(self.cleaned_data["csv_file"], "utf-8")
+                codecs.iterdecode(self.cleaned_data["csv_file"], "utf-8"),
+                delimiter=dialect.delimiter
             )
         except Exception as e:
             raise forms.ValidationError(e.message)
@@ -525,8 +526,10 @@ class BulkUploadForm(forms.Form):
             no_of_fields = len(records.fieldnames)
         except Exception as e:
             raise forms.ValidationError(e.message)
+
         if not all(
             i in records.fieldnames
+
             for i in [
                 "email_address",
                 "first_name",

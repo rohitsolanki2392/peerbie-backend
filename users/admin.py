@@ -26,7 +26,7 @@ from django.utils.html import mark_safe
 from django.contrib.auth.forms import UserChangeForm
 from django.http import HttpResponse
 
-# from generic.models import ValidationError
+from django.core.exceptions import ValidationError
 from geo.models import City, Country
 from payments.models import Transaction
 
@@ -623,7 +623,7 @@ class PeerbieUserAdmin(UserAdmin):
             context = {"form": form}
             if form.is_valid():
                 import csv
-                from codecs import iterdecode
+                import codecs
 
                 is_external = form.cleaned_data.get("is_external", False)
                 ext_channel_id = form.cleaned_data.get("channel")
@@ -634,8 +634,19 @@ class PeerbieUserAdmin(UserAdmin):
                 # records = csv.reader(request.FILES['csv_file'])
                 csv_file = form.cleaned_data["csv_file"]
                 csv_file.open()
-                # records = csv.DictReader(EncodedFile(csv_file, 'utf-8'))
-                records = csv.DictReader(iterdecode(csv_file, "utf-8"))
+
+                try:
+                    dialect = csv.Sniffer().sniff(csv_file.read(102400).decode("UTF-8"))
+                    csv_file.seek(0)
+
+                    # Use the detected delimiter
+                    records = csv.DictReader(
+                        codecs.iterdecode(form.cleaned_data["csv_file"], "utf-8"),
+                        delimiter=dialect.delimiter
+                    )
+                except Exception as e:
+                    raise ValidationError("Invalid CSV file format: " + str(e))
+
                 file_name = csv_file.name
                 file_name = file_name.split("__")[-1]
                 membership_level_id = file_name.split(".")[0]

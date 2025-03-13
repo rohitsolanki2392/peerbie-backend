@@ -696,11 +696,17 @@ class PeerbieUserAdmin(UserAdmin):
                     notify_verification, sender=Member, dispatch_uid="member_post_save"
                 )
 
-                for line in [line for line in records if "".join(line.values())]:
+                for line in records:
+                    # Skip empty lines
+                    if not "".join(line.values()).strip():
+                        continue
                     email = line["email_address"].lower().strip()
                     first_name, last_name = self.get_first_last_names(
                         first_name=line["first_name"], last_name=line["last_name"]
                     )
+                    print ("email", email)
+                    print("firstname", first_name)
+                    print ("last_name", last_name)
 
                     username = line["username"].strip("+")
 
@@ -749,6 +755,8 @@ class PeerbieUserAdmin(UserAdmin):
                         if department:
                             department = department.uid
                             line["department"] = department
+                        else:
+                            line.pop("department")
 
                     # values 'm' or 'f' is accepted
                     sex = line["sex"]
@@ -770,6 +778,17 @@ class PeerbieUserAdmin(UserAdmin):
                                 role = None
                     else:
                         network = None
+                    if line.get("manager"):
+                        if network:
+                            manager = line.get("manager")
+                            if not self.invalid_email(manager):
+                                manager = Member.objects.filter(user__username=manager, network=network).first()
+                                if manager:
+                                    line["manager"] = manager.pk
+                                else:
+                                    line.pop("manager")
+                        else:
+                            line.pop("manager")
 
                     if email and self.invalid_email(email):
                         invalid_email_count += 1
@@ -966,13 +985,6 @@ class PeerbieUserAdmin(UserAdmin):
                         user.first_name = first_name
                         user.last_name = last_name
                         user.save()
-                        # if should_send_welcome_email and user.email:
-                        #     send_welcome_email.delay(
-                        #         str(user.id),
-                        #         str(network.uid),
-                        #         password,
-                        #         str(country.uid),
-                        #     )
 
                         # disconnect post_save signal to do separate actions
                         post_save.disconnect(

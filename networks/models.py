@@ -1203,6 +1203,8 @@ class Member(models.Model, CacheableMixin):
 
     twin = models.ForeignKey("DigitalTWin", null=True, blank=True, on_delete=models.SET_NULL)
 
+    ai_comment = models.BooleanField(default=False)
+
     @property
     def my_relations(self):
         return {"flagged": getattr(self, "rel_flagged", None)}

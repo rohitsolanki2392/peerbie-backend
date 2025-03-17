@@ -2541,3 +2541,20 @@ class MyTwinAssistantAPIView(BaseView,APIViewMixin):
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
+
+class UpdateAICommentAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, member_uid):
+        member = get_object_or_404(Member, uid=member_uid)
+        if not member.twin:
+            return Response({"error": "Digital Twin is disabled. Twin ID is not assigned."}, status=status.HTTP_403_FORBIDDEN)
+
+        ai_comment = request.data.get("ai_comment")
+
+        if ai_comment is not None:
+            member.ai_comment = ai_comment
+            member.save()
+            return Response({"message": "AI Comment updated successfully"}, status=status.HTTP_200_OK)
+        
+        return Response({"error": "Invalid data"}, status=status.HTTP_400_BAD_REQUEST)

@@ -4485,7 +4485,7 @@ class AssignDigitalTwin(BaseView):
             return Response(
                     {"success": False, "Message": _("Please buy PeerBie AI")}, status=status.HTTP_400_BAD_REQUEST
                 )
-        if DigitalTwin.objects.filter(network=network, member__isnull=True).exists():
+        if not DigitalTwin.objects.filter(network=network, member__isnull=True).exists():
             return Response(
                     {"success": False, "Message": _("There are no digital twins left")}, status=status.HTTP_400_BAD_REQUEST
                 )

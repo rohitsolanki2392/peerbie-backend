@@ -195,7 +195,6 @@ class AIMessageAPIView(APIView, APIViewMixin):
             payload = json.loads(request.body)
             payload["DomainName"] = domain_name
             response = self.send_request(AIMS_API_URL, payload, api_key)
-            print("33333333333333333333333333333333333333333333333333",AIMS_API_URL,payload,api_key)
             return Response(response.json(), status=response.status_code)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

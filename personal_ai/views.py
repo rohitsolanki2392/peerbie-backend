@@ -189,9 +189,11 @@ class AIMessageAPIView(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
+            domain_name = ai_conf.get("domain_name")
             if not api_key:
                 return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
+            payload["DomainName"] = domain_name
             response = self.send_request(AIMS_API_URL, payload, api_key)
             return Response(response.json(), status=response.status_code)
         except Exception as e:

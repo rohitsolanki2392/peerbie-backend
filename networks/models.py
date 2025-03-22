@@ -361,7 +361,7 @@ class Network(GeoObject, CacheableMixin):
         blank=True,
         help_text=(
             "Configuration for AI integration. Example: "
-            '{"api_key": "your_api_key_here", "domain_name": "your_domain_name_here"}'
+            '{"api_key": "your_api_key_here"}'
         ),
     )
     ai_enabled = models.IntegerField(default=0, choices=AIEnabledConf.as_user_friendly())
@@ -374,11 +374,11 @@ class Network(GeoObject, CacheableMixin):
 
     def add_default_ai_configuration(self):
         """
-        Add default AI configuration and enable AI feature.
+        Add default AI configuration and enable AI feature for free trail.
         """
         default_config = {
-            "api_key": "_mkAt1oXFmCzd4JdayQpAuUkksuvErS2",  # Replace with actual default API key
-            "domain_name": "peerbieinfo36-mpyucv",  # Replace with actual default domain
+            "api_key": "_mkAt1oXFmCzd4JdayQpAuUkksuvErS2",  # Replace with free trail ai API key
+            "domain_name": "peerbieinfo36-xujbnx",  # Replace with free trail ai default domain
         }
         self.ai_conf = default_config
         self.ai_enabled = True
@@ -584,7 +584,7 @@ class Network(GeoObject, CacheableMixin):
         try:
             default_config = {
                 "api_key": "_mkAt1oXFmCzd4JdayQpAuUkksuvErS2",  # Replace with actual default API key
-                "domain_name": "peerbieinfo36-mpyucv",  # Replace with actual default domain
+                "domain_name": "peerbieinfo36-xujbnx",  # Replace with actual default domain
             }
             self.ai_conf = default_config
             self.ai_enabled = 1

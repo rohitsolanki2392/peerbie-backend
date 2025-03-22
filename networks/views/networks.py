@@ -4501,10 +4501,11 @@ class AssignDigitalTwin(BaseView):
         twin = DigitalTwin.objects.filter(network=network, member__isnull=True).first()
         member.twin = twin
         member.save()
+        member.delete_from_cache()
 
         count = DigitalTwin.objects.filter(network=network, member__isnull=True).count()
         return Response(
-            {"success": True, "twin_left": count}, status=status.HTTP_200_OK
+            {"success": True, "twin_id": str(twin.uid), "twin_left": count}, status=status.HTTP_200_OK
         )
 
 class UnAssignDigitalTwin(BaseView):
@@ -4526,6 +4527,8 @@ class UnAssignDigitalTwin(BaseView):
             raise ErrorPermissions()
   
         Member.objects.filter(uid=member.uid).update(twin=None)
+        member = Member.objects.get(uid=member.uid)
+        member.delete_from_cache()
 
         count = DigitalTwin.objects.filter(network=network, member__isnull=True).count()
         return Response(

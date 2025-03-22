@@ -131,19 +131,6 @@ class SupportView(generics.GenericAPIView):
         return RSVP.Attending.as_user_friendly_slugs()
 
     @section
-    def latestVersion(self):
-        """Returns the latest version for all apps.py"""
-
-        result = {}
-
-        for v in AppVersion.objects.all():
-            app = AppVersion.App.to_slug(v.app)
-            if "app" not in result:
-                result[app] = v.version
-
-        return result
-
-    @section
     def networkTypes(self):
         """Exposes all Group Types used in Groups"""
         from django.conf import settings
@@ -312,6 +299,13 @@ class SupportView(generics.GenericAPIView):
                 "TextField",
             ]
         }
+
+    @section
+    def latestVersion(self):
+        return [
+            {"name": i.name, "version": i.version,
+             "minimum_version": i.minimum_version,
+             "OS": i.App.to_slug(i.app)} for i in AppVersion.objects.all()]
     
 def health_check(request):
     return HttpResponse("ok")

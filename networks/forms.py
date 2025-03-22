@@ -1088,7 +1088,7 @@ class NetworkCreateForm(forms.Form):
             )
         )
 
-        if network.sub_type:
+        if network.sub_type and Department.objects.filter(network_type__icontains=network.get_sub_type).exists():
             network.department.set(
                 Department.objects.filter(network_type__icontains=network.get_sub_type)
             )

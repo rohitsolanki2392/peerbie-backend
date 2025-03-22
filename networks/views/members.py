@@ -175,6 +175,12 @@ class MembershipListView(BaseView):
                     Q(user__last_name__icontains=first_name)
                 )
             print("Filtered queryset:", queryset)
+        city = params.get("city", None)
+        if city:
+            if not City.objects.filter(uid=city).exists():
+                raise ErrorBadRequest(_("Please provide a valid city"))
+            queryset = queryset.filter(Q(current_location__address__city_id=city) |
+                                       Q(hometown_location__address__city_id=city))
         sorting_name = params.get("sorting", None)
         if sorting_name == "name":
             queryset = sorted(queryset, key=lambda a: a.name.lower())

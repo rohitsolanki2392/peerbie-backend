@@ -28,6 +28,7 @@ from rest_framework.permissions import AllowAny
 from api.views import BaseView
 from api.exceptions import ErrorPermissions, ErrorBadRequest
 
+from geo.models import City
 from notifications.models import InAppNotifications, InAppNotificationType
 from posts.models import Post, PostAttachment
 from network_settings.models import Role, MemberRole, SubscriptionTemplate

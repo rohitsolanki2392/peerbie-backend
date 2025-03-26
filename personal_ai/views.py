@@ -2021,18 +2021,19 @@ class EndDaySummary( APIViewMixin, APIView):
             - Use structured headings and a professional tone.
             - Make sure to analyze and correct the task information, create an accurate task summary, and remove any duplicate tasks from the todos details fields.
 
-            Take a deep breath and work on this problem step-by-step and analysis this json data and create the response based on prompt requirement and do not write this Based on the provided JSON data .
-            Start Day Task: Based on the start_End_Day_And_Working_Time field and check the label for verification.
-            End Day Task: Based on the start_End_Day_And_Working_Time field and check the label for verification.
-            Working Time: Based on the start_End_Day_And_Working_Time field and check the label for verification like (textWorked,textDuration).
-            Additionally, calculate the Total Task based on the Start Day Task and the tasks field. Ensure that duplicate tasks are not counted.
+            Take a deep breath and work on this problem step-by-step. Analyze this JSON data thoroughly and create the response based on the following requirements. Do **not** include the phrase **"Based on the provided JSON data."**  
+            - **Start Day Task**: Extract the start time from the `start_end_day_and_Working_time` field. Ensure to pick the **latest entry** after timezone conversion.  
+            - **End Day Task**: Extract the end time from the `start_end_day_and_Working_time` field. Ensure to pick the **latest entry** after timezone conversion.  
+            - **Working Time**: Extract the **textWorked** and **textDuration** from the `start_end_day_and_Working_time` field after conversion.  
+            - **Total Tasks**: Count the total number of tasks based on the **Start Day Task** and `tasks` field. **Avoid duplicate counting.**  
             Noted:- Please analyze all the data and create the following fields and use the user's timezone "{user_timezone}" to create the timeline for all tasks like (Start day, End day and Working Time) and not show the timezone name*.
-            Important Timezone Rule:
-            - All datetime values in the JSON input are in UTC.
-            - You must convert every time to the user's timezone "{user_timezone}".
-            - Use 12-hour format (e.g., 02:03 PM)
-            - Always use the latest 'start_end_day_and_Working_time' entry for start and end times after timezone conversion.
-            - Do not show UTC time anywhere in the response.
+            ### **Timezone Rules (Strictly Follow)**
+            - **All datetime values are in UTC.**
+            - **Convert every time to the user's timezone: '{user_timezone}'.**
+            - **Use 12-hour format (e.g., 02:03 PM).** 
+            - **Always use the latest 'start_end_day_and_Working_time' entry for start and end times after conversion.**  
+            - **Timezone name should not be shown in the response.**  
+            Ensure that the final response **always** follows the above rules, especially the timezone conversion.
             This is following JSON data: {end_day_data}
             """
             session_id = request.GET.get("SessionId", None) 

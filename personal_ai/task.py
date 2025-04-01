@@ -364,10 +364,8 @@ class CommentMentionProcessor:
                     content_type=post_content_type,
                     content_uid=post
                 )
-                self.comment.refresh_from_db()
-
-                cache_key = f"comment:{self.comment.uid}"
-                cache.delete(cache_key)
+                self.comment.delete_from_cache()
+                self.comment.post.delete_from_cache() 
 
                 try:
                     notification_type = InAppNotificationType.objects.get(slug="comment-mention")

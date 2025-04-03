@@ -362,7 +362,8 @@ class CommentMentionProcessor:
                     parent=self.comment,
                     user_id=mentioned_user.id,  
                     content_type=post_content_type,
-                    content_uid=post
+                    content_uid=post,
+                    ai_comment=True
                 )
                 self.comment.delete_from_cache()
                 self.comment.post.delete_from_cache() 

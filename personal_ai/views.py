@@ -2512,14 +2512,15 @@ class MyTwinAssistantAPIView(BaseView,APIViewMixin):
             response = self.send_message(payload, api_key)
             if response.status_code == 200:
                 ai_response = response.json().get("ai_message")
-                MyTwinConversation.objects.create(
+                conversation =  MyTwinConversation.objects.create(
                     network=network,
                     member=member,
                     user_message=user_message,
                     ai_message=ai_response,
                     conversation_id = conversation_id
                 )
-                return Response({"MyTwin_message": ai_response}, status=status.HTTP_200_OK)
+                return Response({"MyTwin_message": ai_response,
+                                 "message_id":conversation.id}, status=status.HTTP_200_OK)
             else:
                 return Response({"error": "Failed to get a response from the AI service."}, status=response.status_code)
         except Exception as e:

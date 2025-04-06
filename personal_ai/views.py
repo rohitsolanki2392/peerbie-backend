@@ -1,6 +1,7 @@
 import json
 import requests
 import pymongo
+from bson import ObjectId
 
 from django.conf import settings
 from rest_framework.views import APIView
@@ -89,7 +90,16 @@ class MemoryAPIView(APIView, APIViewMixin):
     permission_classes = (IsAuthenticated,)
     """API endpoint to store text in memory."""
 
-    def post(self, request,member_uid):
+    def update_message(self, message_id):
+        client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
+        db = client.PeerbieChatDB
+        msg_data = {"isStoredInAIMemory": True}
+        resp = db.messages.find_one_and_update(
+            {"_id": ObjectId(message_id)}, {"$set": msg_data}, upsert=True
+        )
+        return resp
+
+    def post(self, request, member_uid):
         try:
             members = get_object_or_404(Member, uid=member_uid)
             ai_twin = members.twin
@@ -126,6 +136,13 @@ class MemoryAPIView(APIView, APIViewMixin):
             }
             response = self.send_request(MM_API_URL, new_payload, api_key)
             if response.status_code == 200:
+                chat_id = request.POST.get("message_id")
+                if chat_id:
+                    try:
+                        self.update_message(chat_id)
+                    except Exception as e:
+                        print("Error updating mongo message obj:", e)
+
                 return Response({"message": "Successfully Stored"}, status=status.HTTP_200_OK)
             else:
                 return Response(response.json(), status=response.status_code)

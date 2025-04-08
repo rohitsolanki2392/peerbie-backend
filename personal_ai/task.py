@@ -7,6 +7,7 @@ from django.conf import settings
 from django.utils.timezone import now
 from django.shortcuts import get_object_or_404
 from networks.models import Network,Member
+from django.core.cache import cache
 
 from issues.models import Project
 from posts.models import Post
@@ -361,8 +362,12 @@ class CommentMentionProcessor:
                     parent=self.comment,
                     user_id=mentioned_user.id,  
                     content_type=post_content_type,
-                    content_uid=post
+                    content_uid=post,
+                    ai_comment=True
                 )
+                self.comment.delete_from_cache()
+                self.comment.post.delete_from_cache() 
+
                 try:
                     notification_type = InAppNotificationType.objects.get(slug="comment-mention")
 

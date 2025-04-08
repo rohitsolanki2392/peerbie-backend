@@ -107,6 +107,7 @@ class CommentSerializer(BaseModelSerializer):
             # 'children': self.get_children(obj),
             "user": self.get_user(obj),
             "view_count": obj.visited_users.all().count(),
+            "ai_comment": obj.ai_comment
         }
 
     def get_unread_message_count(self, obj):

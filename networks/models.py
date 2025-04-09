@@ -361,7 +361,7 @@ class Network(GeoObject, CacheableMixin):
         blank=True,
         help_text=(
             "Configuration for AI integration. Example: "
-            '{"api_key": "your_api_key_here"}'
+            '{"api_key": "your_api_key_here", "domain_name": "domain name"}'
         ),
     )
     ai_enabled = models.IntegerField(default=0, choices=AIEnabledConf.as_user_friendly())

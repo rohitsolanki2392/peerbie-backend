@@ -708,7 +708,7 @@ def get_privacy_settings_filtered_results(member, queryset, key="calendar"):
     return non_privacy_members | managers
 
 
-def get_privacy_filtered_member(content, archived=False):
+def get_privacy_filtered_member(content):
 
     if content:
         network = content.network
@@ -888,14 +888,10 @@ def update_visible_users_for_model(member_uid, channel_uid, class_name, model_na
     queryset = model.objects.filter(network=network).exclude(visible_users=[member.user_id])
     queryset = get_privacy_filtered_results(member, queryset, member.user, channel_uid)
 
-    contents = list(queryset)
-    content_ids = [content.id for content in contents]
-
-    privacy_data = bulk_privacy_filtered_members(content_ids)
-
     updated_content = []
-    for content in contents:
-        content.visible_users = privacy_data.get(content.id, [])
+    for content in queryset:
+        user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
+        content.visible_users = list(user_ids)
         updated_content.append(content)
 
     model.objects.bulk_update(updated_content, ['visible_users'], batch_size=1000)

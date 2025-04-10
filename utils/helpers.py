@@ -1,8 +1,8 @@
 import copy
 import logging
-from functools import reduce
 
 import itertools
+from functools import lru_cache, reduce
 
 from datetime import datetime, timedelta, date
 
@@ -27,8 +27,8 @@ from django.contrib.contenttypes.models import ContentType
 from django.db.models.expressions import F
 from django.utils import translation
 
-# from django_extensions import logging
-# from generic.models import Like, Comment
+from django.utils import timezone
+
 from networks.models import ChannelMember, Channel, Member
 from rest_framework_simplejwt.tokens import RefreshToken
 from folders.models import FolderContentsQuerySet
@@ -707,42 +707,63 @@ def get_privacy_settings_filtered_results(member, queryset, key="calendar"):
         return non_privacy_members | managers | privacy_filtered_members
     return non_privacy_members | managers
 
+@lru_cache(maxsize=512)
+def get_channel_member_uids(channel_uid):
+    return set(
+        ChannelMember.objects.filter(channel__uid=channel_uid)
+        .values_list("member_id", flat=True)
+    )
 
 def get_privacy_filtered_member(content):
+    if not content:
+        return Member.objects.none()
 
-    if content:
-        network = content.network
-        if getattr(content, "folder", None) and not content.folder.visible:
-            return Member.objects.filter(uid=None)
-        # # print(network)
-        # queryset = Member.objects.filter(network=network, state=Member.States.Active.value)
-        queryset = Member.objects.filter(network=network)
-        if content.channel_id and Channel.objects.filter(uid=content.channel_id).exists():
-            channel_member_uids = ChannelMember.objects.filter(channel=content.channel).values_list(
-                "member_id", flat=True
-            )
-            queryset = queryset.filter(uid__in=channel_member_uids)
+    network = content.network
 
-        if isinstance(content, Folder):
-            if not content.visible and not content.collaboration:
-                return Member.objects.filter(uid=None)
-        if content.custom_privacy:
-            return queryset.filter(user_id__in=content.custom_privacy)
-        if content.content_privacy:
-            values = []
-            for i in range(len(content.content_privacy)):
-                for j in map(dict, itertools.combinations(content.content_privacy.items(), i + 1)):
-                    values.append(j)
-            query = reduce(lambda q, value: q | Q(role_details__contains=value), values, Q())
-            return queryset.filter(query)
-        if content.channel:
-            channel_member_uids = ChannelMember.objects.filter(channel=content.channel).values_list(
-                "member_id", flat=True
-            )
-            return queryset.filter(uid__in=channel_member_uids)
-        return queryset.exclude(member_role__role__slug="external")
-    return Member.objects.filter(uid=None)
+    if not network:
+        return Member.objects.none()
 
+    # Fetch queryset
+    queryset = Member.objects.filter(network=network)
+
+    # Immediate exclusion for invisible folder
+    if getattr(content, "folder", None) and not content.folder.visible:
+        return Member.objects.none()
+
+    # Check for Folder content type
+    if isinstance(content, Folder):
+        if not content.visible and not content.collaboration:
+            return Member.objects.none()
+
+    # Optimize channel-member checks
+    if content.channel_id:
+        channel_member_uids = get_channel_member_uids(content.channel_id)
+        queryset = queryset.filter(uid__in=channel_member_uids)
+        return queryset
+
+    # Custom privacy check
+    if getattr(content, "custom_privacy", None):
+        return queryset.filter(user_id__in=content.custom_privacy)
+
+    # Content Privacy check with JSON logic (role_details JSONField optimization)
+    if getattr(content, "content_privacy", None):
+        values = [
+            dict(combination)
+            for i in range(len(content.content_privacy))
+            for combination in itertools.combinations(content.content_privacy.items(), i + 1)
+        ]
+        if values:
+            query = reduce(lambda q, v: q | Q(role_details__contains=v), values, Q())
+            queryset = queryset.filter(query)
+
+    # Channel member uids again using optimized function
+    if content.channel_id:
+        channel_member_uids = get_channel_member_uids(content.channel_id)
+        queryset = queryset.filter(uid__in=channel_member_uids)
+        return queryset
+
+    # Exclude external roles at the end
+    return queryset.exclude(member_role__role__slug="external")
 
 def get_last_monday():
     now = datetime.now()
@@ -758,143 +779,57 @@ def update_visible_users(content):
         user_ids.append(content.user.id)
         content.visible_users = user_ids
 
-#
-# @peerbie_celery.app.task
-# def update_visible_users_with_member_creation(member_uid, channel_uid):
-#     from manageable_apps.models import CustomApp
-#
-#     member = Member.objects.get(uid=member_uid)
-#     network = member.network
-#     posts = network.posts_network.exclude(visible_users=[member.user_id])
-#     posts = get_privacy_filtered_results(member, posts, member.user, channel_uid)
-#
-#     post_list = []
-#     for content in posts:
-#         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
-#         content.visible_users = list(user_ids)
-#         # content.save()
-#         post_list.append(content)
-#     Post.objects.bulk_update(post_list, ["visible_users"], batch_size=500)
-#     # posts.update(modified=F("created"))
-#
-#     folders = Folder.objects.filter(network=network).exclude(visible_users=[member.user_id])
-#     folders = get_privacy_filtered_results(member, folders, member.user, channel_uid)
-#     folder_list = []
-#     for content in folders:
-#         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
-#         content.visible_users = list(user_ids)
-#         # content.save()
-#         folder_list.append(content)
-#     Folder.objects.bulk_update(folder_list, ["visible_users"], batch_size=500)
-#
-#     todolists = ToDoList.objects.filter(network=network).exclude(visible_users=[member.user_id])
-#     todolists = get_privacy_filtered_results(member, todolists, member.user, channel_uid)
-#     todo_list = []
-#     for content in todolists:
-#         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
-#         content.visible_users = list(user_ids)
-#         # content.save()
-#         todo_list.append(content)
-#     ToDoList.objects.bulk_update(todo_list, ["visible_users"], batch_size=500)
-#
-#     issues = network.network_issue.exclude(visible_users=[member.user_id])
-#     issues = get_privacy_filtered_results(member, issues, member.user, channel_uid)
-#     issue_list = []
-#     for content in issues:
-#         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
-#         content.visible_users = list(user_ids)
-#         # content.save()
-#         issue_list.append(content)
-#     Issue.objects.bulk_update(issue_list, ["visible_users"], batch_size=500)
-#
-#     products = network.network_products.exclude(visible_users=[member.user_id])
-#     products = get_privacy_filtered_results(member, products, member.user, channel_uid)
-#     product_list = []
-#     for content in products:
-#         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
-#         content.visible_users = list(user_ids)
-#         # content.save()
-#         product_list.append(content)
-#     Product.objects.bulk_update(product_list, ["visible_users"], batch_size=500)
-#
-#     projects = network.network_project.exclude(visible_users=[member.user_id])
-#     projects = get_privacy_filtered_results(member, projects, member.user, channel_uid)
-#     project_list = []
-#     for content in projects:
-#         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
-#         content.visible_users = list(user_ids)
-#         # content.save()
-#         project_list.append(content)
-#
-#     Project.objects.bulk_update(project_list, ["visible_users"], batch_size=500)
-#
-#     todos = network.network_todo.exclude(visible_users=[member.user_id])
-#     todos = get_privacy_filtered_results(member, todos, member.user, channel_uid)
-#     todo_list = []
-#     for content in todos:
-#         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
-#         content.visible_users = list(user_ids)
-#         # content.save()
-#         todo_list.append(content)
-#     ToDo.objects.bulk_update(todo_list, ["visible_users"], batch_size=500)
-#
-#     customers = network.network_customer.exclude(visible_users=[member.user_id])
-#     customers = get_privacy_filtered_results(member, customers, member.user, channel_uid)
-#     customer_list = []
-#     for content in customers:
-#         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
-#         content.visible_users = list(user_ids)
-#         # content.save()
-#         customer_list.append(content)
-#
-#     Customer.objects.bulk_update(customer_list, ["visible_users"], batch_size=500)
-#
-#     apps = network.custom_customapp.exclude(visible_users=[member.user_id])
-#     apps = get_privacy_filtered_results(member, apps, member.user, channel_uid)
-#     app_list = []
-#     for content in apps:
-#         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
-#         content.visible_users = list(user_ids)
-#         # content.save()
-#         app_list.append(content)
-#
-#     CustomApp.objects.bulk_update(app_list, ["visible_users"], batch_size=500)
-#
-
-
 @peerbie_celery.app.task
 def update_visible_users_with_member_creation(member_uid, channel_uid):
-    task_group = group([
-        update_visible_users_for_model.si(member_uid, channel_uid, 'posts', 'Post'),
-        update_visible_users_for_model.si(member_uid, channel_uid, 'folders', 'Folder'),
-        update_visible_users_for_model.si(member_uid, channel_uid, 'folders', 'ToDoList'),
-        update_visible_users_for_model.si(member_uid, channel_uid, 'issues', 'Issue'),
-        update_visible_users_for_model.si(member_uid, channel_uid, 'issues', 'Product'),
-        update_visible_users_for_model.si(member_uid, channel_uid, 'issues', 'Project'),
-        update_visible_users_for_model.si(member_uid, channel_uid, 'issues', 'ToDo'),
-        update_visible_users_for_model.si(member_uid, channel_uid, 'issues',  'Customer'),
-        update_visible_users_for_model.si(member_uid, channel_uid, 'manageable_apps', 'CustomApp'),
-    ])
+    models = [
+        ('posts', 'Post'),
+        ('folders', 'Folder'),
+        ('folders', 'ToDoList'),
+        ('issues', 'Issue'),
+        ('issues', 'Product'),
+        ('issues', 'Project'),
+        ('issues', 'ToDo'),
+        ('issues', 'Customer'),
+        ('manageable_apps', 'CustomApp'),
+    ]
 
-    # Execute all tasks concurrently.
-    task_group.apply_async()
+    tasks = [
+        update_visible_users_for_model.si(member_uid, channel_uid, class_name, model_name, recent)
+        for recent in (True, False)
+        for class_name, model_name in models
+    ]
 
-@peerbie_celery.app.task
-def update_visible_users_for_model(member_uid, channel_uid, class_name, model_name):
-    member = Member.objects.get(uid=member_uid)
-    network = member.network
-    model = apps.get_model(class_name, model_name)
+    group(tasks).apply_async()
 
-    queryset = model.objects.filter(network=network).exclude(visible_users=[member.user_id])
-    queryset = get_privacy_filtered_results(member, queryset, member.user, channel_uid)
 
+def process_queryset_and_update(queryset, model):
     updated_content = []
     for content in queryset:
         user_ids = get_privacy_filtered_member(content).values_list("user_id", flat=True)
         content.visible_users = list(user_ids)
         updated_content.append(content)
-
     model.objects.bulk_update(updated_content, ['visible_users'], batch_size=1000)
+
+
+@peerbie_celery.app.task
+def update_visible_users_for_model(member_uid, channel_uid, class_name, model_name, recent=True):
+    member = Member.objects.get(uid=member_uid)
+    network = member.network
+    model = apps.get_model(class_name, model_name)
+
+    ten_days_ago = timezone.now() - timedelta(days=10)
+
+    queryset = model.objects.filter(network=network).exclude(visible_users=[member.user_id])
+
+    if recent:
+        queryset = queryset.filter(created__gte=ten_days_ago)
+    else:
+        queryset = queryset.filter(created__lt=ten_days_ago)
+
+    queryset = get_privacy_filtered_results(member, queryset, member.user, channel_uid)
+
+    process_queryset_and_update(queryset, model)
+
 
 
 def get_datetime_from_ts(ts):
@@ -927,14 +862,3 @@ def call_mailchimp(data):
         print(response.text)
     except Exception as e:
         print("Error calling mailchip : ", e)
-
-# try:
-#     print("Calling mailchimp >>>>", data)
-#     mailchimp = Client()
-#     mailchimp.set_config({"api_key": settings.MAILCHIMP_API_KEY, "server": "us20"})
-#     list_id = "4e922a7a1c"
-#     response = mailchimp.lists.add_list_member(list_id, data)
-#     print(response)
-#     print("User Added to Mailchimp")
-# except Exception as e:
-#     print("Error calling mailchip : ", e)

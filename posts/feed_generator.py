@@ -27,9 +27,9 @@ class FeedGenerator:
         # if members:
         #     self.members = members.only('uid', 'user__first_name')
         # else:
-        self.members = Member.objects.filter(network=network, state=1, user__last_login__gte=days).only(
-            "uid", "user__first_name"
-        )
+        self.members = Member.objects.filter(
+            network=network, state=1, user__last_login__gte=days
+        ).values_list('uid', flat=True)  
         self.team = team
 
     def generate(self):
@@ -39,9 +39,9 @@ class FeedGenerator:
             print(f"Generate feed for network {self.network.name}")
         else:
             return
-
-        for member in self.members:
-            print(f"Cache posts for member {member.user.first_name}")
-            refresh_post_feed_cache_task.delay(str(self.network.uid), str(member.uid))
+        network_id = str(self.network.uid)
+        for member_uid in self.members:
+            # print(f"Cache posts for member {member.user.first_name}")
+            refresh_post_feed_cache_task.delay(network_id, str(member_uid))
             # refresh_project_feed_cache_task.delay(str(self.network.uid), str(member.uid))
             # refresh_todo_feed_cache_task.delay(str(self.network.uid), str(member.uid))

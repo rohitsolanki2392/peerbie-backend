@@ -4,6 +4,8 @@ from django.contrib.auth.models import User
 
 from posts.models import Post
 from generic.models import Comment
+from celery import shared_task
+from personal_ai.task import CommentMentionProcessor
 
 
 @peerbie_celery.app.task
@@ -33,3 +35,14 @@ def create_multiple_comments(username, data):
                 text=text, user=user, network=post.network, content=post, post=post
             )
             comment.save()
+
+
+@shared_task
+def process_mentions_task(comment_pk):
+    try:
+        comment = Comment.objects.get(pk=comment_pk)
+        print(f"Comment fetched: {comment}")
+        processor = CommentMentionProcessor(comment)
+        processor.process_mentions()
+    except Exception as e:
+        print(f"Error in process_mentions_task: {str(e)}")

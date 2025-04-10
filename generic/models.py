@@ -527,6 +527,7 @@ class Comment(GenericBase, CacheableMixin):
     visited_users = models.ManyToManyField(User, blank=True, related_name="comment_seen_users")
     auto_generated = models.BooleanField(default=False)
     modified = models.DateTimeField(auto_now=True)
+    ai_comment = models.BooleanField(default=False)
 
     def __str__(self):
         return self.text

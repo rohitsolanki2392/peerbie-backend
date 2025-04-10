@@ -7,6 +7,7 @@ from django.conf import settings
 from django.utils.timezone import now
 from django.shortcuts import get_object_or_404
 from networks.models import Network,Member
+from django.core.cache import cache
 
 from issues.models import Project
 from posts.models import Post
@@ -51,8 +52,9 @@ def sync_llm_data(network):
             return {"error": "Buy Peerbie AI"}
 
         api_key = network.ai_conf.get("api_key")
-        if not api_key:
-            return {"error": "Please enter the API key."}
+        domain_name = network.ai_conf.get("domain_name")
+        if not api_key or not domain_name:
+            return {"error": "Please enter AI configuration."}
 
         projects = Project.objects.filter(channel=None, created__gte=one_hour_ago, network=network)
         posts = Post.objects.filter(channel=None, created__gte=one_hour_ago, network=network, collection_post=False)
@@ -127,6 +129,7 @@ def sync_llm_data(network):
                     "Title": workspace_name,
                     "Url": url,
                     "is_stack": "true",
+                    "DomainName": domain_name
                 }
                 response = send_request(UU_API_URL, uu_payload, api_key)
 
@@ -140,6 +143,7 @@ def sync_llm_data(network):
 
                     payload = {
                         "Title": workspace_name,
+                        "DomainName": domain_name
                     }
                     send_to_pdf_api(pdf_file, payload, api_key)
         
@@ -152,7 +156,8 @@ def sync_llm_data(network):
             payload = {
                 "Title": workspace_name,
                 "Text": str(LLM_Collection_data),
-                "is_stack": 'true'
+                "is_stack": 'true',
+                "DomainName": domain_name
             }
 
             response = send_request(TU_API_URL, payload, api_key)
@@ -361,8 +366,12 @@ class CommentMentionProcessor:
                     parent=self.comment,
                     user_id=mentioned_user.id,  
                     content_type=post_content_type,
-                    content_uid=post
+                    content_uid=post,
+                    ai_comment=True
                 )
+                self.comment.delete_from_cache()
+                self.comment.post.delete_from_cache() 
+
                 try:
                     notification_type = InAppNotificationType.objects.get(slug="comment-mention")
 

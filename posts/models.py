@@ -1225,18 +1225,18 @@ def update_socket_post_delete(sender, instance, **kwargs):
 
 def refresh_post_cache(post):
     from posts import feed_generator
-    from networks.models import Member
+    # from networks.models import Member
 
-    days = datetime.now() - timedelta(days=20)
+    # days = datetime.now() - timedelta(days=20)
     # Update post cache
-    user_ids = post.visible_users or []
-    members = Member.objects.using(settings.SLAVE_DB_NAME).filter(
-        user__in=User.objects.filter(id__in=user_ids, last_login__gte=days),
-        network=post.network,
-        state=1,
-    )
+    # user_ids = post.visible_users or []
+    # members = Member.objects.using(settings.SLAVE_DB_NAME).filter(
+    #     user__in=User.objects.filter(id__in=user_ids, last_login__gte=days),
+    #     network=post.network,
+    #     state=1,
+    # )
 
-    fg = feed_generator.FeedGenerator(post.network, members=members)
+    fg = feed_generator.FeedGenerator(post.network, members=None)
     fg.generate()
 
 

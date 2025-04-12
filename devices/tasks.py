@@ -245,6 +245,7 @@ def send_notifications(content):
                     else:
                         members = Member.objects.none()
             users = []
+            members = members.exclude(user=content.user)
             for member in members.exclude(user=content.user):
                 send_notification = True
                 if member.mute_settings and member.mute_settings.notification_type in [

@@ -1,6 +1,7 @@
 import json
 import requests
 import pymongo
+from bson import ObjectId
 
 from django.conf import settings
 from rest_framework.views import APIView
@@ -89,7 +90,16 @@ class MemoryAPIView(APIView, APIViewMixin):
     permission_classes = (IsAuthenticated,)
     """API endpoint to store text in memory."""
 
-    def post(self, request,member_uid):
+    def update_message(self, message_id):
+        client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
+        db = client.PeerbieChatDB
+        msg_data = {"isStoredInAIMemory": True}
+        resp = db.messages.find_one_and_update(
+            {"_id": ObjectId(message_id)}, {"$set": msg_data}, upsert=True
+        )
+        return resp
+
+    def post(self, request, member_uid):
         try:
             members = get_object_or_404(Member, uid=member_uid)
             ai_twin = members.twin
@@ -126,6 +136,13 @@ class MemoryAPIView(APIView, APIViewMixin):
             }
             response = self.send_request(MM_API_URL, new_payload, api_key)
             if response.status_code == 200:
+                chat_id = request.POST.get("message_id")
+                if chat_id:
+                    try:
+                        self.update_message(chat_id)
+                    except Exception as e:
+                        print("Error updating mongo message obj:", e)
+
                 return Response({"message": "Successfully Stored"}, status=status.HTTP_200_OK)
             else:
                 return Response(response.json(), status=response.status_code)
@@ -2151,9 +2168,13 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
         - **Neutral**: Represent intermediate stages or pending conditions (e.g., "Under Review").
         - **Negative**: Handle rejections, failures, or cancellations (e.g., "Rejected", "Cancelled").
         - Each state must include:
-        - **State Name**: A unique and descriptive name (excluding the "New" state, which is mandatory and fixed).
-        - **State Color**: Hex code for visual distinction.
-        - **Actions**: Allowed actions (`create-tasks`, `notification`, `archive`, `delete`).
+        - **A valid list of actions from: ["create-tasks", "notification", "archive", "delete"].
+        - **Do not leave actions empty** unless it's the "New" state.
+        - **Assign at least **one relevant action** based on the purpose of the state.
+        - **- Example:
+        -     "Contacted" → ["notification", "create-tasks"]
+        -     "Rejected" → ["delete"]
+        -     "Closed - Won" → ["archive"]
         - **Position**:
             - Assign `top` and `left` values based on relationship-based positioning rules.
             - Ensure **minimum 80px spacing** between states in **all directions**.

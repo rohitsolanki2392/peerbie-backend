@@ -515,17 +515,14 @@ class PostListView(PostViewBase):
                 post.save()
                 post_save.connect(update_socket, sender=Post, dispatch_uid="update_socket_io")
                 post.delete_from_cache()
+                post.refresh_from_db()
                 post.summarized = post.get_serialized_data
                 post.update_related_counts
-                post_save.disconnect(update_socket, sender=Post, dispatch_uid="update_socket_io")
-                post.save()
-                post_save.connect(update_socket, sender=Post, dispatch_uid="update_socket_io")
-                post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
                 post.summarized = post.get_serialized_data
                 if not post.summarized["attachment_details"]:
                     post.summarized["attachment_details"] = post.attachment_details
                 post.save()
-                serializer = PostSerializer(instance=post).data
+                serializer = PostSerializer(instance=post, user=self.user).data
                 post_to_albato_web_hook.delay("post", str(post.uid))
                 from users.models import ZapierSubscription
 
@@ -754,6 +751,7 @@ class PostDetailView(PostViewBase):
                     network.save()
                 if old_post:
                     old_post.delete_from_cache()
+            post.refresh_from_db()
             post.delete_from_cache()
             post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
             post.summarized = post.get_serialized_data

@@ -23,7 +23,7 @@ class FeedGenerator:
 
     def __init__(self, network, team=None, members=None) -> None:
         self.network = network
-        days = datetime.now() - timedelta(days=40)
+        days = datetime.now() - timedelta(days=14)
         # if members:
         #     self.members = members.only('uid', 'user__first_name')
         # else:

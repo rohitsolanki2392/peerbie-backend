@@ -90,19 +90,19 @@ class GetPostView(BaseView):
     allowed_methods = ["get"]
 
     def get(self, request, post_uid, membership_uid):
-        post = get_object_or_404(Post, pk=post_uid)
-        member = get_object_or_404(Member, pk=membership_uid)
-        posts = Post.objects.filter(
-            uid=post_uid, collection_post=False, visible_users__contains=[member.user_id]
+        member = get_object_or_404(
+            Member.objects.select_related('user', "network"), 
+            pk=membership_uid
         )
-        # posts = get_privacy_filtered_results(member, posts, member.user)
-        if post in posts:
-            post = posts[0]
-            if not post.summarized:
-                post.summarized = post.get_serialized_data
-                # post.save()
+        post_obj = Post.objects.filter(
+            uid=post_uid, collection_post=False, 
+            visible_users__contains=[member.user_id]
+        ).first()
+        if post_obj:
+            if not post_obj.summarized:
+                post_obj.summarized = post_obj.get_serialized_data
             serializer = PostSerializer(
-                instance=post, network=member.network, user=member.user
+                instance=post_obj, network=member.network, user=member.user
             )
             return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -123,7 +123,9 @@ class GetNotificationView(BaseView):
 
     def get(self, request, notification_uid):
         username = self.request.GET.get("username", None)
-        profile = get_object_or_404(Profile, uid=username)
+        profile = get_object_or_404(
+            Profile.objects.select_related('user'), uid=username
+        )
         user = profile.user
         notification = get_object_or_404(InAppNotifications, pk=notification_uid)
         queryset = user.messages.filter(uid=notification_uid, user__isnull=False)

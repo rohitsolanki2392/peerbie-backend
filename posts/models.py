@@ -420,7 +420,9 @@ class Post(GeoObject, CacheableMixin):
                 pass
             # if member.member.all().count() == 1:
             #     post.channel = member.member.first().channel
+            post_save.disconnect(update_socket, sender=Post, dispatch_uid="update_socket_io")
             post.save()
+            post_save.connect(update_socket, sender=Post, dispatch_uid="update_socket_io")
             post.summarized = post.get_serialized_data
             post.update_related_counts
             post.save()
@@ -455,7 +457,9 @@ class Post(GeoObject, CacheableMixin):
             custom_privacy=channel.custom_privacy,
             category=Category.objects.get(slug="announcements"),
         )
+        post_save.disconnect(update_socket, sender=Post, dispatch_uid="update_socket_io")
         post.save()
+        post_save.connect(update_socket, sender=Post, dispatch_uid="update_socket_io")
         post.summarized = post.get_serialized_data
         post.update_related_counts
         post.save()
@@ -497,7 +501,9 @@ class Post(GeoObject, CacheableMixin):
                 "folder": folder.name,
             }
         post.title = title
+        post_save.disconnect(update_socket, sender=Post, dispatch_uid="update_socket_io")
         post.save()
+        post_save.connect(update_socket, sender=Post, dispatch_uid="update_socket_io")
         post.summarized = post.get_serialized_data
         post.update_related_counts
         post.save()
@@ -553,7 +559,9 @@ class Post(GeoObject, CacheableMixin):
 
         if folder.archived:
             post.state = post.States.ARCHIVED.value
+        post_save.disconnect(update_socket, sender=Post, dispatch_uid="update_socket_io")
         post.save()
+        post_save.connect(update_socket, sender=Post, dispatch_uid="update_socket_io")
         post.summarized = post.get_serialized_data
         post.update_related_counts
         post.save()
@@ -584,7 +592,9 @@ class Post(GeoObject, CacheableMixin):
             category=Category.objects.get(slug="announcements"),
             section=section,
         )
+        post_save.disconnect(update_socket, sender=Post, dispatch_uid="update_socket_io")
         post.save()
+        post_save.connect(update_socket, sender=Post, dispatch_uid="update_socket_io")
         post.summarized = post.get_serialized_data
         post.update_related_counts
         post.project_post = True
@@ -1143,18 +1153,7 @@ def update_socket(sender, instance, created, raw, **kwargs):
 
     import pika
 
-    print(
-        "*****************",
-        created,
-        instance.uid,
-        instance.modified,
-        instance.created,
-        datetime.now(),
-        "*********************",
-    )
-
-    if not created and (datetime.now() - instance.modified).total_seconds() > 120:
-        return
+    print("update socket")
 
     # Start the connection
     parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
@@ -1179,11 +1178,6 @@ def update_socket(sender, instance, created, raw, **kwargs):
     # Update post cache
     refresh_post_cache(instance)
 
-    if created:
-        from utils.webhooks import post_to_albato_web_hook
-
-        post_to_albato_web_hook.delay("post", str(instance.uid))
-
 
 def update_socket_post_delete(sender, instance, **kwargs):
     """https://danidee10.github.io/2018/01/13/realtime-django-5.html"""
@@ -1193,12 +1187,6 @@ def update_socket_post_delete(sender, instance, **kwargs):
     from django.conf import settings
     from folders.models import FolderContents
     from generic.models import Comment
-
-    InAppNotifications.objects.filter(content_uid=instance.uid).delete()
-    comment_uids = Comment.objects.filter(content_uid=instance.uid).values_list("uid", flat=True)
-    InAppNotifications.objects.filter(content_uid__in=[str(i) for i in comment_uids]).delete()
-    Comment.objects.filter(content_uid=instance.uid).delete()
-    FolderContents.objects.filter(content_uid=instance.uid).delete()
 
     # Start the connection
     parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
@@ -1221,6 +1209,13 @@ def update_socket_post_delete(sender, instance, **kwargs):
 
     # Update post cache
     refresh_post_cache(instance)
+
+    InAppNotifications.objects.filter(content_uid=instance.uid).delete()
+    comment_uids = Comment.objects.filter(content_uid=instance.uid).values_list("uid", flat=True)
+    InAppNotifications.objects.filter(content_uid__in=[str(i) for i in comment_uids]).delete()
+    Comment.objects.filter(content_uid=instance.uid).delete()
+    FolderContents.objects.filter(content_uid=instance.uid).delete()
+
 
 
 def refresh_post_cache(post):

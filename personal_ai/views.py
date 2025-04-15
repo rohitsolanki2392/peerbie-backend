@@ -207,8 +207,8 @@ class AIMessageAPIView(APIView, APIViewMixin):
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
             domain_name = ai_conf.get("domain_name")
-            if not api_key:
-                return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
             payload["DomainName"] = domain_name
             response = self.send_request(AIMS_API_URL, payload, api_key)
@@ -219,7 +219,7 @@ class AIMessageAPIView(APIView, APIViewMixin):
             return Response({"error": "Invalid JSON in response"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         except requests.exceptions.RequestException as e:
             return Response(
-                {"error": f"Error while making request to AIMS API: {str(e)}"}, status=status.HTTP_502_BAD_GATEWAY
+                {"error": f"Error while making request to AI: {str(e)}"}, status=status.HTTP_502_BAD_GATEWAY
             )
 
 
@@ -269,9 +269,11 @@ class SummarizeAPIView(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            if not api_key:
-                return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+            domain_name = ai_conf.get("domain_name")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
+            payload["DomainName"] = domain_name
             if payload.get("store", False):
                 response = self.memory_store(payload, api_key)
             else:
@@ -305,9 +307,11 @@ class BetterTextAPIView(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            if not api_key:
-                return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+            domain_name = ai_conf.get("domain_name")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
+            payload["DomainName"] = domain_name
             if payload.get("store", False):
                 response = self.memory_store(payload, api_key)
             else:
@@ -340,9 +344,11 @@ class WritePostAPIView(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            if not api_key:
-                return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+            domain_name = ai_conf.get("domain_name")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
+            payload["DomainName"] = domain_name
             if payload.get("store", False):
                 response = self.memory_store(payload, api_key)
             else:
@@ -375,9 +381,11 @@ class Project_planAPIView(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            if not api_key:
-                return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+            domain_name = ai_conf.get("domain_name")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
+            payload["DomainName"] = domain_name
             current_date = datetime.now().strftime("%Y-%m-%d")
             if "Re_generate_name" in payload:
                 response_text = self.Re_generate_name(payload)
@@ -573,9 +581,11 @@ class Task_planAPIView(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            if not api_key:
-                return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+            domain_name = ai_conf.get("domain_name")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
+            payload["DomainName"] = domain_name
             if "Re_generate_name" in payload:
                 response_text = self.re_generate_name(payload)
                 payload["Text"] = response_text
@@ -676,8 +686,9 @@ class CombinedProjectDataView(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            if not api_key:
-                return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+            domain_name = ai_conf.get("domain_name")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
             project = get_object_or_404(
                 Project.objects.filter(uid=project_uid, visible_users__contains=[request.user.id]).annotate_for_user(
                     request.user
@@ -810,7 +821,7 @@ class CombinedProjectDataView(APIView, APIViewMixin):
             """
 
             session_id = request.GET.get("SessionId", None)
-            payload = {"Text": Prompt_project, "SessionId": session_id}
+            payload = {"Text": Prompt_project, "SessionId": session_id, "DomainName": domain_name}
             response = self.send_message(payload, api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
 
@@ -852,8 +863,9 @@ class CombinedTeamDataView(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            if not api_key:
-                return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+            domain_name = ai_conf.get("domain_name")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
 
             channel = get_object_or_404(Channel.all_objects.all(), pk=channel_uid)
             channel_data = ChannelSerializer(instance=channel).data
@@ -1009,7 +1021,7 @@ class CombinedTeamDataView(APIView, APIViewMixin):
             This is Team Json data : {Team_Data}
             """
             session_id = request.GET.get("SessionId", None)
-            payload = {"Text": Prompt_team_analysis,"SessionId": session_id}
+            payload = {"Text": Prompt_team_analysis,"SessionId": session_id ,"DomainName": domain_name}
             response = self.send_message(payload,api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
         except Exception as e:
@@ -1047,8 +1059,9 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            if not api_key:
-                return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+            domain_name = ai_conf.get("domain_name")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
 
             member = get_object_or_404(Member, network_id=network_uid, uid=member_uid)
             relevant_data = {
@@ -1191,13 +1204,13 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
             """
 
             session_id = request.GET.get("SessionId", None)
-            payload = {"Text": Prompt_employee_evaluation, "SessionId": session_id}
+            payload = {"Text": Prompt_employee_evaluation, "SessionId": session_id, "DomainName": domain_name}
             response = self.send_message(payload,api_key)
             if response.status_code == 200:
                 return Response({"original_response": response.json()}, status=status.HTTP_200_OK)
             else:
                 return Response(
-                    {"error": "Failed to get a valid response from the external service"}, status=response.status_code
+                    {"error": "Failed to get a valid response from the AI service"}, status=response.status_code
                 )
 
         except Exception as e:
@@ -1218,8 +1231,9 @@ class SuggestProjectTask(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            if not api_key:
-                return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+            domain_name = ai_conf.get("domain_name")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
             project = get_object_or_404(
                 Project.objects.filter(uid=project_uid, visible_users__contains=[request.user.id]).annotate_for_user(
                     request.user
@@ -1240,7 +1254,7 @@ class SuggestProjectTask(APIView, APIViewMixin):
             """ + str(
                 project_data
             )
-            payload = {"Text": analysis_project}
+            payload = {"Text": analysis_project,"DomainName": domain_name}
             response = self.send_message(payload, api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
 
@@ -1262,8 +1276,9 @@ class SummarizeProjectDataView(APIView, APIViewMixin):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            if not api_key:
-                return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+            domain_name = ai_conf.get("domain_name")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
             project = get_object_or_404(
                 Project.objects.filter(uid=project_uid, visible_users__contains=[request.user.id]).annotate_for_user(
                     request.user
@@ -1304,7 +1319,7 @@ class SummarizeProjectDataView(APIView, APIViewMixin):
                 """ + str(
                 combined_data
             )
-            payload = {"Text": analysis_project}
+            payload = {"Text": analysis_project,"DomainName": domain_name}
             response = self.send_message(payload, api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
         except Exception as e:
@@ -1646,8 +1661,10 @@ class ImportProjectCreateView(APIView):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            if not api_key:
-                return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+            domain_name = ai_conf.get("domain_name")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
+            
             data = request.data
             project_data = {
                 "name": request.data.get("project_name"),
@@ -1780,8 +1797,9 @@ class EndDaySummary( APIViewMixin, APIView):
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
-            if not api_key:
-                return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+            domain_name = ai_conf.get("domain_name")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
             
             try:
                 client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
@@ -1938,7 +1956,6 @@ class EndDaySummary( APIViewMixin, APIView):
             Please make sure that the data for start_end_day_and_Working_time is never such that the start date and end day differ by more than 1 day. 
             If there are multiple entries, use the latest created start and end day to generate the response.
 
-
             Include the following:
 
             Retrieve the following data directly from the JSON input:
@@ -2050,12 +2067,13 @@ class EndDaySummary( APIViewMixin, APIView):
             - **Use 12-hour format (e.g., 02:03 PM).** 
             - **Always use the latest 'start_end_day_and_Working_time' entry for start and end times after conversion.**  
             - **Timezone name should not be shown in the response.**  
-            Ensure that the final response **always** follows the above rules, especially the timezone conversion.
+            Ensure that the final response **always** follows the above rules, especially the user timezone conversion.
             This is following JSON data: {end_day_data}
             """
             session_id = request.GET.get("SessionId", None) 
             payload = {"Text": Prompt_daily_summary,
-                       "SessionId": session_id
+                       "SessionId": session_id,
+                       "DomainName": domain_name
                        }
             
             response = self.send_message(payload,api_key)
@@ -2110,8 +2128,9 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
         
         ai_conf = network.ai_conf
         api_key = ai_conf.get("api_key")
-        if not api_key:
-            return Response({"error": "Please enter the API key."}, status=status.HTTP_400_BAD_REQUEST)
+        domain_name = ai_conf.get("domain_name")
+        if not api_key or not domain_name:
+            return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
         
         payload = request.data
         title = payload.get("title", "Unnamed title")
@@ -2398,7 +2417,8 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
 
         session_id = request.GET.get("SessionId", None)
         payload = {"Text": Prompt_generic_cf, 
-                    "SessionId": session_id
+                    "SessionId": session_id,
+                    "DomainName": domain_name
                     }
         
         ai_response = self.send_message(payload,api_key)

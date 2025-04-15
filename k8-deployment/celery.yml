@@ -43,11 +43,11 @@ spec:
         args: ["-A", "peerbie", "worker", "--loglevel=info"]
         resources:
           limits:
-            memory: 3Gi
-            cpu: 3000m
-          requests:
-            cpu: 2000m
             memory: 2Gi
+            cpu: 1000m
+          requests:
+            cpu: 500m
+            memory: 1Gi
       # imagePullSecrets:
       # - name: peerbieregsec
       volumes:
@@ -66,29 +66,64 @@ spec:
 
 
 ---
-# Auto scaling
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
 metadata:
+  name: rabbitmq-trigger-auth
   namespace: peerbie-prod
-  name: peerbie-celery
+spec:
+  secretTargetRef:
+    - parameter: host
+      name: peerbie-secret
+      key: CELERY_BROKER_URL
+
+---
+
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: peerbie-celery-worker-scale
+  namespace: peerbie-prod
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
     name: peerbie-celery
-  minReplicas: 2
-  maxReplicas: 3
-  metrics:
-  - type: Resource
-    resource:
-      name: cpu
-      target:
-        type: Utilization
-        averageUtilization: 50  # Scale when CPU usage exceeds 40%
-  - type: Resource
-    resource:
-      name: memory
-      target:
-        type: Utilization
-        averageUtilization: 70  # Scale when memory usage exceeds 70%
+  minReplicaCount: 3
+  maxReplicaCount: 10
+  triggers:
+  - type: rabbitmq
+    metadata:
+      queueName: celery
+      queueLength: "30"
+    authenticationRef:
+      name: rabbitmq-trigger-auth
+
+# ---
+# # Auto scaling
+# apiVersion: autoscaling/v2
+# kind: HorizontalPodAutoscaler
+# metadata:
+#   namespace: peerbie-prod
+#   name: peerbie-celery
+# spec:
+#   scaleTargetRef:
+#     apiVersion: apps/v1
+#     kind: Deployment
+#     name: peerbie-celery
+#   minReplicas: 3
+#   maxReplicas: 4
+#   metrics:
+#   - type: Resource
+#     resource:
+#       name: cpu
+#       target:
+#         type: Utilization
+#         averageUtilization: 50  # Scale when CPU usage exceeds 40%
+#   - type: Resource
+#     resource:
+#       name: memory
+#       target:
+#         type: Utilization
+#         averageUtilization: 70  # Scale when memory usage exceeds 70%
+

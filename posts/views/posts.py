@@ -11,6 +11,7 @@ from django.utils.translation import ugettext as _
 from django.shortcuts import get_object_or_404
 from django.db.models import Q
 import dateutil.parser as dparser
+from django.db.models.signals import post_save
 
 # from django.core.exceptions import ValidationError
 from django.contrib.auth.models import User
@@ -30,6 +31,7 @@ from utils.pagination_helper import PageUtil
 
 from utils.views.branchio import generate_branch_io_share_url
 from utils.views.zoom_helper import create_meeting, delete_meeting, update_meeting
+from utils.webhooks import post_to_albato_web_hook
 from users.models import ContactInformation, Tag
 from notifications.models import InAppNotificationType
 from payments.models import RewardTrigger, Reward
@@ -46,7 +48,7 @@ from users.serializers import UserSerializer
 
 # from devices.models import Device
 
-from ..models import Post, PostAttachment, Choice
+from ..models import Post, PostAttachment, Choice, update_socket
 from ..forms import PostForm
 from ..serializers import PostSerializer
 
@@ -348,7 +350,9 @@ class PostListView(PostViewBase):
                 post.author = self.user
                 post.point = self.user.profile.point
                 post.duration = duration
+                post_save.disconnect(update_socket, sender=Post, dispatch_uid="update_socket_io")
                 post.save()
+                post_save.connect(update_socket, sender=Post, dispatch_uid="update_socket_io")
                 image_saved = False
                 if data.get("images", None):
                     image_saved = True
@@ -414,7 +418,9 @@ class PostListView(PostViewBase):
                             user = User.objects.get(profile__uid=mentioned_user)
                             if user not in post.mentioned_users.all():
                                 post.mentioned_users.add(user)
+                post_save.disconnect(update_socket, sender=Post, dispatch_uid="update_socket_io")
                 post.save()
+                post_save.connect(update_socket, sender=Post, dispatch_uid="update_socket_io")
 
                 choices = self.data.get("choices", None)
                 if choices:
@@ -439,7 +445,9 @@ class PostListView(PostViewBase):
                     inappnotification_type = InAppNotificationType.objects.get(slug="new-post")
                 if post.category.slug == "focus-time":
                     post.custom_privacy = [post.author.id]
+                    post_save.disconnect(update_socket, sender=Post, dispatch_uid="update_socket_io")
                     post.save()
+                    post_save.connect(update_socket, sender=Post, dispatch_uid="update_socket_io")
                 elif post.category.slug == "no-meeting":
                     member = Member.objects.filter(user=self.user, network=post.network).first()
                     if member:
@@ -447,7 +455,9 @@ class PostListView(PostViewBase):
                             "user_id", flat=True
                         )
                         post.custom_privacy = list(team_members)
+                        post_save.disconnect(update_socket, sender=Post, dispatch_uid="update_socket_io")
                         post.save()
+                        post_save.connect(update_socket, sender=Post, dispatch_uid="update_socket_io")
                 else:
                     post.create_inappnotifications(self.user, inappnotification_type)
 
@@ -501,17 +511,22 @@ class PostListView(PostViewBase):
                         if data.get("reccurence", None):
                             post.reccurence = data["reccurence"]
 
+                post_save.disconnect(update_socket, sender=Post, dispatch_uid="update_socket_io")
                 post.save()
+                post_save.connect(update_socket, sender=Post, dispatch_uid="update_socket_io")
                 post.delete_from_cache()
                 post.summarized = post.get_serialized_data
                 post.update_related_counts
+                post_save.disconnect(update_socket, sender=Post, dispatch_uid="update_socket_io")
                 post.save()
+                post_save.connect(update_socket, sender=Post, dispatch_uid="update_socket_io")
                 post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
                 post.summarized = post.get_serialized_data
                 if not post.summarized["attachment_details"]:
                     post.summarized["attachment_details"] = post.attachment_details
                 post.save()
                 serializer = PostSerializer(instance=post).data
+                post_to_albato_web_hook.delay("post", str(post.uid))
                 from users.models import ZapierSubscription
 
                 if ZapierSubscription.objects.filter(user_id__in=post.visible_users, network=post.network).exists():
@@ -643,7 +658,10 @@ class PostDetailView(PostViewBase):
             post.custom_privacy = custom_privacy
             if not channel:
                 post.channel = None
+            post_save.disconnect(update_socket, sender=Post, dispatch_uid="update_socket_io")
             post.save()
+            post_save.connect(update_socket, sender=Post, dispatch_uid="update_socket_io")
+
             post.tags.remove()
             for hashtag in hashtags:
                 if hashtag.strip():
@@ -677,7 +695,9 @@ class PostDetailView(PostViewBase):
                     meeting_data["duration"] = int(post.duration)
 
                 update_meeting(self.user, meeting_data, post.meeting_id)
+            post_save.disconnect(update_socket, sender=Post, dispatch_uid="update_socket_io")
             post.save()
+            post_save.connect(update_socket, sender=Post, dispatch_uid="update_socket_io")
             image_saved = False
             if self.data.get("images", None):
                 image_saved = True

@@ -45,11 +45,11 @@ spec:
           periodSeconds: 30
         resources:
           limits:
-            memory: 6Gi
-            cpu: 3000m
-          requests:
+            memory: 3Gi
             cpu: 2000m
-            memory: 4Gi
+          requests:
+            cpu: 1000m
+            memory: 2Gi
         ports:
         - containerPort: 8000
           name: api-port
@@ -85,18 +85,18 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: peerbie
-  minReplicas: 2
-  maxReplicas: 4
+  minReplicas: 3
+  maxReplicas: 5
   metrics:
   - type: Resource
     resource:
       name: cpu
       target:
         type: Utilization
-        averageUtilization: 50  # Scale when CPU usage exceeds 40%
+        averageUtilization: 50  # Scale when CPU usage exceeds 50%
   - type: Resource
     resource:
       name: memory
       target:
         type: Utilization
-        averageUtilization: 70  # Scale when memory usage exceeds 70%
+        averageUtilization: 60  # Scale when memory usage exceeds 60%

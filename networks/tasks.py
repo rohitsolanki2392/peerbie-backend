@@ -780,7 +780,7 @@ def refresh_post_feed_cache(network_id, member_id):
             .order_by("-pinned", "-order_updated")
             .distinct()
         )
-        queryset = queryset[:20]
+        queryset = queryset[:10]
 
         serialized_posts = PostSerializer(
             queryset,

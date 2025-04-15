@@ -23,9 +23,9 @@ class FeedGenerator:
 
     def __init__(self, network, team=None, members=None, author=None) -> None:
         self.network = network
-        days = datetime.now() - timedelta(days=7)
+        days = datetime.now() - timedelta(days=1)
         self.members = Member.objects.filter(
-            network=network, state=1, user__last_login__gte=days
+            network=network, state=1, posts_last_seen__gte=days
         ).values_list('uid', flat=True)
         self.team = team
         self.author_member_uid = None

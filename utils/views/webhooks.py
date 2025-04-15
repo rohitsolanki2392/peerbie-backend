@@ -91,10 +91,10 @@ class GetPostView(BaseView):
 
     def get(self, request, post_uid, membership_uid):
         member = get_object_or_404(
-            Member.objects.select_related('user', "network"), 
+            Member.objects.using(settings.SLAVE_DB_NAME).select_related('user', "network"), 
             pk=membership_uid
         )
-        post_obj = Post.objects.filter(
+        post_obj = Post.objects.using(settings.SLAVE_DB_NAME).filter(
             uid=post_uid, collection_post=False, 
             visible_users__contains=[member.user_id]
         ).first()
@@ -102,7 +102,7 @@ class GetPostView(BaseView):
             if not post_obj.summarized:
                 post_obj.summarized = post_obj.get_serialized_data
             serializer = PostSerializer(
-                instance=post_obj, network=member.network, user=member.user
+                instance=post_obj, network=member.network, member=member, user=member.user
             )
             return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -141,7 +141,7 @@ class GetNotificationView(BaseView):
             if network:
                 member = Member.objects.get(user=user, network__uid=network)
                 network = member.network
-                member_qs = InAppNotifications.objects.filter(
+                member_qs = InAppNotifications.using(settings.SLAVE_DB_NAME).objects.filter(
                     network=member.network, channel__isnull=True, uid=notification_uid
                 )
                 if member and member.content_privacy_conditions:

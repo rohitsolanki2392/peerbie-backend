@@ -18,7 +18,7 @@ from django.db import transaction, IntegrityError
 from django.db.models.signals import post_save
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
-
+from django.utils import timezone
 from django.db.models import Q
 from django.core.cache import cache
 from djangorestframework_camel_case.util import camelize
@@ -754,12 +754,18 @@ def refresh_post_feed_cache(network_id, member_id):
         .get(uid=member_id)
     )
     network = Network.objects.using(settings.SLAVE_DB_NAME).get(uid=network_id)
+    thirthy_days_ago = timezone.now() - timedelta(days=30)
+
     base_queryset = Post.current_posts.using(settings.SLAVE_DB_NAME).filter(
         network_id=network_id, collection_post=False
     )
     base_queryset = base_queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
 
     queryset = base_queryset.filter(visible_users__contains=[member.user.id])
+    queryset = queryset.filter(
+        Q(created__gte=thirthy_days_ago) | Q(modified__gte=thirthy_days_ago) 
+        | Q(uid=network.pinned_post_id)
+    )
     if member.member_role_id and member.member_role.role.slug == "external":
         queryset = queryset.exclude(welcome_post=True)
 

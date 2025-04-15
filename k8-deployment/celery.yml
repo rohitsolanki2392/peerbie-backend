@@ -6,7 +6,7 @@ metadata:
   labels:
     k8s-app: peerbie-celery
 spec:
-  replicas: 2
+  replicas: 5
   selector:
     matchLabels:
       k8s-app: peerbie-celery

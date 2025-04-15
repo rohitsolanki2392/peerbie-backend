@@ -420,7 +420,9 @@ class Post(GeoObject, CacheableMixin):
                 pass
             # if member.member.all().count() == 1:
             #     post.channel = member.member.first().channel
+            post_save.disconnect(update_socket, sender=Post, dispatch_uid="update_socket_io")
             post.save()
+            post_save.connect(update_socket, sender=Post, dispatch_uid="update_socket_io")
             post.summarized = post.get_serialized_data
             post.update_related_counts
             post.save()
@@ -455,7 +457,9 @@ class Post(GeoObject, CacheableMixin):
             custom_privacy=channel.custom_privacy,
             category=Category.objects.get(slug="announcements"),
         )
+        post_save.disconnect(update_socket, sender=Post, dispatch_uid="update_socket_io")
         post.save()
+        post_save.connect(update_socket, sender=Post, dispatch_uid="update_socket_io")
         post.summarized = post.get_serialized_data
         post.update_related_counts
         post.save()
@@ -497,7 +501,9 @@ class Post(GeoObject, CacheableMixin):
                 "folder": folder.name,
             }
         post.title = title
+        post_save.disconnect(update_socket, sender=Post, dispatch_uid="update_socket_io")
         post.save()
+        post_save.connect(update_socket, sender=Post, dispatch_uid="update_socket_io")
         post.summarized = post.get_serialized_data
         post.update_related_counts
         post.save()
@@ -553,7 +559,9 @@ class Post(GeoObject, CacheableMixin):
 
         if folder.archived:
             post.state = post.States.ARCHIVED.value
+        post_save.disconnect(update_socket, sender=Post, dispatch_uid="update_socket_io")
         post.save()
+        post_save.connect(update_socket, sender=Post, dispatch_uid="update_socket_io")
         post.summarized = post.get_serialized_data
         post.update_related_counts
         post.save()
@@ -584,7 +592,9 @@ class Post(GeoObject, CacheableMixin):
             category=Category.objects.get(slug="announcements"),
             section=section,
         )
+        post_save.disconnect(update_socket, sender=Post, dispatch_uid="update_socket_io")
         post.save()
+        post_save.connect(update_socket, sender=Post, dispatch_uid="update_socket_io")
         post.summarized = post.get_serialized_data
         post.update_related_counts
         post.project_post = True

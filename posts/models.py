@@ -1231,7 +1231,7 @@ def refresh_post_cache(post):
     #     state=1,
     # )
 
-    fg = feed_generator.FeedGenerator(post.network, members=None)
+    fg = feed_generator.FeedGenerator(post.network, members=None, author=post.author)
     fg.generate()
 
 

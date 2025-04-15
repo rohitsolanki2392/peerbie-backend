@@ -75,7 +75,7 @@ spec:
   secretTargetRef:
     - parameter: host
       name: peerbie-secret
-      key: CELERY_BROKER_URL
+      key: RABBIMQ_URL_FOR_KEDA
 
 ---
 
@@ -89,7 +89,7 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: peerbie-celery
-  minReplicaCount: 3
+  minReplicaCount: 5
   maxReplicaCount: 10
   triggers:
   - type: rabbitmq

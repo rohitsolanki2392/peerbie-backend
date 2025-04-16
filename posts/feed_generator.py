@@ -31,7 +31,7 @@ class FeedGenerator:
         self.author_member_uid = None
         if author:
             self.author_member_uid = Member.objects.filter(
-                netwok=network, user=author
+                network=network, user=author
             ).values_list('uid', flat=True).first()
 
 

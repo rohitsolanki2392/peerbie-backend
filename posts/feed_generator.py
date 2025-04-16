@@ -30,7 +30,10 @@ class FeedGenerator:
         self.team = team
         self.author_member_uid = None
         if author:
-            self.author_member_uid = self.members.get(user=author)
+            self.author_member_uid = Member.objects.filter(
+                netwok=network, user=author
+            ).values_list('uid', flat=True).first()
+
 
     def generate(self):
         """Generate post feeds for the given network for the active members"""

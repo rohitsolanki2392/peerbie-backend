@@ -116,27 +116,31 @@ class MemoryAPIView(APIView, APIViewMixin):
             if not api_key or not domain_name:
                 return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
             
-            message_id = request.POST.get("id")
+            conversation_id = request.POST.get("id")
             message_type = request.POST.get("message_type")
             text = request.POST.get("_text") or request.POST.get("Text")
-            if not message_id or not message_type:
-                return Response({"error": "Message ID and Message Type are required."}, status=status.HTTP_400_BAD_REQUEST)
-            conversation = MyTwinConversation.objects.filter(id=message_id).first()
-            if not conversation:
-                return Response({"error": "Conversation not found."}, status=status.HTTP_404_NOT_FOUND)
-            if conversation.save_message:
-                if message_type not in conversation.save_message.split(","):
-                    conversation.save_message += f",{message_type}"
-            else:
-                conversation.save_message = message_type
-            conversation.save()
+            chat_id = request.POST.get("message_id")
+
+            if not (conversation_id or chat_id) or not message_type:
+                return Response({"error": "Either 'id' or 'message_id' and 'message_type' are required."}, status=status.HTTP_400_BAD_REQUEST)
+            
+            if conversation_id:
+                conversation = MyTwinConversation.objects.filter(id=conversation_id).first()
+                if not conversation:
+                    return Response({"error": "Conversation not found."}, status=status.HTTP_404_NOT_FOUND)
+                if conversation.save_message:
+                    if message_type not in conversation.save_message.split(","):
+                        conversation.save_message += f",{message_type}"
+                else:
+                    conversation.save_message = message_type
+                conversation.save()
+
             new_payload = {
                 "Text": text,
                 "DomainName": domain_name
             }
             response = self.send_request(MM_API_URL, new_payload, api_key)
             if response.status_code == 200:
-                chat_id = request.POST.get("message_id")
                 if chat_id:
                     try:
                         self.update_message(chat_id)

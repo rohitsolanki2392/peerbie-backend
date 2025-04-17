@@ -141,7 +141,7 @@ class GetNotificationView(BaseView):
             if network:
                 member = Member.objects.get(user=user, network__uid=network)
                 network = member.network
-                member_qs = InAppNotifications.using(settings.SLAVE_DB_NAME).objects.filter(
+                member_qs = InAppNotifications.objects.using(settings.SLAVE_DB_NAME).objects.filter(
                     network=member.network, channel__isnull=True, uid=notification_uid
                 )
                 if member and member.content_privacy_conditions:

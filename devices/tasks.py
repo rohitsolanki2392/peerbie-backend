@@ -168,6 +168,8 @@ def send_notifications(content):
                 elif content.user == assignee:
                     user = todo_user
 
+        if content.user == user:
+            return
         if Post.objects.filter(
             author=user,
             network=network,

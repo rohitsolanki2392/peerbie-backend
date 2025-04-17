@@ -754,7 +754,7 @@ def refresh_post_feed_cache(network_id, member_id):
         .get(uid=member_id)
     )
     network = Network.objects.using(settings.SLAVE_DB_NAME).get(uid=network_id)
-    ten_days_ago = timezone.now() - timedelta(days=10)
+    x_days_ago = timezone.now() - timedelta(days=90)
 
     base_queryset = Post.current_posts.using(settings.SLAVE_DB_NAME).filter(
         network_id=network_id, collection_post=False
@@ -763,7 +763,7 @@ def refresh_post_feed_cache(network_id, member_id):
 
     queryset = base_queryset.filter(visible_users__contains=[member.user.id])
     queryset = queryset.filter(
-        Q(created__gte=ten_days_ago) | Q(modified__gte=ten_days_ago) 
+        Q(created__gte=x_days_ago) | Q(modified__gte=x_days_ago) 
         | Q(uid=network.pinned_post_id)
     )
     if member.member_role_id and member.member_role.role.slug == "external":

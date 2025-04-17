@@ -2168,9 +2168,13 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
         - **Neutral**: Represent intermediate stages or pending conditions (e.g., "Under Review").
         - **Negative**: Handle rejections, failures, or cancellations (e.g., "Rejected", "Cancelled").
         - Each state must include:
-        - **State Name**: A unique and descriptive name (excluding the "New" state, which is mandatory and fixed).
-        - **State Color**: Hex code for visual distinction.
-        - **Actions**: Allowed actions (`create-tasks`, `notification`, `archive`, `delete`).
+        - **A valid list of actions from: ["create-tasks", "notification", "archive", "delete"].
+        - **Do not leave actions empty** unless it's the "New" state.
+        - **Assign at least **one relevant action** based on the purpose of the state.
+        - **- Example:
+        -     "Contacted" → ["notification", "create-tasks"]
+        -     "Rejected" → ["delete"]
+        -     "Closed - Won" → ["archive"]
         - **Position**:
             - Assign `top` and `left` values based on relationship-based positioning rules.
             - Ensure **minimum 80px spacing** between states in **all directions**.

@@ -21,16 +21,19 @@ class FeedGenerator:
         members: Member queryset
     """
 
-    def __init__(self, network, team=None, members=None) -> None:
+    def __init__(self, network, team=None, members=None, author=None) -> None:
         self.network = network
-        days = datetime.now() - timedelta(days=14)
-        # if members:
-        #     self.members = members.only('uid', 'user__first_name')
-        # else:
+        days = datetime.now() - timedelta(days=1)
         self.members = Member.objects.filter(
-            network=network, state=1, user__last_login__gte=days
-        ).values_list('uid', flat=True)  
+            network=network, state=1, posts_last_seen__gte=days
+        ).values_list('uid', flat=True)
         self.team = team
+        self.author_member_uid = None
+        if author:
+            self.author_member_uid = Member.objects.filter(
+                network=network, user=author
+            ).values_list('uid', flat=True).first()
+
 
     def generate(self):
         """Generate post feeds for the given network for the active members"""
@@ -40,7 +43,11 @@ class FeedGenerator:
         else:
             return
         network_id = str(self.network.uid)
+        if self.author_member_uid:
+            refresh_post_feed_cache_task.delay(network_id, str(self.author_member_uid))
         for member_uid in self.members:
+            if str(member_uid) == str(self.author_member_uid):
+                continue
             # print(f"Cache posts for member {member.user.first_name}")
             refresh_post_feed_cache_task.delay(network_id, str(member_uid))
             # refresh_project_feed_cache_task.delay(str(self.network.uid), str(member.uid))

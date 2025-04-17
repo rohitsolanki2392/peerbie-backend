@@ -40,14 +40,14 @@ spec:
             name: peerbie-db-secret
         imagePullPolicy: IfNotPresent
         command: ["celery"]
-        args: ["-A", "peerbie", "worker", "--loglevel=info"]
+        args: ["-A", "peerbie", "worker", "--loglevel=info", "--prefetch-multiplier=2"]
         resources:
           limits:
-            memory: 2Gi
+            memory: 3Gi
             cpu: 1000m
           requests:
             cpu: 500m
-            memory: 1Gi
+            memory: 2Gi
       # imagePullSecrets:
       # - name: peerbieregsec
       volumes:
@@ -75,7 +75,7 @@ spec:
   secretTargetRef:
     - parameter: host
       name: peerbie-secret
-      key: CELERY_BROKER_URL
+      key: RABBIMQ_URL_FOR_KEDA
 
 ---
 
@@ -89,7 +89,7 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: peerbie-celery
-  minReplicaCount: 3
+  minReplicaCount: 5
   maxReplicaCount: 10
   triggers:
   - type: rabbitmq

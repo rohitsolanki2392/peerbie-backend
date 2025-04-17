@@ -769,7 +769,11 @@ THUMBNAIL_SIZES = [112, 120]
 THUMBNAIL_MEDIA_ROOT = ""
 
 
-ADMINS = [("Anoop PS", "psforwork2021@gmail.com"), ("Kishore", "kishorekdty@gmail.com")]
+ADMINS = [
+    ("Anoop PS", "psforwork2021@gmail.com"), 
+    ("Kishore", "kishorekdty@gmail.com"), 
+    ("Rohit", "rohit01prajapat@gmail.com")
+]
 
 MANAGERS = ADMINS
 

@@ -7,6 +7,8 @@ import os.path
 from urllib.request import urlopen, Request, URLError
 from urllib.parse import quote
 import mimetypes
+import requests
+from io import BytesIO
 
 # import json
 from PIL import Image
@@ -168,9 +170,22 @@ class Upload(models.Model):
             return
 
     @property
+    def get_sizes_from_url(self):
+        try:
+            response = requests.get(self.url)
+            img = Image.open(BytesIO(response.content))
+            return {"width": img.width, "height": img.height}
+        except:
+            pass
+        return None
+
+    @property
     def get_sizes(self):
+        if not self.sizes:
+            self.sizes = self.get_sizes_from_url
+            self.save()
         return self.sizes
-    
+
     @property
     def get_thumbnails(self):
         thumbnails = {}
@@ -361,7 +376,7 @@ class Upload(models.Model):
                 image = Image.open(self.full_path)
                 self.sizes = {"width": image.size[0], "height": image.size[1]}
             except:
-                pass
+                self.sizes = self.get_sizes_from_url
         super(Upload, self).save(*args, **kwargs)
 
 

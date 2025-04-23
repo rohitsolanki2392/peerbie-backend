@@ -367,6 +367,7 @@ class LocationForNetworkView(BaseView):
                 Q(name__icontains=query)
                 | Q(address__city__name__icontains=query)
                 | Q(address__street1__icontains=query)
+                | Q(category__name__icontains=query)
             )
         if category_slug:
             queryset = queryset.filter(category__name__icontains=category_slug)

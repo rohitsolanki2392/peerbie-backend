@@ -1250,6 +1250,7 @@ class ViewForPostListView(BaseView):
         post = get_object_or_404(Post, pk=post_uid)
 
         network = post.network
+        self.network = network
 
         if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorCredentials()

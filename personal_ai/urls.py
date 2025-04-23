@@ -27,7 +27,8 @@ from .views import (
     CreateApplicationAPIView,
     PeerbieAIAssistantAPIView,
     MyTwinAssistantAPIView,
-    UpdateAICommentAPIView
+    UpdateAICommentAPIView,
+    RemoveMemoryAPIView
 
 )
 
@@ -65,6 +66,7 @@ urlpatterns = [
     path("networks/<network_uid>/ai_app/",CreateApplicationAPIView.as_view(),name = "Ai_App"),
     path("users/<username_uid>/peerbie_ai_assistant/",PeerbieAIAssistantAPIView.as_view(), name = "Peerbie_AI_Assistant"),
     path("members/<str:member_uid>/mytwin_assistant/",MyTwinAssistantAPIView.as_view(), name="mytwinassistant"),
-    path("members/<str:member_uid>/ai_comment/",UpdateAICommentAPIView.as_view(), name = 'ai_comment')
+    path("members/<str:member_uid>/ai_comment/",UpdateAICommentAPIView.as_view(), name = 'ai_comment'),
+    path("members/<str:member_uid>/remove_store_memory/", RemoveMemoryAPIView.as_view(), name="remove-memory-api"),
 
 ]

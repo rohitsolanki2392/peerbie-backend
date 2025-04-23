@@ -769,7 +769,11 @@ THUMBNAIL_SIZES = [112, 120]
 THUMBNAIL_MEDIA_ROOT = ""
 
 
-ADMINS = [("Anoop PS", "psforwork2021@gmail.com"), ("Kishore", "kishorekdty@gmail.com")]
+ADMINS = [
+    ("Anoop PS", "psforwork2021@gmail.com"), 
+    ("Kishore", "kishorekdty@gmail.com"), 
+    ("Rohit", "rohit01prajapat@gmail.com")
+]
 
 MANAGERS = ADMINS
 
@@ -791,6 +795,7 @@ UF_API_URL = "https://api-enterprise.personal.ai/v1/upload-file"
 AC_API_URL = "https://api-enterprise.personal.ai/v1/instruction?cmd=chatgpt"
 AG_API_URL = "https://api-enterprise.personal.ai/v1/instruction?cmd=search"
 TU_API_URL = "https://api.personal.ai/v1/upload-text"
+UM_API_URL = "https://api.personal.ai/v1/update-document"
 
 DEFAULT_CF_TEMPLATE_IDS = [
     'd7cf67d6-9212-41d8-870a-81f4df787da5', 

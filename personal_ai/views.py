@@ -94,7 +94,7 @@ class MemoryAPIView(APIView, APIViewMixin):
     def update_message(self, message_id, feed_id):
         client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
         db = client.PeerbieChatDB
-        msg_data = {"isStoredInAIMemory": True, "feed_id": feed_id}
+        msg_data = {"isStoredInAIMemory": True, "feedID": feed_id}
         resp = db.messages.find_one_and_update(
             {"_id": ObjectId(message_id)}, {"$set": msg_data}, upsert=True
         )
@@ -2631,7 +2631,7 @@ class RemoveMemoryAPIView(APIView, APIViewMixin):
         db = client.PeerbieChatDB
         msg_data = {"isStoredInAIMemory": False}
         if feed_id:
-            msg_data["feed_id"] = feed_id  
+            msg_data["feedID"] = feed_id  
         resp = db.messages.find_one_and_update(
             {"_id": ObjectId(message_id)}, {"$set": msg_data}
         )

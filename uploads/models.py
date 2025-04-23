@@ -183,7 +183,6 @@ class Upload(models.Model):
     def get_sizes(self):
         if not self.sizes:
             self.sizes = self.get_sizes_from_url
-            self.save()
         return self.sizes
 
     @property

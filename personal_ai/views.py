@@ -1859,7 +1859,8 @@ class EndDaySummary( APIViewMixin, APIView):
             start_and_end =ActivityLogSerializer(task_and_workingtime, many=True).data
 
             todos = ToDo.objects.filter(
-            user=user_id
+            user=user_id ,
+            network=network
             ).filter(
                 Q (created__date = today) | Q(modified__date = today) | Q(open_date__date=today) | Q(closed_date__date=today) | Q(one_off__date = today)
             )
@@ -1881,6 +1882,7 @@ class EndDaySummary( APIViewMixin, APIView):
             ]
             projects = Project.objects.filter(
                 user=user_id,
+                network=network,
                 created__date=today).values('name','total_count','section_count','open_count','total_estimate_time','status','created','start_date','end_date')
             
             member_id = member_data.values_list("uid", flat=True)
@@ -1919,7 +1921,7 @@ class EndDaySummary( APIViewMixin, APIView):
                 }
                 for post in post_details
             ]
-            commment= Comment.objects.filter(user = user_id,created__date=today)
+            commment= Comment.objects.filter(user = user_id,created__date=today,network=network)
             comment_details= CommentSerializer(commment,many= True).data
             comment_data = [
                 {
@@ -1942,7 +1944,7 @@ class EndDaySummary( APIViewMixin, APIView):
                 }
                 for comment in comment_details
             ]
-            like_count = Like.objects.filter(user = user_id,created__date=today).count()
+            like_count = Like.objects.filter(user = user_id,created__date=today,network=network).count()
             end_day_data = {
                 "members": filtered_members,
                 "start_end_day_and_Working_time": start_and_end,
@@ -1954,6 +1956,7 @@ class EndDaySummary( APIViewMixin, APIView):
                 "chat_reply": reply_data,
                 "like" : like_count
             }
+
             Prompt_daily_summary =f"""
             Act like a professional productivity and task management coach. You specialize in analyzing daily performance data to provide actionable feedback and insights for individual employees. 
             Your goal is to summarize an employee’s day by evaluating task management, responsiveness, and overall productivity, and highlighting any areas for improvement in the json data.
@@ -1978,7 +1981,7 @@ class EndDaySummary( APIViewMixin, APIView):
             - Comments with mentions and their reply status.
             - Task estimates and actual completion times Based on the start_End_Day_And_Working_Time this data and check this (elapsedTime,estimate) for..
 
-            2. Peerbie Mentions(Posts and Chats)**:
+            2. Posts and Chats**:
             - **Post Mentions**:
                 - Mentions received in Peerbie posts or task comments.
                 - Reply status for each mention (replied or not replied).
@@ -2065,20 +2068,25 @@ class EndDaySummary( APIViewMixin, APIView):
             - Ensure the summary is concise, structured, and easy to read, with headings for each section.
             - Use structured headings and a professional tone.
             - Make sure to analyze and correct the task information, create an accurate task summary, and remove any duplicate tasks from the todos details fields.
+            
+            ### Timezone Rules (Strictly Follow) *Important* User timezone = {user_timezone}
+            - **All datetime values in the JSON are in UTC.**
+            - **User's timezone = {user_timezone} must be strictly applied for all time-related fields.**
+            - **Convert every time to the user's timezone: '{user_timezone}'.**
+            - **Display all times in 12-hour format (e.g., 02:03 PM) without including the timezone name.** 
+            - **Convert all start_end_day_and_Working_time entries to the user's timezone first, and then use the latest one for start time, end time, and working hours.**  
+            - **Timezone name should not be shown in the response.**  
+            - **Ensure all time-related data (e.g., task start/completion times, mention response times) are converted to the user's timezone and displayed in 12-hour format.**
+            - ** Don't use the UTC time if the user timezone is avaible.
+            - **All task start/completion times, mention reply times, and chat reply times must follow this timezone conversion rule strictly. 
 
             Take a deep breath and work on this problem step-by-step. Analyze this JSON data thoroughly and create the response based on the following requirements. Do **not** include the phrase **"Based on the provided JSON data."**  
-            - **Start Day Task**: Extract the start time from the `start_end_day_and_Working_time` field. Ensure to pick the **latest entry** after timezone conversion.  
-            - **End Day Task**: Extract the end time from the `start_end_day_and_Working_time` field. Ensure to pick the **latest entry** after timezone conversion.  
-            - **Working Time**: Extract the **textWorked** and **textDuration** from the `start_end_day_and_Working_time` field after conversion.  
+            - **Start Day Task**: Extract the start time from the `start_end_day_and_Working_time` field. Ensure to pick the **latest entry** after converting to the user's timezone.  
+            - **End Day Task**: Extract the end time from the `start_end_day_and_Working_time` field. Ensure to pick the **latest entry** after converting to the user's timezone.  
+            - **Working Time**: Extract the **textWorked** and **textDuration** from the `start_end_day_and_Working_time` field after converting to the user's timezone.  
             - **Total Tasks**: Count the total number of tasks based on the **Start Day Task** and `tasks` field. **Avoid duplicate counting.**  
-            Noted:- Please analyze all the data and create the following fields and use the user's timezone "{user_timezone}" to create the timeline for all tasks like (Start day, End day and Working Time) and not show the timezone name*.
-            ### **Timezone Rules (Strictly Follow)**
-            - **All datetime values are in UTC.**
-            - **Convert every time to the user's timezone: '{user_timezone}'.**
-            - **Use 12-hour format (e.g., 02:03 PM).** 
-            - **Always use the latest 'start_end_day_and_Working_time' entry for start and end times after conversion.**  
-            - **Timezone name should not be shown in the response.**  
-            Ensure that the final response **always** follows the above rules, especially the user timezone conversion.
+            Noted:- Please analyze all the data and create the following fields and use the user's timezone "{user_timezone}" to create the timeline for all tasks like (Start day, End day and Working Time) and not show the timezone name.
+
             This is following JSON data: {end_day_data}
             """
             session_id = request.GET.get("SessionId", None) 

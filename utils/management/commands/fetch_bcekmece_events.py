@@ -72,7 +72,8 @@ class Command(BaseCommand):
                     "network": network,
                     "author": network.admin,
                     "type": Post.Types.EVENT.value,
-                    "meeting_id": activity["activityId"]
+                    "meeting_id": activity["activityId"],
+                    "state": Post.States.ACTIVE.value
                 }
             )
             if created:

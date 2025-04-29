@@ -7,7 +7,7 @@ from bs4 import BeautifulSoup
 
 import pytz
 
-from posts.models import Post
+from posts.models import Post, Category
 from uploads.models import Upload
 from networks.models import Network
 
@@ -25,6 +25,10 @@ class Command(BaseCommand):
         activities = resp.json()
 
         for activity in activities:
+
+            if Post.objects.filter(network=network, meeting_id=activity["activityId"]).exists():
+                self.stdout.write(f"Skipped (exists): {activity['activityName']}")
+                continue
             # Parse date and time
             seance_date = activity["seanceDate"]  # e.g., "30.04.2025"
             seance_time = activity["seanceHour"]  # e.g., "20:00:00"
@@ -56,9 +60,6 @@ class Command(BaseCommand):
             upload.network = network
             upload.save()
 
-            if Post.objects.filter(network=network, meeting_id=activity["activityId"]).exists():
-                self.stdout.write(f"Skipped (exists): {activity['activityName']}")
-                continue
             # Create Post
             post, created = Post.objects.get_or_create(
                 title=activity["activityName"],
@@ -73,7 +74,8 @@ class Command(BaseCommand):
                     "author": network.admin,
                     "type": Post.Types.EVENT.value,
                     "meeting_id": activity["activityId"],
-                    "state": Post.States.ACTIVE.value
+                    "state": Post.States.ACTIVE.value,
+                    "category": Category.objects.get(slug="events")
                 }
             )
             if created:

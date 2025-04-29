@@ -17,7 +17,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         url = "https://kultursanat.bcekmece.bel.tr/api/webapi/activitylist"
         tz_istanbul = pytz.timezone('Europe/Istanbul')
-        network = Network.objects.get(uid="f1f72d60-33d7-448d-b3a0-8df514895727")
+        network = Network.objects.get(uid="efb51a35-83c0-491b-b61d-00cae24bfc40")
 
         resp = requests.get(url)
         resp.raise_for_status()

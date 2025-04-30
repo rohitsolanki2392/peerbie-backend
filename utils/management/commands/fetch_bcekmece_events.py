@@ -10,6 +10,7 @@ import pytz
 from posts.models import Post, Category, PostAttachment
 from uploads.models import Upload
 from networks.models import Network
+from django.contrib.auth.models import User
 
 class Command(BaseCommand):
     help = "Fetches events from bcekmece API and creates Post instances"
@@ -25,7 +26,7 @@ class Command(BaseCommand):
         activities = resp.json()
 
         for activity in activities:
-
+            user = User.objects.get(username='bucep@bcekmece.bel.tr')
             if Post.objects.filter(network=network, meeting_id=activity["activityId"]).exists():
                 self.stdout.write(f"Skipped (exists): {activity['activityName']}")
                 continue
@@ -56,7 +57,7 @@ class Command(BaseCommand):
             soup = BeautifulSoup(html_text, "html.parser")
             plain_text = soup.get_text(separator="\n", strip=True)  # nice for line separation
             photo_url = activity["photo"]
-            upload = Upload.create_from_url(photo_url, owner=network.admin)
+            upload = Upload.create_from_url(photo_url, owner=user)
             upload.network = network
             upload.save()
 
@@ -70,7 +71,7 @@ class Command(BaseCommand):
                     "link": activity["link"],
                     "body": plain_text,
                     "network": network,
-                    "author": network.admin,
+                    "author": user,
                     "type": Post.Types.EVENT.value,
                     "meeting_id": activity["activityId"],
                     "state": Post.States.ACTIVE.value,

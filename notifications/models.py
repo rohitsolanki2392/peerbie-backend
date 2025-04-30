@@ -721,7 +721,7 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
 
         elif self.inappnotification_type.slug == "new-follower":
             from_user_name = self.content.from_user.profile.get_full_name
-            body = _("<b>%(user)s</b> started following you") % {"user": from_user_name}
+            body = _("<b>%(user)s</b> sent a follow request") % {"user": from_user_name}
 
         elif self.inappnotification_type.slug == "classified-sold":
             body = _("<b>%(offer)s</b> you saved is sold") % {

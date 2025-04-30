@@ -7,7 +7,7 @@ from bs4 import BeautifulSoup
 
 import pytz
 
-from posts.models import Post, Category
+from posts.models import Post, Category, PostAttachment
 from uploads.models import Upload
 from networks.models import Network
 
@@ -17,7 +17,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         url = "https://kultursanat.bcekmece.bel.tr/api/webapi/activitylist"
         tz_istanbul = pytz.timezone('Europe/Istanbul')
-        network = Network.objects.get(uid="efb51a35-83c0-491b-b61d-00cae24bfc40")
+        network = Network.objects.get(uid="9405571b-8df0-4ea6-80cf-5a4ff294874b")
 
         resp = requests.get(url)
         resp.raise_for_status()
@@ -69,7 +69,6 @@ class Command(BaseCommand):
                     "point": point,
                     "link": activity["link"],
                     "body": plain_text,
-                    "upload": upload,
                     "network": network,
                     "author": network.admin,
                     "type": Post.Types.EVENT.value,
@@ -79,6 +78,9 @@ class Command(BaseCommand):
                 }
             )
             if created:
+                attachment = PostAttachment(post=post, upload=upload)
+                attachment.type = PostAttachment.AttachmentTypes.from_slug('photo')
+                attachment.save()
                 self.stdout.write(f"Created: {post.title}")
             else:
                 self.stdout.write(f"Skipped (exists): {post.title}")

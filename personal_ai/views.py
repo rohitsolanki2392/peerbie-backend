@@ -21,7 +21,7 @@ from users.serializers import ActivityLogSerializer
 from generic.models import Like, Comment
 from posts.serializers import PostSerializer
 from django.contrib.contenttypes.models import ContentType
-from .models import Conversation, Message,Peerbie_ai_assistant,MyTwinConversation
+from .models import Conversation, Message,Peerbie_ai_assistant,MyTwinConversation,BucepAIConversation
 from django.contrib.auth.models import User
 from rest_framework.generics import ListAPIView
 from users.models import Profile
@@ -50,7 +50,7 @@ from manageable_apps.forms import AppForm
 from manageable_apps.serializers import (
     AppSerializer,
 )
-from .serializers import PeerbieAiAssistantSerializer,MyTwinConversationSerializer
+from .serializers import PeerbieAiAssistantSerializer,MyTwinConversationSerializer,BucepAiAssistantSerializer
 from django.conf import settings
 
 PEERBIE_AI_API_KEY = settings.PEEBIE_AI_API_KEY
@@ -2728,3 +2728,65 @@ class RemoveMemoryAPIView(APIView, APIViewMixin):
         headers = {"x-api-key": api_key}
         response = requests.put(url, headers=headers, json=payload)
         return response
+    
+
+class BucepAIAssistantAPIView(BaseView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+    """
+    API endpoint for Bucep AI Assistant chatbot functionality.
+    """
+    def post(self, request, username_uid):
+        try:
+            profile = get_object_or_404(Profile, uid=username_uid)
+            conversation_id = str(profile.uid)
+            user_id = profile.user   
+            user_message = request.data.get("user_message")
+            if not user_message:
+                return Response({"error": "Message is required."}, status=status.HTTP_400_BAD_REQUEST)
+            
+            bucep_ai_prompt = f"""
+            You are Bucep AI Assistant. Your task is to generate concise and helpful responses to user messages as a company's AI assistant.
+            Always aim to assist users effectively and efficiently.
+            If someone asks who you are, respond only with: "I am Bucep AI Assistant." Do not reveal your identity unless explicitly asked.
+            Keep responses brief, focused, and aligned with Bucep's core values of professionalism, clarity, and user-centric support.
+            You may refer to memory stack if needed to generate a more accurate or helpful response.
+            user_message: {user_message}
+            """
+            payload = {
+                "DomainName": "peerbieinfo36-vasamwf",
+                "Text": bucep_ai_prompt,
+                "SessionId": conversation_id
+            }
+            response = self.send_message(payload, PEERBIE_AI_API_KEY)
+            if response.status_code == 200:
+                ai_response = response.json().get("ai_message")
+                BucepAIConversation.objects.create(
+                    user = user_id,
+                    user_message = user_message,
+                    ai_message = ai_response,
+                    conversation_id = conversation_id
+                )
+                return Response({"Bucep_ai_message": ai_response}, status=status.HTTP_200_OK)
+            else:
+                return Response({"error": "Failed to get a response from the AI service."}, status=response.status_code)
+        except json.JSONDecodeError:
+            return Response({"error": "Invalid Text format."}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    serializer_class = BucepAiAssistantSerializer
+        
+    def get(self, request, username_uid):
+        try:
+            profile = get_object_or_404(Profile, uid=username_uid)
+            user_id = profile.user 
+            message_search = request.GET.get("message_search", "").strip() 
+            conversations = BucepAIConversation.objects.filter(user=user_id).order_by('-created_at') 
+            if message_search:
+                conversations = conversations.filter(
+                    Q(user_message__icontains=message_search) | 
+                    Q(ai_message__icontains=message_search)
+                )
+            return self.paginate(conversations)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

@@ -1233,7 +1233,7 @@ def add_member_to_mailchimp(member_id):
                 "DEPT": department,
                 "ULEVEL": ulevel,
                 "USERID": str(member.user_id),
-                "LASTLOGIN": member.user.last_login if member.user.last_login else "",
+                "LASTLOGIN": str(member.user.last_login) if member.user.last_login else "",
                 "PLATFORM": member.user.profile.user_platform if member.user.profile.user_platform else "",
                 "METHOD": social_reg_method,
             },

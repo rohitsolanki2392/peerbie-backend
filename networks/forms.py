@@ -1377,8 +1377,11 @@ class LocationForm(forms.Form):
                 float(self.cleaned_data["longitude"]),
                 float(self.cleaned_data["latitude"]),
             )
+
         self.copy_values(location)
         self.save_address(location)
+        if self.cleaned_data.get("image"):
+            location.image_urls = [self.cleaned_data.get("image")]
         return location
 
     def save_m2m(self, instance, user):

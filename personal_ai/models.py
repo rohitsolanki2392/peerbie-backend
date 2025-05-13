@@ -49,3 +49,14 @@ class MyTwinConversation(models.Model):
     def __str__(self):
         return f"Conversation {self.conversation_id}: {self.user_message} -> {self.ai_message}"
     
+
+class BucepAIConversation(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
+    user_message = models.TextField()
+    ai_message = models.TextField()
+    conversation_id = models.UUIDField(default=uuid.uuid4, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Conversation ({self.conversation_id}) - {self.user}"
+    

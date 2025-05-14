@@ -2745,11 +2745,15 @@ class BucepAIAssistantAPIView(BaseView, APIViewMixin):
                 return Response({"error": "Message is required."}, status=status.HTTP_400_BAD_REQUEST)
             
             bucep_ai_prompt = f"""
-            You are Bucep AI Assistant. Your task is to generate concise and helpful responses to user messages as a company's AI assistant.
-            Always aim to assist users effectively and efficiently.
-            If someone asks who you are, respond only with: "I am Bucep AI Assistant." Do not reveal your identity unless explicitly asked.
-            Keep responses brief, focused, and aligned with Bucep's core values of professionalism, clarity, and user-centric support.
-            You may refer to memory stack if needed to generate a more accurate or helpful response.
+            You are Bucep AI Assistant. Your job is to give short, clear, and helpful answers to user questions in a friendly, non-technical way.
+
+            Instructions:
+            1. If asked who you are, say only: "I am Bucep AI Assistant."
+            2. Use simple words, avoid technical terms, and keep answers brief.
+            3. Make sure answers are accurate and easy to understand.
+            4. If the question is unclear, ask the user to explain a bit more.
+            5. Stay professional and focus on helping the user.
+
             user_message: {user_message}
             """
             payload = {

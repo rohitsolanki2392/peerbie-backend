@@ -785,7 +785,6 @@ ALBATO_WEBHOOK_URL = "https://h.albato.com/h/20043/IFDLNJda6KRDnaRYZGJIpw/"
 FCM_SERVER_KEY_PATH = "/home/user/peerbie-firebase-adminsdk.json"
 # Personal ai API Credentials
 
-# API_KEY = "_mkAt1oXFmCzd4JdayQpAuUkksuvErS2"
 MM_API_URL = "https://api-enterprise.personal.ai/v1/memory"
 AIMS_API_URL = "https://api-enterprise.personal.ai/v1/message"
 MS_API_URL = "https://api-enterprise.personal.ai/v1/message"
@@ -796,6 +795,14 @@ AC_API_URL = "https://api-enterprise.personal.ai/v1/instruction?cmd=chatgpt"
 AG_API_URL = "https://api-enterprise.personal.ai/v1/instruction?cmd=search"
 TU_API_URL = "https://api.personal.ai/v1/upload-text"
 UM_API_URL = "https://api.personal.ai/v1/update-document"
+GD_API_URL = "https://api.personal.ai/v1/document"
+
+# _____________________Municipal Service API END-POINTS BUCEP__________________________
+MP_BASE_URL = "https://keos.bcekmece.bel.tr/BELNET"
+USERNAME = "mobil.bcekmece"
+PASSWORD = "Mb142536"
+# _________________________________________________________________________________
+
 
 DEFAULT_CF_TEMPLATE_IDS = [
     'd7cf67d6-9212-41d8-870a-81f4df787da5', 

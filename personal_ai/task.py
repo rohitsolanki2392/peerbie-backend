@@ -2,7 +2,7 @@
 import json
 import requests 
 from io import BytesIO
-from datetime import timedelta
+from datetime import timedelta,date
 from django.conf import settings
 from django.utils.timezone import now
 from django.shortcuts import get_object_or_404
@@ -17,6 +17,7 @@ from posts.serializers import PostSerializer
 from generic.models import Comment
 from django.contrib.contenttypes.models import ContentType
 from notifications.models import InAppNotifications, InAppNotificationType
+import xml.etree.ElementTree as ET
 
 
 TU_API_URL = settings.TU_API_URL
@@ -24,6 +25,28 @@ UU_API_URL = settings.UU_API_URL
 UF_API_URL = settings.UF_API_URL
 MS_API_URL = settings.MS_API_URL
 
+# _____________________Municipal Service API END-POINTS__________________________
+BASE_URL = settings.MP_BASE_URL
+USERNAME = settings.USERNAME
+PASSWORD = settings.PASSWORD
+PEERBIE_AI_API_KEY = settings.PEEBIE_AI_API_KEY
+GD_API_URL = settings.GD_API_URL
+UM_API_URL = settings.UM_API_URL
+BUCEP_DOMAIN_NAME = "peerbieinfo36-vasamwf"
+
+API_QUERIES = {
+    "belediye_hizmet_noktalari": "geomobil_servis.Sorgusu",
+    "odul_ve_festival": "geomobil_servis_odul_festival.Sorgusu",
+    "atm": "atm_mobil.Sorgusu",
+    "hastaneler": "hastaneler_mobil.Sorgusu",
+    "muhtarlik": "muhtarlik_mobil.Sorgusu",
+    "nobetci_eczane": "nobetci_eczane_mobil.Sorgusu",
+    "okullar": "okullar_mobil.Sorgusu",
+    "otobus_duraklari": "otobus_durak_mobil.Sorgusu",
+    "taksi_duraklari": "taksi_durak_mobil.Sorgusu",
+    "vergi_daireleri": "vergi_daire_mobil.Sorgusu"
+}
+# _________________________________________________________________________________
 
 def send_request(url, payload, api_key, streaming=False):
     payload = json.dumps(payload)
@@ -37,6 +60,17 @@ def send_to_pdf_api(file_obj, payload, api_key):
     data = {"message_request": json.dumps(payload)}
     files = {"file": (file_obj.name, file_obj, file_obj.content_type)}
     response = requests.post(url, headers=headers, data=data, files=files)
+    return response
+
+def get_data_with_id(url, payload, api_key):
+    headers = {"Content-Type": "application/json", "x-api-key": api_key}
+    response = requests.post(url, headers=headers, json=payload)
+    return response
+
+def update_to_memory_pai(feed_id, payload, api_key):
+    url = f"{UM_API_URL}?feed_id={feed_id}"
+    headers = {"Content-Type": "application/json", "x-api-key": api_key}
+    response = requests.put(url, headers=headers, json=payload)
     return response
 
 
@@ -389,3 +423,68 @@ class CommentMentionProcessor:
                     print(f" Notification type 'comment-mention' not found")
 
         return True
+
+
+def process_and_sync_bucep_data():
+    try:
+        today = date.today()
+        seven_days_ago = today - timedelta(days=7)
+        payload = {
+            "Text": str(seven_days_ago),
+            "DomainName": BUCEP_DOMAIN_NAME
+        }
+        response = get_data_with_id(GD_API_URL, payload, PEERBIE_AI_API_KEY)
+
+        document_list = response.json()
+
+        for doc in document_list:
+            feed_id = doc.get("id")
+            if not feed_id:
+                continue
+            update_payload = {
+                "Text": ".",
+                "DomainName": BUCEP_DOMAIN_NAME
+            }
+            update_to_memory_pai(feed_id, update_payload, PEERBIE_AI_API_KEY)
+
+        try:
+            response = requests.get(f"{BASE_URL}/LogonService.asmx/Login", params={"username": USERNAME, "password": PASSWORD})
+            response.raise_for_status()
+            root = ET.fromstring(response.text)
+            session_id = root.text.strip() if root.text else None
+            if not session_id:
+                raise ValueError("Session ID not found.")
+        except Exception as e:
+            raise Exception(f"Login or session fetch failed: {e}")
+
+        collected_data = {}
+        for name, query in API_QUERIES.items():
+            url = f"{BASE_URL}/gisapi/query/query?queryname={query}&sessionid={session_id}"
+            if "okullar" in query or "otobus" in query:
+                url += "&pageCount=1000&startReadIndex=0"
+            try:
+                api_response = requests.get(url)
+                if api_response.status_code == 200:
+                    collected_data[name] = api_response.json()
+                else:
+                    collected_data[name] = {"error": f"HTTP {api_response.status_code}"}
+            except Exception as e:
+                collected_data[name] = {"error": str(e)}
+
+        collected_json = json.dumps(collected_data, ensure_ascii=False, indent=2)
+        lines = collected_json.splitlines()
+        chunk_size = 10000 
+        chunks = [lines[i:i + chunk_size] for i in range(0, len(lines), chunk_size)]
+
+        for i, word_list in enumerate(chunks, 1):
+            chunk_text = ' '.join(word_list)
+
+            payload = {
+                "Text": chunk_text,
+                "DomainName": BUCEP_DOMAIN_NAME,
+                "Title": str(today)
+            }
+            response = send_request(TU_API_URL, payload, PEERBIE_AI_API_KEY)
+
+    except Exception as e:
+        print("Error in fetch data:", e)

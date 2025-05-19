@@ -29,7 +29,9 @@ from .views import (
     MyTwinAssistantAPIView,
     UpdateAICommentAPIView,
     RemoveMemoryAPIView,
-    BucepAIAssistantAPIView
+    BucepAIAssistantAPIView,
+    PostSummarizerAPIView,
+    TaskGuidanceAPIView
 
 )
 
@@ -70,5 +72,7 @@ urlpatterns = [
     path("members/<str:member_uid>/ai_comment/",UpdateAICommentAPIView.as_view(), name = 'ai_comment'),
     path("members/<str:member_uid>/remove_store_memory/", RemoveMemoryAPIView.as_view(), name="remove-memory-api"),
     path("users/<username_uid>/bucep_ai_assistant/",BucepAIAssistantAPIView.as_view(), name = "bucep_Ai_Assistant"),
+    path("posts/<post_uid>/post_summarize/", PostSummarizerAPIView.as_view(), name="post-summmary"),
+    path("todo/<todo_uid>/task_guidance/",TaskGuidanceAPIView.as_view(), name = 'task-guidance')
 
 ]

@@ -2796,3 +2796,180 @@ class BucepAIAssistantAPIView(BaseView, APIViewMixin):
             return self.paginate(conversations)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class PostSummarizerAPIView(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request, post_uid):
+        try:
+            username = request.data.get("username")
+            if not username:
+                return Response({"error": "Please enter the Username. It is required."}, status=status.HTTP_400_BAD_REQUEST)
+            network_id = request.data.get("network")
+            if not network_id:
+                return Response({"error": "Please enter the Network UID. It is required."}, status=status.HTTP_400_BAD_REQUEST)
+            profile = get_object_or_404(Profile, uid=username)
+            user_id = profile.user
+            requester_name = f"{user_id.first_name} {user_id.last_name}"
+            network = get_object_or_404(Network, uid=network_id)
+            if not network.ai_enabled or not network.ai_conf:
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
+            ai_conf = network.ai_conf
+            api_key = ai_conf.get("api_key")
+            domain_name = ai_conf.get("domain_name")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
+
+            post = get_object_or_404(Post, uid=post_uid)
+            if not post:
+                return Response({"error": "Post not found."}, status=status.HTTP_404_NOT_FOUND)
+            post_serializer = PostSerializer(post)
+
+            comments_queryset = Comment.objects.filter(post=post, parent__isnull=True)
+            comment_serializer = CommentSerializer(comments_queryset, many=True).data
+            filtered_comments = [
+                {
+                    "uid": comment.get("uid"),
+                    "text": comment.get("text"),
+                    "created": comment.get("created"),
+                    "view_count": comment.get("view_count"),
+                    "ai_comment": comment.get("ai_comment"),
+                    "reply_count": comment.get("reply_count"),
+                    "unread_count": comment.get("unread_count"),
+                    "user": {
+                        "name": comment.get("user", {}).get("name"),
+                        "userId": comment.get("user", {}).get("userId"),
+                        "formatted_role": comment.get("user", {}).get("formatted_role"),
+                        "primary_role": comment.get("user", {}).get("primary_role"),
+                    },
+                    "mentioned_users": [
+                        {
+                            "name": user.get("name"),
+                            "userId": user.get("userId")
+                        }
+                        for user in (comment.get("mentioned_users") or [])
+                    ]
+                }
+                for comment in comment_serializer
+            ]
+            combined_data = {
+                "Post": post_serializer.data,
+                "Comments": filtered_comments,
+            }
+
+            post_summary_prompt = f"""
+            You will receive detailed information about a post shared within a company's team collaboration platform, including:
+
+            - The requester’s info (Name) who is asking for the summary,
+            - The post details (Author, Title, Body, etc...),
+            - A list of comments, each with the comment author’s name, title, comment body and etc...
+
+            Your Task:  
+            Write a concise, clear summary of the post and comments, structured as follows:
+
+            1. **General Summary:** A brief overview of the main topic and overall tone of the post.  
+            2. **Post & Comments Highlights:** Summarize key points and ideas expressed in the post and comments. Write this in a natural, conversational style as if you are telling your assistant what happened — lightly narrative, mentioning who said what without quoting verbatim.  
+            3. **Back-and-Forth Notes:** Briefly note recurring exchanges or agreement/disagreement between commenters, highlighting interactions.  
+            4. **For the Requester (Name):** End with specific points or suggestions mentioned in the post and comments that might be especially relevant to the requester’s role.
+
+            **Important:**  
+            - Do not write as if you read it yourself (avoid phrases like "I read", "I saw", "you said").  
+            - Use a friendly, peer-to-peer tone, not a formal or superior one.  
+            - Do not add analysis or interpretation beyond what is expressed in the post and comments.  
+            - Keep the summary concise and easy to read; adapt the length appropriately to the amount of content provided, avoiding unnecessary detail for shorter posts and providing enough detail for very long ones.  
+            - Organize the output clearly under the four sections above with bold section titles.
+
+            Here is the data:
+
+            Requester Info:  
+            - Name: {requester_name}  
+
+            1. Post Details:  
+            - Post Author
+            - Post Title
+            - Post Body
+            - Many more field data
+
+            2. Comments:  
+
+            Post and Comment data :- {combined_data}
+           
+            Provide only the structured summary as specified.
+            """
+            payload = {"Text": post_summary_prompt, "DomainName": domain_name, "SessionId": str(username)}
+            response = self.send_message(payload, api_key)
+            post_summary = response.json().get("ai_message")
+            return Response({"Post_summary": post_summary}, status=response.status_code)
+        except Post.DoesNotExist:
+            return Response({"error": "Data not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+
+
+class TaskGuidanceAPIView(APIView, APIViewMixin):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request, todo_uid):
+        try:
+            username = request.data.get("username")
+            if not username:
+                return Response({"error": "Please enter the Username. It is required."}, status=status.HTTP_400_BAD_REQUEST)
+            network_id = request.data.get("network")
+            if not network_id:
+                return Response({"error": "Please enter the Network UID. It is required."}, status=status.HTTP_400_BAD_REQUEST)
+            profile = get_object_or_404(Profile, uid=username)
+            user_id = profile.user
+            requester_name = f"{user_id.first_name} {user_id.last_name}"
+            network = get_object_or_404(Network, uid=network_id)
+            if not network.ai_enabled or not network.ai_conf:
+                return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
+            ai_conf = network.ai_conf
+            api_key = ai_conf.get("api_key")
+            domain_name = ai_conf.get("domain_name")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
+
+            task = ToDo.objects.filter(uid=todo_uid).first()
+            if not task:
+                return Response({"error": "Task not found."}, status=status.HTTP_404_NOT_FOUND)
+
+            task_data = ToDoSerializer(task).data
+
+            task_name = task_data.get("title", "No Title")
+            task_description = task_data.get("description", "No Description")
+            user_title = task_data.get("assigned_user", {}).get("primary_role", "No Role")
+
+            sub_tasks= Section.objects.filter(todo = todo_uid).values('name')
+            subtasks = '\n'.join(f"- {sub.get('name')}" for sub in sub_tasks)
+
+            task_guidance_prompt = f"""
+            User Info:
+            • Name: {requester_name}
+            • Title: {user_title}
+
+            Task Information:
+            • Task Name: {task_name}
+            • Description: {task_description}
+            • Subtasks:
+            {subtasks}
+
+            Please provide clear, practical guidance to help {requester_name} successfully complete this task. 
+            Use a friendly, peer-to-peer tone — like giving advice to a teammate. Avoid sounding formal, robotic, or superior.
+
+            Focus on actionable suggestions, important reminders, and things to keep in mind. 
+            Don't include specific tools or technical deep-dives unless absolutely necessary.
+
+            Make sure the response fits the user's role and perspective — tailor your suggestions to someone with the title "{user_title}".
+
+            If the task is simple, include relevant things to pay attention to (e.g., if the task is “Talk with software developers,” mention what to clarify or ask during the conversation).
+
+            Keep the output concise and easy to digest. The length should be appropriate to the complexity of the task — don't over-explain simple tasks, and provide more depth when the task is more involved.
+            """
+
+            payload = {"Text": task_guidance_prompt, "DomainName": domain_name, "SessionId": str(username)}
+            response = self.send_message(payload, api_key)
+            task_guidance = response.json().get("ai_message")
+            return Response({"Task_Guidance": task_guidance}, status=response.status_code)
+        except ToDo.DoesNotExist:
+            return Response({"error": "Data not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        

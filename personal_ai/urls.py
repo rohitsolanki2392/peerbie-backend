@@ -31,7 +31,8 @@ from .views import (
     RemoveMemoryAPIView,
     BucepAIAssistantAPIView,
     PostSummarizerAPIView,
-    TaskGuidanceAPIView
+    TaskGuidanceAPIView,
+    LifeCoachAPIView
 
 )
 
@@ -73,6 +74,7 @@ urlpatterns = [
     path("members/<str:member_uid>/remove_store_memory/", RemoveMemoryAPIView.as_view(), name="remove-memory-api"),
     path("users/<username_uid>/bucep_ai_assistant/",BucepAIAssistantAPIView.as_view(), name = "bucep_Ai_Assistant"),
     path("posts/<post_uid>/post_summarize/", PostSummarizerAPIView.as_view(), name="post-summmary"),
-    path("todo/<todo_uid>/task_guidance/",TaskGuidanceAPIView.as_view(), name = 'task-guidance')
+    path("todo/<todo_uid>/task_guidance/",TaskGuidanceAPIView.as_view(), name = 'task-guidance'),
+    path("life_coach/", LifeCoachAPIView.as_view(), name="Comnity-lifecoach"),
 
 ]

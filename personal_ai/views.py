@@ -2973,3 +2973,121 @@ class TaskGuidanceAPIView(APIView, APIViewMixin):
         except ToDo.DoesNotExist:
             return Response({"error": "Data not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
+# _________________________________________Comnity ai Life coach Testing _________________________________________
+class LifeCoachAPIView(APIView,APIViewMixin):
+
+    def post(self, request):
+        try:
+            email = request.data.get("email_id")
+            linkedln = request.data.get("linkedin_link",)
+            tell_us_about_yourself = request.data.get("user_about")
+            goal = request.data.get("goal")
+            time_frame = request.data.get("timeframe")
+            API_KEY = "_e7uWA0YiQJGCcidDV_n1YHT-g8OkMOc"
+            DOMAIN_NAME = "infocomnity1554-vdwqcfo"
+            
+            if not email:
+                return Response({"error": "Email is required."}, status=status.HTTP_400_BAD_REQUEST)
+            if email:
+                username = email.split("@")[0]
+            if linkedln:
+                payload = {
+                    "Url": linkedln,
+                    "Title": username,
+                    "DomainName": DOMAIN_NAME
+                }
+                self.send_request(UU_API_URL, payload, API_KEY)
+            
+            life_coach_project_prompt = f"""
+            Please create a structured life coaching plan based on the following user inputs and personal memory profile (persona):
+            - Timeframe: {time_frame}
+            - LinkedIn: {linkedln}
+            - About the User: {tell_us_about_yourself}
+            - Goal: {goal}
+            - Email (used for naming the user): {email}
+
+            You are a world-class life coach and strategist. Your job is to help the user (referred to by their email or provided name) achieve their personal and professional goals through clear, actionable steps. 
+            You must access the AI memory system to retrieve the user’s persona—including their psychological profile, interests, skills, and preferences. 
+            This memory-based personalization is mandatory and must inform all decisions.
+
+            📌 IMPORTANT:
+            - The *output structure must NEVER break*.
+            - Always follow the format below.
+            - Do not include an "Assignee" field in any part of the output.
+            - Every task must have a due date.
+            - Never generate or guess any Uid.
+
+            Your output must contain the following structured fields:
+            1. Project Name (A meaningful name that reflects the user's life goal)
+            2. Project Assignee (Use the user's email or name from the input)
+            3. Project Due Date (Use the provided timeframe intelligently)
+            4. Sections and Tasks:
+            - Section Name: Group similar tasks thematically.
+            - For each Section:
+                - Tasks:
+                    - Task: A concrete, actionable task that helps the user progress.
+                    - Due Date: Based on a logical timeline, within the timeframe provided.
+                    - Uid: Leave blank unless a valid one is given (DO NOT generate random IDs).
+            
+            🧠 MEMORY REQUIREMENT (CRUCIAL):
+            - Before generating the plan, make sure to retrieve and reference the user's LinkedIn data from the memory stack.
+            - This data is stored under the title name: "{username}".
+            - Treat this LinkedIn profile as a key source for assessing professional background, experiences, and relevant skills.
+            - If memory data is unavailable, clearly indicate that and proceed cautiously.
+
+            🧠 Think like a strategic coach:
+            - Break goals into meaningful, motivating paths.
+            - Consider user psychology and learning styles.
+            - Include reflection, feedback, and milestone checks.
+            - Encourage balance, consistency, and progress tracking.
+            - Be concise, clear, and supportive — no extra commentary.
+
+            Output Format Example:
+
+            Project Plan:
+            Project Name: UX Design Career Roadmap
+            Project Assignee: alex.johnson@gmail.com
+            Project Due Date: 2025-12-01
+
+            Sections and Tasks:
+            Section Name: Foundation & Exploration
+
+            Tasks:
+            Task: Identify 3 inspiring UX designers and analyze their journeys
+            Due Date: 2025-06-15
+
+            Task: Take an introductory UX course (from memory-relevant platform like Coursera, if known)
+            Due Date: 2025-06-25
+
+            Section Name: Skill Building
+
+            Tasks:
+            Task: Complete daily design challenges for 14 days
+            Due Date: 2025-07-10
+
+            Task: Create 2 UX case studies based on mock projects
+            Due Date: 2025-08-05
+
+            Section Name: Portfolio & Outreach
+
+            Tasks:
+            Task: Build a personal portfolio site to showcase your projects
+            Due Date: 2025-09-01
+
+            Task: Reach out to 5 professionals for feedback on your portfolio
+            Due Date: 2025-09-15
+
+            Task: Apply to at least 3 UX internships or junior roles
+            Due Date: 2025-10-01
+            ——
+            Now, use the inputs and memory to create a full plan.
+            """
+
+            payload = {"Text": life_coach_project_prompt, "DomainName": DOMAIN_NAME}
+            response = self.send_message(payload, API_KEY)
+            task_guidance = response.json().get("ai_message")
+
+            return Response({"Life_Coach": task_guidance}, status=response.status_code)
+        except Exception as e:
+            print("Error:", str(e))
+            return Response({"error": "Data not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

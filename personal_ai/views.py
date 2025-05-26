@@ -2974,6 +2974,8 @@ class TaskGuidanceAPIView(APIView, APIViewMixin):
             return Response({"error": "Data not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
 # _________________________________________Comnity ai Life coach Testing _________________________________________
+
+GD_API_URL = settings.GD_API_URL
 class LifeCoachAPIView(APIView,APIViewMixin):
 
     def post(self, request):
@@ -2991,15 +2993,23 @@ class LifeCoachAPIView(APIView,APIViewMixin):
             if email:
                 username = email.split("@")[0]
             if linkedln:
-                payload = {
-                    "Url": linkedln,
-                    "Title": username,
+                memory_check_payload = {
+                    "Text": username,
                     "DomainName": DOMAIN_NAME
                 }
-                self.send_request(UU_API_URL, payload, API_KEY)
-            
+                memory_response = self.send_request(GD_API_URL, memory_check_payload, API_KEY)
+                memory_data = memory_response.json() if memory_response.status_code == 200 else []
+
+                if not memory_data:
+                    payload = {
+                        "Url": linkedln,
+                        "Title": username,
+                        "DomainName": DOMAIN_NAME
+                    }
+                    self.send_request(UU_API_URL, payload, API_KEY)
+                
             life_coach_project_prompt = f"""
-            Please create a structured life coaching plan based on the following user inputs and personal memory profile (persona):
+            Please create a structured life coaching plan based on the following user inputs and personal memory stack (persona):
             - Timeframe: {time_frame}
             - LinkedIn: {linkedln}
             - About the User: {tell_us_about_yourself}
@@ -3007,7 +3017,7 @@ class LifeCoachAPIView(APIView,APIViewMixin):
             - Email (used for naming the user): {email}
 
             You are a world-class life coach and strategist. Your job is to help the user (referred to by their email or provided name) achieve their personal and professional goals through clear, actionable steps. 
-            You must access the AI memory system to retrieve the user’s persona—including their psychological profile, interests, skills, and preferences. 
+            You must access the AI memory system(Based on title) to retrieve the user’s persona—including their psychological profile, interests, skills, and preferences. 
             This memory-based personalization is mandatory and must inform all decisions.
 
             📌 IMPORTANT:
@@ -3016,7 +3026,17 @@ class LifeCoachAPIView(APIView,APIViewMixin):
             - Do not include an "Assignee" field in any part of the output.
             - Every task must have a due date.
             - Never generate or guess any Uid.
+            - Always use the memory stack data based on the title/Text
 
+            🧠 MEMORY REQUIREMENT (*Important* CRUCIAL Must be Used):
+            - Before generating the plan, retrieve and reference the user’s persona from the memory stack.
+            - This data is stored under the title name: "{username}".
+            - If the LinkedIn field contains a valid URL, use that LinkedIn URL as the *memory stack title* to retrieve the user's LinkedIn Information.
+            - If the LinkedIn field does not contain a URL, fall back to using the {username} the memory reference.
+            - This retrieved memory includes psychological traits, interests, past experiences, and context that must guide the strategy and goals.
+            - If no memory is available, clearly state this once, and proceed using only the provided input.
+            - Prioritize role- and industry-relevant strategies using the LinkedIn data.
+            
             Your output must contain the following structured fields:
             1. Project Name (A meaningful name that reflects the user's life goal)
             2. Project Assignee (Use the user's email or name from the input)
@@ -3028,12 +3048,6 @@ class LifeCoachAPIView(APIView,APIViewMixin):
                     - Task: A concrete, actionable task that helps the user progress.
                     - Due Date: Based on a logical timeline, within the timeframe provided.
                     - Uid: Leave blank unless a valid one is given (DO NOT generate random IDs).
-            
-            🧠 MEMORY REQUIREMENT (CRUCIAL):
-            - Before generating the plan, make sure to retrieve and reference the user's LinkedIn data from the memory stack.
-            - This data is stored under the title name: "{username}".
-            - Treat this LinkedIn profile as a key source for assessing professional background, experiences, and relevant skills.
-            - If memory data is unavailable, clearly indicate that and proceed cautiously.
 
             🧠 Think like a strategic coach:
             - Break goals into meaningful, motivating paths.
@@ -3080,7 +3094,7 @@ class LifeCoachAPIView(APIView,APIViewMixin):
             Task: Apply to at least 3 UX internships or junior roles
             Due Date: 2025-10-01
             ——
-            Now, use the inputs and memory to create a full plan.
+            Now, use the inputs and memory stack title data to create a full plan.
             """
 
             payload = {"Text": life_coach_project_prompt, "DomainName": DOMAIN_NAME}
@@ -3091,3 +3105,4 @@ class LifeCoachAPIView(APIView,APIViewMixin):
         except Exception as e:
             print("Error:", str(e))
             return Response({"error": "Data not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        

@@ -19,6 +19,7 @@ from django.contrib.gis.db.models.functions import GeometryDistance
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.gis.geos import Point
 from django.core.cache import cache
+from django.utils import timezone
 
 from rest_framework.response import Response
 from rest_framework import status

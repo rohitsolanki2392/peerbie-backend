@@ -244,6 +244,69 @@ class PostListView(PostViewBase):
             # self.user and self.user.profile.point:
             # point = self.user.profile.point
             queryset = queryset.order_by(-GeometryDistance("point", self.point))
+
+        custom_start_date = params.get("custom_start_date")
+        custom_end_date = params.get("custom_end_date")
+        filter_by = params.get("event_filter_by")
+        if filter_by:
+            # Get the current date and time
+            now = timezone.now()
+
+            # Define the beginning of this week (Monday)
+            start_of_week = now - timedelta(days=now.weekday())
+
+            # Define the beginning of next week (next Monday)
+            start_of_next_week = start_of_week + timedelta(weeks=1)
+
+            # Define the beginning of this month
+            start_of_month = now.replace(day=1)
+
+            # Calculate the start of next month
+            if now.month == 12:
+                start_of_next_month = now.replace(year=now.year + 1, month=1, day=1)
+            else:
+                start_of_next_month = now.replace(month=now.month + 1, day=1)
+
+            # Prepare date filtering based on the filter_by parameter
+            if filter_by == 'today':
+                queryset = queryset.filter(starts__date=now.date())
+
+            elif filter_by == 'tomorrow':
+                tomorrow = now + timedelta(days=1)
+                queryset = queryset.filter(starts__date=tomorrow.date())
+
+            elif filter_by == 'this_week':
+                end_of_week = start_of_week + timedelta(weeks=1)
+                queryset = queryset.filter(starts__gte=start_of_week, starts__lt=end_of_week)
+
+            elif filter_by == 'next_week':
+                end_of_next_week = start_of_next_week + timedelta(weeks=1)
+                queryset = queryset.filter(starts__gte=start_of_next_week, starts__lt=end_of_next_week)
+
+            elif filter_by == 'this_month':
+                end_of_month = start_of_next_month
+                queryset = queryset.filter(starts__gte=start_of_month, starts__lt=end_of_month)
+
+            elif filter_by == 'next_month':
+                if start_of_next_month.month == 12:
+                    start_of_month_after_next = start_of_next_month.replace(year=start_of_next_month.year + 1,
+                                                                            month=1, day=1)
+                else:
+                    start_of_month_after_next = start_of_next_month.replace(month=start_of_next_month.month + 1,
+                                                                            day=1)
+
+                queryset = queryset.filter(starts__gte=start_of_next_month, starts__lt=start_of_month_after_next)
+
+            elif filter_by == 'custom' and custom_start_date and custom_end_date:
+                # Ensure custom_start_date and custom_end_date are timezone-aware
+                if timezone.is_naive(custom_start_date):
+                    custom_start_date = timezone.make_aware(custom_start_date)
+
+                if timezone.is_naive(custom_end_date):
+                    custom_end_date = timezone.make_aware(custom_end_date)
+
+                queryset = queryset.filter(starts__gte=custom_start_date, starts__lt=custom_end_date)
+
         queryset = queryset.distinct()
         return queryset
 

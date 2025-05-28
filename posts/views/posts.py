@@ -300,8 +300,8 @@ class PostListView(PostViewBase):
 
             elif filter_by == 'custom' and custom_start_date and custom_end_date:
                 # Ensure custom_start_date and custom_end_date are timezone-aware
-                custom_start_date = dparser.parse("custom_start_date")
-                custom_end_date = dparser.parse("custom_end_date")
+                custom_start_date = dparser.parse(custom_start_date)
+                custom_end_date = dparser.parse(custom_end_date)
                 if timezone.is_naive(custom_start_date):
                     custom_start_date = timezone.make_aware(custom_start_date)
 

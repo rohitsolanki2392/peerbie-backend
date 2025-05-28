@@ -3664,7 +3664,7 @@ class SubscriptionTemplate(models.Model):
         stripe.api_key = settings.STRIPE_SECRET_KEY
         data = {}
         try:
-            prices = stripe.Plan.list(product=product_id)
+            prices = stripe.Plan.list(product=product_id, active=True)
             for item in prices.get("data", []):
                 data[item.get("interval")] = {
                     "id": item.get("id"),
@@ -3697,7 +3697,7 @@ class SubscriptionTemplate(models.Model):
     def get_all_prices(self):
         product_id = self.stripe_price_id
         stripe.api_key = settings.STRIPE_SECRET_KEY
-        prices = stripe.Plan.list(product=product_id)
+        prices = stripe.Plan.list(product=product_id, active=True)
         data = {}
         for item in prices.get("data", []):
             price_list = data.get(item.get("interval"), [])

@@ -32,8 +32,8 @@ from .views import (
     BucepAIAssistantAPIView,
     PostSummarizerAPIView,
     TaskGuidanceAPIView,
-    LifeCoachAPIView
-
+    LifeCoachAPIView,
+    EnableWorkspaceSummaryAPIView
 )
 
 urlpatterns = [
@@ -76,5 +76,7 @@ urlpatterns = [
     path("posts/<post_uid>/post_summarize/", PostSummarizerAPIView.as_view(), name="post-summmary"),
     path("todo/<todo_uid>/task_guidance/",TaskGuidanceAPIView.as_view(), name = 'task-guidance'),
     path("life_coach/", LifeCoachAPIView.as_view(), name="Comnity-lifecoach"),
+    # path("network/<network_uid>/summary_workspace/", WorkSpaceSummary.as_view(), name = "Summary-workpace"),
+    path("members/<str:member_uid>/workspace_summary/",EnableWorkspaceSummaryAPIView.as_view(), name = 'workspace-summary'),
 
 ]

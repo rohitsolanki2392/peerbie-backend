@@ -2167,12 +2167,12 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
 
         ---
 
-        ### **Rules and Guidelines**:
+        **Rules and Guidelines**:
 
-        #### **1. Mandatory Starting State: 'New'**
+        **1. Mandatory Starting State: 'New'**
         - All workflows **must start with the 'New' state**:
         - **State Name**: "New" (The name cannot be changed and must always remain "New").
-        - **State Color**: #ADD8E6 (light blue, fixed color for consistency).
+        - **State Color**: "#ADD8E6" (light blue, fixed color for consistency).
         - **From**: For triggers involving the "New" state, the `from` field must always be `"New"`.
         - **Position**:
             - `top: 240px`
@@ -2181,7 +2181,7 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
 
         ---
 
-        #### **2. State Definition Rules**:
+        **2. State Definition Rules**:
         - Define additional states for positive, neutral, and negative outcomes:
         - **Positive**: Represent progress or success (e.g., "In Progress", "Completed").
         - **Neutral**: Represent intermediate stages or pending conditions (e.g., "Under Review").
@@ -2200,7 +2200,7 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
 
         ---
 
-        #### **3. State Positioning Rules (Minimum Spacing of 80px)**:
+        **3. State Positioning Rules (Minimum Spacing of 80px)**:
         - **Horizontal (left)**:
         - Child states (`to`) of the same parent (`from`) must have their `left` value incremented by **200px** from the parent's `left` value.
         - **Vertical (top)**:
@@ -2213,7 +2213,7 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
 
         ---
 
-        #### **4. Single Trigger per Originating State**:
+        **4. Single Trigger per Originating State**:
         - Each state (`from`) must appear **only once** across all triggers.
         - If multiple transitions exist from the same `from` state, consolidate them into a **single trigger** with multiple destinations (`to`).
         - Example:
@@ -2241,7 +2241,7 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
 
         ---
 
-        #### **5. Validation Logic (Test Section)**:
+        **5. Validation Logic (Test Section)**:
         Before providing the output to the user:
         1. Validate that:
         - The "New" state is always the first state with `"from": "New"`.
@@ -2255,7 +2255,7 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
 
         ---
 
-        ### **Field Type Rules and Options**:
+        **Field Type Rules and Options**:
         1. **Allowed Field Types**:
         - `"field_type": "text"`
         - `"field_type": "multi_line_text"`
@@ -2293,9 +2293,9 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
 
         ---
 
-        ### **Workflow Components to Generate**:
+        **Workflow Components to Generate**:
 
-        #### **1. Form Design**:
+        **1. Form Design**:
         - Design the form required for item creation.
         - Infer fields dynamically from the CF Description.
         - Include detailed fields marked as **required** or **optional**.
@@ -2308,14 +2308,14 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
 
         ---
 
-        #### **2. States Definition**:
+        **2. States Definition**:
         - Start with the mandatory "New" state.
         - Define additional states for positive, neutral, and negative outcomes.
         - Assign `top` and `left` values based on relationship-based positioning rules and ensure a minimum spacing of **80px** between all states.
 
         ---
 
-        #### **3. Triggers Definition**:
+        **3. Triggers Definition**:
         - Define a single trigger for each originating state, ensuring **each state appears only once as a `from` value**.
         - Each trigger must include:
         - **Trigger Name**: A descriptive name.
@@ -2437,13 +2437,10 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
         }}
 
         """
-
-        session_id = request.GET.get("SessionId", None)
         payload = {"Text": Prompt_generic_cf, 
-                    "SessionId": session_id,
+                    "SessionId": str(member.uid),
                     "DomainName": domain_name
                     }
-        
         ai_response = self.send_message(payload,api_key)
   
         try:

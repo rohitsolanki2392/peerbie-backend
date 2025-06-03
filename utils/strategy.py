@@ -27,6 +27,15 @@ class JWTDjangoStrategy(DjangoStrategy):
                     "SOCIAL_AUTH_APPLE_ID_KEY": settings.BC_SOCIAL_AUTH_APPLE_ID_KEY,
                     "SOCIAL_AUTH_APPLE_ID_SECRET": settings.BC_SOCIAL_AUTH_APPLE_ID_SECRET,
                 }.get(name)
+            elif (app_name and "comnity" in app_name) or (
+                self.request.headers.get("User-Agent")
+                and "Comnity" in self.request.headers.get("User-Agent")
+            ):
+                return {
+                    "SOCIAL_AUTH_APPLE_ID_CLIENT": settings.CM_SOCIAL_AUTH_APPLE_ID_CLIENT,
+                    "SOCIAL_AUTH_APPLE_ID_KEY": settings.CM_SOCIAL_AUTH_APPLE_ID_KEY,
+                    "SOCIAL_AUTH_APPLE_ID_SECRET": settings.CM_SOCIAL_AUTH_APPLE_ID_SECRET,
+                }.get(name)
             value = getattr(settings, name)
             # Force text on URL named settings that are instance of Promise
             if name.endswith("_URL"):

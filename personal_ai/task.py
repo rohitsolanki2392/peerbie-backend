@@ -2,22 +2,25 @@
 import json
 import requests 
 from io import BytesIO
-from datetime import timedelta,date
+from datetime import timedelta,date, datetime
 from django.conf import settings
 from django.utils.timezone import now
 from django.shortcuts import get_object_or_404
 from networks.models import Network,Member
 from django.core.cache import cache
 
-from issues.models import Project
+from issues.models import Project, ToDo
 from posts.models import Post
-from issues.serializers import ProjectSerializer
+from issues.serializers import ProjectSerializer, ToDoSerializer
 from folders.models import Folder, FolderContents
 from posts.serializers import PostSerializer
 from generic.models import Comment
 from django.contrib.contenttypes.models import ContentType
 from notifications.models import InAppNotifications, InAppNotificationType
 import xml.etree.ElementTree as ET
+from networks.serializers import NetworkSerializer
+from payments.models import DailyPoints
+from generic.serializers import CommentSerializer
 
 
 TU_API_URL = settings.TU_API_URL
@@ -491,30 +494,18 @@ def process_and_sync_bucep_data():
 
 
 
-# class WorkSpaceSummary(APIViewMixin, APIView):
-#     permission_classes = (IsAuthenticated,)
-from datetime import datetime
-from networks.serializers import NetworkSerializer
-from payments.models import DailyPoints
-from folders.models import Folder
-from issues.models import Project, ToDo
-from issues.serializers import ProjectSerializer, ToDoSerializer
-from generic.serializers import CommentSerializer
-
-
 def generate_workspace_summary(network):
-
     try:
         if not network.ai_enabled or not network.ai_conf:
             return {"status": 403, "error": "Buy Peerbie AI"}
         ai_conf = network.ai_conf
         api_key = ai_conf.get("api_key")
         domain_name = ai_conf.get("domain_name")
+
         if not api_key or not domain_name:
                     return {"status": 400, "error": "Please enter AI configuration."}
         today = datetime.now().date()
-        # today = '2025-05-23'
-        print("777777777",today)
+        # today = '2025-05-27'
 
         workspace_details = NetworkSerializer([network], many=True).data
         filtered_workspace = [
@@ -522,7 +513,6 @@ def generate_workspace_summary(network):
                 "uid": work.get("uid"),
                 "name": work.get("name"),
                 "title": work.get("title"),
-                "email": work.get("email"),
                 "sub_type": work.get("sub_type"),
                 "timezone": work.get("timezone"),
                 "active_members_count": work.get("active_members_count"),
@@ -533,6 +523,7 @@ def generate_workspace_summary(network):
             }
             for work in workspace_details
         ]
+
         new_member = Member.objects.filter(network=network, joined__date = today).values("user").first()
         project = Project.objects.filter(
             network=network,channel__isnull=True, created__date = today)
@@ -561,7 +552,6 @@ def generate_workspace_summary(network):
             channel__isnull=True,
             created__date = today
         )
-
         task_details = ToDoSerializer(tasks, many=True).data
         filtered_tasks = [
             {
@@ -617,17 +607,17 @@ def generate_workspace_summary(network):
             }
             for posts in post_details
         ]
-        events = [p for p in filtered_posts if p.get("post_type") == "event"]
-        posts = [p for p in filtered_posts if p.get("post_type") == "post"]
-        offers = [p for p in filtered_posts if p.get("post_type") == "offer"]
-        questions = [p for p in filtered_posts if p.get("post_type") == "question"]
-        recommendations = [p for p in filtered_posts if p.get("post_type") == "recommendation"]
-        issues = [p for p in filtered_posts if p.get("post_type") == "issue"]
-        meetings = [p for p in filtered_posts if p.get("post_type") == "meeting"]
+        events = [posts for posts in filtered_posts if posts.get("post_type") == "event"]
+        postss = [posts for posts in filtered_posts if posts.get("post_type") == "post"]
+        offers = [posts for posts in filtered_posts if posts.get("post_type") == "offer"]
+        questions = [posts for posts in filtered_posts if posts.get("post_type") == "question"]
+        recommendations = [posts for posts in filtered_posts if posts.get("post_type") == "recommendation"]
+        issues = [posts for posts in filtered_posts if posts.get("post_type") == "issue"]
+        meetings = [posts for posts in filtered_posts if posts.get("post_type") == "meeting"]
 
         final_data = {
             "events": events,
-            "posts": posts,
+            "posts": postss,
             "offers": offers,
             "questions": questions,
             "recommendations": recommendations,
@@ -684,7 +674,6 @@ def generate_workspace_summary(network):
                     "message": "No data found today in workspace"
                 }
 
-
         workspace_data = {
             "Workspace": filtered_workspace,
             "new_member" : new_member,
@@ -696,9 +685,7 @@ def generate_workspace_summary(network):
             "daily_points" : daily_point
         }
 
-        print(">>>>>>>>>>>>>>>>>>>>>>>><<<<<<<<<<<<<<<<<<<<<<>>>>>>>>>>>>>>>>>>>>>>>>3333333",workspace_data)
-
-        Prompt_daily_summary = f"""
+        prompt_daily_summary = f"""
         You are a helpful assistant tasked with generating a detailed daily workspace summary based on the provided data. The summary should give all workspace users a clear, concise, and comprehensive overview of key updates, activities, and conversations from the day, ensuring they feel fully caught up.
 
         📦 **Input Data**:
@@ -741,13 +728,15 @@ def generate_workspace_summary(network):
         - Break content into clear sections (e.g., Projects, Tasks, Posts, Comments, Collections).
         - Use bullet points or short paragraphs for readability.
         """
-        payload = {"Text": Prompt_daily_summary,
+
+        payload = {"Text": prompt_daily_summary,
                     "DomainName": domain_name
                     }
-        response = send_request(MS_API_URL, payload, api_key)
-        return {
-            "status": response.status_code,
-            "Workspace_summary": response.json()
-        }
+        try:
+            response = send_request(MS_API_URL, payload, api_key)
+            return {"status": response.status_code, "Workspace_summary": response.json()}
+        except Exception as send_error:
+            return {"status": 500, "error": f"AI request failed: {str(send_error)}"}
+
     except Exception as e:
         return {"status": 500, "error": str(e)}

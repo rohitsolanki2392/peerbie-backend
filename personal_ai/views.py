@@ -3105,289 +3105,47 @@ class LifeCoachAPIView(APIView,APIViewMixin):
         except Exception as e:
             print("Error:", str(e))
             return Response({"error": "Data not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
-# from networks.serializers import NetworkSerializer
-# from payments.models import DailyPoints
-# from folders.models import Folder
 
-        
-# class WorkSpaceSummary(APIViewMixin, APIView):
-#     permission_classes = (IsAuthenticated,)
-
-#     def post(self, request, network_uid):
-#         try:
-#             network = get_object_or_404(Network, uid=network_uid)
-#             if not network.ai_enabled or not network.ai_conf:
-#                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
-#             ai_conf = network.ai_conf
-#             api_key = ai_conf.get("api_key")
-#             domain_name = ai_conf.get("domain_name")
-#             if not api_key or not domain_name:
-#                 return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
-#             today = datetime.now().date()
-#             # today = '2025-05-23'
-#             print("777777777",today)
-
-#             workspace = Network.objects.filter(uid = network_uid)
-#             workspace_details = NetworkSerializer(workspace,many = True).data
-#             filtered_workspace = [
-#                 {
-#                     "uid": work.get("uid"),
-#                     "name": work.get("name"),
-#                     "title": work.get("title"),
-#                     "email": work.get("email"),
-#                     "sub_type": work.get("sub_type"),
-#                     "timezone": work.get("timezone"),
-#                     "active_members_count": work.get("active_members_count"),
-#                     "invite_only": work.get("invite_only"),
-#                     "ios_app_url": work.get("ios_app_url"),
-#                     "android_app_id": work.get("android_app_id"),
-#                     "ai_enabled": work.get("ai_enabled"),
-#                 }
-#                 for work in workspace_details
-#             ]
-#             new_member = Member.objects.filter(network=network, joined__date = today).values("user").first()
-#             project = Project.objects.filter(
-#                 network=network,channel__isnull=True, created__date = today)
-#             project_details = ProjectSerializer(project,many = True)
-#             filtered_projects = [
-#                 {
-#                     "name": project.get("name"),
-#                     "status": project.get("status"),
-#                     "created": project.get("created"),
-#                     "start_date": project.get("start_date"),
-#                     "end_date": project.get("end_date"),
-#                     "section_count": project.get("section_count"),
-#                     "total_estimate_time": project.get("total_estimate_time"),
-#                     "total_elapsed_time": project.get("total_elapsed_time"),
-#                     "user": {
-#                         "name": project.get("user", {}).get("name"),
-#                         "formatted_role": project.get("user", {}).get("formatted_role"),
-#                         "primary_role": project.get("user", {}).get("primary_role"),
-#                     },
-#                 }
-#                 for project in project_details.data
-#             ]
-
-#             tasks = ToDo.objects.filter(
-#                 network=network,
-#                 channel__isnull=True,
-#                 created__date = today
-#             )
-
-#             task_details = ToDoSerializer(tasks, many=True).data
-#             filtered_tasks = [
-#                 {
-#                     "title": task.get("title"),
-#                     "description": task.get("description"),
-#                     "status": task.get("status"),
-#                     "created": task.get("created"),
-#                     "priority": task.get("priority"),
-#                     "repeat_cycle": task.get("repeat_cycle"),
-#                     "project": {
-#                         "name": (task.get("project") or {}).get("name"),
-#                     },
-#                     "author": {
-#                         "name": (task.get("author") or {}).get("name"),
-#                     },
-#                     "assigned_user": {
-#                         "name": (task.get("assigned_user") or {}).get("name"),
-#                     },
-#                 }
-#                 for task in task_details
-#             ]
-
-#             post = Post.objects.filter(network=network, channel__isnull=True, created__date=today)
-#             post_details = PostSerializer(post, many=True).data
-
-#             filtered_posts = [
-#                 {
-#                     "uid" : posts.get('uid'),
-#                     "title": posts.get("title"),
-#                     "description": posts.get("description"),
-#                     "created": posts.get("created"),
-#                     "status": posts.get("status"),
-#                     "privacy": posts.get("privacy"),
-#                     "type": posts.get("type"),
-#                     "price": posts.get("price"),
-#                     "post_type" : posts.get("post_type"),
-#                     "like_count": posts.get("like_count"),
-#                     "view_count": posts.get("view_count"),
-#                     "comment_count": posts.get("comment_count"),
-#                     "author": {
-#                         "name": posts.get("author", {}).get("name"),
-#                         "userId": posts.get("author", {}).get("userId"),
-#                         "formatted_role": posts.get("author", {}).get("formatted_role"),
-#                         "primary_role": posts.get("author", {}).get("primary_role"),
-#                     },
-#                     "mentioned_users": [
-#                         {
-#                             "name": user.get("name"),
-#                             "userId": user.get("userId")
-#                         }
-#                         for user in (posts.get("mentioned_users") or [])
-#                     ],
-#                 }
-#                 for posts in post_details
-#             ]
-#             events = [p for p in filtered_posts if p.get("post_type") == "event"]
-#             posts = [p for p in filtered_posts if p.get("post_type") == "post"]
-#             offers = [p for p in filtered_posts if p.get("post_type") == "offer"]
-#             questions = [p for p in filtered_posts if p.get("post_type") == "question"]
-#             recommendations = [p for p in filtered_posts if p.get("post_type") == "recommendation"]
-#             issues = [p for p in filtered_posts if p.get("post_type") == "issue"]
-#             meetings = [p for p in filtered_posts if p.get("post_type") == "meeting"]
-
-#             final_data = {
-#                 "events": events,
-#                 "posts": posts,
-#                 "offers": offers,
-#                 "questions": questions,
-#                 "recommendations": recommendations,
-#                 "issues": issues,
-#                 "meetings": meetings,
-#             }
-
-#             post_uids_today = [p.get("uid") for p in post_details]
-
-#             comment_queryset = Comment.objects.filter(
-#                 network=network,
-#                 created__date=today,               
-#                 content_uid__in=post_uids_today
-#             )
-#             comment_details = CommentSerializer(comment_queryset, many=True).data
-#             filtered_comments = [
-#                 {
-#                     "uid": comment.get("uid"),
-#                     "text": comment.get("text"),
-#                     "created": comment.get("created"),
-#                     "like_count": comment.get("like_count"),
-#                     "view_count": comment.get("view_count"),
-#                     "reply_count": comment.get("reply_count"),
-#                     "user": {
-#                         "name": comment.get("user", {}).get("name"),
-#                     },
-#                     "parent_post": {
-#                         "text": comment.get("parent", {}).get("text"),
-#                         "parent_username": comment.get("parent", {}).get("parent_username"),
-#                         "author": {
-#                             "name": comment.get("parent", {}).get("user", {}).get("name"),
-#                         },
-#                     } if comment.get("parent") and comment["parent"].get("content_type") == "post" else None,
-#                 }
-#                 for comment in comment_details
-#             ]
-
-#             collection = Folder.objects.filter(network=network,channel__isnull=True, created__date = today).values("name").first()            
-
-#             daily_point = DailyPoints.objects.filter(network=network,
-#                 created__date=today).values("daily_points").first()
-            
-#             has_data_today = (
-#                 filtered_projects or
-#                 filtered_tasks or
-#                 any(final_data.values()) or
-#                 filtered_comments or
-#                 collection or
-#                 daily_point
-#             )
-
-#             if not has_data_today:
-#                 return Response({"message": "No data found today"}, status=status.HTTP_204_NO_CONTENT)
-
-#             workspace_data = {
-#                 "Workspace": filtered_workspace,
-#                 "new_member" : new_member,
-#                 "projects": filtered_projects,
-#                 "tasks": filtered_tasks,
-#                 "posts": final_data,
-#                 "comments" : filtered_comments,
-#                 "new_collection_name": collection,
-#                 "daily_points" : daily_point
-#             }
-
-#             print(">>>>>>>>>>>>>>>>>>>>>>>><<<<<<<<<<<<<<<<<<<<<<>>>>>>>>>>>>>>>>>>>>>>>>3333333",workspace_data)
-
-#             Prompt_daily_summary = f"""
-#             You are a helpful assistant tasked with generating a detailed daily workspace summary based on the provided data. The summary should give all workspace users a clear, concise, and comprehensive overview of key updates, activities, and conversations from the day, ensuring they feel fully caught up.
-
-#             📦 **Input Data**:
-#             The input is a dictionary `{workspace_data}` with the following keys (some may be empty or absent):
-#             - **Workspace**: Dictionary with workspace details (e.g., `name`, `description`).
-#             - **projects**: List of project updates (each with `name`, `status`, `progress`, `owner`).
-#             - **tasks**: List of task updates (each with `name`, `status`, `assignee`, `due_date`).
-#             - **posts**: List of posts (each with `type` such as post, event, offer, question, recommendation, issue, or meeting, plus `content`, `author`, `timestamp`).
-#             - **comments**: List of comments (each with `post_id`, `content`, `author`, `timestamp`).
-#             - **collections**: List of knowledge base collections (each with `title`, `summary`, `creator`, `timestamp`) ← *New section added*
-
-#             🧠 **Instructions**:
-
-#             1. **Data Handling**:
-#             - Only summarize keys present in `workspace_data`. Do not mention missing or empty sections.
-#             - Use the workspace `name` (if available) to personalize the summary title (e.g., “[Workspace Name] Daily Summary”). If not, use “Workspace”.
-#             - Focus on significant updates: new items, completions, milestones, deadlines, and important conversations.
-
-#             2. **Content Focus**:
-#             - **Projects**: Highlight new or updated projects, especially those with progress or milestone changes. Include `owner` and `progress` where available.
-#             - **Tasks**: Summarize key task updates—new, completed, or overdue. Mention `assignee` and `due_date` when available.
-#             - **Posts**: Group by `type` and summarize the core message. Include `author` and `timestamp` if provided.
-#             - **Comments**: Emphasize decisions, useful replies, or insights. Reference the related post’s `type` or `content` for context.
-#             - **Collections**: Summarize any new knowledge base collections added today. Highlight `title`, `summary`, and `creator`.
-#             - Use `timestamp` fields to filter only today’s updates (relative to the current date).
-
-#             3. **Summary Guidelines**:
-#             - Group similar items for brevity (e.g., “Three tasks were completed today”).
-#             - Keep the summary concise but informative.
-#             - Avoid repeating similar content or listing every detail unless important.
-
-#             4. **Tone and Style**:
-#             - Professional, clear, and friendly—like a well-crafted team coordinator’s update.
-#             - Neutral and factual—no assumptions or opinions beyond the input data.
-#             - Use scannable formatting and plain language.
-#             - Add emojis for clarity and emphasis where appropriate.
-
-#             5. **Output Format**:
-#             - Title the summary using the workspace name.
-#             - Break content into clear sections (e.g., Projects, Tasks, Posts, Comments, Collections).
-#             - Use bullet points or short paragraphs for readability.
-#             """
-#             payload = {"Text": Prompt_daily_summary,
-#                        "DomainName": domain_name
-#                        }
-#             response = self.send_message(payload,api_key)
-#             result = {
-#                 "Workspace_summary": response.json(),
-#             }
-#             return Response(result, status=response.status_code)
-#         except Exception as e:
-#             print("Error:", str(e))
-#             return Response({"error": "Data not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 class EnableWorkspaceSummaryAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = (IsAuthenticated,)
 
     def post(self, request, member_uid):
-        member = get_object_or_404(Member, uid=member_uid)
-        network = member.network 
+        try:
+            member = get_object_or_404(Member, uid=member_uid)
+            network = member.network
 
-        if not network.ai_enabled:
-            return Response(
-                {"error": "Buy Peerbie AI"},
-                status=status.HTTP_403_FORBIDDEN
-            )
-        workspace_summary = request.data.get("workspace_summary")
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            workspace_summary = request.data.get("workspace_summary")
 
-        if workspace_summary is not None:
+            if workspace_summary is None:
+                return Response(
+                    {"error": "'workspace_summary' field is required."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            if not isinstance(workspace_summary, bool):
+                return Response(
+                    {"error": "'workspace_summary' must be a boolean value (true or false)."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
             member.workspace_summary = workspace_summary
             member.save()
+
             message = (
-                "Workspace Summary Successfully Enabled"
+                "AI Workspace Summary successfully enabled."
                 if workspace_summary
-                else "Workspace Summary Successfully Disabled"
+                else "AI Workspace Summary disabled."
             )
             return Response({"message": message}, status=status.HTTP_200_OK)
-        return Response(
-            {"error": "Invalid data"},
-            status=status.HTTP_400_BAD_REQUEST
-        )
+        except Exception as e:
+            return Response(
+                {"error": "An unexpected error occurred."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+        
 

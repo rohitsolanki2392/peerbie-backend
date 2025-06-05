@@ -726,7 +726,10 @@ def generate_workspace_summary(network):
         5. **Output Format**:
         - Title the summary using the workspace name.
         - Break content into clear sections (e.g., Projects, Tasks, Posts, Comments, Collections).
-        - Use bullet points or short paragraphs for readability.
+        - Use paragraphs for readability.
+        - Make sure the output is easy to read.
+        - also fun to read for end user.
+
         """
 
         payload = {"Text": prompt_daily_summary,

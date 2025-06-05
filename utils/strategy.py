@@ -9,7 +9,7 @@ from networks.models import NetworkSSOConfig
 
 class JWTDjangoStrategy(DjangoStrategy):
     def get_setting(self, name):
-        app_name = self.request.headers.get("Appname")
+        app_name = self.request.headers.get("Appname", self.request.headers.get("appname", "")).lower()
 
         if name in [
             "SOCIAL_AUTH_APPLE_ID_CLIENT",

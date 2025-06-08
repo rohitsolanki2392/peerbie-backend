@@ -11,12 +11,13 @@ from django.db.models.aggregates import Sum
 from api.exceptions import ErrorBadRequest, ErrorNotFound
 from api.views import BaseView
 
-from ..models import Upload, Gallery, GalleryItem, StockImage
+from ..models import Upload, Gallery, GalleryItem, StockImage, Video
 from ..forms import UploadForm, GalleryItemForm
-from ..serializers import UploadSerializer, GalleryItemSerializer, StockImageSerializer
+from ..serializers import UploadSerializer, GalleryItemSerializer, StockImageSerializer, VideoSerializer
 
 from networks.models import Network
 from posts.models import Post
+from utils.vimeo_service import upload_video, get_video, update_video
 
 
 class UploadListView(BaseView):
@@ -37,26 +38,51 @@ class UploadListView(BaseView):
             raise ErrorBadRequest("Network uid should be sent")
         if not Network.objects.filter(uid=network_uid).exists():
             raise ErrorBadRequest("Invalid network_uid sent")
-        network = Network.objects.get(uid=network_uid)
-        form = UploadForm(request.POST, request.FILES)
-        if not form.is_valid():
-            raise ErrorBadRequest(form.errors)
-        upload = form.save(self.user)
-        upload.network = network
-        upload.save()
-        file_sizes = (
-            Upload.objects.filter(
-                Q(file_size__isnull=False), ~Q(file_size=""), Q(network=network)
-            )
-            .annotate(as_float=Cast("file_size", IntegerField()))
-            .aggregate(Sum("as_float"))["as_float__sum"]
-        )
-        if not network.plan_quotas:
-            network.plan_quotas = {}
-        network.plan_quotas["file_size"] = file_sizes
-        network.save()
+        
+        upload_type = self.data.get("type", "video")
 
-        serializer = UploadSerializer(instance=upload)
+        if upload_type == "video":
+            video_file = request.FILES.get("payload")
+            if not video_file:
+                raise ErrorBadRequest("Video file is required for upload")
+            # Upload the video to Vimeo or any other service
+            video_data = upload_video(
+                video_file,
+                title=self.data.get("title", "Uploaded Video"),
+                description=self.data.get("description", ""),
+            )
+            if not video_data:
+                raise ErrorBadRequest("Failed to upload video")
+            # Create an Upload instance for the video
+            video_obj = Video.objects.create(
+                owner=self.user,
+                title=video_data.get("name", "Uploaded Video"),
+                description=video_data.get("description", ""),
+                uri=video_data.get("link"),
+                network_uid=network_uid,
+            )
+            serializer = VideoSerializer(instance=video_obj)
+        else:
+            network = Network.objects.get(uid=network_uid)
+            form = UploadForm(request.POST, request.FILES)
+            if not form.is_valid():
+                raise ErrorBadRequest(form.errors)
+            upload = form.save(self.user)
+            upload.network = network
+            upload.save()
+            file_sizes = (
+                Upload.objects.filter(
+                    Q(file_size__isnull=False), ~Q(file_size=""), Q(network=network)
+                )
+                .annotate(as_float=Cast("file_size", IntegerField()))
+                .aggregate(Sum("as_float"))["as_float__sum"]
+            )
+            if not network.plan_quotas:
+                network.plan_quotas = {}
+            network.plan_quotas["file_size"] = file_sizes
+            network.save()
+
+            serializer = UploadSerializer(instance=upload)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 

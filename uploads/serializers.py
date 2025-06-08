@@ -67,3 +67,10 @@ class StockImageSerializer(serializers.ModelSerializer):
 
     def get_upload(self, obj):
         return UploadSerializer(obj.upload).data if obj.upload_id else None
+
+
+class VideoSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Upload
+        fields = ("uid", "url", "thumbnails", "sizes", "name", "owner", "created", "type")
+        read_only_fields = ("uid", "url", "thumbnails", "sizes", "name", "owner", "created", "type")

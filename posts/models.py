@@ -251,6 +251,7 @@ class Post(GeoObject, CacheableMixin):
         RECOMMENDATION = 4
         ISSUE = 5
         MEETING = 6
+        ANIMAL_ADOPTION = 7
 
     class MeetingStatus(CustomEnum):
         SCHEDULED = 1

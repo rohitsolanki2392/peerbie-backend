@@ -3102,4 +3102,47 @@ class LifeCoachAPIView(APIView,APIViewMixin):
         except Exception as e:
             print("Error:", str(e))
             return Response({"error": "Data not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class EnableWorkspaceSummaryAPIView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request, member_uid):
+        try:
+            member = get_object_or_404(Member, uid=member_uid)
+            network = member.network
+
+            if not network.ai_enabled:
+                return Response(
+                    {"error": "Buy Peerbie AI"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            workspace_summary = request.data.get("workspace_summary")
+
+            if workspace_summary is None:
+                return Response(
+                    {"error": "'workspace_summary' field is required."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            if not isinstance(workspace_summary, bool):
+                return Response(
+                    {"error": "'workspace_summary' must be a boolean value (true or false)."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            member.workspace_summary = workspace_summary
+            member.save()
+
+            message = (
+                "AI Workspace Summary successfully enabled."
+                if workspace_summary
+                else "AI Workspace Summary disabled."
+            )
+            return Response({"message": message}, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response(
+                {"error": "An unexpected error occurred."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
         
+

@@ -254,7 +254,8 @@ class MemberListSerializer(BaseModelSerializer):
             "workplace_today": obj.workplace_today,
             "knowledge_base": obj.plm_collection.uid if obj.plm_collection else None,
             "twin": obj.twin_id,
-            "ai_comment": obj.ai_comment
+            "ai_comment": obj.ai_comment,
+            "workspace_summary": obj.workspace_summary
         }
 
     def get_role_slug(self, obj):
@@ -330,7 +331,8 @@ class MemberSerializer(BaseModelSerializer):
             "workplace_today": obj.workplace_today,
             "knowledge_base": obj.plm_collection.uid if obj.plm_collection else None,
             "twin": obj.twin_id,
-            "ai_comment": obj.ai_comment
+            "ai_comment": obj.ai_comment,
+            "workspace_summary": obj.workspace_summary
         }
 
     def get_muted(self, obj):

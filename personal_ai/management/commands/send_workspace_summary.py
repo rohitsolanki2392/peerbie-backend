@@ -1,4 +1,9 @@
+from email.message import EmailMessage
+from email.mime.image import MIMEImage
+from django.conf import settings
 from django.core.management.base import BaseCommand
+from django.template.loader import get_template
+from pathlib import finders
 from django.utils import timezone
 from pytz import timezone as pytz_timezone,all_timezones
 from networks.models import Network, Member
@@ -40,16 +45,26 @@ class Command(BaseCommand):
 
             if response.get("status") == 200:
                 summary_text = response.get("Workspace_summary", "")
-                members = Member.objects.filter(network=ws, workspace_summary=True)
+                members = Member.objects.filter(network=ws, workspace_summary=True).select_related('user')
                 for member in members:
-
                     print(f"[{ws.name}] Summary for {member.user.email}: {summary_text}") # Use this Summary_text for the Email sending Anoop
-
-                    self.stdout.write(self.style.SUCCESS(
-                        f"[{ws.name}] Summary printed for {member.user.email or '[No Email]'}"
-                    ))
+                    self.send_email(summary_text, ws, member.user)
                 self.stdout.write(self.style.SUCCESS(f"[{ws.name}] Summary printed for all members."))
             elif response.get("status") == 204:
                 self.stdout.write(self.style.WARNING(f"[{ws.name}] No data found today in workspace."))
             else:
                 self.stdout.write(self.style.ERROR(f"[{ws.name}] Summary generation failed."))
+                
+    def send_email(self, summary_text, ws, user):
+        network_name = ws.name if ws else "PeerBie"
+        subject = "Daily Workspace Update"
+        context = {
+            "network": network_name,
+            "summary_text": summary_text,
+            "user": user,
+        }
+        message = get_template("emails/summary.html").render(context)
+        msg = EmailMessage(subject, message, to=[user.email], from_email=settings.DEFAULT_FROM_EMAIL)
+        msg.content_subtype = "html"
+        msg.send()
+        self.stdout.write(self.style.SUCCESS(f"Email sent to {user.email} for workspace {ws.name}"))

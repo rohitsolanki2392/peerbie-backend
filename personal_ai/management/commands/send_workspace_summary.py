@@ -3,7 +3,6 @@ from email.mime.image import MIMEImage
 from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.template.loader import get_template
-from pathlib import finders
 from django.utils import timezone
 from pytz import timezone as pytz_timezone,all_timezones
 from networks.models import Network, Member

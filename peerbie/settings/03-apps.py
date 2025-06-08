@@ -117,6 +117,19 @@ MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgr8oj1a/zb/2FRxoI
 U5Q2NgM5//7HU+oDhpMLQlvQFTE3kFHniiQNOv0w3E/YXmgr9EQtPtLc
 -----END PRIVATE KEY-----"""
 
+
+CM_SOCIAL_AUTH_APPLE_ID_CLIENT = os.getenv("CM_SOCIAL_AUTH_APPLE_ID_CLIENT", "")  # Your client_id com.application.your, aka "Service ID"
+CM_SOCIAL_AUTH_APPLE_ID_TEAM = os.getenv("CM_SOCIAL_AUTH_APPLE_ID_TEAM", "")              # Your Team ID, ie K2232113
+CM_SOCIAL_AUTH_APPLE_ID_KEY = os.getenv("CM_SOCIAL_AUTH_APPLE_ID_KEY", "")               # Your Key ID, ie Y2P99J3N81K
+CM_SOCIAL_AUTH_APPLE_ID_SECRET = """
+-----BEGIN PRIVATE KEY-----
+MIGTAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBHkwdwIBAQQgY2hQhrQMmOJHWRpb
+yjUGEJPFriTgta9bJrWGyE/N8CagCgYIKoZIzj0DAQehRANCAAS4+lQqrPp8ArI/
+DPgStbW+B3JbAFNIg6ckJe+28pnqg0LiNqHl6nP8v5Pt/wtjR4je9gCwqS/oakKV
+WymSobfp
+-----END PRIVATE KEY-----"""
+
+
 SOCIAL_AUTH_APPLE_ID_SCOPE = ["email", "name"]
 SOCIAL_AUTH_APPLE_ID_EMAIL_AS_USERNAME = True  # If you want to use email as username
 

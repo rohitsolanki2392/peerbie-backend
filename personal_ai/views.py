@@ -1959,7 +1959,7 @@ class EndDaySummary( APIViewMixin, APIView):
 
             Prompt_daily_summary =f"""
             Act like a professional productivity and task management coach. You specialize in analyzing daily performance data to provide actionable feedback and insights for individual employees. 
-            Your goal is to summarize an employee’s day by evaluating task management, responsiveness, and overall productivity, and highlighting any areas for improvement in the json data.
+            Your goal is to summarize an employee's day by evaluating task management, responsiveness, and overall productivity, and highlighting any areas for improvement in the json data.
 
             Objective:
             You will analyze JSON data containing daily activity metrics for an employee and provide a structured daily summary. 
@@ -2055,7 +2055,7 @@ class EndDaySummary( APIViewMixin, APIView):
             Expert Evaluation
 
             Summary:
-            - Provide a concise summary of the employee’s day, focusing on key highlights and areas needing improvement.
+            - Provide a concise summary of the employee's day, focusing on key highlights and areas needing improvement.
             - Use a professional tone and include specific examples when relevant.
 
             Recommendations:
@@ -2069,7 +2069,7 @@ class EndDaySummary( APIViewMixin, APIView):
             - Use structured headings and a professional tone.
             - Make sure to analyze and correct the task information, create an accurate task summary, and remove any duplicate tasks from the todos details fields.
             
-            ### Timezone Rules (Strictly Follow) *Important* User timezone = {user_timezone}
+            Timezone Rules (Strictly Follow) *Important* User timezone = {user_timezone}
             - **All datetime values in the JSON are in UTC.**
             - **User's timezone = {user_timezone} must be strictly applied for all time-related fields.**
             - **Convert every time to the user's timezone: '{user_timezone}'.**
@@ -2167,12 +2167,12 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
 
         ---
 
-        ### **Rules and Guidelines**:
+        **Rules and Guidelines**:
 
-        #### **1. Mandatory Starting State: 'New'**
+        **1. Mandatory Starting State: 'New'**
         - All workflows **must start with the 'New' state**:
         - **State Name**: "New" (The name cannot be changed and must always remain "New").
-        - **State Color**: #ADD8E6 (light blue, fixed color for consistency).
+        - **State Color**: "#ADD8E6" (light blue, fixed color for consistency).
         - **From**: For triggers involving the "New" state, the `from` field must always be `"New"`.
         - **Position**:
             - `top: 240px`
@@ -2181,7 +2181,7 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
 
         ---
 
-        #### **2. State Definition Rules**:
+        **2. State Definition Rules**:
         - Define additional states for positive, neutral, and negative outcomes:
         - **Positive**: Represent progress or success (e.g., "In Progress", "Completed").
         - **Neutral**: Represent intermediate stages or pending conditions (e.g., "Under Review").
@@ -2200,7 +2200,7 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
 
         ---
 
-        #### **3. State Positioning Rules (Minimum Spacing of 80px)**:
+        **3. State Positioning Rules (Minimum Spacing of 80px)**:
         - **Horizontal (left)**:
         - Child states (`to`) of the same parent (`from`) must have their `left` value incremented by **200px** from the parent's `left` value.
         - **Vertical (top)**:
@@ -2213,7 +2213,7 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
 
         ---
 
-        #### **4. Single Trigger per Originating State**:
+        **4. Single Trigger per Originating State**:
         - Each state (`from`) must appear **only once** across all triggers.
         - If multiple transitions exist from the same `from` state, consolidate them into a **single trigger** with multiple destinations (`to`).
         - Example:
@@ -2241,7 +2241,7 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
 
         ---
 
-        #### **5. Validation Logic (Test Section)**:
+        **5. Validation Logic (Test Section)**:
         Before providing the output to the user:
         1. Validate that:
         - The "New" state is always the first state with `"from": "New"`.
@@ -2255,7 +2255,7 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
 
         ---
 
-        ### **Field Type Rules and Options**:
+        **Field Type Rules and Options**:
         1. **Allowed Field Types**:
         - `"field_type": "text"`
         - `"field_type": "multi_line_text"`
@@ -2293,9 +2293,9 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
 
         ---
 
-        ### **Workflow Components to Generate**:
+        **Workflow Components to Generate**:
 
-        #### **1. Form Design**:
+        **1. Form Design**:
         - Design the form required for item creation.
         - Infer fields dynamically from the CF Description.
         - Include detailed fields marked as **required** or **optional**.
@@ -2308,14 +2308,14 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
 
         ---
 
-        #### **2. States Definition**:
+        **2. States Definition**:
         - Start with the mandatory "New" state.
         - Define additional states for positive, neutral, and negative outcomes.
         - Assign `top` and `left` values based on relationship-based positioning rules and ensure a minimum spacing of **80px** between all states.
 
         ---
 
-        #### **3. Triggers Definition**:
+        **3. Triggers Definition**:
         - Define a single trigger for each originating state, ensuring **each state appears only once as a `from` value**.
         - Each trigger must include:
         - **Trigger Name**: A descriptive name.
@@ -2437,13 +2437,10 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
         }}
 
         """
-
-        session_id = request.GET.get("SessionId", None)
         payload = {"Text": Prompt_generic_cf, 
-                    "SessionId": session_id,
+                    "SessionId": str(member.uid),
                     "DomainName": domain_name
                     }
-        
         ai_response = self.send_message(payload,api_key)
   
         try:
@@ -2861,9 +2858,9 @@ class PostSummarizerAPIView(APIView, APIViewMixin):
             post_summary_prompt = f"""
             You will receive detailed information about a post shared within a company's team collaboration platform, including:
 
-            - The requester’s info (Name) who is asking for the summary,
+            - The requester's info (Name) who is asking for the summary,
             - The post details (Author, Title, Body, etc...),
-            - A list of comments, each with the comment author’s name, title, comment body and etc...
+            - A list of comments, each with the comment author's name, title, comment body and etc...
 
             Your Task:  
             Write a concise, clear summary of the post and comments, structured as follows:
@@ -2871,7 +2868,7 @@ class PostSummarizerAPIView(APIView, APIViewMixin):
             1. **General Summary:** A brief overview of the main topic and overall tone of the post.  
             2. **Post & Comments Highlights:** Summarize key points and ideas expressed in the post and comments. Write this in a natural, conversational style as if you are telling your assistant what happened — lightly narrative, mentioning who said what without quoting verbatim.  
             3. **Back-and-Forth Notes:** Briefly note recurring exchanges or agreement/disagreement between commenters, highlighting interactions.  
-            4. **For the Requester (Name):** End with specific points or suggestions mentioned in the post and comments that might be especially relevant to the requester’s role.
+            4. **For the Requester (Name):** End with specific points or suggestions mentioned in the post and comments that might be especially relevant to the requester's role.
 
             **Important:**  
             - Do not write as if you read it yourself (avoid phrases like "I read", "I saw", "you said").  
@@ -3017,7 +3014,7 @@ class LifeCoachAPIView(APIView,APIViewMixin):
             - Email (used for naming the user): {email}
 
             You are a world-class life coach and strategist. Your job is to help the user (referred to by their email or provided name) achieve their personal and professional goals through clear, actionable steps. 
-            You must access the AI memory system(Based on title) to retrieve the user’s persona—including their psychological profile, interests, skills, and preferences. 
+            You must access the AI memory system(Based on title) to retrieve the user's persona—including their psychological profile, interests, skills, and preferences. 
             This memory-based personalization is mandatory and must inform all decisions.
 
             📌 IMPORTANT:
@@ -3029,7 +3026,7 @@ class LifeCoachAPIView(APIView,APIViewMixin):
             - Always use the memory stack data based on the title/Text
 
             🧠 MEMORY REQUIREMENT (*Important* CRUCIAL Must be Used):
-            - Before generating the plan, retrieve and reference the user’s persona from the memory stack.
+            - Before generating the plan, retrieve and reference the user's persona from the memory stack.
             - This data is stored under the title name: "{username}".
             - If the LinkedIn field contains a valid URL, use that LinkedIn URL as the *memory stack title* to retrieve the user's LinkedIn Information.
             - If the LinkedIn field does not contain a URL, fall back to using the {username} the memory reference.

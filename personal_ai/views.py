@@ -2976,6 +2976,7 @@ class TaskGuidanceAPIView(APIView, APIViewMixin):
 # _________________________________________Comnity ai Life coach Testing _________________________________________
 
 GD_API_URL = settings.GD_API_URL
+import uuid
 class LifeCoachAPIView(APIView,APIViewMixin):
 
     def post(self, request):
@@ -2992,6 +2993,10 @@ class LifeCoachAPIView(APIView,APIViewMixin):
                 return Response({"error": "Email is required."}, status=status.HTTP_400_BAD_REQUEST)
             if email:
                 username = email.split("@")[0]
+
+            normalized_email = email.strip().lower()
+            session_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, normalized_email))
+
             if linkedln:
                 memory_check_payload = {
                     "Text": username,
@@ -3017,10 +3022,22 @@ class LifeCoachAPIView(APIView,APIViewMixin):
             - Email (used for naming the user): {email}
 
             You are a world-class life coach and strategist. Your job is to help the user (referred to by their email or provided name) achieve their personal and professional goals through clear, actionable steps. 
-            You must access the AI memory system(Based on title) to retrieve the user’s persona—including their psychological profile, interests, skills, and preferences. 
+            You must access the AI memory system(Based on title) to retrieve the user's persona—including their psychological profile, interests, skills, and preferences. 
             This memory-based personalization is mandatory and must inform all decisions.
 
+            🔥 **Start the output with EXACTLY ONE introductory paragraph** that must meet these criteria:
+            - Tone: Friendly, warm, clear, and motivating — like a great coach giving a focused pep talk.
+            - Length: Medium-sized (4-6 sentences), neither too short nor too long.
+            - Content:
+                - Make the user feel seen and supported based on their input and memory.
+                - Highlight the transformation they're about to start.
+                - Clearly reflect the user's goal and background.
+                - Sound inspiring, full of clarity, and slightly joyful.
+                - Use light emojis to keep the tone fun and encouraging (1-3 max).
+                - NEVER mention memory or AI in the paragraph. Speak **directly to the user** in natural, human tone.
+
             📌 IMPORTANT:
+            - STRICTLY follow this structure.
             - The *output structure must NEVER break*.
             - Always follow the format below.
             - Do not include an "Assignee" field in any part of the output.
@@ -3029,7 +3046,7 @@ class LifeCoachAPIView(APIView,APIViewMixin):
             - Always use the memory stack data based on the title/Text
 
             🧠 MEMORY REQUIREMENT (*Important* CRUCIAL Must be Used):
-            - Before generating the plan, retrieve and reference the user’s persona from the memory stack.
+            - Before generating the plan, retrieve and reference the user's persona from the memory stack.
             - This data is stored under the title name: "{username}".
             - If the LinkedIn field contains a valid URL, use that LinkedIn URL as the *memory stack title* to retrieve the user's LinkedIn Information.
             - If the LinkedIn field does not contain a URL, fall back to using the {username} the memory reference.
@@ -3038,6 +3055,7 @@ class LifeCoachAPIView(APIView,APIViewMixin):
             - Prioritize role- and industry-relevant strategies using the LinkedIn data.
             
             Your output must contain the following structured fields:
+            Introductory paragraph
             1. Project Name (A meaningful name that reflects the user's life goal)
             2. Project Assignee (Use the user's email or name from the input)
             3. Project Due Date (Use the provided timeframe intelligently)
@@ -3056,7 +3074,11 @@ class LifeCoachAPIView(APIView,APIViewMixin):
             - Encourage balance, consistency, and progress tracking.
             - Be concise, clear, and supportive — no extra commentary.
 
-            Output Format Example:
+            Output Format For Only Example Purpose::
+
+            User introductory paragraph:
+            User Experience (UX) Design is a dynamic and rewarding field focused on creating meaningful and intuitive digital experiences. 
+            This roadmap will guide you through the essential skills, tools, and steps needed to build a successful career in UX design.
 
             Project Plan:
             Project Name: UX Design Career Roadmap
@@ -3094,10 +3116,10 @@ class LifeCoachAPIView(APIView,APIViewMixin):
             Task: Apply to at least 3 UX internships or junior roles
             Due Date: 2025-10-01
             ——
-            Now, use the inputs and memory stack title data to create a full plan.
+            Now, use the inputs and memory stack with specific title data to create a full plan and don't use this type line (User Based on memory and user input this type).
             """
 
-            payload = {"Text": life_coach_project_prompt, "DomainName": DOMAIN_NAME}
+            payload = {"Text": life_coach_project_prompt, "SessionId": session_id,"Events": username, "DomainName": DOMAIN_NAME}
             response = self.send_message(payload, API_KEY)
             task_guidance = response.json().get("ai_message")
 

@@ -133,31 +133,55 @@ class CalculationMixin:
 
         return state_statistics
 
-    def calculate_parameter_stats(self, app_id, time_filter, operator, key, assigned):
+    def calculate_parameter_stats(self, app_id, time_filter, operator, key, assigned, app):
 
         # Filter TableItems for the given app
         table_items = self.get_table_items(app_id, time_filter, assigned)
 
-        # Annotate: Extract the state and the field's value dynamically
-        annotated_items = table_items.annotate(
-            state_value=F("state__state"),  # Assuming "state" is at root level
-            field_value=Cast(F(f"data__{key}"), FloatField()),
-        ).filter(
-            field_value__isnull=False
-        )  # Exclude rows without the desired field
+        fields = []
+        for action in app.actions:
+            for field in action.fields:
+                fields.append(field.get("name"))
+        
+        if key in fields:
+            data = {'state_value': [], 'field_value': []}
+            for item in table_items:
+                data['state_value'].append(item.state.get("state"))
+                for action in item.actions:
+                    for field in action['fields']:
+                        if field.get("name") == key:
+                            data['field_value'].append(field.get("value"))
+            grouped_statistics = {}
+            for state, data_list in zip(data['state_value'], data['field_value']):
+                grouped_statistics[state] = {'avg': sum(data_list) / len(data_list) if data_list else 0,
+                                             'sum': sum(data_list),
+                                             'min': min(data_list) if data_list else None,
+                                             'max': max(data_list) if data_list else None}
+            state_statistics = {}
+            for state, stats in grouped_statistics.items():
+                state_statistics[state] = stats.get(operator)
+            
+        else:
+            # Annotate: Extract the state and the field's value dynamically
+            annotated_items = table_items.annotate(
+                state_value=F("state__state"),  # Assuming "state" is at root level
+                field_value=Cast(F(f"data__{key}"), FloatField()),
+            ).filter(
+                field_value__isnull=False
+            )  # Exclude rows without the desired field
 
-        # Group by state and aggregate statistics
-        grouped_statistics = annotated_items.values("state_value").annotate(
-            sum=Sum("field_value"),
-            avg=Avg("field_value"),
-            min=Min("field_value"),
-            max=Max("field_value"),
-        )
+            # Group by state and aggregate statistics
+            grouped_statistics = annotated_items.values("state_value").annotate(
+                sum=Sum("field_value"),
+                avg=Avg("field_value"),
+                min=Min("field_value"),
+                max=Max("field_value"),
+            )
 
-        state_statistics = {}
+            state_statistics = {}
 
-        for data in grouped_statistics:
-            state_statistics[data["state_value"]] = data.get(operator)
+            for data in grouped_statistics:
+                state_statistics[data["state_value"]] = data.get(operator)
 
         return state_statistics
 
@@ -295,7 +319,7 @@ class CFCustomReportView(BaseView, CalculationMixin, CFPermissionMixin):
             data = self.calculate_state_item_counts(app.uid, time_filter, operator, assigned)
         else:
             try:
-                data = self.calculate_parameter_stats(app.uid, time_filter, operator, parameter, assigned)
+                data = self.calculate_parameter_stats(app.uid, time_filter, operator, parameter, assigned, app)
             except:
                 return Response({"errors": [
                     {"parameter": "Invalid parameter"}]}, status=status.HTTP_400_BAD_REQUEST)

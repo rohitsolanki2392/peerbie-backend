@@ -1,3 +1,5 @@
+import os
+import tempfile
 import vimeo
 
 from django.conf import settings
@@ -20,19 +22,30 @@ def upload_video(file_path, title, description):
     :param description: Description of the video.
     :return: The response from Vimeo API after uploading the video.
     """
-    try:
-        uri = client.upload(file_path, data={
-            'name': title,
-            'description': description
-        })
-
-        # Get the metadata response from the upload and log out the Vimeo.com url
-        video_data = client.get(uri + '?fields=link').json()
-        print('"{}" has been uploaded to {}'.format(file_path, video_data['link']))
-        return video_data
-    except vimeo.exceptions.VimeoUploadException as e:
-        print(f"Failed to upload video: {e}")
-        return None
+    #try:
+    with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(file_path.name)[1]) as temp_file:
+        for chunk in file_path.chunks():
+            temp_file.write(chunk)
+        temp_file_path = temp_file.name
+        
+    uri = client.upload(temp_file_path, data={
+        'name': title,
+        'description': description,
+        "privacy": {
+                "view": "unlisted"
+            }
+    })
+    print(uri, ">>>>>>>>>>>>>>>>>>>>>>>>>>>.")
+    # Get the metadata response from the upload and log out the Vimeo.com url
+    video_data = client.get(uri + '?fields=link').json()
+    print('"{}" has been uploaded to {}'.format(file_path, video_data['link']))
+    return video_data
+    # except vimeo.exceptions.VideoUploadFailure as e:
+    #     print(f"Failed to upload video: {e}")
+    #     return None
+    # except:
+    #     print(f"3333333-Failed to upload video: {e}")
+    #     return None
     
 
 def get_video(uri):

@@ -40,7 +40,7 @@ class UploadListView(BaseView):
             raise ErrorBadRequest("Invalid network_uid sent")
         
         upload_type = self.data.get("type", "video")
-
+        network = Network.objects.get(uid=network_uid)
         if upload_type == "video":
             video_file = request.FILES.get("payload")
             if not video_file:
@@ -51,6 +51,7 @@ class UploadListView(BaseView):
                 title=self.data.get("title", "Uploaded Video"),
                 description=self.data.get("description", ""),
             )
+            print(video_data, ">>>>>>>>>>>>>>")
             if not video_data:
                 raise ErrorBadRequest("Failed to upload video")
             # Create an Upload instance for the video
@@ -59,11 +60,11 @@ class UploadListView(BaseView):
                 title=video_data.get("name", "Uploaded Video"),
                 description=video_data.get("description", ""),
                 uri=video_data.get("link"),
-                network_uid=network_uid,
+                network=network,
             )
             serializer = VideoSerializer(instance=video_obj)
         else:
-            network = Network.objects.get(uid=network_uid)
+
             form = UploadForm(request.POST, request.FILES)
             if not form.is_valid():
                 raise ErrorBadRequest(form.errors)

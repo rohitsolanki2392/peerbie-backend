@@ -653,9 +653,16 @@ class Video(models.Model):
         choices=States.as_user_friendly(),
         help_text="The state of the video.",
     )
-    tags = models.ManyToManyField(
-        "tags.Tag", related_name="videos", blank=True, help_text="Tags for the video."
+    network = models.ForeignKey(
+        "networks.Network",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
     )
+
+    # tags = models.ManyToManyField(
+    #     "tags.Tag", related_name="videos", blank=True, help_text="Tags for the video."
+    # )
 
     def __str__(self):
         return self.title

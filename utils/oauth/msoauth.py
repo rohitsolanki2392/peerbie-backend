@@ -15,8 +15,8 @@ SCOPE = settings.AZURE_SCOPE
 REDIRECT_URI = settings.AZURE_OAUTH_REDIRECT_URI
 SECRET_ID = settings.AZURE_CLIENT_SECRET
 
-
-app = ClientApplication(client_id=CLIENT_ID, client_credential=SECRET_ID)
+if CLIENT_ID:
+    app = ClientApplication(client_id=CLIENT_ID, client_credential=SECRET_ID)
 
 
 def get_authorization_request_url():

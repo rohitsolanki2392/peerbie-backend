@@ -8,7 +8,7 @@ from decimal import Decimal
 from django.utils.translation import ugettext as _
 from posts.models import Post, Category, PostAttachment, Choice, Vote
 from uploads.fields import MultipleUploadField
-from uploads.models import Upload, Gallery, GalleryItem
+from uploads.models import Upload, Gallery, GalleryItem, Video
 from django.contrib.contenttypes.models import ContentType
 from networks.models import Channel, Member, Network
 from network_settings.models import Location, Checkin
@@ -501,6 +501,15 @@ class PostForm(forms.Form):
             attachment = PostAttachment(post=instance)
             attachment.member = member
             attachment.type = PostAttachment.AttachmentTypes.MEMBER.value
+            attachment.save()
+
+    def save_video(self, instance):
+        video_uids = self.data.get("video_uids").split('|')
+
+        for video_uid in video_uids:
+            attachment = PostAttachment(post=instance)
+            attachment.video = Video.objects.filter(uid=video_uid).first()
+            attachment.type = PostAttachment.AttachmentTypes.VIDEO.value
             attachment.save()
 
     def save_attachment(self, instance, attachment_type):

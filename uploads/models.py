@@ -624,3 +624,69 @@ class StockImage(models.Model):
     #         result[str(size)] = os.path.join(UPLOADS_URL, rel_name)
 
     #     return result
+
+
+class Video(models.Model):
+    """
+    A video object as attachment.
+    """
+    class States(CustomEnum):
+        Active = 1
+        Inactive = 2
+        InProgress = 3
+        Deleted = 4
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    title = models.CharField(max_length=255, default="Vemio Video", blank=True)
+    description = models.TextField(blank=True, null=True)
+    thumbnail = models.URLField(blank=True, null=True)
+    source_uid = models.CharField(max_length=100, blank=True, null=True)
+    uri = models.TextField(
+        help_text="The URI of the video on the source platform, e.g., Vimeo or YouTube."
+    )
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
+    owner = models.ForeignKey(
+        User, related_name="videos", on_delete=models.CASCADE, null=True, blank=True
+    )
+    state = models.IntegerField(
+        default=States.Active.value,
+        choices=States.as_user_friendly(),
+        help_text="The state of the video.",
+    )
+    network = models.ForeignKey(
+        "networks.Network",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+    )
+
+    # tags = models.ManyToManyField(
+    #     "tags.Tag", related_name="videos", blank=True, help_text="Tags for the video."
+    # )
+
+    def __str__(self):
+        return self.title
+
+    class Meta:
+        verbose_name_plural = "Videos"
+        ordering = ("title",)
+
+
+    @property
+    @cached
+    def serialized_data(self):
+        return {
+            "uid": str(self.uid),
+            "url": self.uri,
+            "owner": self.owner.username,
+            "type": None,
+            "thumbnails": [
+                {
+                    "size": None,
+                    "url": self.thumbnail
+                } 
+            ],
+            "sizes": None,
+            "name": self.title,
+            "created": str(self.created),
+        }

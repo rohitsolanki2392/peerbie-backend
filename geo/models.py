@@ -363,3 +363,4 @@ class PublicCategory(models.Model):
     class Meta:
         verbose_name_plural = "Public Categories"
         ordering = ("name",)
+

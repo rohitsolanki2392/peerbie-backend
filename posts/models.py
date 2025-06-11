@@ -19,7 +19,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db.models import QuerySet, Sum
-from uploads.models import Upload
+from uploads.models import Upload, Video
 from django.contrib.gis.db import models as gismodels
 from django.db.models.signals import post_save, post_delete, pre_delete
 
@@ -758,13 +758,22 @@ class Post(GeoObject, CacheableMixin):
         return (
             [
                 self.attachments.filter(type=PostAttachment.AttachmentTypes.VIDEO.value)
-                .select_related("upload")
                 .first()
-                .upload.serialized_data
+                .video.serialized_data
             ]
             if self.attachments.filter(type=PostAttachment.AttachmentTypes.VIDEO.value).exists()
             else None
         )
+        # return (
+        #     [
+        #         self.attachments.filter(type=PostAttachment.AttachmentTypes.VIDEO.value)
+        #         .select_related("upload")
+        #         .first()
+        #         .upload.serialized_data
+        #     ]
+        #     if self.attachments.filter(type=PostAttachment.AttachmentTypes.VIDEO.value).exists()
+        #     else None
+        # )
 
     @property
     @cached
@@ -1119,6 +1128,14 @@ class PostAttachment(models.Model):
     preview = models.JSONField(null=True, blank=True)
     location = models.ForeignKey("network_settings.Location", null=True, blank=True, on_delete=models.CASCADE)
     member = models.ForeignKey("networks.Member", null=True, blank=True, on_delete=models.SET_NULL)
+
+    # vemio_data = models.JSONField(null=True, blank=True)
+    video = models.ForeignKey(
+        Video,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+    )  # Used for video posts
 
     def __str__(self):
         return self.post.title if self.post.title else self.post.body

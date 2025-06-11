@@ -1,4 +1,4 @@
-from uploads.models import Upload, GalleryItem, StockImage
+from uploads.models import Upload, GalleryItem, StockImage, Video
 
 from rest_framework import serializers
 from utils.cache.utils import cached
@@ -67,3 +67,10 @@ class StockImageSerializer(serializers.ModelSerializer):
 
     def get_upload(self, obj):
         return UploadSerializer(obj.upload).data if obj.upload_id else None
+
+
+class VideoSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Video
+        fields = ("uid", "uri", "state", "owner", "created")
+        read_only_fields = ("uid", "uri", "state", "owner", "created")

@@ -140,19 +140,20 @@ class CalculationMixin:
 
         fields = []
         for action in app.actions:
-            for field in action.fields:
+            for field in action['fields']:
                 fields.append(field.get("name"))
         
         if key in fields:
-            data = {'state_value': [], 'field_value': []}
+            data = {}
             for item in table_items:
-                data['state_value'].append(item.state.get("state"))
+                if item.state.get("state") not in data:
+                    data[item.state.get("state")] = []
                 for action in item.actions:
                     for field in action['fields']:
                         if field.get("name") == key:
-                            data['field_value'].append(field.get("value"))
+                            data[item.state.get("state")].append(field.get("value"))
             grouped_statistics = {}
-            for state, data_list in zip(data['state_value'], data['field_value']):
+            for state, data_list in data.items():
                 grouped_statistics[state] = {'avg': sum(data_list) / len(data_list) if data_list else 0,
                                              'sum': sum(data_list),
                                              'min': min(data_list) if data_list else None,
@@ -318,11 +319,11 @@ class CFCustomReportView(BaseView, CalculationMixin, CFPermissionMixin):
         elif parameter == "count":
             data = self.calculate_state_item_counts(app.uid, time_filter, operator, assigned)
         else:
-            try:
-                data = self.calculate_parameter_stats(app.uid, time_filter, operator, parameter, assigned, app)
-            except:
-                return Response({"errors": [
-                    {"parameter": "Invalid parameter"}]}, status=status.HTTP_400_BAD_REQUEST)
+            #try:
+            data = self.calculate_parameter_stats(app.uid, time_filter, operator, parameter, assigned, app)
+            # except:
+            #     return Response({"errors": [
+            #         {"parameter": "Invalid parameter"}]}, status=status.HTTP_400_BAD_REQUEST)
 
         res = {"data": data, "title": title, "chart_type": chart_type}
         return Response(res, status=status.HTTP_200_OK)

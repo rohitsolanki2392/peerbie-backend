@@ -319,11 +319,11 @@ class CFCustomReportView(BaseView, CalculationMixin, CFPermissionMixin):
         elif parameter == "count":
             data = self.calculate_state_item_counts(app.uid, time_filter, operator, assigned)
         else:
-            #try:
-            data = self.calculate_parameter_stats(app.uid, time_filter, operator, parameter, assigned, app)
-            # except:
-            #     return Response({"errors": [
-            #         {"parameter": "Invalid parameter"}]}, status=status.HTTP_400_BAD_REQUEST)
+            try:
+                data = self.calculate_parameter_stats(app.uid, time_filter, operator, parameter, assigned, app)
+            except:
+                return Response({"errors": [
+                    {"parameter": "Invalid parameter"}]}, status=status.HTTP_400_BAD_REQUEST)
 
         res = {"data": data, "title": title, "chart_type": chart_type}
         return Response(res, status=status.HTTP_200_OK)

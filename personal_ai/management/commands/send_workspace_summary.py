@@ -4,6 +4,8 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.template.loader import get_template
 from django.utils import timezone
+from django.utils.html import format_html
+
 from pytz import timezone as pytz_timezone,all_timezones
 from networks.models import Network, Member
 from personal_ai.task import generate_workspace_summary
@@ -47,7 +49,7 @@ class Command(BaseCommand):
                 members = Member.objects.filter(network=ws, workspace_summary=True).select_related('user')
                 for member in members:
                     print(f"[{ws.name}] Summary for {member.user.email}: {summary_text}") # Use this Summary_text for the Email sending Anoop
-                    self.send_email(summary_text, ws, member.user)
+                    self.send_email(summary_text['ai_message'], ws, member.user)
                 self.stdout.write(self.style.SUCCESS(f"[{ws.name}] Summary printed for all members."))
             elif response.get("status") == 204:
                 self.stdout.write(self.style.WARNING(f"[{ws.name}] No data found today in workspace."))
@@ -57,9 +59,11 @@ class Command(BaseCommand):
     def send_email(self, summary_text, ws, user):
         network_name = ws.name if ws else "PeerBie"
         subject = "Daily Workspace Update"
+        html_message = summary_text.replace('\n', '<br>')
+        safe_html = format_html('<p>{}</p>', html_message)
         context = {
             "network": network_name,
-            "summary_text": summary_text,
+            "summary_text": safe_html,
             "user": user,
         }
         message = get_template("emails/summary.html").render(context)

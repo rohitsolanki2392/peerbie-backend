@@ -151,7 +151,7 @@ class CalculationMixin:
                 for action in item.actions:
                     for field in action['fields']:
                         if field.get("name") == key:
-                            data[item.state.get("state")].append(field.get("value"))
+                            data[item.state.get("state")].append(field.get("value") or 0)
             grouped_statistics = {}
             for state, data_list in data.items():
                 grouped_statistics[state] = {'avg': sum(data_list) / len(data_list) if data_list else 0,

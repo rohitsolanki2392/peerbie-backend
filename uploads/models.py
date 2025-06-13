@@ -640,8 +640,24 @@ class Video(models.Model):
     description = models.TextField(blank=True, null=True)
     thumbnail = models.URLField(blank=True, null=True)
     source_uid = models.CharField(max_length=100, blank=True, null=True)
-    uri = models.TextField(
-        help_text="The URI of the video on the source platform, e.g., Vimeo or YouTube."
+    uri = models.CharField(
+        help_text="The uri of the video on the source platform, e.g., Vimeo or YouTube.",
+        max_length=200
+    )
+    link = models.URLField(
+        help_text="The link to the video on the source platform, e.g., Vimeo or YouTube.",
+        blank=True,
+        null=True,
+    )
+    player_embed_url = models.URLField(
+        help_text="The embed URL for the video player, e.g., Vimeo or YouTube.",
+        blank=True,
+        null=True,
+    )
+    html = models.TextField(
+        help_text="The HTML code to embed the video player, e.g., Vimeo or YouTube.",
+        blank=True,
+        null=True,      
     )
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)

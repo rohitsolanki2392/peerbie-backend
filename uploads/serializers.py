@@ -72,5 +72,11 @@ class StockImageSerializer(serializers.ModelSerializer):
 class VideoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Video
-        fields = ("uid", "uri", "state", "owner", "created")
-        read_only_fields = ("uid", "uri", "state", "owner", "created")
+        fields = (
+            "uid", "uri", 'link', 'html', 'player_embed_url', "state", 
+            "owner", "created"
+            )
+        read_only_fields = (
+            "uid", "uri", 'link', 'html', 'player_embed_url', "state", 
+            "owner", "created"
+            )

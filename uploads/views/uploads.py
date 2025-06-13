@@ -51,7 +51,6 @@ class UploadListView(BaseView):
                 title=self.data.get("title", "Uploaded Video"),
                 description=self.data.get("description", ""),
             )
-            print(video_data, ">>>>>>>>>>>>>>")
             if not video_data:
                 raise ErrorBadRequest("Failed to upload video")
             # Create an Upload instance for the video
@@ -59,7 +58,10 @@ class UploadListView(BaseView):
                 owner=self.user,
                 title=video_data.get("name", "Uploaded Video"),
                 description=video_data.get("description", ""),
-                uri=video_data.get("link"),
+                link=video_data.get("link"),
+                uri=video_data.get("uri"),
+                html=video_data['embed']['html'],
+                player_embed_url=video_data.get("player_embed_url", ""),
                 network=network,
             )
             serializer = VideoSerializer(instance=video_obj)

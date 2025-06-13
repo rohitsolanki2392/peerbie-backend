@@ -754,6 +754,7 @@ class MemberAdmin(admin.ModelAdmin):
                     "type",
                     "manager",
                     "invite_status",
+                    "workspace_summary"
                 ]
             },
         ),

@@ -1,4 +1,4 @@
-from email.message import EmailMessage
+from django.core.mail import EmailMessage
 from email.mime.image import MIMEImage
 from django.conf import settings
 from django.core.management.base import BaseCommand

@@ -4,7 +4,8 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.template.loader import get_template
 from django.utils import timezone
-from django.utils.html import format_html
+from django.utils.safestring import mark_safe
+
 
 from pytz import timezone as pytz_timezone,all_timezones
 from networks.models import Network, Member
@@ -60,7 +61,7 @@ class Command(BaseCommand):
         network_name = ws.name if ws else "PeerBie"
         subject = "Daily Workspace Update"
         html_message = summary_text.replace('\n', '<br>')
-        safe_html = format_html('<p>{}</p>', html_message)
+        safe_html = mark_safe(f'<p>{html_message}</p>')
         context = {
             "network": network_name,
             "summary_text": safe_html,

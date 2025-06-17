@@ -615,6 +615,11 @@ class ToDoListView(BaseView):
                         == Attachment.AttachmentTypes.MEMBER.value
                     ):
                         form.save_member(todo)
+                    elif (
+                        Attachment.AttachmentTypes.from_slug(attachment_type)
+                        == Attachment.AttachmentTypes.VIDEO.value
+                    ):
+                        form.save_video(todo)
                     else:
                         form.save_attachment(todo, attachment_type)
 

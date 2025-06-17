@@ -8,7 +8,7 @@ from django.contrib.postgres.fields import ArrayField
 from django.db.models.signals import post_save
 
 from manageable_apps.utils import WorkFlow, preprocess_cf_data
-from uploads.models import Upload
+from uploads.models import Upload, Video
 from utils.cache.mixins import CacheableMixin
 from utils.cache.utils import cached
 from networks.models import Network, Channel
@@ -319,14 +319,13 @@ class CustomApp(ManagementBase):
         return (
             [
                 self.attachments.filter(type=CustomAppAttachment.AttachmentTypes.VIDEO.value)
-                .select_related("upload")
                 .first()
-                .upload.serialized_data
+                .video.serialized_data
             ]
             if self.attachments.filter(type=CustomAppAttachment.AttachmentTypes.VIDEO.value).exists()
             else None
         )
-
+    
     @property
     @cached
     def attachment_details(self):
@@ -705,7 +704,13 @@ class CustomAppAttachment(models.Model):
     upload = models.ForeignKey(Upload, null=True, blank=True, on_delete=models.CASCADE)
     url = models.URLField(null=True, blank=True, max_length=500)
     preview = models.JSONField(null=True, blank=True)
-
+    video = models.ForeignKey(
+        Video,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+    )  # Used for video posts
+    
     def __str__(self):
         return self.app.title if self.app.title else None
 

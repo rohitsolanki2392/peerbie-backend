@@ -29,7 +29,7 @@ from utils.datastructures import CustomEnum, SortedDict
 from utils.datastructures import formatted_privacy_settings
 from geo.models import Timezone
 from networks.models import Channel, Network
-from uploads.models import Upload
+from uploads.models import Upload, Video
 from notifications.models import InAppNotifications
 from hashtags.models import HashTag
 
@@ -1132,6 +1132,13 @@ class Attachment(models.Model):
     location = models.ForeignKey("network_settings.Location", null=True, blank=True, on_delete=models.CASCADE)
     member = models.ForeignKey("networks.Member", null=True, blank=True, on_delete=models.CASCADE)
 
+    video = models.ForeignKey(
+        Video,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+    )  # Used for video posts
+    
     def __str__(self):
         if self.issue:
             return self.issue.title if self.issue.title else self.issue.description
@@ -1934,13 +1941,12 @@ class ToDo(models.Model, CacheableMixin):
             [
                 self.attachments.filter(type=Attachment.AttachmentTypes.VIDEO.value)
                 .first()
-                .select_related("upload")
-                .upload.serialized_data
+                .video.serialized_data
             ]
             if self.attachments.filter(type=Attachment.AttachmentTypes.VIDEO.value).exists()
             else None
         )
-
+    
     @property
     @cached
     def attachment_details(self):

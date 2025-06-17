@@ -16,7 +16,7 @@ from django.contrib.auth.models import User
 from django.utils import translation
 
 from uploads.fields import MultipleUploadField
-from uploads.models import Gallery, GalleryItem, Upload
+from uploads.models import Gallery, GalleryItem, Upload, Video
 
 
 class ManagementForm(forms.Form):
@@ -223,6 +223,15 @@ class AppForm(forms.ModelForm):
                 ).exists():
                     gallery_item = GalleryItem(gallery=gallery, image=upload)
                     gallery_item.save()
+
+    def save_video(self, instance):
+        video_uids = self.data.get("video_uids").split('|')
+
+        for video_uid in video_uids:
+            attachment = CustomAppAttachment(app=instance)
+            attachment.video = Video.objects.filter(uid=video_uid).first()
+            attachment.type = CustomAppAttachment.AttachmentTypes.VIDEO.value
+            attachment.save()
 
     def save_attachment(self, instance, attachment_type):
         "This method needs to be called after the instance has been saved"

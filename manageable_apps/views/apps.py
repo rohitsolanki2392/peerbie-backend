@@ -208,6 +208,11 @@ class AppsListView(BaseView):
                 ):
                     if not image_saved:
                         form.save_m2m_relations(app, self.user)
+                elif (
+                    CustomAppAttachment.AttachmentTypes.from_slug(attachment_type)
+                    == CustomAppAttachment.AttachmentTypes.VIDEO.value
+                ):
+                    form.save_video(app)
                 else:
                     form.save_attachment(app, attachment_type)
             app.save()

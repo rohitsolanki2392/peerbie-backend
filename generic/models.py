@@ -23,7 +23,7 @@ from django.conf import settings
 from django.db.models import QuerySet
 
 # from cache.utils import cached
-from uploads.models import Upload, GalleryItem
+from uploads.models import Upload, GalleryItem, Video
 
 # from merchants.models import Location
 from networks.models import Member, Network, Channel
@@ -328,97 +328,11 @@ class GenericBase(models.Model):
             ),
         }
 
-    # @property
-    # def simplified(self):
-    #     summary = self.summarized
-    #     return summary
-
-    # def summarized_with_simplified_user(self, content=True, network=None):
-    #     "Comment object customized for post comment list"
-    #     summary = {
-    #         'uid': self.pk,
-    #         'created': self.created,
-    #         # 'resourceUri': self.get_api_uri(),
-    #         'username': self.get_full_name,
-    #     }
-    #     user = Profile.objects.get(user=self.user).summarized_with_image_list_view
-    #     summary['user'] = user
-    #     if isinstance(self, Comment):
-    #         summary.update({
-    #             'text': self.text,
-    #             'likeCount': self.likes.count(),
-    #             'hashtags': self.get_tags,
-    #             'mentioned_users': self.get_mentioned_users,
-    #         })
-    #     elif isinstance(self, Like):
-    #         summary.update({'type': 'like'})
-    #     if network:
-    #         member = Member.objects.filter(
-    #             network=network, user=self.user).values('uid', 'formatted_role', 'primary_role')
-    #         if member:
-    #             summary['user']['formattedRole'] = member[0]['formatted_role']
-    #             summary['user']['memberId'] = member[0]['uid']
-    #             summary['user']['primaryRole'] = member[0]['primary_role']
-    #     if getattr(self, 'attachment_details', None):
-    #         summary['attachmentDetails'] = self.attachment_details
-    #     if getattr(self, 'parent', None):
-    #         summary['parent'] = True
-    #         summary['parentUsername'] = self.parent.get_full_name
-    #         summary['parentComment'] = self.parent.summarized
-    #     if getattr(self, 'children', None):
-    #         summary['childrenCount'] = self.children.count()
-
-    #     return summary
-
-    # def simplified_for_user_post_comment(self, user):
-    #     summary = self.summarized_with_simplified_user(content=False, network=self.network)
-    #     summary['likeCount'] = self.likes.count()
-    #     summary['myRelations'] = {"like": self.likes.filter(user=user)[0].uid
-    #                               if self.likes.filter(user=user).exists() else None,
-    #                               "flag": self.flags.filter(user=user)[0].uid
-    #                               if self.flags.filter(user=user).exists() else None,
-    #                               }
-    #     return summary
-
-    # def simplified_for_user(self, user, modified_content=False):
-    #     # Fetch data associated with the user
-    #     # queryset = self.content_type.model_class().objects.all().annotate_for_user(user)
-    #     # content = queryset.get(pk=self.content_uid)
-
-    #     # If there's no content we are stuffed anyways
-    #     summary = self.summarized
-    #     if isinstance(self, Comment):
-    #         summary['likeCount'] = self.likes.count()
-    #         summary['likesCount'] = Like.summary_count_for_user(self, user)
-    #         summary['myRelations'] = {"like": self.likes.filter(user=user)[0].uid
-    #                                   if self.likes.filter(user=user).exists() else None
-    #                                   }
-
-    #     return summary
-
-    # @models.permalink
-    # def get_api_uri(self):
-    #     """Creates a URI by using the detail view specified in the subclass"""
-
-    #     # get the view name from the subclass
-    #     view_name = getattr(self.__class__, '__detail_view_name__', None)
-    #     if not view_name:
-    #         raise ConfigurationError('Subclass must define __detail_view_name__')
-
-    #     return (view_name, (), {
-    #         'pk': self.uid,
-    #         'username': self.user.username,
-    #     })
 
     class Meta:
         abstract = True
         ordering = ("-created",)
         get_latest_by = "created"
-
-    # def delete(self, *args, **kwargs):
-    #     InAppNotifications.objects.filter(content_type=ContentType.objects.get_for_model(self),
-    #                                       content_uid=self.pk).delete()
-    #     super(GenericBase, self).delete(*args, **kwargs)
 
 
 class Rating(GenericBase, CacheableMixin):
@@ -564,13 +478,6 @@ class Comment(GenericBase, CacheableMixin):
             ).values_list("upload", flat=True)
         )
 
-    # @property
-    # def get_image(self):
-    #     if self.photos.exists():
-    #         return self.photos[0].simplified['thumbnails']['112']
-    #     elif self.upload:
-    #         return self.upload.simplified['thumbnails']['112']
-    #     return None
 
     @property
     def url_attachments(self):
@@ -639,9 +546,8 @@ class Comment(GenericBase, CacheableMixin):
         return (
             [
                 self.attachments.filter(type=CommentAttachment.AttachmentTypes.VIDEO.value)
-                .select_related("upload")
                 .first()
-                .upload.serialized_data
+                .video.serialized_data
             ]
             if self.attachments.filter(type=CommentAttachment.AttachmentTypes.VIDEO.value).exists()
             else None
@@ -735,6 +641,12 @@ class CommentAttachment(models.Model):
     preview = models.JSONField(null=True, blank=True)
     location = models.ForeignKey("network_settings.Location", null=True, blank=True, on_delete=models.CASCADE)
     member = models.ForeignKey("networks.Member", null=True, blank=True, on_delete=models.CASCADE)
+    video = models.ForeignKey(
+        Video,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+    )  # Used for video comments
 
     def __str__(self):
         return self.comment.text

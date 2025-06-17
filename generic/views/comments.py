@@ -34,14 +34,14 @@ from users.serializers import UserSerializer
 # from events.models import Event
 
 from django.contrib.auth.models import User
-from posts.models import Post
+from posts.models import Post, PostAttachment
 from hashtags.models import HashTag
 from issues.models import Issue, Customer, ToDo
 from manageable_apps.models import TableItem
 
 
 # from questions.models import Question
-from uploads.models import GalleryItem, Gallery, Upload
+from uploads.models import GalleryItem, Gallery, Upload, Video
 from networks.models import Member
 from network_settings.models import Location
 from generic.serializers import CommentSerializer
@@ -199,6 +199,15 @@ class CommentForUserListView(GenericForUserListView):
         attachment.type = CommentAttachment.AttachmentTypes.MEMBER.value
         attachment.save()
 
+    def save_video(self, instance):
+        video_uids = self.data.get("video_uids").split('|')
+
+        for video_uid in video_uids:
+            attachment = CommentAttachment(comment=instance)
+            attachment.video = Video.objects.filter(uid=video_uid).first()
+            attachment.type = CommentAttachment.AttachmentTypes.VIDEO.value
+            attachment.save()
+
     def save_attachment(self, instance, attachment_type):
         "This method needs to be called after the instance has been saved"
         try:
@@ -274,6 +283,11 @@ class CommentForUserListView(GenericForUserListView):
                 == CommentAttachment.AttachmentTypes.MEMBER.value
             ):
                 self.save_member(obj)
+            elif (
+                CommentAttachment.AttachmentTypes.from_slug(attachment_type)
+                == CommentAttachment.AttachmentTypes.VIDEO.value
+            ):
+                self.save_video(obj)
             else:
                 self.save_attachment(obj, attachment_type)
 

@@ -14,7 +14,7 @@ from issues.models import Issue, Attachment, Project, Customer, ToDo, Product
 
 # from utils.forms.fields.datetime import TZAwareDateTimeField
 from uploads.fields import MultipleUploadField
-from uploads.models import Upload, Gallery
+from uploads.models import Upload, Gallery, Video
 from django.contrib.contenttypes.models import ContentType
 from networks.models import Channel, Member, Network
 from network_settings.models import Location
@@ -1460,6 +1460,15 @@ class ToDoForm(forms.Form):
         attachment.member = member
         attachment.type = Attachment.AttachmentTypes.MEMBER.value
         attachment.save()
+
+    def save_video(self, instance):
+        video_uids = self.data.get("video_uids").split('|')
+
+        for video_uid in video_uids:
+            attachment = Attachment(todo=instance)
+            attachment.video = Video.objects.filter(uid=video_uid).first()
+            attachment.type = Attachment.AttachmentTypes.VIDEO.value
+            attachment.save()
 
     def save_attachment(self, instance, attachment_type):
         "This method needs to be called after the instance has been saved"

@@ -694,6 +694,9 @@ class Video(models.Model):
         return {
             "uid": str(self.uid),
             "url": self.uri,
+            "player_embed_url": self.player_embed_url,
+            "html": self.html,
+            "link": self.link,
             "owner": self.owner.username,
             "type": None,
             "thumbnails": [

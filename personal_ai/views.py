@@ -2661,7 +2661,8 @@ class RemoveMemoryAPIView(APIView, APIViewMixin):
             
             conversation_id = request.data.get("id")
             message_type = request.data.get("message_type")
-            text = request.data.get("_text") or request.data.get("Text")
+            # text = request.data.get("_text") or request.data.get("Text")
+            text = " "
             chat_id = request.data.get("message_id")
             if not conversation_id and not chat_id or not message_type:
                 return Response({"error": "Either 'id' or 'message_id' and 'message_type' are required."}, status=status.HTTP_400_BAD_REQUEST)

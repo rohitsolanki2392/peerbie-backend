@@ -57,7 +57,7 @@ def upload_video(file_path, title, description):
         })
         time.sleep(60)  # Wait for the upload to complete
         # Get the metadata response from the upload and log out the Vimeo.com url
-        video_data = client.get(f"{uri}?fields=files,link").json()
+        video_data = client.get(f"{uri}").json()
         print(video_data)
         print('"{}" has been uploaded to {}'.format(file_path, video_data['link']))
         return video_data

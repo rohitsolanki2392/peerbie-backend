@@ -21,6 +21,7 @@ import xml.etree.ElementTree as ET
 from networks.serializers import NetworkSerializer
 from payments.models import DailyPoints
 from generic.serializers import CommentSerializer
+from generic.models import Section
 
 
 TU_API_URL = settings.TU_API_URL
@@ -743,3 +744,63 @@ def generate_workspace_summary(network):
 
     except Exception as e:
         return {"status": 500, "error": str(e)}
+    
+
+def task_estimate_view(task):
+    print("task_estimate_view called for:", task.uid)
+    session_id = task.uid
+    network = task.network
+    if not network.ai_enabled or not network.ai_conf:
+        return {"error": "Buy Peerbie AI"}
+    
+    ai_conf = network.ai_conf
+    api_key = ai_conf.get("api_key")
+    domain_name = ai_conf.get("domain_name")
+    user = task.user
+    member_data = Member.objects.filter(user=user, network=network).values('primary_role', 'formatted_role').first()
+    primary_role = member_data.get('primary_role', 'Unknown') if member_data else 'Unknown'
+    formatted_role = member_data.get('formatted_role', 'Unknown') if member_data else 'Unknown'
+
+    task_name = task.title
+    task_description = task.description 
+
+    sub_tasks = Section.objects.filter(todo=task).values('name')
+    subtasks = '\n'.join(f"- {sub.get('name')}" for sub in sub_tasks)
+    
+    task_estimate_prompt = f"""
+    You are an expert AI assistant trained to estimate realistic human effort in hours for tasks, ensuring precise, task-specific estimates tailored to role, department, and task complexity.
+
+    🎯 Objective: Estimate the total number of work hours a human in the specified role and department would need to complete the task, accounting for real-world factors like research, breaks, context-switching, revisions, and distractions. Ensure estimates vary based on task uniqueness and avoid repetitive or generic numbers.
+
+    📍 Examples for Reference:
+    Junior Web Developer fixing a CSS alignment issue → 1.75+ hours
+    Senior Backend Developer integrating payment API → 6.0+ hours
+    Content Writer drafting 500-word social media post → 2.5+ hours
+    UI/UX Designer creating wireframes for 3 app screens → 4.25+ hours
+    Data Analyst building complex SQL report with joins → 9.5+ hours
+    Project Manager coordinating 5-person team for sprint planning → 3.0+ hours
+
+    📥 Task Information: Role: {primary_role} Department: {formatted_role} Task Title: {task_name} Description: {task_description} Subtasks: {subtasks if subtasks else "No Subtasks"}
+    
+    📌 Estimation Instructions:
+    Deeply analyze the tasks unique complexity, technical/creative demands, and role experience level.
+    Break the task into micro-steps (e.g., planning, research, execution, testing, revisions), even if subtasks are not provided.
+
+    Adjust estimates based on:
+    Role familiarity and skill level.
+    Department norms (e.g., engineering vs marketing workflows) and If any month and year are mentioned, they indicate when the user joined that department, not the user's total experience..
+    Task type: executional (e.g., coding a feature), creative (e.g., designing visuals), or strategic (e.g., planning a campaign).
+    Factor in real-world delays: research, tool setup, mistakes, coordination, polish, and distractions.
+    For complex tasks (e.g., integrations, creative work, QA cycles), add extra time for iterations.
+    Avoid repetitive or default estimates (e.g., 3.25, 6.25, 8.25). Ensure each estimate reflects the task's unique demands.
+    Use the examples only as a reference, not a strict template, to ensure varied outputs.
+    📏 Output Format: Reply with a single number (float or integer, e.g., 1.75, 4, 9.5) representing total hours. No units, no explanation.
+    """
+    payload = {"Text": task_estimate_prompt, "DomainName": domain_name, "SessionId": str(session_id)}
+    response = send_request(MS_API_URL, payload, api_key)
+    task_guidance = response.json().get("ai_message")
+
+    if task_guidance:
+        task.ai_estimate_time = task_guidance
+        task.save(update_fields=["ai_estimate_time"])
+    return {"Task_Guidance": task_guidance}

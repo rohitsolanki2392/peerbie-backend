@@ -1419,6 +1419,8 @@ class ToDo(models.Model, CacheableMixin):
 
     linked_table_item = models.ForeignKey("manageable_apps.TableItem", null=True, blank=True, on_delete=models.CASCADE)
 
+    ai_estimate_time = models.FloatField(default=0, blank=True, null=True)
+
 
     class Meta:
         indexes = [models.Index(fields=["network"])]

@@ -101,67 +101,67 @@ class MemoryAPIView(APIView, APIViewMixin):
         return resp
 
     def post(self, request, member_uid):
-        try:
-            members = get_object_or_404(Member, uid=member_uid)
-            ai_twin = members.twin
-            if not ai_twin:
-                return Response({"error": "Digital twin not assigned"}, status=status.HTTP_400_BAD_REQUEST)
-            twin_enabled = ai_twin.status
-            if twin_enabled == 0:
-                return Response({"error": "Please buy digital twin."}, status=status.HTTP_400_BAD_REQUEST)
-            elif twin_enabled == 2:
-                return Response({"error": "Pending digital twin."}, status=status.HTTP_400_BAD_REQUEST)
-            ai_conf = ai_twin.ai_conf
-            api_key = ai_conf.get("api_key")
-            domain_name = ai_conf.get("domain")
-            if not api_key or not domain_name:
-                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
-            
-            conversation_id = request.POST.get("id")
-            message_type = request.POST.get("message_type")
-            text = request.POST.get("_text") or request.POST.get("Text")
-            chat_id = request.POST.get("message_id")
+        #try:
+        members = get_object_or_404(Member, uid=member_uid)
+        ai_twin = members.twin
+        if not ai_twin:
+            return Response({"error": "Digital twin not assigned"}, status=status.HTTP_400_BAD_REQUEST)
+        twin_enabled = ai_twin.status
+        if twin_enabled == 0:
+            return Response({"error": "Please buy digital twin."}, status=status.HTTP_400_BAD_REQUEST)
+        elif twin_enabled == 2:
+            return Response({"error": "Pending digital twin."}, status=status.HTTP_400_BAD_REQUEST)
+        ai_conf = ai_twin.ai_conf
+        api_key = ai_conf.get("api_key")
+        domain_name = ai_conf.get("domain")
+        if not api_key or not domain_name:
+            return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
+        
+        conversation_id = request.POST.get("id")
+        message_type = request.POST.get("message_type")
+        text = request.POST.get("_text") or request.POST.get("Text")
+        chat_id = request.POST.get("message_id")
 
-            if not (conversation_id or chat_id) or not message_type:
-                return Response({"error": "Either 'id' or 'message_id' and 'message_type' are required."}, status=status.HTTP_400_BAD_REQUEST)
-            if conversation_id:
-                conversation = MyTwinConversation.objects.filter(id=conversation_id).first()
-                if not conversation:
-                    return Response({"error": "Conversation not found."}, status=status.HTTP_404_NOT_FOUND)
-                if conversation.save_message:
-                    if message_type not in conversation.save_message.split(","):
-                        conversation.save_message += f",{message_type}"
-                else:
-                    conversation.save_message = message_type
-                conversation.save()
-                
-            new_payload = {
-                "Text": text,
-                "DomainName": domain_name
-            }
-            response = self.send_request(MM_API_URL, new_payload, api_key)
-            message_store_id = response.json().get("id")
-            print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",message_store_id)
-            if response.status_code == 200:
-                if conversation and message_store_id:
-                    if not conversation.message_store_id:
-                        conversation.message_store_id = {}
-                    conversation.message_store_id[message_type] = message_store_id
-                    conversation.save()
-                if chat_id:
-                    try:
-                        self.update_message(chat_id,message_store_id)
-                    except Exception as e:
-                        print("Error updating mongo message obj:", e)
-
-                return Response({"message": "Successfully Stored"}, status=status.HTTP_200_OK)
+        if not (conversation_id or chat_id) or not message_type:
+            return Response({"error": "Either 'id' or 'message_id' and 'message_type' are required."}, status=status.HTTP_400_BAD_REQUEST)
+        if conversation_id:
+            conversation = MyTwinConversation.objects.filter(id=conversation_id).first()
+            if not conversation:
+                return Response({"error": "Conversation not found."}, status=status.HTTP_404_NOT_FOUND)
+            if conversation.save_message:
+                if message_type not in conversation.save_message.split(","):
+                    conversation.save_message += f",{message_type}"
             else:
-                return Response(response.json(), status=response.status_code)
-        except Exception as e:
-            return Response(
-                {"error": "Text field is required"},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            )
+                conversation.save_message = message_type
+            conversation.save()
+            
+        new_payload = {
+            "Text": text,
+            "DomainName": domain_name
+        }
+        response = self.send_request(MM_API_URL, new_payload, api_key)
+        message_store_id = response.json().get("id")
+        print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",message_store_id)
+        if response.status_code == 200:
+            if conversation and message_store_id:
+                if not conversation.message_store_id:
+                    conversation.message_store_id = {}
+                conversation.message_store_id[message_type] = message_store_id
+                conversation.save()
+            if chat_id:
+                try:
+                    self.update_message(chat_id,message_store_id)
+                except Exception as e:
+                    print("Error updating mongo message obj:", e)
+
+            return Response({"message": "Successfully Stored"}, status=status.HTTP_200_OK)
+        else:
+            return Response(response.json(), status=response.status_code)
+        # except Exception as e:
+        #     return Response(
+        #         {"error": "Text field is required"},
+        #         status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        #     )
 
 
 class MessageAPIView(APIView, APIViewMixin):
@@ -2643,83 +2643,83 @@ class RemoveMemoryAPIView(APIView, APIViewMixin):
         return resp
 
     def delete(self, request, member_uid):
-        try:
-            members = get_object_or_404(Member, uid=member_uid)
-            ai_twin = members.twin
-            if not ai_twin:
-                return Response({"error": "Digital twin not assigned"}, status=status.HTTP_400_BAD_REQUEST)
-            twin_enabled = ai_twin.status
-            if twin_enabled == 0:
-                return Response({"error": "Please buy digital twin."}, status=status.HTTP_400_BAD_REQUEST)
-            elif twin_enabled == 2:
-                return Response({"error": "Pending digital twin."}, status=status.HTTP_400_BAD_REQUEST)
-            ai_conf = ai_twin.ai_conf
-            api_key = ai_conf.get("api_key")
-            domain_name = ai_conf.get("domain")
-            if not api_key or not domain_name:
-                return Response({"error": "Please enter Ai configuration."}, status=status.HTTP_400_BAD_REQUEST)
-            
-            conversation_id = request.data.get("id")
-            message_type = request.data.get("message_type")
-            # text = request.data.get("_text") or request.data.get("Text")
-            text = " "
-            chat_id = request.data.get("message_id")
-            if not conversation_id and not chat_id or not message_type:
-                return Response({"error": "Either 'id' or 'message_id' and 'message_type' are required."}, status=status.HTTP_400_BAD_REQUEST)
-            
-            feed_id = None
-            if conversation_id:
-                conversation = MyTwinConversation.objects.filter(id=conversation_id).first()
-                if not conversation:
-                    return Response({"error": "Conversation not found"}, status=status.HTTP_404_NOT_FOUND)
-                message_store = conversation.message_store_id or {}
-                feed_id = message_store.get(message_type)
-                if not feed_id:
-                    return Response({"error": f"No message saved in this message_type: {message_type}"}, status=status.HTTP_404_NOT_FOUND)
-            elif chat_id:
-                client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
-                db = client.PeerbieChatDB
-                mongo_doc = db.messages.find_one({"_id": ObjectId(chat_id)})
-                if mongo_doc and "feed_id" in mongo_doc:
-                    feed_id = mongo_doc["feed_id"]
-                if not feed_id:
-                    return Response({"error": f"No feed_id found for message_id: {chat_id}"}, status=status.HTTP_404_NOT_FOUND)
-            
+        #try:
+        members = get_object_or_404(Member, uid=member_uid)
+        ai_twin = members.twin
+        if not ai_twin:
+            return Response({"error": "Digital twin not assigned"}, status=status.HTTP_400_BAD_REQUEST)
+        twin_enabled = ai_twin.status
+        if twin_enabled == 0:
+            return Response({"error": "Please buy digital twin."}, status=status.HTTP_400_BAD_REQUEST)
+        elif twin_enabled == 2:
+            return Response({"error": "Pending digital twin."}, status=status.HTTP_400_BAD_REQUEST)
+        ai_conf = ai_twin.ai_conf
+        api_key = ai_conf.get("api_key")
+        domain_name = ai_conf.get("domain")
+        if not api_key or not domain_name:
+            return Response({"error": "Please enter Ai configuration."}, status=status.HTTP_400_BAD_REQUEST)
+        
+        conversation_id = request.data.get("id")
+        message_type = request.data.get("message_type")
+        # text = request.data.get("_text") or request.data.get("Text")
+        text = " "
+        chat_id = request.data.get("message_id")
+        if not conversation_id and not chat_id or not message_type:
+            return Response({"error": "Either 'id' or 'message_id' and 'message_type' are required."}, status=status.HTTP_400_BAD_REQUEST)
+        
+        feed_id = None
+        if conversation_id:
+            conversation = MyTwinConversation.objects.filter(id=conversation_id).first()
+            if not conversation:
+                return Response({"error": "Conversation not found"}, status=status.HTTP_404_NOT_FOUND)
+            message_store = conversation.message_store_id or {}
+            feed_id = message_store.get(message_type)
             if not feed_id:
-                return Response({"error": "Feed ID not available"}, status=status.HTTP_400_BAD_REQUEST)
-            
-            new_payload = {
-                "Text": text,
-                "DomainName": domain_name
-            }
-            update_response = self.update_to_memory_pai(feed_id, new_payload, api_key)
-            
-            if update_response.status_code == 200:
-                if conversation_id:
-                    message_store.pop(message_type, None)
-                    conversation.message_store_id = message_store if message_store else None
-                    if conversation.save_message:
-                        message_types = conversation.save_message.split(",")
-                        if message_type in message_types:
-                            message_types.remove(message_type)
-                            conversation.save_message = ",".join(message_types) if message_types else None
-                    conversation.save()
-                if chat_id:
-                    try:
-                        self.update_message(chat_id, feed_id)
-                    except Exception as e:
-                        return Response(
-                            {"error": f"Failed to update MongoDB message: {str(e)}"},
-                            status=status.HTTP_500_INTERNAL_SERVER_ERROR
-                        )
-                return Response({"message": "Message Removed Successfully"}, status=status.HTTP_200_OK)
-            else:
-                return Response(update_response.json(), status=update_response.status_code)
-        except Exception as e:
-            return Response(
-                {"error": f"Failed to process request: {str(e)}"},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+                return Response({"error": f"No message saved in this message_type: {message_type}"}, status=status.HTTP_404_NOT_FOUND)
+        elif chat_id:
+            client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
+            db = client.PeerbieChatDB
+            mongo_doc = db.messages.find_one({"_id": ObjectId(chat_id)})
+            if mongo_doc and "feed_id" in mongo_doc:
+                feed_id = mongo_doc["feed_id"]
+            if not feed_id:
+                return Response({"error": f"No feed_id found for message_id: {chat_id}"}, status=status.HTTP_404_NOT_FOUND)
+        
+        if not feed_id:
+            return Response({"error": "Feed ID not available"}, status=status.HTTP_400_BAD_REQUEST)
+        
+        new_payload = {
+            "Text": text,
+            "DomainName": domain_name
+        }
+        update_response = self.update_to_memory_pai(feed_id, new_payload, api_key)
+        
+        if update_response.status_code == 200:
+            if conversation_id:
+                message_store.pop(message_type, None)
+                conversation.message_store_id = message_store if message_store else None
+                if conversation.save_message:
+                    message_types = conversation.save_message.split(",")
+                    if message_type in message_types:
+                        message_types.remove(message_type)
+                        conversation.save_message = ",".join(message_types) if message_types else None
+                conversation.save()
+            if chat_id:
+                try:
+                    self.update_message(chat_id, feed_id)
+                except Exception as e:
+                    return Response(
+                        {"error": f"Failed to update MongoDB message: {str(e)}"},
+                        status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                    )
+            return Response({"message": "Message Removed Successfully"}, status=status.HTTP_200_OK)
+        else:
+            return Response(update_response.json(), status=update_response.status_code)
+        # except Exception as e:
+        #     return Response(
+        #         {"error": f"Failed to process request: {str(e)}"},
+        #         status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        #     )
     
     def update_to_memory_pai(self, feed_id, payload, api_key):
         url = f"{UM_API_URL}?feed_id={feed_id}"

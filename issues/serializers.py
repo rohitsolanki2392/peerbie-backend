@@ -338,6 +338,7 @@ class ToDoSerializer(BaseModelSerializer):
             "repeat_freequency": obj.repeat_freequency_slug,
             "project": obj.get_project,
             "outcome": ToDo.OutcomeTypes.to_slug(obj.outcome),
+            "ai_estimate_time": obj.ai_estimate_time
         }
 
     def get_mentioned_users(self, obj):

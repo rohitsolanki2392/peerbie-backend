@@ -794,7 +794,8 @@ def task_estimate_view(task):
     For complex tasks (e.g., integrations, creative work, QA cycles), add extra time for iterations.
     Avoid repetitive or default estimates (e.g., 3.25, 6.25, 8.25). Ensure each estimate reflects the task's unique demands.
     Use the examples only as a reference, not a strict template, to ensure varied outputs.
-    📏 Output Format: Reply with a single number (float or integer, e.g., 1.75, 4, 9.5) representing total hours. No units, no explanation.
+    📏 Output Format: Reply with a single number (float or integer, e.g., 1.20, 4, 9.50) representing total hours. No units, no explanation.
+    Note = Time must be in clock-style format (e.g., 3.20, 5.10, 1, 10.40). Always format time as hours.minutes and Minutes should never exceed 59.
     """
     payload = {"Text": task_estimate_prompt, "DomainName": domain_name, "SessionId": str(session_id)}
     response = send_request(MS_API_URL, payload, api_key)

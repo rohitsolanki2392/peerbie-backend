@@ -3,7 +3,7 @@ from django.core.management.base import BaseCommand
 from django.core.management import call_command
 
 commands = [
-    "cache_posts", "utils_cleanup_database"
+    "cache_posts", "utils_cleanup_database", "fetch_bcekmece_events"
 ]
 
 class Command(BaseCommand):

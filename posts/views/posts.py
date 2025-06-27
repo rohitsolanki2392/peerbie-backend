@@ -794,6 +794,11 @@ class PostDetailView(PostViewBase):
                     == PostAttachment.AttachmentTypes.MEMBER.value
                 ):
                     form.save_member(post)
+                elif (
+                    PostAttachment.AttachmentTypes.from_slug(attachment_type)
+                    == PostAttachment.AttachmentTypes.VIDEO.value
+                ):
+                    form.save_video(post)
                 else:
                     form.save_attachment(post, attachment_type)
             if not image_saved and not attachment_type:

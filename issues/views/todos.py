@@ -1134,6 +1134,11 @@ class ToDoDetailView(ToDoListView):
                 form.save_location(todo)
             elif Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.MEMBER.value:
                 form.save_member(todo)
+            elif (
+                Attachment.AttachmentTypes.from_slug(attachment_type)
+                == Attachment.AttachmentTypes.VIDEO.value
+            ):
+                form.save_video(todo)
             else:
                 form.save_attachment(todo, attachment_type)
         update_todo_relations.delay(todo_uid, image_saved, attachment_type, str(member.uid))

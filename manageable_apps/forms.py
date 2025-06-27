@@ -226,7 +226,7 @@ class AppForm(forms.ModelForm):
 
     def save_video(self, instance):
         video_uids = self.data.get("video_uids").split('|')
-
+        CustomAppAttachment.objects.filter(app=instance, type=CustomAppAttachment.AttachmentTypes.VIDEO.value).delete()
         for video_uid in video_uids:
             attachment = CustomAppAttachment(app=instance)
             attachment.video = Video.objects.filter(uid=video_uid).first()

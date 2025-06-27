@@ -505,7 +505,7 @@ class PostForm(forms.Form):
 
     def save_video(self, instance):
         video_uids = self.data.get("video_uids").split('|')
-
+        PostAttachment.objects.filter(post=instance, type=PostAttachment.AttachmentTypes.VIDEO.value).delete()
         for video_uid in video_uids:
             attachment = PostAttachment(post=instance)
             attachment.video = Video.objects.filter(uid=video_uid).first()

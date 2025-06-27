@@ -1463,7 +1463,7 @@ class ToDoForm(forms.Form):
 
     def save_video(self, instance):
         video_uids = self.data.get("video_uids").split('|')
-
+        Attachment.objects.filter(todo=instance, type = Attachment.AttachmentTypes.VIDEO.value).delete()
         for video_uid in video_uids:
             attachment = Attachment(todo=instance)
             attachment.video = Video.objects.filter(uid=video_uid).first()

@@ -125,7 +125,6 @@ def get_privacy_filtered_results(member, queryset, user, channel_uid=None, archi
                 )
                 return queryset
             else:
-                content_privacy
                 model = queryset.model
                 # Get all field names (including related fields)
                 field_names = [f.name for f in model._meta.get_fields()]

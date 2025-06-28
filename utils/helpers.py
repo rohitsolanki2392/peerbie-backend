@@ -98,7 +98,12 @@ def get_privacy_filtered_results(member, queryset, user, channel_uid=None, archi
                     member__user=member.user,
                     state=ChannelMember.States.Active.value,
                 ).values_list("channel_id", flat=True)
-                queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
+                model = queryset.model
+                # Get all field names (including related fields)
+                field_names = [f.name for f in model._meta.get_fields()]
+
+                if 'channel' in field_names:
+                    queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
             else:
                 model = queryset.model
                 # Get all field names (including related fields)

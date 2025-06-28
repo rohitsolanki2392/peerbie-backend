@@ -125,11 +125,17 @@ def get_privacy_filtered_results(member, queryset, user, channel_uid=None, archi
                 )
                 return queryset
             else:
-                queryset = queryset.filter(
-                    Q(content_privacy__isnull=True, custom_privacy__isnull=True)
-                    | member.content_privacy_conditions
-                    | Q(custom_privacy__icontains=member.user.id)
-                )
+                content_privacy
+                model = queryset.model
+                # Get all field names (including related fields)
+                field_names = [f.name for f in model._meta.get_fields()]
+
+                if 'content_privacy' in field_names:
+                    queryset = queryset.filter(
+                        Q(content_privacy__isnull=True, custom_privacy__isnull=True)
+                        | member.content_privacy_conditions
+                        | Q(custom_privacy__icontains=member.user.id)
+                    )
     else:
         queryset = queryset.filter(
             Q(content_privacy__isnull=True, custom_privacy__isnull=True)

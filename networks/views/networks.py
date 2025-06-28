@@ -2987,6 +2987,7 @@ class UserStartDayTasks(BaseView):
         if not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
         member = Member.objects.get(user=self.user, network=network)
+        yesterday = (datetime.now() - timedelta(days=1)).date()
         tasks_uids = []
         for user_log in UserActivityLog.objects.filter(
             network=network,
@@ -3002,7 +3003,7 @@ class UserStartDayTasks(BaseView):
             network=network, open_date__lte=datetime.now()
         ).filter(Q(assignee=self.user) | Q(assignee__isnull=True))
         queryset = queryset.filter(
-            Q(uid__in=tasks_uids) | Q(closed_date__date=datetime.now().date())
+            Q(uid__in=tasks_uids) | Q(closed_date__date__gte=yesterday)
         )
         queryset = queryset.order_by("folder", "status")
         # resp = []
@@ -4534,4 +4535,3 @@ class UnAssignDigitalTwin(BaseView):
         return Response(
             {"success": True, "twin_left": count}, status=status.HTTP_200_OK
         )
-    

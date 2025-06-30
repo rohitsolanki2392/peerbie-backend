@@ -453,6 +453,9 @@ class ChannelSerializer(BaseModelSerializer):
             "user_ids": obj.user_ids,
             "member_count": obj.member_count,
             "archived": obj.archived,
+            "ai_team_analysis": obj.ai_team_analysis,
+            "ai_team_analysis_date": obj.ai_team_analysis_date
+
         }
 
     def get_memberships(self, obj):

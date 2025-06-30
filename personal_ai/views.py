@@ -37,6 +37,7 @@ from django.db.models import Q
 from django.utils.timezone import now
 from django.http import StreamingHttpResponse
 from manageable_apps.views.apps import AppsListView
+from .task import get_channel_analysis_data,generate_team_analysis
 
 from django.db.models.signals import post_save
 from api.exceptions import (
@@ -860,11 +861,15 @@ class CombinedTeamDataView(APIView, APIViewMixin):
             return today - periods[time_period]
         else:
             return None
-
+    
     def get(self, request, channel_uid):
+        """
+        Team anaylsis Summary in AI tool box for GET method
+        
+        url: alpha/ai/channels/<channel_uid>/team_analysis/
+        """
+        
         try:
-            time_period = request.query_params.get("time_period", None)
-            time_threshold = self.get_time_threshold(time_period) if time_period else datetime(1970, 1, 1)
             network_uid = request.GET.get("network_uid")
             if not network_uid:
                 return Response({"error": "Network UID is required."}, status=status.HTTP_400_BAD_REQUEST)
@@ -872,169 +877,91 @@ class CombinedTeamDataView(APIView, APIViewMixin):
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
+
             ai_conf = network.ai_conf
             api_key = ai_conf.get("api_key")
             domain_name = ai_conf.get("domain_name")
             if not api_key or not domain_name:
                 return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
+            
+            time_period = request.query_params.get("time_period", None)
+            if time_period:
+                time_threshold = self.get_time_threshold(time_period)
+            else:
+                cutoff_days = 100
+                cutoff_date = timezone.now() - timedelta(days=cutoff_days)
+                time_threshold = cutoff_date
 
-            channel = get_object_or_404(Channel.all_objects.all(), pk=channel_uid)
-            channel_data = ChannelSerializer(instance=channel).data
-            channel_members = ChannelMember.objects.filter(channel=channel_uid,created__gte =time_threshold )
-            channel_members_data= ChannelMemberSerializer(channel_members, many=True)
-            formatted_members_data = []
-            for member in channel_members_data.data:
-                user_data = member.get("user", {})
-                member_role_data = member.get("member_role", {})
-                formatted_members_data.append({
-                    "team_member_name":{
-                        "first_name": user_data.get("first_name"),
-                        "last_name": user_data.get("last_name"),
-                    },
-                    "team_member_role": {
-                        "title": member_role_data.get("primaryRole"),
-                        "Title or role": member_role_data.get("role"),
-                    },
-                    "Start time": member.get("joined"),
-                    "posts_last_seen": member.get("posts_last_seen"),
-                    "work_hours": member.get("work_hours", []),  
-                    "messages_sent": member.get("messages_sent", 0),  
-                    "points": member.get("points", 0),  
-                })
+            team_data = get_channel_analysis_data(channel_uid, time_threshold)
 
-            tasks = ToDo.objects.filter(channel=channel_uid,created__gte =time_threshold)
-            task_details = ToDoSerializer(tasks,many=True)
-            formatted_task_data = []
-            for task in task_details.data:
-                formatted_task_data.append({
-                    "created": task.get("created"),
-                    "status": task.get("status"),
-                })
-            project = Project.objects.filter(channel=channel,created__gte =time_threshold)
-            project_details = ProjectSerializer(project,many = True)
-            formatted_project_data = []
-            for project in project_details.data:
-                formatted_project_data.append({
-                    "project_name": project.get("name"),
-                    "status": project.get("status"),
-                    "start_date": project.get("start_date"),
-                    "end_date": project.get("end_date"),
-                    "total_estimate_time": project.get("total_estimate_time"),
-                })
-            posts = Post.objects.filter(channel=channel_uid,created__gte =time_threshold)
-            post_count = posts.count()
-            post_ids = posts.values_list("uid", flat=True)
-            like_count = Like.objects.filter(post_id__in=post_ids).count()
-            comment_count = Comment.objects.filter(post_id__in=post_ids).count()
-            Team_Data = {
-                "team_details": channel_data,
-                "team_members_details": formatted_members_data,
-                "task_team_details": formatted_task_data,
-                "project_details":formatted_project_data,
-                "post_count": post_count,
-                "like_count": like_count,
-                "comment_count": comment_count,
-            }
-            print("_^^^^^^^^^^^^TEAM_DATA_____________",Team_Data)
-
-            Prompt_team_analysis = f"""
-            Act like a professional data analyst with expertise in team performance evaluation, productivity metrics, and collaboration analysis. You specialize in reviewing detailed JSON data to provide actionable insights into team dynamics and trends, helping managers optimize performance and engagement.
+            prompt_team_analysis = f"""
+            You are a professional data analyst AI with expertise in team performance evaluation, productivity metrics, and collaboration analysis for senior management. Your role is to review detailed JSON data to generate a structured, visually appealing, and actionable analysis of team dynamics and trends, helping managers optimize performance and engagement effectively.
 
             Objective:
-            You will analyze JSON data containing team performance metrics and provide a structured evaluation. The analysis will cover team speed, working hours, project engagement, messaging trends, and task completion rates over the selected time frame. Ensure all metrics account for daily data, and adjust calculations accordingly. Highlight active projects and derive working hours based on effective (non-idle) work time.
+            You will analyze JSON data containing team performance metrics and generate a clear, structured evaluation with actionable insights and recommendations. Your report should cover team speed, working hours, project engagement, messaging trends, and task completion rates over the selected time frame using daily data for accurate trend analysis. Highlight active projects and calculate effective (non-idle) work hours.
+            Report Structure:
+            1️⃣ Executive Summary:
+            A short, engaging paragraph (max 3 sentences) summarizing the team's performance health and energy in a motivating, clear tone.
+            2️⃣ Team Member Details:
+            List first and last names of all team members with their titles/roles.
+            List each member's daily point data.
+            3️⃣ Working Hours:
+            Include start and end times, total hours worked, task time, and idle time for each member.
+            Calculate daily effective working hours (Effective Hours = Total Hours Worked - Idle Time).
+            Identify who has the highest and lowest effective hours with simple interpretation.
+            4️⃣ Team Speed Analysis:
+            Calculate and report:
+            Average team speed (points/day) over the selected period.
+            Speed trend: improving, steady, or declining.
+            Individual speed for each member (points/day), highlighting the highest and lowest performers.
+            5️⃣ Project Engagement:
+            List active projects with the number of completed tasks and total points scored.
+            Define “active projects” as those with ongoing task completions.
+            6️⃣ Messaging Activity:
+            Report total posts (excluding system-generated), total comments, and average daily messages.
+            Highlight the member with the highest and lowest messaging activity.
+            Briefly discuss communication trends: Is messaging concentrated or distributed?
+            7️⃣ Task Completion Rate:
+            Calculate overall task completion percentage.
+            Identify if it is improving, steady, or declining with a clear insight.
+            8️⃣ Key Observations:
+            Concisely highlight important trends, standout performers, bottlenecks, and areas needing attention in a bullet-point list.
+            9️⃣ Recommendations:
+            Provide 2-3 actionable steps to improve collaboration, efficiency, or workload balance.
+            Special Condition:
+            If the team has had no significant activity (no posts, tasks, or messaging) for a long period, politely note:
+            “This team appears inactive for a long time and may no longer be needed. Consider archiving or deleting it to keep your workspace clean and organized.”
 
-            Include the following:
+            Instructions:
+            ✅ Use a professional, warm tone suitable for senior management.
+            ✅ Avoid raw JSON dumps unless illustrating a critical point.
+            ✅ Use clear headings for each section for readability.
+            ✅ Ensure calculations are based on daily data.
+            ✅ Focus on trends, actionable insights, and clear interpretation, not exhaustive raw detail.
+            ✅ Keep the report structured consistently every time, regardless of team data, for a reliable user experience.
+            ✅ Limit the report to 400-500 words for clarity and quick consumption.
 
-            Retrieve the following data directly from the JSON input and ensure all information is included as specified in this prompt. This is important in same formted:
-
-            1. Team Member Details:
-            - First name and last name of all team members in the team (this is mandatory; always create a list of team members' names).
-            - Title or role of each team member.
-            - Point data for each team member, provided daily for the selected time frame.
-
-            2. Working Hours this is important to create:
-            - Start time and end time of each team member's workday.
-            - Total hours worked per day.
-            - Task time (total hours spent on tasks per day).
-            - Idle time (difference between total hours worked and task time).
-
-            3. Messaging Activity:
-            - Total number of posts shared by the team (exclude system-generated posts).
-            - Total comments sent by each team member.
-
-            4. Project Engagement:
-            - List of active projects during the selected time frame.
-            - Task completion data for each active project, including task points.
-
-            Sections of Analysis:
-
-            1. Team Speed
-            - 1.1 Team Speed Over Time:
-                - Calculate the average speed of task completion for the team during the selected time frame based on points:
-                \[ Team Speed = (Total Points Scored ÷ Total Days in Time Frame) \]
-                - Example: "The team achieved an average speed of 150 points per day during the last month."
-
-            - 1.2 Speed Trends:
-                - Compare the team’s point-based speed metric over time to determine if it is improving, steady, or declining.
-                - Example: "Task completion speed increased by 15% in the last two weeks compared to the first two weeks of the month."
-
-            - 1.3 Individual Speed:
-                - Calculate daily average speed for each team member:
-                \[ Individual Speed = (Total Points Scored by Member ÷ Total Days in Time Frame) \]
-                - Identify the highest and lowest speeds:
-                - Example: "John Smith achieved the highest speed with 40 points per day, while Sarah Brown had the lowest at 10 points per day."
-
-            2. Working Hours
-            - Effective Working Hours:
-                - Calculate daily effective working hours for each team member:
-                \[ Effective Hours = Total Hours Worked - Idle Time \]
-                - Identify the team member with the longest effective working hours.
-                - Identify the team member with the shortest effective working hours.
-                - Example: "Alice Johnson worked an average of 9 effective hours per day, while Mike Lee worked 6.5 effective hours per day."
-
-            3. Active Projects
-            - List all active projects during the selected time frame.
-            - Define "active projects" as those with ongoing task completion.
-            - For each project:
-                - Include the number of completed tasks and total points scored.
-                - Example: "Project Alpha: 50 tasks completed, 300 points scored."
-
-            4. Messaging Activity
-            - Calculate the average number of messages sent by the team per day.
-            - Identify the team member with the highest and lowest messaging activity.
-            - Example: "The team averaged 120 messages per day, with Alice Johnson sending 35 and Mike Lee sending 7."
-            - Insights:
-                - Discuss communication trends and identify if messaging is concentrated among a few members or evenly distributed.
-
-            5. Task Completion Rate
-            - Calculate the team's overall task completion percentage for the selected time frame:
-                \[ Task Completion Percentage = (Completed Tasks ÷ Total Tasks) × 100 \]
-            - Analyze if the team's task completion percentage is improving, steady, or declining over time.
-            - Example: "The team's task completion rate increased from 85% to 90% in the last two weeks."
-
-            Expert Evaluation
-
-            Key Observations:
-            - Summarize trends in team speed, effective working hours, active projects, messaging activity, and task completion rates.
-            - Highlight any significant findings, such as standout performers, bottlenecks, or areas needing attention.
-
-            Recommendations:
-            - Offer 2-3 actionable steps based on the analysis, focusing on improving team collaboration, efficiency, or workload balance.
-            
-            Important Instructions:
-            - Use a professional tone and present the findings as if addressing senior management.
-            - Avoid including raw data unless it strongly supports a key point or trend.
-            - Ensure all calculations are based on daily data for the selected time frame.
-            - Focus on trends and actionable insights rather than exhaustive details.
-            - Ensure the report is concise, structured, and easy to read, with headings for each section.
-
-            Take a deep breath and work on this problem step-by-step and do not write this Based on the provided JSON data.
-            This is Team Json data : {Team_Data}
+            Here is the team JSON data for your analysis:
+            This is Team Json data : {team_data}
+            Please take a deep breath, process the data carefully, and generate the structured report.
             """
-            session_id = request.GET.get("SessionId", None)
-            payload = {"Text": Prompt_team_analysis,"SessionId": session_id ,"DomainName": domain_name}
+            payload = {"Text": prompt_team_analysis,"SessionId": str(channel_uid) ,"DomainName": domain_name}
             response = self.send_message(payload,api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    # This POST function is for the Team Section/Page team analysis Button.
+    def post(self, request, channel_uid):
+        """ 
+        Team anaylsis Summary in team page for POST method
+
+        url: alpha/ai/channels/<channel_uid>/team_analysis/
+        
+        """
+        try:
+            team_anaylsis,status_code  = generate_team_analysis(channel_uid)
+            return Response(team_anaylsis, status=status_code)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

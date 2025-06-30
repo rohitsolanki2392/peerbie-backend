@@ -6,7 +6,7 @@ from datetime import timedelta,date, datetime
 from django.conf import settings
 from django.utils.timezone import now
 from django.shortcuts import get_object_or_404
-from networks.models import Network,Member
+from networks.models import Network,Member,Channel,ChannelMember
 from django.core.cache import cache
 
 from issues.models import Project, ToDo
@@ -14,14 +14,16 @@ from posts.models import Post
 from issues.serializers import ProjectSerializer, ToDoSerializer
 from folders.models import Folder, FolderContents
 from posts.serializers import PostSerializer
-from generic.models import Comment
+from generic.models import Comment, Like
 from django.contrib.contenttypes.models import ContentType
 from notifications.models import InAppNotifications, InAppNotificationType
 import xml.etree.ElementTree as ET
-from networks.serializers import NetworkSerializer
+from networks.serializers import NetworkSerializer, ChannelSerializer, ChannelMemberSerializer
 from payments.models import DailyPoints
 from generic.serializers import CommentSerializer
 from generic.models import Section
+from django.utils import timezone
+from rest_framework import status
 
 
 TU_API_URL = settings.TU_API_URL
@@ -794,7 +796,8 @@ def task_estimate_view(task):
     For complex tasks (e.g., integrations, creative work, QA cycles), add extra time for iterations.
     Avoid repetitive or default estimates (e.g., 3.25, 6.25, 8.25). Ensure each estimate reflects the task's unique demands.
     Use the examples only as a reference, not a strict template, to ensure varied outputs.
-    📏 Output Format: Reply with a single number (float or integer, e.g., 1.75, 4, 9.5) representing total hours. No units, no explanation.
+    📏 Output Format: Reply with a single number (float or integer, e.g., 1.20, 4, 9.50) representing total hours. No units, no explanation.
+    Note = Time must be in clock-style format (e.g., 3.20, 5.10, 1, 10.40). Always format time as hours.minutes and Minutes should never exceed 59.
     """
     payload = {"Text": task_estimate_prompt, "DomainName": domain_name, "SessionId": str(session_id)}
     response = send_request(MS_API_URL, payload, api_key)
@@ -804,3 +807,138 @@ def task_estimate_view(task):
         task.ai_estimate_time = task_guidance
         task.save(update_fields=["ai_estimate_time"])
     return {"Task_Guidance": task_guidance}
+
+
+def get_channel_analysis_data(channel_uid, time_threshold):
+
+    channel = get_object_or_404(Channel.all_objects.all(), pk=channel_uid)
+    channel_data = ChannelSerializer(instance=channel).data
+    channel_data.pop("ai_team_analysis", None)
+    channel_data.pop("ai_team_analysis_date", None)
+
+    channel_members = ChannelMember.objects.filter(channel=channel_uid, created__gte=time_threshold)
+    channel_members_data = ChannelMemberSerializer(channel_members, many=True).data
+    formatted_members_data = []
+    for member in channel_members_data.data:
+        user_data = member.get("user", {})
+        member_role_data = member.get("member_role", {})
+        formatted_members_data.append({
+            "team_member_name":{
+                "first_name": user_data.get("first_name"),
+                "last_name": user_data.get("last_name"),
+            },
+            "team_member_role": {
+                "title": member_role_data.get("primaryRole"),
+                "Title or role": member_role_data.get("role"),
+            },
+            "Start time": member.get("joined"),
+            "posts_last_seen": member.get("posts_last_seen"),
+            "work_hours": member.get("work_hours", []),  
+            "messages_sent": member.get("messages_sent", 0),  
+            "points": member.get("points", 0),  
+        })
+    tasks = ToDo.objects.filter(channel=channel_uid, created__gte=time_threshold)
+    task_data = ToDoSerializer(tasks, many=True).data
+    formatted_task_data = [{"created": t["created"], "status": t["status"]} for t in task_data]
+
+    projects = Project.objects.filter(channel=channel, created__gte=time_threshold)
+    project_data = ProjectSerializer(projects, many=True).data
+    formatted_project_data = [{
+        "project_name": p["name"],
+        "status": p["status"],
+        "start_date": p["start_date"],
+        "end_date": p["end_date"],
+        "total_estimate_time": p["total_estimate_time"],
+    } for p in project_data]
+
+    posts = Post.objects.filter(channel=channel_uid, created__gte=time_threshold)
+    post_ids = posts.values_list("uid", flat=True)
+    post_count = posts.count()
+    like_count = Like.objects.filter(post_id__in=post_ids).count()
+    comment_count = Comment.objects.filter(post_id__in=post_ids).count()
+
+    team_data = {
+        "team_details": channel_data,
+        "team_members_details": formatted_members_data,
+        "task_team_details": formatted_task_data,
+        "project_details": formatted_project_data,
+        "post_count": post_count,
+        "like_count": like_count,
+        "comment_count": comment_count
+    }
+
+    return team_data
+
+def generate_team_analysis(channel_uid):
+    """
+    Create the team anaylysis summary based on the post api and also signal triger
+    """
+    try:
+        channel = get_object_or_404(Channel, uid=channel_uid)
+        network_uid = channel.network.uid
+        network = get_object_or_404(Network, uid=network_uid)
+        if not network.ai_enabled:
+            return {"error": "Buy Peerbie AI"}, status.HTTP_402_PAYMENT_REQUIRED
+
+        ai_conf = network.ai_conf
+        api_key = ai_conf.get("api_key")
+        domain_name = ai_conf.get("domain_name")
+        if not api_key or not domain_name:
+            return {"error": "Please enter AI configuration."}, status.HTTP_400_BAD_REQUEST
+        
+        cutoff_days = 100 
+        cutoff_date = timezone.now() - timedelta(days=cutoff_days)
+        time_threshold = cutoff_date
+
+        team_data = get_channel_analysis_data(channel_uid, time_threshold)
+
+        prompt_team_analysis = f"""
+        You are an expert, warm, and engaging team analyst AI assistant that creates **story-like summaries users genuinely *enjoy reading*** and love to share with their teams.
+
+        Your goal is to generate a **short, lively, non-technical, human-centric team analysis summary** from the provided team data that feels like a friendly productivity coach is speaking directly to the user in an encouraging and motivating way.
+
+        ✨ **What to include:**
+        ✅ Start with a **warm, engaging opening line** using an emoji that feels like a positive hook, drawing the user in immediately.  
+        ✅ Use **section headings with emojis** for readability (e.g., "🌿 Team Activity Highlights").  
+        ✅ Write **2-3, warm, and motivating paragraphs** that read like a story, celebrating the team's progress, energy, and vibe.  
+        ✅ Add **3-5 clean, visually appealing bullet points with emojis** for key metrics.  
+        ✅ End with a **motivational, friendly closing** that energizes the team to continue progress.
+
+        ✨ **Focus areas:**
+        - 🌿 Team activity highlights and overall vibe
+        - 🚀 Engagement level (posts, likes, comments)
+        - 📈 Task and project progress
+        - 🤝 Participation and contributions
+        - 💡 Friendly, motivating opportunities for improvement
+
+        ✨ **Important instructions:**
+        ✅ Carefully analyze **timestamps/create time** of posts, tasks, comments, and projects in the provided data:
+            - If the team has **had no activity for a long time (for example, 1 year or more) and appears unused**, then:
+                - **Clearly and confidently tell the user:** "This team is very old and has not had any activity for a long time. It is best to delete this team to keep your workspace clean and organized."
+                - If there is **recent activity or signs of usage**, **do not mention deletion**. Instead, encourage the team to continue their momentum, celebrating recent progress and energy.
+
+        ✅ Use **a warm, human, slightly casual tone** with light, clean language.  
+        ✅ Avoid using "markdown" symbols like `---`, `**`, or raw markdown formatting in the output.  
+        ✅ Do not mention database fields, API, or technical terms.  
+        ✅ Maintain **consistent structure** (warm opening ➔ headings ➔ short paragraphs ➔ clear bullet points ➔ warm closing) for every summary regardless of the data.
+
+        Here is the team data for your analysis:
+
+        {team_data}
+
+        ✨ **Now generate a beautiful, engaging, premium-quality team analysis summary that is warm, motivating, easy to read, and feels like a supportive productivity coach celebrating the team's journey while providing clear, actionable insights. 
+        If the team is inactive, add a polite suggestion to consider deleting it.**
+
+        Return only the final user-facing summary in clear, engaging language.
+        """
+        payload = {"Text": prompt_team_analysis,"SessionId": str(channel_uid) ,"DomainName": domain_name}
+        response = send_request(MS_API_URL, payload, api_key)
+
+        ai_team_response = response.json().get("ai_message")
+        channel.ai_team_analysis = ai_team_response
+        channel.ai_team_analysis_date = timezone.now()
+        channel.save(update_fields=["ai_team_analysis", "ai_team_analysis_date"])
+
+        return {"ai_team_analysis": ai_team_response}, status.HTTP_200_OK
+    except Exception as e:
+        return {"error": f"Data retrieval processing failed: {str(e)}"}

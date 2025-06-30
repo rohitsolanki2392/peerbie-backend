@@ -2068,6 +2068,8 @@ class Channel(models.Model, CacheableMixin):
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     share_url = models.URLField(max_length=255, blank=True, null=True)
     archived = models.BooleanField(default=False)
+    ai_team_analysis_date = models.DateTimeField(null=True, blank=True)
+    ai_team_analysis = models.TextField(null=True, blank=True)
 
     def __str__(self):
         return self.name

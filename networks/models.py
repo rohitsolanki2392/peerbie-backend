@@ -200,6 +200,12 @@ class Network(GeoObject, CacheableMixin):
         DISABLED = 0
         ENABLED = 1
         PENDING = 2
+    
+    class LanguageChoices(CustomEnum):
+        English = 0
+        Turkish = 1
+        Japanese = 2
+        
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     admin = models.ForeignKey(User, related_name="network_admin", on_delete=models.CASCADE)
@@ -368,6 +374,13 @@ class Network(GeoObject, CacheableMixin):
 
     company_size = models.CharField(max_length=50, null=True, blank=True)
     company_goals = models.CharField(max_length=500, null=True, blank=True)
+
+    language = models.IntegerField(
+        default=0,
+        choices=LanguageChoices.as_user_friendly(),
+        verbose_name="Workspace Language",
+        help_text="Language used for the workspace default is English."
+    )
 
     def __str__(self):
         return self.name

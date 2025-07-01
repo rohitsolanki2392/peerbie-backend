@@ -201,6 +201,7 @@ class NetworkAdmin(admin.ModelAdmin):
                     "sub_category",
                     "reward_trigger",
                     "points_table_privacy",
+                    "language",
                 ]
             },
         ),

@@ -667,12 +667,26 @@ class NetworkAdmin(admin.ModelAdmin):
             payload = form.cleaned_data["upload_splash_page"]
             upload = Upload.create_from_file(payload, request.user)
             obj.splash_page = upload
+        
+        previous_ai_enabled = None
+        if obj.pk:
+            try:
+                previous_ai_enabled = Network.objects.get(pk=obj.pk).ai_enabled
+            except Network.DoesNotExist:
+                pass
 
         # if form.cleaned_data.get('upload_info_image', False):
         #     payload = form.cleaned_data['upload_info_image']
         #     upload = Upload.create_from_file(payload, request.user)
         #     obj.info_image = upload
         obj.save()
+
+        if previous_ai_enabled is not None and not previous_ai_enabled and obj.ai_enabled:
+            from personal_ai.tasks import generate_team_analysis_task
+
+            channels = Channel.objects.filter(network=obj, ai_team_analysis__isnull=True)
+            for channel in channels:
+                generate_team_analysis_task.delay(channel.uid)
 
     def add_locations(self, obj):
         return mark_safe("<a href='/networks/edit/%s/'>Add Locations</a>" % obj.uid)

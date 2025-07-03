@@ -19,12 +19,12 @@ def trigger_analysis_on_new_channel(sender, instance, created, **kwargs):
         generate_team_analysis_task.delay(instance.uid)
 
 
-# Trigger when ai_enabled becomes True on any network
-@receiver(post_save, sender=Network)
-def trigger_analysis_on_ai_enable(sender, instance, **kwargs):
-    if instance.ai_enabled:
-        networks = Network.objects.filter(ai_enabled=True)
-        for network in networks:
-            channels = Channel.objects.filter(network=network, ai_team_analysis__isnull=True)
-            for channel in channels:
-                generate_team_analysis_task.delay(channel.uid)
+# # Trigger when ai_enabled becomes True on any network
+# @receiver(post_save, sender=Network)
+# def trigger_analysis_on_ai_enable(sender, instance, **kwargs):
+#     if instance.ai_enabled:
+#         networks = Network.objects.filter(ai_enabled=True)
+#         for network in networks:
+#             channels = Channel.objects.filter(network=network, ai_team_analysis__isnull=True)
+#             for channel in channels:
+#                 generate_team_analysis_task.delay(channel.uid)

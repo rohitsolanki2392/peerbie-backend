@@ -2902,6 +2902,10 @@ class TaskGuidanceAPIView(APIView, APIViewMixin):
 
 GD_API_URL = settings.GD_API_URL
 import uuid
+from django.utils.safestring import mark_safe
+from django.template.loader import get_template
+from django.core.mail import EmailMessage, get_connection
+
 class LifeCoachAPIView(APIView,APIViewMixin):
 
     def post(self, request):
@@ -3048,10 +3052,56 @@ class LifeCoachAPIView(APIView,APIViewMixin):
             response = self.send_message(payload, API_KEY)
             task_guidance = response.json().get("ai_message")
 
+            self.send_mail_via_comnity_ai(task_guidance, email, username)
+
             return Response({"Life_Coach": task_guidance}, status=response.status_code)
         except Exception as e:
             print("Error:", str(e))
             return Response({"error": "Data not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+        
+    def send_mail_via_comnity_ai(self, task_guidance, to_email, username):
+        from_email = "info@comnity.ai"
+        smtp_server = "smtp.gmail.com"
+        smtp_port = 587
+        smtp_user = "info@comnity.ai"
+        smtp_password = settings.COMNITY_SMTP_PASSWORD
+
+        try:
+            subject = "Your Personalized Life Coach Plan"
+            html_message = task_guidance.replace('\n', '<br>')
+            safe_html = mark_safe(f"<p>{html_message}</p>")
+
+            context = {
+                "Username": username,
+                "summary_text": safe_html,
+            }
+
+            message = get_template("emails/life_coach_summary.html").render(context)
+
+            connection = get_connection(
+                backend='django.core.mail.backends.smtp.EmailBackend',
+                host=smtp_server,
+                port=smtp_port,
+                username=smtp_user,
+                password=smtp_password,
+                use_tls=True
+            )
+
+            email = EmailMessage(
+                subject=subject,
+                body=message,
+                from_email=from_email,
+                to=[to_email],
+                connection=connection
+            )
+            email.content_subtype = "html"
+            email.send()
+
+        except Exception as e:
+            print(f"Failed to send Life Coach Email: {e}")
+
+# __________________________________________________________________________________________________________
 
 
 class EnableWorkspaceSummaryAPIView(APIView):
@@ -3095,4 +3145,3 @@ class EnableWorkspaceSummaryAPIView(APIView):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
         
-

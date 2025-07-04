@@ -831,7 +831,7 @@ def get_channel_analysis_data(channel_uid, time_threshold):
     channel_members = ChannelMember.objects.filter(channel=channel_uid, created__gte=time_threshold)
     channel_members_data = ChannelMemberSerializer(channel_members, many=True).data
     formatted_members_data = []
-    for member in channel_members_data.data:
+    for member in channel_members_data:
         user_data = member.get("user", {})
         member_role_data = member.get("member_role", {})
         formatted_members_data.append({
@@ -898,7 +898,7 @@ def generate_team_analysis(channel_uid):
         if not api_key or not domain_name:
             return {"error": "Please enter AI configuration."}, status.HTTP_400_BAD_REQUEST
         
-        cutoff_days = 100 
+        cutoff_days = 120 
         cutoff_date = timezone.now() - timedelta(days=cutoff_days)
         time_threshold = cutoff_date
 

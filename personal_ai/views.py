@@ -888,7 +888,7 @@ class CombinedTeamDataView(APIView, APIViewMixin):
             if time_period:
                 time_threshold = self.get_time_threshold(time_period)
             else:
-                cutoff_days = 100
+                cutoff_days = 120
                 cutoff_date = timezone.now() - timedelta(days=cutoff_days)
                 time_threshold = cutoff_date
 

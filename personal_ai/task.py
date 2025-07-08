@@ -18,7 +18,7 @@ from generic.models import Comment, Like
 from django.contrib.contenttypes.models import ContentType
 from notifications.models import InAppNotifications, InAppNotificationType
 import xml.etree.ElementTree as ET
-from networks.serializers import NetworkSerializer, ChannelSerializer, ChannelMemberSerializer
+from networks.serializers import NetworkSerializer, ChannelSerializer, ChannelMemberSerializer,MemberSerializer
 from payments.models import DailyPoints
 from generic.serializers import CommentSerializer
 from generic.models import Section
@@ -954,3 +954,202 @@ def generate_team_analysis(channel_uid):
         return {"ai_team_analysis": ai_team_response}, status.HTTP_200_OK
     except Exception as e:
         return {"error": f"Data retrieval processing failed: {str(e)}"}
+
+
+
+def auto_train_digital_twin(member):
+    """Fetch and send Twin memery for a Member."""
+    try:
+        if not member:
+            return {"error": "Member not found"}
+        ai_twin = member.twin
+        if not ai_twin:
+            return {"error": "Digital twin not assigned"}
+
+        ai_conf = ai_twin.ai_conf
+        api_key = ai_conf.get("api_key")
+        domain_name = ai_conf.get("domain")
+        if not api_key or not domain_name:
+            return {"error": "Please enter AI configuration."}
+
+        network_id = member.network_id
+        user_id = member.user_id
+
+        now = datetime.now(timezone.utc)
+        one_week_ago = now - timedelta(days=15)
+
+        serialized_member = MemberSerializer(member).data
+
+        filtered_member = {
+            "persona/twin name": serialized_member.get("user", {}).get("name"),
+            "twin member role": serialized_member.get("formatted_role"),
+            "joined": serialized_member.get("joined"),
+            "Twin member bio": serialized_member.get("bio_line"),
+            "network": {
+                "name": serialized_member.get("network", {}).get("name")
+            },
+            "availability_status": serialized_member.get("availability_status"),
+            "workplace_today": serialized_member.get("workplace_today"),
+            "member_type": serialized_member.get("member_type"),
+        }
+
+        all_tasks = ToDo.objects.filter(
+            network_id=network_id,
+            user_id=user_id,
+            created__gte=one_week_ago
+        ).order_by('-created')[:65] 
+
+        task_details = ToDoSerializer(all_tasks, many=True).data
+        filtered_tasks = []
+
+        for task in task_details:
+            filtered_task = {
+                "task_title": task.get("title"),
+                "task_description": task.get("description"),
+                "task_status": task.get("status"),
+                "task_created": task.get("created"),
+                "priority": task.get("priority"),
+                "estimated_time": task.get("estimated_time"),
+                "project": {
+                    "project_name": (task.get("project") or {}).get("name") if task.get("project") else None,
+                },
+                "assigned_user": {
+                    "name": (task.get("assigned_user") or {}).get("name") if task.get("assigned_user") else None,
+                },
+            }
+            filtered_tasks.append(filtered_task)
+
+        all_project = Project.objects.filter(
+            network_id=network_id,
+            user_id=user_id,
+            created__gte=one_week_ago
+        )
+        project_details = ProjectSerializer(all_project, many=True).data
+
+        filtered_projects = []
+
+        for project in project_details:
+            filtered_project = {
+                "project_name": project.get("name"),
+                "status": project.get("status"),
+                "project_created": project.get("created"),
+                "start_date": project.get("start_date"),
+                "end_date": project.get("end_date"),
+                "channel": {
+                    "team_name": (project.get("channel") or {}).get("name")
+                },
+                "owner": {
+                    "owner_name": (project.get("user") or {}).get("name")
+                },
+            }
+            filtered_projects.append(filtered_project)
+        
+        member_details = {
+            "member": filtered_member,
+            "tasks": filtered_tasks,
+            "projects": filtered_projects
+        }
+
+        payload = {
+                "Text": str(member_details),
+                "DomainName": domain_name
+            }
+        
+        response = send_request(TU_API_URL, payload, api_key)
+
+        return {
+            "status": "success",
+            "response": response
+        }
+    except Exception as e:
+            return {"error": f"Data retrieval processing failed: {str(e)}"}
+    
+
+
+def auto_train_digital_twin_every(member):
+    try:
+        if not member:
+            return {"error": "Member not found"}
+        ai_twin = member.twin
+        if not ai_twin:
+            return {"error": "Digital twin not assigned"}
+
+        ai_conf = ai_twin.ai_conf
+        api_key = ai_conf.get("api_key")
+        domain_name = ai_conf.get("domain")
+        if not api_key or not domain_name:
+            return {"error": "Please enter AI configuration."}
+        
+        network_id = member.network_id
+        user_id = member.user_id
+    
+        one_day_ago = datetime.now(timezone.utc) - timedelta(days=15)
+
+        all_tasks = ToDo.objects.filter(
+            network_id=network_id,
+            user_id=user_id,
+            created__gte=one_day_ago
+        )
+        all_project = Project.objects.filter(
+            network_id=network_id,
+            user_id=user_id,
+            created__gte=one_day_ago
+        )
+        if not all_tasks.exists() and not all_project.exists():
+            return {"status": "no_new_data", "message": "No new Task or Project in last 1 day"}
+
+        task_details = ToDoSerializer(all_tasks, many=True).data
+        filtered_tasks = []
+
+        for task in task_details:
+            filtered_task = {
+                "task_title": task.get("title"),
+                "task_description": task.get("description"),
+                "task_status": task.get("status"),
+                "task_created": task.get("created"),
+                "priority": task.get("priority"),
+                "estimated_time": task.get("estimated_time"),
+                "project": {
+                    "project_name": (task.get("project") or {}).get("name") if task.get("project") else None,
+                },
+                "assigned_user": {
+                    "name": (task.get("assigned_user") or {}).get("name") if task.get("assigned_user") else None,
+                },
+            }
+            filtered_tasks.append(filtered_task)
+        
+        project_details = ProjectSerializer(all_project, many=True).data
+
+        filtered_projects = []
+
+        for project in project_details:
+            filtered_project = {
+                "project_name": project.get("name"),
+                "project_status": project.get("status"),
+                "project_created": project.get("created"),
+                "start_date": project.get("start_date"),
+                "end_date": project.get("end_date"),
+                "channel": {
+                    "team_name": (project.get("channel") or {}).get("name")
+                },
+                "owner": {
+                    "name": (project.get("user") or {}).get("name")
+                },
+            }
+            filtered_projects.append(filtered_project)
+        
+        member_details = {
+            "tasks": filtered_tasks,
+            "projects": filtered_projects
+        }
+        payload = {
+                "Text": str(member_details),
+                "DomainName": domain_name
+            }
+        response = send_request(TU_API_URL, payload, api_key)
+        return {
+            "status": "success",
+            "response": response
+        }
+    except Exception as e:
+            return {"error": f"Data retrieval processing failed: {str(e)}"}

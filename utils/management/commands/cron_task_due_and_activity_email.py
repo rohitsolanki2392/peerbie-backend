@@ -3,7 +3,7 @@ from django.core.management.base import BaseCommand
 from django.core.management import call_command
 
 commands = [
-    "update_task_due_date", "send_activity_email"
+    "update_task_due_date", "send_activity_email", "fetch_new_twin_data"
 ]
 
 class Command(BaseCommand):

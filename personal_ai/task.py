@@ -976,7 +976,7 @@ def auto_train_digital_twin(member):
         user_id = member.user_id
 
         now = datetime.now(timezone.utc)
-        one_week_ago = now - timedelta(days=15)
+        two_week_ago = now - timedelta(days=15)
 
         serialized_member = MemberSerializer(member).data
 
@@ -996,7 +996,7 @@ def auto_train_digital_twin(member):
         all_tasks = ToDo.objects.filter(
             network_id=network_id,
             user_id=user_id,
-            created__gte=one_week_ago
+            created__gte=two_week_ago
         ).order_by('-created')[:65] 
 
         task_details = ToDoSerializer(all_tasks, many=True).data
@@ -1022,7 +1022,7 @@ def auto_train_digital_twin(member):
         all_project = Project.objects.filter(
             network_id=network_id,
             user_id=user_id,
-            created__gte=one_week_ago
+            created__gte=two_week_ago
         )
         project_details = ProjectSerializer(all_project, many=True).data
 
@@ -1083,7 +1083,7 @@ def auto_train_digital_twin_every(member):
         network_id = member.network_id
         user_id = member.user_id
     
-        one_day_ago = datetime.now(timezone.utc) - timedelta(days=15)
+        one_day_ago = datetime.now(timezone.utc) - timedelta(days=1)
 
         all_tasks = ToDo.objects.filter(
             network_id=network_id,

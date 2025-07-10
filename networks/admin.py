@@ -159,7 +159,7 @@ class NetworkAdmin(admin.ModelAdmin):
         "coverage",
         Created,
     ]
-    readonly_fields = ["created", "networkcurrentplan"]
+    readonly_fields = ["created", "networkcurrentplan","point"]
     raw_id_fields = [
         "admin",
         "app_logo",

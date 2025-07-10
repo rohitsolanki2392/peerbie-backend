@@ -832,8 +832,7 @@ class CombinedProjectDataView(APIView, APIViewMixin):
             This is Json data = {combined_data}
             """
 
-            session_id = request.GET.get("SessionId", None)
-            payload = {"Text": Prompt_project, "SessionId": session_id, "DomainName": domain_name}
+            payload = {"Text": Prompt_project, "SessionId": str(project_uid), "DomainName": domain_name}
             response = self.send_message(payload, api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
 
@@ -888,7 +887,7 @@ class CombinedTeamDataView(APIView, APIViewMixin):
             if time_period:
                 time_threshold = self.get_time_threshold(time_period)
             else:
-                cutoff_days = 120
+                cutoff_days = 75
                 cutoff_date = timezone.now() - timedelta(days=cutoff_days)
                 time_threshold = cutoff_date
 
@@ -1141,8 +1140,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 This is Json data = {combined_response}
             """
 
-            session_id = request.GET.get("SessionId", None)
-            payload = {"Text": Prompt_employee_evaluation, "SessionId": session_id, "DomainName": domain_name}
+            payload = {"Text": Prompt_employee_evaluation, "SessionId": str(member_uid), "DomainName": domain_name}
             response = self.send_message(payload,api_key)
             if response.status_code == 200:
                 return Response({"original_response": response.json()}, status=status.HTTP_200_OK)

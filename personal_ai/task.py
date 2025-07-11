@@ -815,6 +815,21 @@ def task_estimate_view(task):
     if task_guidance:
         task.ai_estimate_time = task_guidance
         task.save(update_fields=["ai_estimate_time"])
+
+        comment_text = f"Task Created: {task_name}. Estimated by AI: {task_guidance}."
+        try:
+            content_type = ContentType.objects.get_for_model(task)
+            Comment.objects.create(
+                user=user,
+                content_type=content_type,
+                content_uid=session_id,
+                text=comment_text
+            )
+        except Exception as e:
+            print("Error creating comment for task:")
+
+
+
     return {"Task_Guidance": task_guidance}
 
 

@@ -739,7 +739,8 @@ class CombinedProjectDataView(APIView, APIViewMixin):
                     "uid": todo["uid"],
                     "title": todo.get("title", None),  # Task Name
                     "description": todo.get("description", None),  # Description
-                    "assignee": todo["assigned_user"]["name"] if todo.get("assigned_user") else None,  # Assignee
+                    "assignee_name": todo["assigned_user"]["name"] if todo.get("assigned_user") else None,  # Assignee
+                    "assignee_details": todo["assigned_user"].get("formatted_role") if todo.get("assigned_user") else None,
                     "due_date": todo.get("due_time", None),  # Due Date
                     "status": todo.get("status", None),  # Status
                     "total_time_taken": (
@@ -771,7 +772,7 @@ class CombinedProjectDataView(APIView, APIViewMixin):
             objective:
             Given the project data provided (in JSON format), complete the following tasks. 
             Your output should focus on providing practical recommendations and summaries useful for a project manager.
-            1. Create a comprehensive project overview in paragraph form.
+            1.  Comprehensive Project Overview (in paragraph form).
                Include the following:
                - Project Name:
                - Project Start Date and Due Date  
@@ -821,9 +822,21 @@ class CombinedProjectDataView(APIView, APIViewMixin):
                - Team Dynamics and Collaboration (e.g., active contributors, task distribution)  
                - Challenges Faced and Solutions Implemented (e.g., delays or blockers)  
                - Achievements and Milestones (e.g., completed tasks or goals)  
-               - Resource Utilization (e.g., estimated vs. actual time usage for the selected period)    
+               - Resource Utilization (e.g., estimated vs. actual time usage for the selected period) 
+
+            8. Project Cost Estimation Rule:
+               - For each task, determine the hourly rate:
+                - First, check 'assignee_details' to find the user location and apply location-based rates for the task.
+                - If the location is unavailable, determine the rate based on 'assignee_name'.
+               - Calculate cost = hourly rate * (actual time if finished, estimated time if ongoing).
+               - Group tasks under Technical Work, UI/UX Work, Project Management, etc., based on task type, section, or clear indicators.
+               - Include completed and remaining work breakdown.
+               - Clearly mention the logic used to determine the rate for each assignee.
+               - Add **Infrastructure & Tools** estimates if provided.
+               - Ensure the formatting is clean and ready for direct client delivery.
+               - Provide a final, clean Total Project Cost in USD.   
             
-            8. Important Notes:
+            9. Important Notes:
                - Only analyze and present information.  
                - Use clear, concise language suitable for both technical and non-technical users.  
                - If any requested information is missing , state it explicitly.  
@@ -832,8 +845,7 @@ class CombinedProjectDataView(APIView, APIViewMixin):
             This is Json data = {combined_data}
             """
 
-            session_id = request.GET.get("SessionId", None)
-            payload = {"Text": Prompt_project, "SessionId": session_id, "DomainName": domain_name}
+            payload = {"Text": Prompt_project, "SessionId": str(project_uid), "DomainName": domain_name}
             response = self.send_message(payload, api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
 
@@ -888,7 +900,7 @@ class CombinedTeamDataView(APIView, APIViewMixin):
             if time_period:
                 time_threshold = self.get_time_threshold(time_period)
             else:
-                cutoff_days = 120
+                cutoff_days = 75
                 cutoff_date = timezone.now() - timedelta(days=cutoff_days)
                 time_threshold = cutoff_date
 
@@ -960,7 +972,7 @@ class CombinedTeamDataView(APIView, APIViewMixin):
         
         """
         try:
-            team_anaylsis,status_code  = generate_team_analysis(channel_uid)
+            team_anaylsis,status_code  = generate_team_analysis(channel_uid, force=True)
             return Response(team_anaylsis, status=status_code)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -1141,8 +1153,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 This is Json data = {combined_response}
             """
 
-            session_id = request.GET.get("SessionId", None)
-            payload = {"Text": Prompt_employee_evaluation, "SessionId": session_id, "DomainName": domain_name}
+            payload = {"Text": Prompt_employee_evaluation, "SessionId": str(member_uid), "DomainName": domain_name}
             response = self.send_message(payload,api_key)
             if response.status_code == 200:
                 return Response({"original_response": response.json()}, status=status.HTTP_200_OK)
@@ -1762,7 +1773,8 @@ class EndDaySummary( APIViewMixin, APIView):
             
             user_timezone = profile.timezone if profile.timezone else "UTC"
             today = datetime.now().date()
-            member_data = Member.objects.filter(user = user_id)
+            member_data = Member.objects.filter(user = user_id, network=network)
+            member_id = member_data.values_list("uid", flat=True)
             memeber_datials =MemberSerializer(member_data, many=True).data
             filtered_members = [
                 {
@@ -1780,8 +1792,6 @@ class EndDaySummary( APIViewMixin, APIView):
                 }
                 for member in memeber_datials
             ]
-            member_id = member_data.values_list("uid", flat=True)
-
             task_and_workingtime = ActivityLog.objects.filter(member__in=member_id,created__date = today).order_by("-created")
             start_and_end =ActivityLogSerializer(task_and_workingtime, many=True).data
 
@@ -1812,7 +1822,6 @@ class EndDaySummary( APIViewMixin, APIView):
                 network=network,
                 created__date=today).values('name','total_count','section_count','open_count','total_estimate_time','status','created','start_date','end_date')
             
-            member_id = member_data.values_list("uid", flat=True)
             posts = Post.objects.filter(
                 member__in=member_id,
                 created__date=today,
@@ -1945,7 +1954,7 @@ class EndDaySummary( APIViewMixin, APIView):
 
             3. Task Completion Percentage(To find this start_end_day_and_Working_time and tasks for this data)
             - Calculate the percentage of all tasks (planned and unplanned) completed for the day:
-                \[ Task Completion Percentage = (Completed Tasks ÷ Total Tasks) × 100 \]
+                \[ Task Completion Percentage = (Completed Tasks ÷ Total Tasks) X 100 \]
             - Highlight the number of overdue tasks and their proportion.
             - Example: "You completed 80% of your tasks today. Two tasks remain overdue."
 
@@ -2016,7 +2025,7 @@ class EndDaySummary( APIViewMixin, APIView):
 
             This is following JSON data: {end_day_data}
             """
-            session_id = request.GET.get("SessionId", None) 
+            session_id = str(member_data.values_list("uid", flat=True).first())
             payload = {"Text": Prompt_daily_summary,
                        "SessionId": session_id,
                        "DomainName": domain_name

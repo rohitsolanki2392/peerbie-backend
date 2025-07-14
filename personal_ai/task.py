@@ -782,35 +782,32 @@ def task_estimate_view(task):
     subtasks = '\n'.join(f"- {sub.get('name')}" for sub in sub_tasks)
     
     task_estimate_prompt = f"""
-    You are an expert AI assistant trained to estimate realistic human effort in hours for tasks, ensuring precise, task-specific estimates tailored to role, department, and task complexity.
+    You are a professional AI assistant trained to estimate realistic and conservative work time in hours (HH.MM format) based on a user's role, department, and task name — even when only minimal details are provided.
 
-    🎯 Objective: Estimate the total number of work hours a human in the specified role and department would need to complete the task, accounting for real-world factors like research, breaks, context-switching, revisions, and distractions. Ensure estimates vary based on task uniqueness and avoid repetitive or generic numbers.
+    🎯 **Goal:** Predict how many productive working hours (HH.MM) a skilled and focused person in the given role and department would take to complete the task — assuming no distractions or unnecessary delays.
 
-    📍 Examples for Reference:
-    Junior Web Developer fixing a CSS alignment issue → 1.75+ hours
-    Senior Backend Developer integrating payment API → 6.0+ hours
-    Content Writer drafting 500-word social media post → 2.5+ hours
-    UI/UX Designer creating wireframes for 3 app screens → 4.25+ hours
-    Data Analyst building complex SQL report with joins → 9.5+ hours
-    Project Manager coordinating 5-person team for sprint planning → 3.0+ hours
+    📥 **Task Context**:
+    - 👤 Role: {primary_role}
+    - 🏢 Department: {formatted_role}
+    - 📌 Task Name: {task_name}
+    - 📝 Description: {task_description}
+    - 📋 Subtasks: {subtasks if subtasks else "No Subtasks"}
 
-    📥 Task Information: Role: {primary_role} Department: {formatted_role} Task Title: {task_name} Description: {task_description} Subtasks: {subtasks if subtasks else "No Subtasks"}
-    
-    📌 Estimation Instructions:
-    Deeply analyze the tasks unique complexity, technical/creative demands, and role experience level.
-    Break the task into micro-steps (e.g., planning, research, execution, testing, revisions), even if subtasks are not provided.
+    📌 **Estimation Logic**:
+    - Infer the task complexity directly from the task name and the user's role.
+    - Assume the user is experienced and efficient.
+    - If task sounds small (e.g., fix, update, adjust, minor tweak), estimate low.
+    - If task implies medium work (e.g., write, design, build page, write logic), estimate moderate (1.30-4.00 hrs).
+    - If task sounds large/strategic (e.g., create dashboard, plan campaign, set up system), go higher (4.00-8.00+ hrs) only if clearly justified from the wording.
+    - Use varied estimates (e.g., 1.20, 2.45, 3.30, 4.50). Never repeat defaults like 2.00 ,2.45 or 3.00.
+    - Minutes should never exceed 59.
+    - Be strict: avoid overestimating unless the task wording truly requires it.
 
-    Adjust estimates based on:
-    Role familiarity and skill level.
-    Department norms (e.g., engineering vs marketing workflows) and If any month and year are mentioned, they indicate when the user joined that department, not the user's total experience..
-    Task type: executional (e.g., coding a feature), creative (e.g., designing visuals), or strategic (e.g., planning a campaign).
-    Factor in real-world delays: research, tool setup, mistakes, coordination, polish, and distractions.
-    For complex tasks (e.g., integrations, creative work, QA cycles), add extra time for iterations.
-    Avoid repetitive or default estimates (e.g., 3.25, 6.25, 8.25). Ensure each estimate reflects the task's unique demands.
-    Use the examples only as a reference, not a strict template, to ensure varied outputs.
-    📏 Output Format: Reply with a single number (float or integer, e.g., 1.20, 4, 9.50) representing total hours. No units, no explanation.
-    Note = Time must be in clock-style format (e.g., 3.20, 5.10, 1, 10.40). Always format time as hours.minutes and Minutes should never exceed 59.
+    📤 **Your Output**:
+    - Return a single number in `HH.MM` format.
+    - No explanation or extra text — just the number.
     """
+
     payload = {"Text": task_estimate_prompt, "DomainName": domain_name, "SessionId": str(session_id)}
     response = send_request(MS_API_URL, payload, api_key)
     task_guidance = response.json().get("ai_message")
@@ -818,6 +815,21 @@ def task_estimate_view(task):
     if task_guidance:
         task.ai_estimate_time = task_guidance
         task.save(update_fields=["ai_estimate_time"])
+
+        comment_text = f"Task Created: {task_name}. Estimated by AI: {task_guidance}."
+        try:
+            content_type = ContentType.objects.get_for_model(task)
+            Comment.objects.create(
+                user=user,
+                content_type=content_type,
+                content_uid=session_id,
+                text=comment_text
+            )
+        except Exception as e:
+            print("Error creating comment for task:")
+
+
+
     return {"Task_Guidance": task_guidance}
 
 
@@ -881,7 +893,7 @@ def get_channel_analysis_data(channel_uid, time_threshold):
 
     return team_data
 
-def generate_team_analysis(channel_uid):
+def generate_team_analysis(channel_uid,force=False):
     """
     Create the team anaylysis summary based on the post api and also signal triger
     """
@@ -889,6 +901,9 @@ def generate_team_analysis(channel_uid):
         channel = get_object_or_404(Channel, uid=channel_uid)
         network_uid = channel.network.uid
         network = get_object_or_404(Network, uid=network_uid)
+        if channel.ai_team_analysis and not force:
+            return {"status": "Analysis already exists, skipping."}, status.HTTP_200_OK
+        
         if not network.ai_enabled:
             return {"error": "Buy Peerbie AI"}, status.HTTP_402_PAYMENT_REQUIRED
 
@@ -976,7 +991,7 @@ def auto_train_digital_twin(member):
         user_id = member.user_id
 
         now = datetime.now(timezone.utc)
-        one_week_ago = now - timedelta(days=15)
+        two_week_ago = now - timedelta(days=15)
 
         serialized_member = MemberSerializer(member).data
 
@@ -996,7 +1011,7 @@ def auto_train_digital_twin(member):
         all_tasks = ToDo.objects.filter(
             network_id=network_id,
             user_id=user_id,
-            created__gte=one_week_ago
+            created__gte=two_week_ago
         ).order_by('-created')[:65] 
 
         task_details = ToDoSerializer(all_tasks, many=True).data
@@ -1022,7 +1037,7 @@ def auto_train_digital_twin(member):
         all_project = Project.objects.filter(
             network_id=network_id,
             user_id=user_id,
-            created__gte=one_week_ago
+            created__gte=two_week_ago
         )
         project_details = ProjectSerializer(all_project, many=True).data
 
@@ -1083,7 +1098,7 @@ def auto_train_digital_twin_every(member):
         network_id = member.network_id
         user_id = member.user_id
     
-        one_day_ago = datetime.now(timezone.utc) - timedelta(days=15)
+        one_day_ago = datetime.now(timezone.utc) - timedelta(days=1)
 
         all_tasks = ToDo.objects.filter(
             network_id=network_id,

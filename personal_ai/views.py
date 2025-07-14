@@ -972,7 +972,7 @@ class CombinedTeamDataView(APIView, APIViewMixin):
         
         """
         try:
-            team_anaylsis,status_code  = generate_team_analysis(channel_uid)
+            team_anaylsis,status_code  = generate_team_analysis(channel_uid, force=True)
             return Response(team_anaylsis, status=status_code)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

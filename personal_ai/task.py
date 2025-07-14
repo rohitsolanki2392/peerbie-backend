@@ -893,7 +893,7 @@ def get_channel_analysis_data(channel_uid, time_threshold):
 
     return team_data
 
-def generate_team_analysis(channel_uid):
+def generate_team_analysis(channel_uid,force=False):
     """
     Create the team anaylysis summary based on the post api and also signal triger
     """
@@ -901,6 +901,9 @@ def generate_team_analysis(channel_uid):
         channel = get_object_or_404(Channel, uid=channel_uid)
         network_uid = channel.network.uid
         network = get_object_or_404(Network, uid=network_uid)
+        if channel.ai_team_analysis and not force:
+            return {"status": "Analysis already exists, skipping."}, status.HTTP_200_OK
+        
         if not network.ai_enabled:
             return {"error": "Buy Peerbie AI"}, status.HTTP_402_PAYMENT_REQUIRED
 

@@ -2577,10 +2577,12 @@ class Location(GeoObject, CacheableMixin):
     class Sources(CustomEnum):
         FOURSQUARE = 0
         MANUAL = 1
+        BUCEP = 2
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     created = models.DateTimeField(auto_now_add=True)
     venue_id = models.CharField(max_length=100, null=True, blank=True)
+    bucep_id = models.CharField(max_length=100, null=True, blank=True)
     source = models.IntegerField(default=0, choices=Sources.as_user_friendly())
     # old_category = models.CharField(max_length=50, null=True)
     category = models.ForeignKey(
@@ -2619,6 +2621,7 @@ class Location(GeoObject, CacheableMixin):
             "uid": str(self.uid),
             "created": str(self.created),
             "venue_id": self.venue_id,
+            "bucep_id": self.bucep_id,
             "source": self.source,
             "name": self.name,
             "rating": str(self.rating),

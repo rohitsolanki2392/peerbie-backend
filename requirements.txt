@@ -160,3 +160,5 @@ gunicorn
 gevent
 git+https://github.com/yandex/django_replicated.git
 pyvimeo==1.1.2
+python-Levenshtein==0.27.1
+thefuzz==0.22.1

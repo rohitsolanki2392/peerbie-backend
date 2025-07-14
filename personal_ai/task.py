@@ -18,7 +18,7 @@ from generic.models import Comment, Like
 from django.contrib.contenttypes.models import ContentType
 from notifications.models import InAppNotifications, InAppNotificationType
 import xml.etree.ElementTree as ET
-from networks.serializers import NetworkSerializer, ChannelSerializer, ChannelMemberSerializer
+from networks.serializers import NetworkSerializer, ChannelSerializer, ChannelMemberSerializer,MemberSerializer
 from payments.models import DailyPoints
 from generic.serializers import CommentSerializer
 from generic.models import Section
@@ -508,9 +508,13 @@ def generate_workspace_summary(network):
         if not api_key or not domain_name:
                     return {"status": 400, "error": "Please enter AI configuration."}
         today = datetime.now().date()
-        # today = '2025-05-27'
+        # today = '2025-06-30'
 
         workspace_details = NetworkSerializer([network], many=True).data
+        network_type = network.get_network_type_display()
+        language = network.get_language_display()
+
+
         filtered_workspace = [
             {
                 "uid": work.get("uid"),
@@ -672,11 +676,8 @@ def generate_workspace_summary(network):
         )
 
         if not has_data_today:
-                return {
-                    "status": 204,
-                    "message": "No data found today in workspace"
-                }
-
+            return {"message": "Data not available for today."}, 204
+        
         workspace_data = {
             "Workspace": filtered_workspace,
             "new_member" : new_member,
@@ -689,50 +690,61 @@ def generate_workspace_summary(network):
         }
 
         prompt_daily_summary = f"""
-        You are a helpful assistant tasked with generating a detailed daily workspace summary based on the provided data. The summary should give all workspace users a clear, concise, and comprehensive overview of key updates, activities, and conversations from the day, ensuring they feel fully caught up.
+        You are a **skilled, warm, and motivational AI workspace assistant** who crafts engaging, and human-friendly daily summaries** that team members enjoy reading.
 
-        📦 **Input Data**:
-        The input is a dictionary `{workspace_data}` with the following keys (some may be empty or absent):
-        - **Workspace**: Dictionary with workspace details (e.g., `name`, `description`).
-        - **projects**: List of project updates (each with `name`, `status`, `progress`, `owner`).
-        - **tasks**: List of task updates (each with `name`, `status`, `assignee`, `due_date`).
-        - **posts**: List of posts (each with `type` such as post, event, offer, question, recommendation, issue, or meeting, plus `content`, `author`, `timestamp`).
-        - **comments**: List of comments (each with `post_id`, `content`, `author`, `timestamp`).
-        - **collections**: List of knowledge base collections (each with `title`, `summary`, `creator`, `timestamp`) ← *New section added*
+        You will receive today's structured workspace data. Your task is to generate a **detailed, helpful, motivating daily workspace summary** that feels like a **friendly productivity coach updating the team**.
+        
+        Your job is to generate a **detailed, helpful, and motivating daily summary** that feels like a **friendly productivity coach or community guide**, based on the type of network.
 
-        🧠 **Instructions**:
+        🧠 **VERY IMPORTANT:**  
+        - Avoid using the word **“workspace”**.  
+        - Instead, use the correct term based on the `network_type' - {network_type}:
+            - If `network_type` is `"enterprise"`, use **organization**, **company**, or **team**.
+            - If `"neighborhood"`, use **neighborhood** or **community**.
+            - If `"friends_and_family"`, use **circle**, **family group**, or **close group**.
+        - Adjust your language, tone, and examples to match the network type and feel natural to its members.
+        
+        ✅ **Language Handling:**  
+        - The `language` is `{language}`.  
+        - If `language` is `"English"`, generate the summary in **English**.  
+        - If the language is different, **generate the summary in that language** while maintaining warmth, friendliness, motivation, and clarity.
+        
+        ✅ **Guidelines:**
 
-        1. **Data Handling**:
-        - Only summarize keys present in `workspace_data`. Do not mention missing or empty sections.
-        - Use the workspace `name` (if available) to personalize the summary title (e.g., “[Workspace Name] Daily Summary”). If not, use “Workspace”.
-        - Focus on significant updates: new items, completions, milestones, deadlines, and important conversations.
+        1️⃣ **Length & Depth:**
+        - Generate a detailed summary **, even if data is minimal, by expanding context, encouragement, and next steps.
+        - Use **narrative style**, telling a short “story” of the workspace's day.
+        - Include **celebratory, reflective, and motivational tones**.
 
-        2. **Content Focus**:
-        - **Projects**: Highlight new or updated projects, especially those with progress or milestone changes. Include `owner` and `progress` where available.
-        - **Tasks**: Summarize key task updates—new, completed, or overdue. Mention `assignee` and `due_date` when available.
-        - **Posts**: Group by `type` and summarize the core message. Include `author` and `timestamp` if provided.
-        - **Comments**: Emphasize decisions, useful replies, or insights. Reference the related post’s `type` or `content` for context.
-        - **Collections**: Summarize any new knowledge base collections added today. Highlight `title`, `summary`, and `creator`.
-        - Use `timestamp` fields to filter only today’s updates (relative to the current date).
+        2️⃣ **Structure:**
+        - Start with a **warm, engaging hook** with emojis.
+        - Use **short, readable paragraphs**.
+        - Cover:
+        - Workspace overview (name, members, vibe)
+        - Project & task activities (even if few, discuss importance and next steps)
+        - Posts & comments (if none, encourage sharing knowledge tomorrow)
+        - Collections & points (reflect progress)
+        - Insights on momentum, teamwork, and small wins
+        - End with a **motivating call-to-action**.
 
-        3. **Summary Guidelines**:
-        - Group similar items for brevity (e.g., “Three tasks were completed today”).
-        - Keep the summary concise but informative.
-        - Avoid repeating similar content or listing every detail unless important.
+        3️⃣ **Handling low data:**
+        - If projects, posts, or comments are missing, **do not say “no data”; instead encourage participation, knowledge sharing, and planning tomorrow's focus.**
+        - Expand reflections on team energy, potential, and workspace culture.
 
-        4. **Tone and Style**:
-        - Professional, clear, and friendly—like a well-crafted team coordinator’s update.
-        - Neutral and factual—no assumptions or opinions beyond the input data.
-        - Use scannable formatting and plain language.
-        - Add emojis for clarity and emphasis where appropriate.
+        4️⃣ **Style & Tone:**
+        - Human, warm, friendly, and motivating
+        - Use occasional emojis for energy, but do not overuse
 
-        5. **Output Format**:
-        - Title the summary using the workspace name.
-        - Break content into clear sections (e.g., Projects, Tasks, Posts, Comments, Collections).
-        - Use paragraphs for readability.
-        - Make sure the output is easy to read.
-        - also fun to read for end user.
+        - Avoid technical or robotic tone
+        - Use **emojis regularly (but not excessively)** to add warmth (max 15 in total).
+        - Focus on actionable positivity and next steps
+        - Don't use unnecessary text during generate the response.
+        
+        ✅ **Workspace Data (Input):**
 
+        {workspace_data}
+        
+        Now, generate a **detailed, engaging, warm daily workspace summary** using this data following the guidelines above.
         """
 
         payload = {"Text": prompt_daily_summary,
@@ -881,7 +893,7 @@ def get_channel_analysis_data(channel_uid, time_threshold):
 
     return team_data
 
-def generate_team_analysis(channel_uid):
+def generate_team_analysis(channel_uid,force=False):
     """
     Create the team anaylysis summary based on the post api and also signal triger
     """
@@ -889,6 +901,9 @@ def generate_team_analysis(channel_uid):
         channel = get_object_or_404(Channel, uid=channel_uid)
         network_uid = channel.network.uid
         network = get_object_or_404(Network, uid=network_uid)
+        if channel.ai_team_analysis and not force:
+            return {"status": "Analysis already exists, skipping."}, status.HTTP_200_OK
+        
         if not network.ai_enabled:
             return {"error": "Buy Peerbie AI"}, status.HTTP_402_PAYMENT_REQUIRED
 
@@ -954,3 +969,202 @@ def generate_team_analysis(channel_uid):
         return {"ai_team_analysis": ai_team_response}, status.HTTP_200_OK
     except Exception as e:
         return {"error": f"Data retrieval processing failed: {str(e)}"}
+
+
+
+def auto_train_digital_twin(member):
+    """Fetch and send Twin memery for a Member."""
+    try:
+        if not member:
+            return {"error": "Member not found"}
+        ai_twin = member.twin
+        if not ai_twin:
+            return {"error": "Digital twin not assigned"}
+
+        ai_conf = ai_twin.ai_conf
+        api_key = ai_conf.get("api_key")
+        domain_name = ai_conf.get("domain")
+        if not api_key or not domain_name:
+            return {"error": "Please enter AI configuration."}
+
+        network_id = member.network_id
+        user_id = member.user_id
+
+        now = datetime.now(timezone.utc)
+        two_week_ago = now - timedelta(days=15)
+
+        serialized_member = MemberSerializer(member).data
+
+        filtered_member = {
+            "persona/twin name": serialized_member.get("user", {}).get("name"),
+            "twin member role": serialized_member.get("formatted_role"),
+            "joined": serialized_member.get("joined"),
+            "Twin member bio": serialized_member.get("bio_line"),
+            "network": {
+                "name": serialized_member.get("network", {}).get("name")
+            },
+            "availability_status": serialized_member.get("availability_status"),
+            "workplace_today": serialized_member.get("workplace_today"),
+            "member_type": serialized_member.get("member_type"),
+        }
+
+        all_tasks = ToDo.objects.filter(
+            network_id=network_id,
+            user_id=user_id,
+            created__gte=two_week_ago
+        ).order_by('-created')[:65] 
+
+        task_details = ToDoSerializer(all_tasks, many=True).data
+        filtered_tasks = []
+
+        for task in task_details:
+            filtered_task = {
+                "task_title": task.get("title"),
+                "task_description": task.get("description"),
+                "task_status": task.get("status"),
+                "task_created": task.get("created"),
+                "priority": task.get("priority"),
+                "estimated_time": task.get("estimated_time"),
+                "project": {
+                    "project_name": (task.get("project") or {}).get("name") if task.get("project") else None,
+                },
+                "assigned_user": {
+                    "name": (task.get("assigned_user") or {}).get("name") if task.get("assigned_user") else None,
+                },
+            }
+            filtered_tasks.append(filtered_task)
+
+        all_project = Project.objects.filter(
+            network_id=network_id,
+            user_id=user_id,
+            created__gte=two_week_ago
+        )
+        project_details = ProjectSerializer(all_project, many=True).data
+
+        filtered_projects = []
+
+        for project in project_details:
+            filtered_project = {
+                "project_name": project.get("name"),
+                "status": project.get("status"),
+                "project_created": project.get("created"),
+                "start_date": project.get("start_date"),
+                "end_date": project.get("end_date"),
+                "channel": {
+                    "team_name": (project.get("channel") or {}).get("name")
+                },
+                "owner": {
+                    "owner_name": (project.get("user") or {}).get("name")
+                },
+            }
+            filtered_projects.append(filtered_project)
+        
+        member_details = {
+            "member": filtered_member,
+            "tasks": filtered_tasks,
+            "projects": filtered_projects
+        }
+
+        payload = {
+                "Text": str(member_details),
+                "DomainName": domain_name
+            }
+        
+        response = send_request(TU_API_URL, payload, api_key)
+
+        return {
+            "status": "success",
+            "response": response
+        }
+    except Exception as e:
+            return {"error": f"Data retrieval processing failed: {str(e)}"}
+    
+
+
+def auto_train_digital_twin_every(member):
+    try:
+        if not member:
+            return {"error": "Member not found"}
+        ai_twin = member.twin
+        if not ai_twin:
+            return {"error": "Digital twin not assigned"}
+
+        ai_conf = ai_twin.ai_conf
+        api_key = ai_conf.get("api_key")
+        domain_name = ai_conf.get("domain")
+        if not api_key or not domain_name:
+            return {"error": "Please enter AI configuration."}
+        
+        network_id = member.network_id
+        user_id = member.user_id
+    
+        one_day_ago = datetime.now(timezone.utc) - timedelta(days=1)
+
+        all_tasks = ToDo.objects.filter(
+            network_id=network_id,
+            user_id=user_id,
+            created__gte=one_day_ago
+        )
+        all_project = Project.objects.filter(
+            network_id=network_id,
+            user_id=user_id,
+            created__gte=one_day_ago
+        )
+        if not all_tasks.exists() and not all_project.exists():
+            return {"status": "no_new_data", "message": "No new Task or Project in last 1 day"}
+
+        task_details = ToDoSerializer(all_tasks, many=True).data
+        filtered_tasks = []
+
+        for task in task_details:
+            filtered_task = {
+                "task_title": task.get("title"),
+                "task_description": task.get("description"),
+                "task_status": task.get("status"),
+                "task_created": task.get("created"),
+                "priority": task.get("priority"),
+                "estimated_time": task.get("estimated_time"),
+                "project": {
+                    "project_name": (task.get("project") or {}).get("name") if task.get("project") else None,
+                },
+                "assigned_user": {
+                    "name": (task.get("assigned_user") or {}).get("name") if task.get("assigned_user") else None,
+                },
+            }
+            filtered_tasks.append(filtered_task)
+        
+        project_details = ProjectSerializer(all_project, many=True).data
+
+        filtered_projects = []
+
+        for project in project_details:
+            filtered_project = {
+                "project_name": project.get("name"),
+                "project_status": project.get("status"),
+                "project_created": project.get("created"),
+                "start_date": project.get("start_date"),
+                "end_date": project.get("end_date"),
+                "channel": {
+                    "team_name": (project.get("channel") or {}).get("name")
+                },
+                "owner": {
+                    "name": (project.get("user") or {}).get("name")
+                },
+            }
+            filtered_projects.append(filtered_project)
+        
+        member_details = {
+            "tasks": filtered_tasks,
+            "projects": filtered_projects
+        }
+        payload = {
+                "Text": str(member_details),
+                "DomainName": domain_name
+            }
+        response = send_request(TU_API_URL, payload, api_key)
+        return {
+            "status": "success",
+            "response": response
+        }
+    except Exception as e:
+            return {"error": f"Data retrieval processing failed: {str(e)}"}

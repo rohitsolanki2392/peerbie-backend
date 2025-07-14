@@ -1,5 +1,5 @@
 # Stage 1: Build stage
-FROM python:3.9-slim-buster AS builder
+FROM python:3.9-slim-bullseye AS builder
 
 # Install necessary dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends --fix-missing \
@@ -25,7 +25,7 @@ COPY --chown=user:root . /home/user/
 RUN apt remove --auto-remove git -y
 
 # Stage 2: Final stage
-FROM python:3.9-slim-buster
+FROM python:3.9-slim-bullseye
 
 # Copy only the necessary artifacts from the build stage
 COPY --from=builder /usr/local/lib/python3.9 /usr/local/lib/python3.9

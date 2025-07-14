@@ -159,7 +159,7 @@ class NetworkAdmin(admin.ModelAdmin):
         "coverage",
         Created,
     ]
-    readonly_fields = ["created", "networkcurrentplan"]
+    readonly_fields = ["created", "networkcurrentplan","point"]
     raw_id_fields = [
         "admin",
         "app_logo",
@@ -201,6 +201,7 @@ class NetworkAdmin(admin.ModelAdmin):
                     "sub_category",
                     "reward_trigger",
                     "points_table_privacy",
+                    "language",
                 ]
             },
         ),
@@ -833,6 +834,8 @@ class ChannelAdmin(admin.ModelAdmin):
                     "description",
                     "content_privacy",
                     "custom_privacy",
+                    "ai_team_analysis",
+                    "ai_team_analysis_date"
                 ]
             },
         ),

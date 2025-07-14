@@ -834,6 +834,8 @@ class ChannelAdmin(admin.ModelAdmin):
                     "description",
                     "content_privacy",
                     "custom_privacy",
+                    "ai_team_analysis",
+                    "ai_team_analysis_date"
                 ]
             },
         ),

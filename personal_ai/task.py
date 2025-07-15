@@ -898,9 +898,10 @@ def generate_team_analysis(channel_uid,force=False):
     Create the team anaylysis summary based on the post api and also signal triger
     """
     try:
-        channel = get_object_or_404(Channel, uid=channel_uid)
+        channel = Channel.objects.get(uid=channel_uid)
         network_uid = channel.network.uid
-        network = get_object_or_404(Network, uid=network_uid)
+        network = Network.objects.get(uid=network_uid)
+
         if channel.ai_team_analysis and not force:
             return {"status": "Analysis already exists, skipping."}, status.HTTP_200_OK
         

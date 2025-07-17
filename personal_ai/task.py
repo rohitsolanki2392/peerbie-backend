@@ -914,7 +914,7 @@ def generate_team_analysis(channel_uid,force=False):
         if not api_key or not domain_name:
             return {"error": "Please enter AI configuration."}, status.HTTP_400_BAD_REQUEST
         
-        cutoff_days = 120 
+        cutoff_days = 90 
         cutoff_date = timezone.now() - timedelta(days=cutoff_days)
         time_threshold = cutoff_date
 

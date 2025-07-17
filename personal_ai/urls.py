@@ -33,7 +33,8 @@ from .views import (
     PostSummarizerAPIView,
     TaskGuidanceAPIView,
     LifeCoachAPIView,
-    EnableWorkspaceSummaryAPIView
+    EnableWorkspaceSummaryAPIView,
+    StartDayTaskRecommend
 )
 
 urlpatterns = [
@@ -77,5 +78,6 @@ urlpatterns = [
     path("todo/<todo_uid>/task_guidance/",TaskGuidanceAPIView.as_view(), name = 'task-guidance'),
     path("life_coach/", LifeCoachAPIView.as_view(), name="Comnity-lifecoach"),
     path("members/<str:member_uid>/workspace_summary/",EnableWorkspaceSummaryAPIView.as_view(), name = 'workspace-summary'),
+    path("members/<str:member_uid>/task_recommendation/",StartDayTaskRecommend.as_view(), name = 'start-day-task-recommendation'),
 
 ]

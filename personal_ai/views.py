@@ -632,7 +632,7 @@ class Task_planAPIView(APIView, APIViewMixin):
         - Objective: {objective}
         Output Format:- 
         Task Name: [Improve for clarity and actionability, if needed]
-        Description: [A brief, precise summary explaining the task’s purpose, scope, and expected deliverables.]
+        Description: [A brief, precise summary explaining the task's purpose, scope, and expected deliverables.]
         Critical Subtasks(if applicable):[Limit the number of subtasks to only the most essential steps (typically 2-5) unless absolutely necessary]
         1. [First essential subtask, if required]
         2. [Second essential subtask, if required]
@@ -644,6 +644,7 @@ class Task_planAPIView(APIView, APIViewMixin):
         - If subtasks are needed, include all necessary ones—but do not add any if they are unnecessary.
         - Keep responses structured but avoid unnecessary formatting or extra text.
         - Always use the same field names as mentioned every time.
+        - Please use the same format as mentioned above.
         """
 
         return response_text
@@ -2267,7 +2268,7 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
 
         ---
 
-        Take a deep breath and work on this problem step-by-step.
+        Take a deep breath and work on this problem step-by-step with same formted.
 
         For your reference, I have also sent an output example for reference only. I need the output formatted in this way.
 
@@ -3292,13 +3293,13 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
             }}
             ]
 
-            Note : The output must be in JSON format and should not contain any additional text or explanation like(Please don't wirte this type of line "based on memory...").
+            Note : The output must be in Same JSON format and should not contain any additional text or explanation like(Please don't wirte this type of line "based on memory...").
             Json_data = {member_datas}
             """ 
 
             payload = {"Text": task_recommendation_prompt, "DomainName": domain_name, "SessionId": str(member_uid)}
             response = self.send_message(payload, api_key)
             ai_response = response.json().get("ai_message")
-            return Response({"task_recommented": ai_response}, status=response.status_code)
+            return Response({"task_recommented": json.loads(ai_response)}, status=response.status_code)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

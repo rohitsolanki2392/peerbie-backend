@@ -1,3 +1,4 @@
+import re
 import requests
 import pytz
 import json
@@ -62,6 +63,26 @@ def haversine_distance(lat1, lon1, lat2, lon2):
     return distance
 
 
+def extract_data_from_string(input_string):
+    """
+    Extracts a hexadecimal-like string (e.g., UUID-like) from an XML-like string.
+
+    Args:
+        input_string (str): The input string, potentially containing XML tags.
+
+    Returns:
+        str or None: The extracted hexadecimal string if found, otherwise None.
+    """
+    # This regex looks for a sequence of 32 hexadecimal characters (0-9, a-f, A-F)
+    # It's flexible enough to match UUIDs without hyphens or similar long hex strings.
+    # The pattern is inside a non-capturing group (?:...) followed by a capturing group (...)
+    # to specifically extract the hex string.
+    match = re.search(r'>([0-9a-fA-F]{32})<', input_string)
+    if match:
+        return match.group(1) # group(1) contains the content of the first capturing group
+    return None
+
+
 class Command(BaseCommand):
     help = "Fetches events from bcekmece API and creates Post instances"
 
@@ -70,7 +91,14 @@ class Command(BaseCommand):
         return [cell for cell in data['Cells'] if cell['ColumnName'] == column_name][0]['Value']
 
     def handle(self, *args, **options):
-        url = "https://keos.bcekmece.bel.tr/BELNET/gisapi/query/query?queryname=kr_poi.Sorgusu&sessionid=6149dbc8803940bc8229401a44841762"
+        session_url = f"https://keos.bcekmece.bel.tr/BELNET/LogonService.asmx/Login?username={settings.BC_USERNAME}&password={settings.BC_PASSWORD}"
+        resp = requests.get(session_url)
+        resp.raise_for_status()
+
+        data = resp.text
+        session_id = extract_data_from_string(data)
+
+        url = f"https://keos.bcekmece.bel.tr/BELNET/gisapi/query/query?queryname=kr_poi.Sorgusu&sessionid={session_id}"
         # tz_istanbul = pytz.timezone('Europe/Istanbul')
         network = Network.objects.get(uid="9405571b-8df0-4ea6-80cf-5a4ff294874b")
         user = User.objects.get(username='bucep@bcekmece.bel.tr')
@@ -84,6 +112,7 @@ class Command(BaseCommand):
         for row in data['Rows']:
             bucep_id = self.get_value('kr_poi.objectid', row)
             if Location.objects.filter(bucep_id=bucep_id).exists():
+                print(f"Skipped (exists): {bucep_id}")
                 continue
 
             name = self.get_value('kr_poi.adi', row)

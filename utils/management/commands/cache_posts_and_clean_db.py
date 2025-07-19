@@ -3,8 +3,9 @@ from django.core.management.base import BaseCommand
 from django.core.management import call_command
 
 commands = [
-    "cache_posts", "fetch_bcekmece_events", "fetch_bcekmece_locations", "utils_cleanup_database", 
+    "cache_posts", "fetch_bcekmece_events", "utils_cleanup_database", 
 ]
+#"fetch_bcekmece_locations",
 
 class Command(BaseCommand):
     """Command baseclass."""

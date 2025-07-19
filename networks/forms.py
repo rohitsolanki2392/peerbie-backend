@@ -1454,6 +1454,37 @@ class LocationFormForCron(LocationForm):
     category = forms.CharField(required=False, max_length=50, label="Category")
 
 
+    def save(self):
+        # If there's a previous instance, reuse that
+        if self.instance is not None:
+            location = self.instance
+        else:
+            # Set sensible defaults if this is a newly created location
+            if self.cleaned_data.get("venue_id") and Location.objects.filter(
+                venue_id=self.cleaned_data.get("venue_id")
+            ).exists():
+                print("exists", self.cleaned_data.get("venue_id"), self.cleaned_data.get('name'))
+                location = Location.objects.filter(
+                    venue_id=self.cleaned_data.get("venue_id")
+                ).first()
+            else:
+                location = Location()
+
+        # Save values to the network
+        if self.cleaned_data.get("longitude", None) and self.cleaned_data.get(
+            "latitude", None
+        ):
+            location.point = Point(
+                float(self.cleaned_data["longitude"]),
+                float(self.cleaned_data["latitude"]),
+            )
+
+        self.copy_values(location)
+        self.save_address(location)
+        if self.cleaned_data.get("image"):
+            location.image_urls = [self.cleaned_data.get("image")]
+        return location
+    
 class CheckinForm(forms.Form):
     location = forms.CharField(required=True, max_length=36)
     rating = forms.IntegerField(required=False, initial=0)

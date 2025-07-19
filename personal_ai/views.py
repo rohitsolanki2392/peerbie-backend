@@ -632,7 +632,7 @@ class Task_planAPIView(APIView, APIViewMixin):
         - Objective: {objective}
         Output Format:- 
         Task Name: [Improve for clarity and actionability, if needed]
-        Description: [A brief, precise summary explaining the task’s purpose, scope, and expected deliverables.]
+        Description: [A brief, precise summary explaining the task's purpose, scope, and expected deliverables.]
         Critical Subtasks(if applicable):[Limit the number of subtasks to only the most essential steps (typically 2-5) unless absolutely necessary]
         1. [First essential subtask, if required]
         2. [Second essential subtask, if required]
@@ -644,6 +644,7 @@ class Task_planAPIView(APIView, APIViewMixin):
         - If subtasks are needed, include all necessary ones—but do not add any if they are unnecessary.
         - Keep responses structured but avoid unnecessary formatting or extra text.
         - Always use the same field names as mentioned every time.
+        - Please use the same format as mentioned above.
         """
 
         return response_text
@@ -2267,7 +2268,7 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
 
         ---
 
-        Take a deep breath and work on this problem step-by-step.
+        Take a deep breath and work on this problem step-by-step with same formted.
 
         For your reference, I have also sent an output example for reference only. I need the output formatted in this way.
 
@@ -3154,3 +3155,151 @@ class EnableWorkspaceSummaryAPIView(APIView):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
         
+
+
+class StartDayTaskRecommend(APIView, APIViewMixin):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, member_uid):
+        try:
+            members = get_object_or_404(Member, uid=member_uid)
+            ai_twin = members.twin
+            if not ai_twin:
+                return Response({"error": "Digital twin not assigned"}, status=status.HTTP_400_BAD_REQUEST)
+            ai_conf = ai_twin.ai_conf
+            api_key = ai_conf.get("api_key")
+            domain_name = ai_conf.get("domain")
+            if not api_key or not domain_name:
+                return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
+            
+            today = datetime.now().date()
+            start_date = today - timedelta(days=1)
+            end_date = today    
+            network = members.network
+            user = members.user
+
+            member_details = MemberSerializer(members).data
+            filtered_members = {
+            "availability_status": member_details.get("availability_status"),
+            "joined": member_details.get("joined"),
+            "user": {
+                "first_name": member_details.get("user", {}).get("first_name"),
+                "last_name": member_details.get("user", {}).get("last_name"),
+                "name": member_details.get("user", {}).get("name"),
+            },
+            "network": {
+                "name": member_details.get("network", {}).get("name"),
+            },
+            "user_role": {
+                "user_role": member_details.get("member_role", {}).get("formattedRole"),
+                "primaryRole": member_details.get("member_role", {}).get("primaryRole"),
+                "role_name": member_details.get("member_role", {}).get("role", {}).get("name"),
+                "department": next(
+                    (field.get("valueLabel") for field in member_details.get("member_role", {}).get("fields", [])
+                    if field.get("key") == "department"), None),
+                }
+            }
+
+            task_and_workingtime = ActivityLog.objects.filter(member=members, created__date__range=(start_date, end_date)).order_by("-created")
+            start_and_end = ActivityLogSerializer(task_and_workingtime, many=True).data
+
+            todos = ToDo.objects.filter(
+                user=user,
+                network=network
+            ).filter(
+                Q(created__date__range=(start_date, end_date)) |
+                Q(modified__date__range=(start_date, end_date)) |
+                Q(open_date__date__range=(start_date, end_date)) |
+                Q(closed_date__date__range=(start_date, end_date)) |
+                Q(one_off__date__range=(start_date, end_date))
+            )
+            task_details = ToDoSerializer(todos, many=True).data
+            filtered_tasks = [
+                {
+                    "title": todo.get("title"),
+                    "create_date": todo.get("created"),
+                    "status": todo.get("status"),
+                    "estimated_time": todo.get("estimated_time"),
+                    "closed_date": todo.get("closed_date"),
+                }
+                for todo in task_details
+            ]
+            task_uids = list(todos.values_list("uid", flat=True))
+
+            comments = list(Comment.objects.filter(content_uid__in=task_uids).values("text"))
+                                              
+            member_datas = {
+                "members": filtered_members,
+                "start_end_day_and_Working_time": start_and_end,
+                "tasks": filtered_tasks,
+                "comments": comments
+                }
+            
+            task_recommendation_prompt = f"""
+            You are an intelligent task assistant for daily planning. 
+            Your goal is to analyze the user's past activities and current context to generate a clear, actionable, role-specific Start Day Task Recommendation list for the user.
+
+            Here is how you should approach the recommendation generation:
+
+            1️⃣ **Memory Analysis:**  
+            You have access to the persona memory stack, which includes all tasks the user has worked on in the past. 
+            Consider these past tasks to understand the user's ongoing workflows, priorities, and patterns and also create task based on this present infomations.
+            - If tasks in memory have `status` as "closed", suggest relevant follow-up tasks, testing, or validation.
+            - If tasks are "open" or "assigned", suggest continuing or completing them as priority.
+
+            2️⃣ **Yesterday's Activities and Comments:**  
+            You will receive structured data containing:
+            - Tasks that were created, started, and completed yesterday.
+            - Consider the most recently created tasks and pending tasks from yesterday for recommendations.
+            - Comments made on these tasks, which may indicate pending issues, requested follow-ups, or next steps.
+
+            Use this to check for:
+            - Tasks that require continuation or testing (for example, if a developer closed a task yesterday, check if testing or deployment should follow today).
+            - Any issues mentioned in comments that need resolution.
+
+            3️⃣ **Role-Based Recommendations:**  
+            You will receive the user's role (e.g., Android Developer). Generate tasks that align with the responsibilities and expectations of that role, ensuring the recommendations are relevant and practical.
+
+            4️⃣ **Unreturned Conversations:**  
+            Check comments and conversations from yesterday to see if there are any pending discussions or follow-ups required, and generate a task to close these loops.
+
+            5️⃣ **First-Time in Product (if applicable):**  
+            If the user has no past activity or tasks, generate onboarding and product exploration tasks to help them understand the product and get started effectively.
+
+            **Client Guideline Alignment:**
+            - If the user is new (has no past), generate product exploration and familiarization tasks.
+            - Always consider the user's role in the company while generating tasks.
+            - Check for any unreturned conversations for follow-up.
+            - Consider yesterday's completed tasks and any follow-up required from comments for missed or pending tasks.
+            - Your response **must be only a list of 2-4 unique recommended tasks** in JSON format.
+            - Output must be in **pure JSON format only**, without greetings or explanations.
+
+            **Output Example only your refrence:**
+            [
+            {{
+                "title": "Review unresolved merge request",
+                "description": "Carry-forward: Merge request created yesterday is pending review.",
+                "priority": "p1"
+            }},
+            {{
+                "title": "Fix UI alignment on login screen",
+                "description": "Issue reported yesterday, pending correction.",
+                "priority": "p3"
+            }},
+            {{
+                "title": "Sync with backend team on new API",
+                "description": "Coordination required before continuing integration.",
+                "priority": "p2"
+            }}
+            ]
+
+            Note : The output must be in Same JSON format and should not contain any additional text or explanation like(Please don't wirte this type of line "based on memory...").
+            Json_data = {member_datas}
+            """ 
+
+            payload = {"Text": task_recommendation_prompt, "DomainName": domain_name, "SessionId": str(member_uid)}
+            response = self.send_message(payload, api_key)
+            ai_response = response.json().get("ai_message")
+            return Response({"task_recommented": json.loads(ai_response)}, status=response.status_code)
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

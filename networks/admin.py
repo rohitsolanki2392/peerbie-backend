@@ -37,6 +37,8 @@ from folders.models import Folder
 from geo.models import Timezone, Country, City
 from utils.views.branchio import generate_branch_io_share_url
 from utils.helpers import update_visible_users_with_member_creation
+from django.db import transaction
+from personal_ai.tasks import generate_team_analysis_task
 
 DEFAULT_FROM_EMAIL = getattr(settings, "DEFAULT_FROM_EMAIL")
 logger = logging.getLogger("important")
@@ -668,13 +670,6 @@ class NetworkAdmin(admin.ModelAdmin):
             payload = form.cleaned_data["upload_splash_page"]
             upload = Upload.create_from_file(payload, request.user)
             obj.splash_page = upload
-        
-        previous_ai_enabled = None
-        if obj.pk:
-            try:
-                previous_ai_enabled = Network.objects.get(pk=obj.pk).ai_enabled
-            except Network.DoesNotExist:
-                pass
 
         # if form.cleaned_data.get('upload_info_image', False):
         #     payload = form.cleaned_data['upload_info_image']
@@ -682,12 +677,13 @@ class NetworkAdmin(admin.ModelAdmin):
         #     obj.info_image = upload
         obj.save()
 
-        if previous_ai_enabled is not None and not previous_ai_enabled and obj.ai_enabled:
-            from personal_ai.tasks import generate_team_analysis_task
+        if obj.ai_enabled:
+            def trigger_tasks_after_commit():
+                channels = Channel.objects.filter(network=obj, ai_team_analysis__isnull=True)
+                for channel in channels:
+                    generate_team_analysis_task.delay(channel.uid)
 
-            channels = Channel.objects.filter(network=obj)
-            for channel in channels:
-                generate_team_analysis_task.delay(channel.uid)
+            transaction.on_commit(trigger_tasks_after_commit)
 
     def add_locations(self, obj):
         return mark_safe("<a href='/networks/edit/%s/'>Add Locations</a>" % obj.uid)

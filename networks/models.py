@@ -2246,6 +2246,11 @@ class UserActivityLog(models.Model):
     post = models.ForeignKey("posts.Post", null=True, blank=True, on_delete=models.CASCADE)
     tasks_uids = ArrayField(models.CharField(max_length=50), null=True, blank=True)
 
+    class Meta:
+        indexes = [
+            models.Index(fields=['network', 'user', 'end_time']),
+        ]
+
     @property
     def member(self):
         return Member.objects.filter(user=self.user, network=self.network).first()

@@ -2987,7 +2987,12 @@ class UserStartDayTasks(BaseView):
         if not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
         member = Member.objects.get(user=self.user, network=network)
-        yesterday = (datetime.now() - timedelta(days=1)).date()
+
+        last_end_time = UserActivityLog.objects.filter(
+            network=network,
+            end_time__isnull=False,
+            user=self.user,
+        ).order_by("-end_time")[0].end_time
         tasks_uids = []
         for user_log in UserActivityLog.objects.filter(
             network=network,
@@ -3003,7 +3008,7 @@ class UserStartDayTasks(BaseView):
             network=network, open_date__lte=datetime.now()
         ).filter(Q(assignee=self.user) | Q(assignee__isnull=True))
         queryset = queryset.filter(
-            Q(uid__in=tasks_uids) | Q(closed_date__date__gte=yesterday)
+            Q(uid__in=tasks_uids) | Q(closed_date__gte=last_end_time)
         )
         queryset = queryset.order_by("folder", "status")
         # resp = []

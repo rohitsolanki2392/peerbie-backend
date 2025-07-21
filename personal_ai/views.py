@@ -3162,6 +3162,12 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
 
     def post(self, request, member_uid):
         try:
+
+            title = request.data.get("re_generate_title")
+            description = request.data.get("description")
+            if title and description:
+                return self.regenerate_task(request, member_uid, title, description)
+            
             members = get_object_or_404(Member, uid=member_uid)
             ai_twin = members.twin
             if not ai_twin:
@@ -3303,3 +3309,44 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
             return Response({"task_recommented": json.loads(ai_response)}, status=response.status_code)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+    
+    def regenerate_task(self, request, member_uid, title, description):
+        members = get_object_or_404(Member, uid=member_uid)
+        ai_twin = members.twin
+        if not ai_twin:
+            return Response({"error": "Digital twin not assigned"}, status=status.HTTP_400_BAD_REQUEST)
+
+        ai_conf = ai_twin.ai_conf
+        api_key = ai_conf.get("api_key")
+        domain_name = ai_conf.get("domain")
+        if not api_key or not domain_name:
+            return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
+
+        regen_prompt = f"""
+        You are an intelligent task rewriting assistant.
+
+        The user has rejected the following task suggestion:
+
+        Title: {title}
+        Description: {description}
+
+        Please regenerate a Task which follows the same intent, but has a better title, description and a priority level (p1, p2 or p3) and Also check previous tasks based on the last session conversations.
+
+        Respond in **pure JSON format** like:
+        {{
+          "title": "...",
+          "description": "...",
+          "priority": "..."
+        }}
+        Do NOT include any explanation or extra text.
+        """
+        payload = {
+            "Text": regen_prompt,
+            "DomainName": domain_name,
+            "SessionId": str(member_uid)
+        }
+
+        response = self.send_message(payload, api_key)
+        ai_response = response.json().get("ai_message")
+        return Response({"regenerated_task": json.loads(ai_response)}, status=response.status_code)

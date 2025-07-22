@@ -3350,5 +3350,4 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
 
         response = self.send_message(payload, api_key)
         ai_response = response.json().get("ai_message")
-        return Response({"regenerated_task": json.loads(ai_response)}, status=response.status_code)
-    
+        return Response({"regenerated_task": [json.loads(ai_response)]}, status=response.status_code)

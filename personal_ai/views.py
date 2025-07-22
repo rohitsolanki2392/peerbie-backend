@@ -518,7 +518,7 @@ class Project_planAPIView(APIView, APIViewMixin):
             - There is no limit on the number of tasks per section—include as many as necessary.
             - Also no limition to create the task inside the every sections.
 
-            For Example :
+            For Example and please flow this same exaple format:
 
             Project Plan:
             Project Update Name: Website Redesign Progress
@@ -557,6 +557,7 @@ class Project_planAPIView(APIView, APIViewMixin):
             Uid: 2a719a40-3946-402c-a0a0-723c6fc6c7f4 (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder data if not send not generate any Uid)
 
             Think strategically across all project phases, act decisively in task definition, and deliver a project plan that showcases your exceptional project management and CEO-level planning skills for any project endeavor!
+            **Note:Please don't change the format of the response and always use the same field names as mentioned above.**
             """
         )
         return response_text
@@ -3350,3 +3351,4 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
         response = self.send_message(payload, api_key)
         ai_response = response.json().get("ai_message")
         return Response({"regenerated_task": json.loads(ai_response)}, status=response.status_code)
+    

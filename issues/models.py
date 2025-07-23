@@ -23,7 +23,6 @@ from django.contrib.postgres.search import SearchVector, SearchQuery
 # from django.template.defaultfilters import default
 # from django_model_changes import ChangesMixin
 
-from issues.tasks import call_ai_agent_api
 from utils.cache.utils import cached
 from utils.cache.mixins import CacheableMixin
 from utils.datastructures import CustomEnum, SortedDict
@@ -2864,7 +2863,7 @@ def update_todo_socket(sender, instance, created, raw, **kwargs):
 
     import pika
     from django.conf import settings
-    from networks.models import Member
+    from issues.tasks import call_ai_agent_api
     if not created and (datetime.now() - instance.modified).total_seconds() > 120:
         return
 

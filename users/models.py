@@ -508,6 +508,9 @@ class Profile(models.Model, CacheableMixin):
         on_delete=models.SET_NULL,
     )
 
+    is_ai_agent = models.BooleanField(default=False, help_text=_("Is this user an AI agent?"))
+
+
     # def __str__(self):
     #     return "Profile for: %s" % self.user.username
 

@@ -381,6 +381,18 @@ class Network(GeoObject, CacheableMixin):
         verbose_name="Workspace Language",
         help_text="Language used for the workspace default is English."
     )
+    # For Instagram integration - AI agent functionalities
+    instagram_token = models.TextField(
+        null=True,
+        blank=True,
+        help_text=_("Instagram access token for the wrokespace, used for AI agent functionalities."),
+    )
+
+    instagram_token_expiry = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text=_("Instagram access token expiry date and time."),
+    )
 
     def __str__(self):
         return self.name

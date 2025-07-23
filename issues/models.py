@@ -23,6 +23,7 @@ from django.contrib.postgres.search import SearchVector, SearchQuery
 # from django.template.defaultfilters import default
 # from django_model_changes import ChangesMixin
 
+from issues.tasks import call_ai_agent_api
 from utils.cache.utils import cached
 from utils.cache.mixins import CacheableMixin
 from utils.datastructures import CustomEnum, SortedDict
@@ -2861,7 +2862,7 @@ def update_todo_socket(sender, instance, created, raw, **kwargs):
 
     import pika
     from django.conf import settings
-
+    from networks.models import Member
     if not created and (datetime.now() - instance.modified).total_seconds() > 120:
         return
 
@@ -2889,6 +2890,11 @@ def update_todo_socket(sender, instance, created, raw, **kwargs):
         from utils.webhooks import post_to_albato_web_hook
 
         post_to_albato_web_hook.delay("todo", str(instance.uid))
+
+        if instance.assignee_id:
+            profile = instance.assignee.profile
+            if profile.is_ai_agent:
+                call_ai_agent_api(str(instance.uid))
 
 
 def update_socket_todo_delete(sender, instance, **kwargs):

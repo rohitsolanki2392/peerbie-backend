@@ -1,3 +1,5 @@
+import requests
+
 from datetime import datetime, timedelta
 
 import peerbie.celery as peerbie_celery
@@ -112,3 +114,32 @@ def update_todo_relations(todo_uid, image_saved, attachment_type, member_uid):
             type_slug=ToDo.Status.to_slug(todo.status),
             text="Task status changed to %s" % todo.status_label,
         )
+
+@peerbie_celery.app.task
+def call_ai_agent_api(todo_uid):
+    """Call the agent API using requests module pass the instance description and in header pass x-api-key"""
+
+    API_KEY = settings.AUTH_AGENT_API_KEY
+    todo = ToDo.objects.get(uid=todo_uid)
+    payload = {
+        "topic": todo.description,
+        "title": todo.title,
+        "network_id": str(todo.network_id),
+    }
+
+    headers = {
+        "Content-Type": "application/json",
+        "x-api-key": API_KEY,
+    }
+
+    response = requests.post(
+        f"{settings.AI_AGENT_API_URL}/generate_and_publish_social_post",
+        json=payload,
+        headers=headers,
+    )
+
+    if response.status_code == 200:
+        print(f"Agent API called successfully for ToDo {todo.uid}")
+        data = response.json()
+        if data.get("publishing_status") == "success":
+            print(f"Agent API response: {data}")

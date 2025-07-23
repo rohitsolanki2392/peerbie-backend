@@ -143,3 +143,6 @@ VEMIO_CLIENT_SECRET = os.getenv("VEMIO_CLIENT_SECRET", "")
 
 BC_USERNAME = os.getenv("BC_USERNAME", "")
 BC_PASSWORD = os.getenv("BC_PASSWORD", "")
+
+AUTH_AGENT_API_KEY = os.getenv("AUTH_AGENT_API_KEY","IGAAJKZATkB2ZC1BZAFB6b0JRV0MtM")
+AI_AGENT_API_URL = os.getenv("AI_AGENT_API_URL", "http://peerbie-agent-service/")

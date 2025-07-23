@@ -189,8 +189,9 @@ class ProfileAdmin(admin.ModelAdmin):
         "user_link",
         "city",
         "user_pic",
+        'is_ai_agent'
     )
-    list_filter = ("gender", JoinedDateFilter, SignUpFilter)
+    list_filter = ("gender", JoinedDateFilter, SignUpFilter, 'is_ai_agent')
     raw_id_fields = ["user", "city", "contact", "country", "images"]
     search_fields = ["user__email"]
     inlines = [ImageInline]

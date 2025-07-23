@@ -2071,6 +2071,8 @@ class ToDo(models.Model, CacheableMixin):
                 self.custom_privacy = self.folder.custom_privacy
             if not self.content_privacy:
                 self.content_privacy = self.folder.content_privacy
+        if not self.assignee:
+            self.assignee = self.user
         self.save_visible_users()
         super(ToDo, self).save(*args, **kwargs)
         if not self.from_time:

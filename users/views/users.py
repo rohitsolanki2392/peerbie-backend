@@ -43,6 +43,7 @@ from generic.models import ValidationError
 from geo.geo_utils import get_country
 from geo.models import City, Country
 from users.serializers import (
+    AgentProfileSerializer,
     ProfileSerializer,
     ContactInformationSerializer,
     AuthTokenObtainPairSerializer,
@@ -1665,3 +1666,16 @@ class SocialAppSignupView(BaseView):
             {"error": "Error in processing the request"},
             status=status.HTTP_400_BAD_REQUEST,
         )
+    
+
+class AIAgentsListView(BaseView):
+    """
+    API to get the list of AI agents available in the system.
+    """
+
+    serializer_class = AgentProfileSerializer
+
+    def get(self, request, format=None):
+        """Get the list of  user types defined in the system."""
+        queryset = Profile.objects.filter(is_ai_agent=True)
+        return self.paginate(queryset)

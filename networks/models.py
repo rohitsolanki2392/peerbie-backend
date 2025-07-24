@@ -394,6 +394,11 @@ class Network(GeoObject, CacheableMixin):
         help_text=_("Instagram access token expiry date and time."),
     )
 
+    is_agent_enabled = models.BooleanField(
+        default=False,
+        help_text=_("Indicates if AI agent functionalities are enabled for the workspace."),
+    )
+
     def __str__(self):
         return self.name
 
@@ -1031,6 +1036,19 @@ class Network(GeoObject, CacheableMixin):
     def digital_twin_left(self):
         return DigitalTwin.objects.filter(network=self, member__isnull=True).count()
     
+    def get_instagram_access_token(self):
+        """
+        Get the Instagram access token for the user in the context of the member.
+        """
+        return self.instagram_token if self.instagram_token else None
+    
+
+    def get_instagram_user_id(self):
+        """
+        Get the Instagram access token for the user in the context of the member.
+        """
+        return "17841407762419627" # dummy page id we need to replace it with actual page id
+    
 
 class MemberQueryset(gismodels.QuerySet):
     def annotate_for_user(self, user):
@@ -1107,6 +1125,7 @@ class MemberQueryset(gismodels.QuerySet):
                 ]
             ),
         )
+    
 
 
 class Member(models.Model, CacheableMixin):

@@ -31,12 +31,12 @@ from api.exceptions import ErrorPermissions, ErrorBadRequest
 from geo.models import City
 from notifications.models import InAppNotifications, InAppNotificationType
 from posts.models import Post, PostAttachment
-from network_settings.models import Role, MemberRole, SubscriptionTemplate
+from network_settings.models import NetworkRole, Role, MemberRole, SubscriptionTemplate
 from generic.models import Invite, Flag
 from relationships.models import RelationshipStatus, Relationship
 from folders.models import Folder
 from issues.models import Customer, Issue, ToDo
-from users.serializers import ActivityLogSerializer
+from users.serializers import ActivityLogSerializer, AgentProfileSerializer
 from users.models import ActivityLog
 
 from ..models import (
@@ -1716,3 +1716,75 @@ class ZapMembersListView(BaseView):
         if member:
             data = MemberListSerializer(member, network=network).data
         return Response({"eventType": "Start Day", "object": data, "network": network_uid}, status=status.HTTP_201_CREATED)
+
+
+class AddAgentMemberView(BaseView):
+    """
+    Allows network admin to add an AI agent as a member of the network.
+    """
+
+    serializer_class = MemberSerializer
+
+    def post(self, request, network_uid):
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+
+        network = get_object_or_404(Network, uid=network_uid)
+        
+        if (not self.user.id == network.admin_id) and not (
+            self.member and self.member.type == Member.Types.Admin.value
+        ):
+            raise ErrorPermissions()
+
+        data = self.data.copy()
+        agent_user = User.objects.filter(
+            profile__is_ai_agent=True, profile__agent_type=data.get("agent_type"), profile__uid=data.get("username")
+        ).first()
+
+        if not agent_user:
+            raise ErrorBadRequest(_("AI agent user not found."))
+        
+        if Member.objects.filter(user=agent_user, network=network).exists():
+            raise ErrorBadRequest(_("This AI agent is already a member of the network."))
+        
+        member = Member(user=agent_user, network=network, state=Member.States.Active.value)
+        if NetworkRole.objects.filter(
+            network=network,
+            role__network_type=network.network_type,
+            role__default_role=True,
+        ).exists():
+            role = (
+                NetworkRole.objects.filter(
+                    network=network,
+                    role__network_type=network.network_type,
+                    role__default_role=True,
+                )
+                .first()
+                .role
+            )
+            member_role = MemberRole(role=role, content=member)
+            member_role.save()
+            member.member_role = member_role
+
+            member.save()
+
+            data = {
+                "department": self.data.get("department","59825ed8-74c1-44ed-ae63-d800fa959ca9"),
+                "start": datetime.now().year,
+                "title": self.data.get("title", "Social Media Content Writer"),
+                "manager": self.data.get("manager","0d7d7fe5-ef7b-4fb9-842f-79cd90c2b002"),
+                "role": self.data.get("role","employee"),
+                "network": network_uid,
+            }
+            member = update_role_details(member, role, data)
+            member.formatted_role = role.summarized_for_user(
+                member.user, member
+            )["formattedRole"]
+        member.save()
+        member.delete_from_cache()
+        network.delete_from_cache()
+
+        serializer = MemberSerializer(
+            instance=member, network=network, user=agent_user
+        )
+        return Response(serializer.data, status=status.HTTP_201_CREATED)

@@ -365,6 +365,19 @@ class Profile(models.Model, CacheableMixin):
         @classmethod
         def as_choices(cls):
             return tuple((i.name, i.value) for i in cls)
+        
+
+    class AIAgentTypes(CustomEnum):
+        """Fields to store the ai agent type."""
+
+        SOCIAL_MEDIA_AGENT = "social_media_agent"  
+        SALES_DEMO_AGENT = "sales_demo_agent"  
+        MARKETING_AGENT = "marketing_agent"  
+
+        @classmethod
+        def as_choices(cls):
+            return tuple((i.name, i.value) for i in cls)
+        
 
     uid = models.UUIDField(unique=True, default=uuid.uuid4, editable=False)
 
@@ -509,6 +522,13 @@ class Profile(models.Model, CacheableMixin):
     )
 
     is_ai_agent = models.BooleanField(default=False, help_text=_("Is this user an AI agent?"))
+    agent_type = models.CharField(
+        max_length=100,
+        blank=True,
+        choices=AIAgentTypes.as_user_friendly(),
+        default="",
+        help_text=_("Type of AI agent"),
+    )
 
 
     # def __str__(self):

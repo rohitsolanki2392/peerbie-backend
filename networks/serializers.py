@@ -99,7 +99,8 @@ class NetworkSerializer(BaseModelSerializer):
             "company_size": obj.company_size,
             "knowledge_base": obj.llm_collection.uid if obj.llm_collection else None,
             "twin_count": obj.digital_twin_total_count,
-            "twin_left": obj.digital_twin_left
+            "twin_left": obj.digital_twin_left,
+            "is_agent_enabled": obj.is_agent_enabled,
         }
         return data
 
@@ -255,7 +256,7 @@ class MemberListSerializer(BaseModelSerializer):
             "knowledge_base": obj.plm_collection.uid if obj.plm_collection else None,
             "twin": obj.twin_id,
             "ai_comment": obj.ai_comment,
-            "workspace_summary": obj.workspace_summary
+            "workspace_summary": obj.workspace_summary,
         }
 
     def get_role_slug(self, obj):

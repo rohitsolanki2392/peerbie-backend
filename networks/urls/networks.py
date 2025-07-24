@@ -42,6 +42,7 @@ from ..views.members import (
     ActivityLogListView,
     MemberPointListView,
     ZapMembersListView,
+    AddAgentMemberView
 )
 
 # from offers.views.offers import OfferForNetworkListView
@@ -543,5 +544,10 @@ urlpatterns = [
         "<uuid:network_uid>/members/<member_uid>/unassign-twin/",
         UnAssignDigitalTwin.as_view(),
         name="unassign-twin",
+    ),
+    path(
+        "<uuid:network_uid>/add-agent/",
+        AddAgentMemberView.as_view(),
+        name="network-add-agent",
     ),
 ]

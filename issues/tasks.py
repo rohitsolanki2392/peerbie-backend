@@ -125,15 +125,16 @@ def call_ai_agent_api(todo_uid):
         "topic": todo.description,
         "title": todo.title,
         "network_id": str(todo.network_id),
+        "instagram_access_token": todo.network.get_instagram_access_token(),
+        "instagram_page_id": todo.network.get_instagram_user_id(),
     }
-
     headers = {
         "Content-Type": "application/json",
         "x-api-key": API_KEY,
     }
 
     response = requests.post(
-        f"{settings.AI_AGENT_API_URL}/generate_and_publish_social_post",
+        f"{settings.AI_AGENT_API_URL}generate_and_publish_social_post",
         json=payload,
         headers=headers,
     )
@@ -143,3 +144,7 @@ def call_ai_agent_api(todo_uid):
         data = response.json()
         if data.get("publishing_status") == "success":
             print(f"Agent API response: {data}")
+            todo.status = 4
+            todo.save()
+    else:
+        print(f"Agent API response error: {response.text}")

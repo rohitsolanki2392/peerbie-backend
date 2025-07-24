@@ -285,6 +285,7 @@ class NetworkAdmin(admin.ModelAdmin):
                     # "app_url",
                     "ai_conf",
                     "ai_enabled",
+                    "is_agent_enabled"
                 ]
             },
         ),

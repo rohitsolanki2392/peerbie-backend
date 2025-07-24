@@ -309,6 +309,7 @@ class UserSerializer(BaseModelSerializer):
             "userId": obj.id,
             "name": obj.profile.get_full_name,
             "email": obj.email,
+            "is_ai_agent": obj.profile.is_ai_agent
             # 'resource_uri': obj.profile.get_api_uri()
         }
 
@@ -339,3 +340,42 @@ class ActivityLogSerializer(BaseModelSerializer):
                 for task in obj.todos
             ],
         }
+    
+
+class AgentProfileSerializer(BaseModelSerializer):
+    """Serializer of Device data, entered when a device first registered."""
+
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+        return data
+    
+    @cached(timeout=1800)
+    def _simplified(self, obj):
+        data = {
+            "id": obj.id,
+            "name": obj.get_full_name,
+            "username": obj.user.profile.uid,
+            "user_id": obj.user_id,
+            "date_joined": obj.user.date_joined,
+            "images": self.get_images(obj),
+            "first_name": obj.user.first_name,
+            "last_name": obj.user.last_name,
+            "email": obj.user.email,
+            "gender": obj.gender,
+            "availability_status": obj.availability_status,
+            "timezone": obj.timezone,
+            "language":self.get_language(obj),
+            "agent_type": obj.agent_type,
+        }
+        return data
+    
+    def get_images(self, obj):
+        return [UploadSerializer(obj.images.all()[0]).data] if obj.images.exists() else None
+
+    def get_language(self, obj):
+        if obj.language:
+            return {
+                "lcid": obj.language.lcid,
+                "name": obj.language.name,
+            }
+        return None

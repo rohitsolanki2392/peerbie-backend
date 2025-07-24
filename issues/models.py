@@ -2863,7 +2863,7 @@ def update_todo_socket(sender, instance, created, raw, **kwargs):
 
     import pika
     from django.conf import settings
-    from issues.tasks import call_ai_agent_api
+
     if not created and (datetime.now() - instance.modified).total_seconds() > 120:
         return
 
@@ -2885,17 +2885,11 @@ def update_todo_socket(sender, instance, created, raw, **kwargs):
     channel.basic_publish(exchange="", routing_key="socketio-queue", body=body)
 
     connection.close()
-
     update_todo_report_and_counts(sender, instance, **kwargs)
     if created:
         from utils.webhooks import post_to_albato_web_hook
 
         post_to_albato_web_hook.delay("todo", str(instance.uid))
-
-        if instance.assignee_id:
-            profile = instance.assignee.profile
-            if profile.is_ai_agent:
-                call_ai_agent_api(str(instance.uid))
 
 
 def update_socket_todo_delete(sender, instance, **kwargs):

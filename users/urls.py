@@ -10,6 +10,7 @@ from users.views.users import (
     UserContentMuteDetailView,
     UserMuteDetailView,
     UnsubscribeView,
+    AIAgentsListView
 )
 from generic.views.shares import ShareForUserListView, ShareDetailView
 
@@ -272,4 +273,5 @@ urlpatterns = [
         SocialAppSignupView.as_view(),
         name="register-by-token",
     ),
+    path("get-agents/", AIAgentsListView.as_view(), name="get-agents"),
 ]

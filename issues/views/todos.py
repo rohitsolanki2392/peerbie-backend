@@ -17,6 +17,7 @@ from django.db.models import DateField, F, Value, Q
 from dateutil.relativedelta import relativedelta
 from django.db.models.aggregates import Count
 from rest_framework.permissions import AllowAny
+from django.db.models.signals import post_save
 
 # from decimal import Decimal
 
@@ -45,7 +46,7 @@ from api.views import BaseView
 
 from posts.models import Post
 from generic.models import Reminder, Section, SectionAttachments
-from ..models import ToDo, Attachment, Project, Customer, Issue
+from ..models import ToDo, Attachment, Project, Customer, Issue, update_todo_socket
 from ..forms import ToDoForm
 from ..serializers import ToDoSerializer
 
@@ -62,7 +63,7 @@ from hashtags.models import HashTag
 from utils.views.branchio import generate_branch_io_share_url
 from users.models import Profile
 from utils.helpers import validate_assign_reward
-from issues.tasks import update_todo_relations, send_project_update
+from issues.tasks import call_ai_agent_api, update_todo_relations, send_project_update
 from manageable_apps.models import TableItem
 
 loger = logging.getLogger("todo")
@@ -1425,6 +1426,7 @@ class ToDoForUserListView(ToDoListView):
                     todo.type = ToDo.Types.SUB_TASK.value
                 todo.form_data = form_assigned_users
                 todo.saved_from = "issues/views/todos/ln:1599"
+                # disconnect todo post_save signal
                 todo.save()
                 image_saved = False
                 if data.get("images", None):
@@ -1562,6 +1564,11 @@ class ToDoForUserListView(ToDoListView):
                     network.plan_quotas = {}
                 network.plan_quotas["number_of_todos"] = ToDo.all_objects.filter(network=network).count()
                 network.save()
+
+                if todo.assignee_id:
+                    profile = todo.assignee.profile
+                    if profile.is_ai_agent:
+                        call_ai_agent_api(str(todo.uid))
                 return Response(response, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)

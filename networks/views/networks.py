@@ -3723,8 +3723,8 @@ class NetworkPointsTableView(BaseView):
 
         raise ErrorBadRequest(_("memberUid is not found"))
 
-
-class UserDailyMessageListView(BaseView):
+from personal_ai.views import APIViewMixin
+class UserDailyMessageListView(BaseView,APIViewMixin):
     def get(self, request, network_uid, username):
         """:\nThis endpoints returns daily messages based on user activities. \
             Parameters: time=8|14|17|19 \
@@ -3912,11 +3912,14 @@ class UserDailyMessageListView(BaseView):
                 message = _("Good Morning %(user)s! Forgot to start your day?") % {
                     "user": profile.get_full_name
                 }
+                slug = "forgot-start-day"
+                message1= self.ai_magical_message(message,slug,member)
+
                 body = {
                     "type": "custom-message",
-                    "message": message,
+                    "message": message1,
                     "message2": "",
-                    "slug": "forgot-start-day",
+                    "slug": slug,
                 }
             elif not start_day and not todays_open_tasks:
                 # - No start day... no tasks
@@ -3924,11 +3927,13 @@ class UserDailyMessageListView(BaseView):
                 message = _("Good Morning %(user)s! Add some tasks?") % {
                     "user": profile.get_full_name
                 }
+                slug = "create-todo-tasks"
+                message1= self.ai_magical_message(message,slug,member)                
                 body = {
                     "type": "custom-message",
-                    "message": message,
+                    "message": message1,
                     "message2": "",
-                    "slug": "create-todo-tasks",
+                    "slug": slug,
                 }
             elif start_day and todays_open_tasks:
                 # - tasks, start day taken...
@@ -3936,6 +3941,8 @@ class UserDailyMessageListView(BaseView):
                 message = _("Good Morning %(user)s! Great start :-)") % {
                     "user": profile.get_full_name
                 }
+                slug = "start-day-done"
+                message1= self.ai_magical_message(message,slug,member)
                 if todays_open_tasks:
                     message2 = _("%(user)s, you have %(count)s tasks today") % {
                         "user": profile.get_full_name,
@@ -3945,7 +3952,7 @@ class UserDailyMessageListView(BaseView):
                     message2 = ""
                 body = {
                     "type": "custom-message",
-                    "message": message,
+                    "message": message1,
                     "message2": message2,
                     "slug": "start-day-done",
                 }
@@ -3960,9 +3967,11 @@ class UserDailyMessageListView(BaseView):
                     message = _(
                         "Good Afternoon %(user)s! Forgot to complete tasks?"
                     ) % {"user": profile.get_full_name}
+                    slug = "pending-tasks-complete"
+                    message1= self.ai_magical_message(message,slug,member)
                     body = {
                         "type": "custom-message",
-                        "message": message,
+                        "message": message1,
                         "message2": "",
                         "slug": "pending-tasks-complete",
                     }
@@ -3971,6 +3980,9 @@ class UserDailyMessageListView(BaseView):
                     message = _("Good Afternoon %(user)s! Going great so far!") % {
                         "user": profile.get_full_name
                     }
+                    slug = "tasks-completed"
+                    message1= self.ai_magical_message(message,slug,member)
+                    
                     if todays_open_tasks:
                         message2 = _("%(user)s, you have %(count)s tasks today") % {
                             "user": profile.get_full_name,
@@ -3980,7 +3992,7 @@ class UserDailyMessageListView(BaseView):
                         message2 = ""
                     body = {
                         "type": "custom-message",
-                        "message": message,
+                        "message": message1,
                         "message2": message2,
                         "slug": "tasks-completed",
                     }
@@ -3994,9 +4006,11 @@ class UserDailyMessageListView(BaseView):
                     message = _("Good Evening %(user)s! Forgot to End Day?") % {
                         "user": profile.get_full_name
                     }
+                    slug = "forgot-end-day"
+                    message1= self.ai_magical_message(message,slug,member)
                     body = {
                         "type": "custom-message",
-                        "message": message,
+                        "message": message1,
                         "message2": "",
                         "slug": "forgot-end-day",
                     }
@@ -4005,9 +4019,11 @@ class UserDailyMessageListView(BaseView):
                     message = _("Good Evening %(user)s! Forgot to complete tasks?") % {
                         "user": profile.get_full_name
                     }
+                    slug = "pending-tasks-complete"
+                    message1= self.ai_magical_message(message,slug,member)
                     body = {
                         "type": "custom-message",
-                        "message": message,
+                        "message": message1,
                         "message2": "",
                         "slug": "pending-tasks-complete",
                     }
@@ -4017,9 +4033,11 @@ class UserDailyMessageListView(BaseView):
                     message = _("Good Evening %(user)s! Great Job!") % {
                         "user": profile.get_full_name
                     }
+                    slug = "congrats-end-day"
+                    message1= self.ai_magical_message(message,slug,member)
                     body = {
                         "type": "custom-message",
-                        "message": message,
+                        "message": message1,
                         "message2": "",
                         "slug": "congrats-end-day",
                     }
@@ -4028,9 +4046,11 @@ class UserDailyMessageListView(BaseView):
                     message = _("Good Evening %(user)s! Forgot to complete tasks?") % {
                         "user": profile.get_full_name
                     }
+                    slug = "pending-tasks-complete"
+                    message1= self.ai_magical_message(message,slug,member)
                     body = {
                         "type": "custom-message",
-                        "message": message,
+                        "message": message1,
                         "message2": "",
                         "slug": "pending-tasks-complete",
                     }
@@ -4051,15 +4071,18 @@ class UserDailyMessageListView(BaseView):
                 "user": profile.get_full_name,
                 "task": queryset.count(),
             }
+
             if queryset.count() == 1:
                 slug = "single-upcoming-tasks"
                 task_uid = queryset.first().uid
             else:
                 slug = "multiple-upcoming-tasks"
                 task_uid = None
+            
+            message1= self.ai_magical_message(message,slug,member)
             body = {
                 "type": "custom-message",
-                "message": message,
+                "message": message1,
                 "task_uid": task_uid,
                 "message2": "",
                 "slug": slug,
@@ -4099,9 +4122,10 @@ class UserDailyMessageListView(BaseView):
                     ).count()
                 }
                 slug = "schedule-meeting"
+                message1= self.ai_magical_message(message,slug,member)
                 body = {
                     "type": "custom-message",
-                    "message": message,
+                    "message": message1,
                     "userId": user.id,
                     "task_uid": None,
                     "message2": message2,
@@ -4138,9 +4162,11 @@ class UserDailyMessageListView(BaseView):
                     ).count()
                 }
                 slug = "take-a-break"
+                message1= self.ai_magical_message(message,slug,member)
+
                 body = {
                     "type": "custom-message",
-                    "message": message,
+                    "message": message1,
                     "message2": message2,
                     "slug": slug,
                     "video_url": [
@@ -4184,9 +4210,11 @@ class UserDailyMessageListView(BaseView):
                     ).count()
                 }
                 slug = "burn-out"
+                message1= self.ai_magical_message(message,slug,member)
+
                 body = {
                     "type": "custom-message",
-                    "message": message,
+                    "message": message1,
                     "message2": message2,
                     "slug": slug,
                 }
@@ -4201,7 +4229,7 @@ class UserDailyMessageListView(BaseView):
             ).exists():
                 message = _(
                     "You can set your daily focus time up to 2 hours per day. Your notifications will be silenced during that time frame!"
-                )
+                ) 
                 message2 = _(
                     "Good job! You have %(tasks)s remaining tasks for today."
                 ) % {
@@ -4217,9 +4245,11 @@ class UserDailyMessageListView(BaseView):
                     ).count()
                 }
                 slug = "focus-time"
+                message1= self.ai_magical_message(message,slug,member)
+
                 body = {
                     "type": "custom-message",
-                    "message": message,
+                    "message": message1,
                     "message2": message2,
                     "userId": user.id,
                     "task_uid": None,
@@ -4247,7 +4277,9 @@ class UserDailyMessageListView(BaseView):
                     )
 
                     slug = "no-meeting"
-                    body = {"type": "custom-message", "message": message, "slug": slug}
+                    message1= self.ai_magical_message(message,slug,member)
+
+                    body = {"type": "custom-message", "message": message1, "slug": slug}
                     return JsonResponse({"data": body}, status=200)
 
         if UserActivityLog.objects.filter(
@@ -4270,9 +4302,11 @@ class UserDailyMessageListView(BaseView):
             }
 
             slug = "meditation"
+            message1= self.ai_magical_message(message,slug,member)
+
             body = {
                 "type": "custom-message",
-                "message": message,
+                "message": message1,
                 "message2": message2,
                 "userId": user.id,
                 "task_uid": None,
@@ -4314,21 +4348,66 @@ class UserDailyMessageListView(BaseView):
                     "Your team is working hard today. %(user)s worked already more than 10 hours. Would you like to praise them? "
                 ) % {"user": users_list}
                 slug = "praise"
-                body = {"type": "custom-message", "message": message, "slug": slug}
+                message1= self.ai_magical_message(message,slug,member)
+                body = {"type": "custom-message", "message": message1, "slug": slug}
                 return JsonResponse({"data": body}, status=200)
         if not body:
             message = _("%(user)s, you have %(count)s tasks today") % {
                 "user": profile.get_full_name,
                 "count": todays_open_tasks,
             }
+            slug = "forgot-start-day"
+            message1= self.ai_magical_message(message,slug,member)
             body = {
                 "type": "custom-message",
-                "message": message,
+                "message": message1,
                 "slug": "forgot-start-day",
             }
             return JsonResponse({"data": body}, status=200)
+        
+
+    def ai_magical_message(self, message, slug, member):
+
+        if member.daily_slug == slug:
+            return member.daily_message
+
+        prompt = f"""
+        You are a warm, intelligent assistant generating a **short (1-2 lines), beautiful, and motivating message** for the user's home page.
+
+        You will receive:
+        - Previous message (if any) to continue the emotional tone and context.
+        - A `{slug}` indicating the message context, e.g., "Complete Pending Tasks", "Morning Boost", "End of Day".
+
+        Your goals:
+        1️⃣ Create a **friendly, harmless, magical message** that:
+        - Motivates the user to take positive action.
+        - Can include a simple, clean joke or an uplifting note.
+        - Feels like a warm nudge, not pressure.
+        2️⃣ Keep it **strictly within 1-2 short lines only**.
+        3️⃣ Use **positive, encouraging, and aesthetic language**.
+        4️⃣ If a previous message is provided, align with its tone while adding freshness.
+        5️⃣ Avoid negative words or harsh tones.
+
+        Input:
+        Previous message: "{message}"
+        Slug: "{slug}"
+
+        Output:
+        Return only the **final 1-2 line message**, ready to display on the user's home page, without any additional explanation.
+        """
 
 
+        PEERBIE_AI_API_KEY = settings.PEEBIE_AI_API_KEY
+        payload = {"Text": prompt, "DomainName": "peerbieinfo36-personal"}
+        response = self.send_message(payload, PEERBIE_AI_API_KEY)
+        daily_messages = response.json().get("ai_message")
+
+        member.daily_messages = "daily_messages"
+        member.daily_slug = "slug"
+        member.save(update_fields=["daily_messages", "slug"]) 
+        
+        return daily_messages
+        
 class ExternalAPIView(BaseView):
     permission_classes = (AllowAny,)
 

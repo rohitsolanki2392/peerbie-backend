@@ -1219,6 +1219,9 @@ class Member(models.Model, CacheableMixin):
     ai_comment = models.BooleanField(default=False)
     workspace_summary = models.BooleanField(default=False)
 
+    daily_messages = models.TextField(null=True, blank=True)
+    daily_slug= models.CharField(max_length=100, null=True, blank=True)
+
     @property
     def my_relations(self):
         return {"flagged": getattr(self, "rel_flagged", None)}

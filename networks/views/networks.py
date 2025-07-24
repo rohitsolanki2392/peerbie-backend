@@ -106,6 +106,7 @@ from payments.serializers import (
 from ..tasks import send_new_network_mail
 from users.forms import PeerPasswordResetForm
 from users.models import Profile
+from personal_ai.views import APIViewMixin
 
 CONFIGURATIONS = settings.CONFIGURATIONS
 api_key = getattr(settings, "GOOGLE_API_KEY")
@@ -3723,9 +3724,8 @@ class NetworkPointsTableView(BaseView):
 
         raise ErrorBadRequest(_("memberUid is not found"))
 
-from personal_ai.views import APIViewMixin
 class UserDailyMessageListView(BaseView,APIViewMixin):
-    def get(self, request, network_uid, username):
+    def post(self, request, network_uid, username):
         """:\nThis endpoints returns daily messages based on user activities. \
             Parameters: time=8|14|17|19 \
             If time parameter is send, along with the url
@@ -4364,12 +4364,11 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                 "slug": "forgot-start-day",
             }
             return JsonResponse({"data": body}, status=200)
-        
-
+    
     def ai_magical_message(self, message, slug, member):
 
         if member.daily_slug == slug:
-            return member.daily_message
+            return member.daily_messages
 
         prompt = f"""
         You are a warm, intelligent assistant generating a **short (1-2 lines), beautiful, and motivating message** for the user's home page.
@@ -4383,6 +4382,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
         - Motivates the user to take positive action.
         - Can include a simple, clean joke or an uplifting note.
         - Feels like a warm nudge, not pressure.
+        - Response based on slug and previous message.
         2️⃣ Keep it **strictly within 1-2 short lines only**.
         3️⃣ Use **positive, encouraging, and aesthetic language**.
         4️⃣ If a previous message is provided, align with its tone while adding freshness.
@@ -4399,12 +4399,13 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
 
         PEERBIE_AI_API_KEY = settings.PEEBIE_AI_API_KEY
         payload = {"Text": prompt, "DomainName": "peerbieinfo36-personal"}
+
         response = self.send_message(payload, PEERBIE_AI_API_KEY)
         daily_messages = response.json().get("ai_message")
 
-        member.daily_messages = "daily_messages"
-        member.daily_slug = "slug"
-        member.save(update_fields=["daily_messages", "slug"]) 
+        member.daily_messages = daily_messages
+        member.daily_slug = slug
+        member.save(update_fields=["daily_messages", "daily_slug"]) 
         
         return daily_messages
         

@@ -1568,7 +1568,7 @@ class ToDoForUserListView(ToDoListView):
                 if todo.assignee_id:
                     profile = todo.assignee.profile
                     if profile.is_ai_agent:
-                        call_ai_agent_api(str(todo.uid))
+                        call_ai_agent_api.delay(str(todo.uid))
                 return Response(response, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)

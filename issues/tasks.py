@@ -144,7 +144,7 @@ def call_ai_agent_api(todo_uid):
         data = response.json()
         if data.get("publishing_status") == "success":
             print(f"Agent API response: {data}")
-            todo.status = 4
+            todo.status = 3
             todo.save()
     else:
         print(f"Agent API response error: {response.text}")

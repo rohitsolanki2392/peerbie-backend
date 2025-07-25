@@ -1748,6 +1748,7 @@ class AddAgentMemberView(BaseView):
             raise ErrorBadRequest(_("This AI agent is already a member of the network."))
         
         member = Member(user=agent_user, network=network, state=Member.States.Active.value)
+
         if NetworkRole.objects.filter(
             network=network,
             role__network_type=network.network_type,
@@ -1769,7 +1770,7 @@ class AddAgentMemberView(BaseView):
             member.save()
 
             data = {
-                "department": self.data.get("department","59825ed8-74c1-44ed-ae63-d800fa959ca9"),
+                "department": self.data.get("department","69f66ae0-350c-408f-a5cd-6a3a01a4ff32"),
                 "start": datetime.now().year,
                 "title": self.data.get("title", "Social Media Content Writer"),
                 "manager": self.data.get("manager","0d7d7fe5-ef7b-4fb9-842f-79cd90c2b002"),
@@ -1780,6 +1781,7 @@ class AddAgentMemberView(BaseView):
             member.formatted_role = role.summarized_for_user(
                 member.user, member
             )["formattedRole"]
+        member.workplace_today = "Office"
         member.save()
         member.delete_from_cache()
         network.delete_from_cache()

@@ -4374,7 +4374,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
         You are a warm, intelligent assistant generating a **short (1-2 lines), beautiful, and motivating message** for the user's home page.
 
         You will receive:
-        - Previous message (if any) to continue the emotional tone and context.
+        - Message (if any) to continue the emotional tone and context.
         - A `{slug}` indicating the message context, e.g., "Complete Pending Tasks", "Morning Boost", "End of Day".
 
         Your goals:
@@ -4384,16 +4384,18 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
         - Feels like a warm nudge, not pressure.
         - Response based on slug and previous message.
         2️⃣ Keep it **strictly within 1-2 short lines only**.
-        3️⃣ Use **positive, encouraging, and aesthetic language**.
+        3️⃣ Use **fresh, varied wording** every time — avoid repetition across calls.
         4️⃣ If a previous message is provided, align with its tone while adding freshness.
         5️⃣ Avoid negative words or harsh tones.
 
         Input:
-        Previous message: "{message}"
+        Message: "{message}"
         Slug: "{slug}"
 
         Output:
         Return only the **final 1-2 line message**, ready to display on the user's home page, without any additional explanation.
+
+        Note: Always generate a **positive, motivational, and unique** message each time.
         """
 
 

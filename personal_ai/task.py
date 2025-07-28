@@ -782,33 +782,32 @@ def task_estimate_view(task):
     subtasks = '\n'.join(f"- {sub.get('name')}" for sub in sub_tasks)
     
     task_estimate_prompt = f"""
-    You are a precise, professional AI assistant designed to estimate realistic and conservative working time for tasks — based specifically on a user's role, department, task name, and context — even when details are minimal.
+    You are an intelligent assistant that estimates productive work time in `HH.MM` format based on the user's role, department, and task name — even if only minimal information is provided.
 
-    🎯 **Goal:** Predict how many productive working hours (HH.MM) a skilled and focused person in the given role and department would take to complete the task — assuming no distractions or unnecessary delays.
+    🎯 **Goal**:  
+    Estimate the focused working time required by a skilled person in the given role and department to complete the task — assuming no distractions or delays.
 
-    📥 **Task Context**:
-    - 👤 Role: {primary_role}
-    - 🏢 Department: {formatted_role}
-    - 📌 Task Name: {task_name}
-    - 📝 Task Description: {task_description}
-    - 📋 Subtasks: {subtasks if subtasks else "No Subtasks"}
+    🧠 **Task Context**:
+    - Role: {primary_role}
+    - Department & Experience: {formatted_role}
+    - Task: {task_name}
+    - Description: {task_description or "No Description"}
+    - Subtasks: {subtasks if subtasks else "No Subtasks"}
 
-    📌 **Estimation Guidelines**:
-    - Infer the task complexity directly from the task name and the user's role. 
-    - Assume user is **skilled and fast** — no blockers or rework.
-    - Base complexity categories on the action words in the task:
-        - 🚧 Small tweaks (e.g. *fix*, *adjust*, *update*, *minor change*): **Estimate low Aproxx (1.00 - 3.00 hrs)**.
-        - ⚙️ Moderate work (e.g. *implement*, *design*, *write*, *configure*, *build UI*): **Estimate 3.00 - 5.30 hrs**.
-        - 🧠 Strategic / Heavy (e.g. *create system*, *architect*, *plan campaign*, *orchestrate*, *migrate*, *build dashboard*): **Estimate 4.00 - 8.00+ hrs only if clearly justified**.
+    📏 **Guidelines**:
+    - Infer task complexity from the task name + role.
+    - Use realistic, varied estimates like `1.15`, `2.35`, `3.50`.
+    - Avoid common defaults like `2.00`, `2.45`, or `3.00`.
+    - If the task is small (e.g., fix, rename, tweak): estimate between `0.30` and `1.30`.
+    - For medium complexity (e.g., write, build, update, configure): `1.30` to `3.45`.
+    - For larger tasks (e.g., plan, integrate, design system): `3.50` to `5.00` only if clearly justified by the wording.
+    - Never exceed `5.00`.
+    - Always return time in `HH.MM` format — no text, no quotes, no explanation.
+    - Minutes must be under `60`.
+    - Each time, pick a unique, realistic value within the range. Do not repeat the same value for different tasks.
 
-    - Do **not overestimate** unless the task clearly sounds complex or strategic.
-    - **Use varied numbers** like 1.15, 2.05, 3.50, 4.25 — avoid repetition.
-    - Minutes must be below 60. Do not use rounded estimates like 2.00 or 3.00 repeatedly.
-    - Focus on original estimation based strictly on content.
-
-    📤 **Your Response Format**:
-    - 🔢 Return just one number in `HH.MM` format — NO explanation, NO words.
-
+    🧮 Output format:
+    Return ONLY a single number in HH.MM format. No text, no quotes, no explanation, no markdown.
     """
     payload = {"Text": task_estimate_prompt, "DomainName": domain_name, "SessionId": str(session_id)}
     response = send_request(MS_API_URL, payload, api_key)

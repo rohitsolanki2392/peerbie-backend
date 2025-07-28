@@ -3913,7 +3913,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                     "user": profile.get_full_name
                 }
                 slug = "forgot-start-day"
-                message1= self.ai_magical_message(message,slug,member,message2)
+                message1= self.ai_magical_message(message,slug,member)
 
                 body = {
                     "type": "custom-message",
@@ -3928,7 +3928,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                     "user": profile.get_full_name
                 }
                 slug = "create-todo-tasks"
-                message1= self.ai_magical_message(message,slug,member,message2)                
+                message1= self.ai_magical_message(message,slug,member)                
                 body = {
                     "type": "custom-message",
                     "message": message1,
@@ -3968,7 +3968,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                         "Good Afternoon %(user)s! Forgot to complete tasks?"
                     ) % {"user": profile.get_full_name}
                     slug = "pending-tasks-complete"
-                    message1= self.ai_magical_message(message,slug,member,message2)
+                    message1= self.ai_magical_message(message,slug,member)
                     body = {
                         "type": "custom-message",
                         "message": message1,
@@ -3989,7 +3989,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                         }
                     else:
                         message2 = ""
-                    message1= self.ai_magical_message(message,slug,member,message2)
+                    message1= self.ai_magical_message(message,slug,member)
                     body = {
                         "type": "custom-message",
                         "message": message1,
@@ -4007,7 +4007,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                         "user": profile.get_full_name
                     }
                     slug = "forgot-end-day"
-                    message1= self.ai_magical_message(message,slug,member,message2)
+                    message1= self.ai_magical_message(message,slug,member)
                     body = {
                         "type": "custom-message",
                         "message": message1,
@@ -4020,7 +4020,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                         "user": profile.get_full_name
                     }
                     slug = "pending-tasks-complete"
-                    message1= self.ai_magical_message(message,slug,member,message2)
+                    message1= self.ai_magical_message(message,slug,member)
                     body = {
                         "type": "custom-message",
                         "message": message1,
@@ -4034,7 +4034,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                         "user": profile.get_full_name
                     }
                     slug = "congrats-end-day"
-                    message1= self.ai_magical_message(message,slug,member,message2)
+                    message1= self.ai_magical_message(message,slug,member)
                     body = {
                         "type": "custom-message",
                         "message": message1,
@@ -4047,7 +4047,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                         "user": profile.get_full_name
                     }
                     slug = "pending-tasks-complete"
-                    message1= self.ai_magical_message(message,slug,member,message2)
+                    message1= self.ai_magical_message(message,slug,member)
                     body = {
                         "type": "custom-message",
                         "message": message1,
@@ -4079,7 +4079,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                 slug = "multiple-upcoming-tasks"
                 task_uid = None
             
-            message1= self.ai_magical_message(message,slug,member,message2)
+            message1= self.ai_magical_message(message,slug,member)
             body = {
                 "type": "custom-message",
                 "message": message1,
@@ -4277,7 +4277,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                     )
 
                     slug = "no-meeting"
-                    message1= self.ai_magical_message(message,slug,member,message2)
+                    message1= self.ai_magical_message(message,slug,member)
 
                     body = {"type": "custom-message", "message": message1, "slug": slug}
                     return JsonResponse({"data": body}, status=200)
@@ -4348,7 +4348,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                     "Your team is working hard today. %(user)s worked already more than 10 hours. Would you like to praise them? "
                 ) % {"user": users_list}
                 slug = "praise"
-                message1= self.ai_magical_message(message,slug,member,message2)
+                message1= self.ai_magical_message(message,slug,member)
                 body = {"type": "custom-message", "message": message1, "slug": slug}
                 return JsonResponse({"data": body}, status=200)
         if not body:
@@ -4357,7 +4357,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                 "count": todays_open_tasks,
             }
             slug = "forgot-start-day"
-            message1= self.ai_magical_message(message,slug,member,message2)
+            message1= self.ai_magical_message(message,slug,member)
             body = {
                 "type": "custom-message",
                 "message": message1,
@@ -4417,9 +4417,11 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
         Output:
         Return only the **final line** in the exact format: "Message | CTA" — no other text, explanation, or formatting.
 
-        Be positive. Be creative. Be helpful. Be magical.
+        ✨ Be positive. Be creative. Be helpful. Be magical.
 
-        Note: Generate a different message based on the input message.
+        🔄 Note: For each given input message in the prompt, generate a completely new, creative, and different message every time.
+        The generated message must not be a reworded, copied, or closely similar version of the input.
+        Instead, it should capture the essence or intent of the original message while expressing it in a fresh, unique, and engaging way.
         """
 
         PEERBIE_AI_API_KEY = settings.PEEBIE_AI_API_KEY

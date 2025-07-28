@@ -782,30 +782,32 @@ def task_estimate_view(task):
     subtasks = '\n'.join(f"- {sub.get('name')}" for sub in sub_tasks)
     
     task_estimate_prompt = f"""
-    You are a professional AI assistant trained to estimate realistic and conservative work time in hours (HH.MM format) based on a user's role, department, and task name — even when only minimal details are provided.
+    You are an intelligent assistant that estimates productive work time in `HH.MM` format based on the user's role, department, and task name — even if only minimal information is provided.
 
-    🎯 **Goal:** Predict how many productive working hours (HH.MM) a skilled and focused person in the given role and department would take to complete the task — assuming no distractions or unnecessary delays.
+    🎯 **Goal**:  
+    Estimate the focused working time required by a skilled person in the given role and department to complete the task — assuming no distractions or delays.
 
-    📥 **Task Context**:
-    - 👤 Role: {primary_role}
-    - 🏢 Department: {formatted_role}
-    - 📌 Task Name: {task_name}
-    - 📝 Description: {task_description}
-    - 📋 Subtasks: {subtasks if subtasks else "No Subtasks"}
+    🧠 **Task Context**:
+    - Role: {primary_role}
+    - Department & Experience: {formatted_role}
+    - Task: {task_name}
+    - Description: {task_description or "No Description"}
+    - Subtasks: {subtasks if subtasks else "No Subtasks"}
 
-    📌 **Estimation Logic**:
-    - Infer the task complexity directly from the task name and the user's role.
-    - Assume the user is experienced and efficient.
-    - If task sounds small (e.g., fix, update, adjust, minor tweak), estimate low.
-    - If task implies medium work (e.g., write, design, build page, write logic), estimate moderate (1.30-4.00 hrs).
-    - If task sounds large/strategic (e.g., create dashboard, plan campaign, set up system), go higher (4.00-8.00+ hrs) only if clearly justified from the wording.
-    - Use varied estimates (e.g., 1.20, 2.45, 3.30, 4.50). Never repeat defaults like 2.00 ,2.45 or 3.00.
-    - Minutes should never exceed 59.
-    - Be strict: avoid overestimating unless the task wording truly requires it.
+    📏 **Guidelines**:
+    - Infer task complexity from the task name + role.
+    - Use realistic, varied estimates like `1.15`, `2.35`, `3.50`.
+    - Avoid common defaults like `2.00`, `2.45`, or `3.00`.
+    - If the task is small (e.g., fix, rename, tweak): estimate between `0.30` and `1.30`.
+    - For medium complexity (e.g., write, build, update, configure): `1.30` to `3.45`.
+    - For larger tasks (e.g., plan, integrate, design system): `3.50` to `5.00` only if clearly justified by the wording.
+    - Never exceed `5.00`.
+    - Always return time in `HH.MM` format — no text, no quotes, no explanation.
+    - Minutes must be under `60`.
+    - Each time, pick a unique, realistic value within the range. Do not repeat the same value for different tasks.
 
-    📤 **Your Output**:
-    - Return a single number in `HH.MM` format.
-    - No explanation or extra text — just the number.
+    🧮 Output format:
+    Return ONLY a single number in HH.MM format. No text, no quotes, no explanation, no markdown.
     """
 
     payload = {"Text": task_estimate_prompt, "DomainName": domain_name, "SessionId": str(session_id)}

@@ -2,6 +2,7 @@ import json
 import requests
 import pymongo
 from bson import ObjectId
+import pytz
 
 from django.conf import settings
 from rest_framework.views import APIView
@@ -397,6 +398,7 @@ class Project_planAPIView(APIView, APIViewMixin):
             if not api_key or not domain_name:
                 return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
+            session_id = payload.get("SessionId")
             payload["DomainName"] = domain_name
             current_date = datetime.now().strftime("%Y-%m-%d")
             if "Re_generate_name" in payload:
@@ -414,6 +416,7 @@ class Project_planAPIView(APIView, APIViewMixin):
             else:
                 response_text = self.create_project_request_text(payload, current_date)
                 payload["Text"] = response_text
+                payload["SessionId"] = session_id
                 response = self.send_message(payload, api_key)
 
             return Response(
@@ -518,7 +521,7 @@ class Project_planAPIView(APIView, APIViewMixin):
             - There is no limit on the number of tasks per section—include as many as necessary.
             - Also no limition to create the task inside the every sections.
 
-            For Example and please flow this same exaple format:
+            For Example, and please follow this same example format exactly as shown below:
 
             Project Plan:
             Project Update Name: Website Redesign Progress
@@ -557,7 +560,10 @@ class Project_planAPIView(APIView, APIViewMixin):
             Uid: 2a719a40-3946-402c-a0a0-723c6fc6c7f4 (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder data if not send not generate any Uid)
 
             Think strategically across all project phases, act decisively in task definition, and deliver a project plan that showcases your exceptional project management and CEO-level planning skills for any project endeavor!
-            **Note:Please don't change the format of the response and always use the same field names as mentioned above.**
+            Always include the line 'Tasks \n:' under each `Section Name` without exception.
+            
+            Note: Please don't change the format of the response and always use the same field names as mentioned above. 
+                This instruction is of **high priority** and must be strictly followed in all responses.
             """
         )
         return response_text
@@ -3351,3 +3357,66 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
         response = self.send_message(payload, api_key)
         ai_response = response.json().get("ai_message")
         return Response({"regenerated_task": [json.loads(ai_response)]}, status=response.status_code)
+
+
+class TaskConflictCheckView(APIView):
+    def get(self, request, username_uid):
+        due_time_str = request.GET.get("due_day_time")
+        if not due_time_str:
+            return Response({"error": "Missing due_day_time"}, status=400)
+
+        profile = Profile.objects.filter(uid=username_uid).first()
+        if not profile:
+            return Response({"error": "Invalid username_uid"}, status=400)
+
+        user = profile.user
+        user_timezone = profile.timezone or "UTC"
+
+        try:
+            try:
+                due_time = datetime.strptime(due_time_str, "%Y-%m-%d %H:%M")
+                is_date_only = False
+            except ValueError:
+                due_time = datetime.strptime(due_time_str, "%Y-%m-%d")
+                is_date_only = True
+
+            tz = pytz.timezone(user_timezone)
+            due_time = tz.localize(due_time)
+        except Exception:
+            return Response({"error": "Invalid datetime format"}, status=400)
+
+        if is_date_only:
+            start_day = due_time.replace(hour=0, minute=0, second=0, microsecond=0)
+            end_day = due_time.replace(hour=23, minute=59, second=59, microsecond=999999)
+
+            day_tasks = ToDo.objects.filter(
+                user=user,
+                one_off__range=(start_day, end_day)
+            )
+
+            if day_tasks.count() >= 3:
+                return Response({
+                "conflict": True,
+                "type": "day",
+                "title": "Busy Day Warning",
+                "message": f"You already have {day_tasks.count()} tasks on this day. Consider assigning this task to another day."
+                })
+
+        else:
+            start_time = due_time - timedelta(minutes=15)
+            end_time = due_time + timedelta(minutes=15)
+
+            time_conflict = ToDo.objects.filter(
+                user=user,
+                one_off__range=(start_time, end_time)
+            ).exists()
+
+            if time_conflict:
+                return Response({
+                    "conflict": True,
+                    "type": "time",
+                    "title": "Looks Like a Conflict",
+                    "message": "You already have something at this time. Try rescheduling to avoid conflict."
+                })
+
+        return Response({"conflict": False}, status=200)

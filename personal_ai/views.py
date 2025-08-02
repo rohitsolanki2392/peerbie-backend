@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from django.shortcuts import get_object_or_404
+from django.conf import settings
 from issues.models import Project, ToDo
 from generic.models import Section
 from issues.serializers import ProjectSerializer, ToDoSerializer
@@ -53,7 +54,8 @@ from manageable_apps.serializers import (
     AppSerializer,
 )
 from .serializers import PeerbieAiAssistantSerializer,MyTwinConversationSerializer,BucepAiAssistantSerializer
-from django.conf import settings
+from peerbie.authentication import SignedTokenAuthentication, CustomTokenAuthentication
+
 
 PEERBIE_AI_API_KEY = settings.PEEBIE_AI_API_KEY
 MM_API_URL = settings.MM_API_URL
@@ -168,6 +170,8 @@ class MemoryAPIView(APIView, APIViewMixin):
 
 class MessageAPIView(APIView, APIViewMixin):
     permission_classes = (IsAuthenticated,)
+    authentication_classes = (CustomTokenAuthentication, SignedTokenAuthentication)
+
 
     def post(self, request, member_uid):
         """

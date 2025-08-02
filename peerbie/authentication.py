@@ -1,44 +1,10 @@
-# from collections import OrderedDict
 
-# from rest_framework.authentication import BaseAuthentication
-
+import jwt
 from oauth2_provider.oauth2_backends import get_oauthlib_core
 
-
-# class OAuth2Authentication(BaseAuthentication):
-#     """
-#     OAuth 2 authentication backend using `django-oauth-toolkit`
-#     """
-
-#     www_authenticate_realm = "api"
-
-#     def authenticate(self, request):
-#         """
-#         Returns two-tuple of (user, token) if authentication succeeds,
-#         or None otherwise.
-#         """
-#         oauthlib_core = get_oauthlib_core()
-#         valid, r = oauthlib_core.verify_request(request, scopes=[])
-#         if valid:
-#             return r.user, r.access_token
-#         request.oauth2_error = getattr(r, "oauth2_error", {})
-#         return None
-
-#     def authenticate_header(self, request):
-#         """
-#         Bearer is the only finalized type currently
-#         """
-#         www_authenticate_attributes = OrderedDict(
-#             [
-#                 ("realm", self.www_authenticate_realm),
-#             ]
-#         )
-#         oauth2_error = getattr(request, "oauth2_error", {})
-#         www_authenticate_attributes.update(oauth2_error)
-#         return "Bearer {attributes}".format(
-#             attributes=self._dict_to_string(www_authenticate_attributes),
-#         )
-# ==================
+from django.core.signing import Signer, BadSignature
+from rest_framework.exceptions import AuthenticationFailed
+from django.contrib.auth.models import User
 from django.contrib.auth import get_user_model
 from django.utils.translation import gettext_lazy as _
 from rest_framework import HTTP_HEADER_ENCODING, authentication
@@ -194,3 +160,41 @@ class CustomTokenAuthentication(authentication.BaseAuthentication):
 
         token = jwt.encode(jwt_payload, self.signing_key, algorithm=self.algorithm)
         return token
+    
+
+
+class SignedTokenAuthentication(authentication.BaseAuthentication):
+    """
+    Used for system user authentication
+    # GENERATE
+    from django.core.signing import TimestampSigner
+    signer = TimestampSigner()
+    token = signer.sign("system")
+    print("Your signed token:", token)
+
+    # VALIDATE (on the API server)
+    try:
+        data = signer.unsign(token, max_age=315360000)  # 10 years
+        if data == "system":
+            print("Authenticated")
+    except Exception as e:
+        print("Failed:", e)
+    """
+    def authenticate(self, request):
+        auth = request.headers.get("Authorization", "")
+        if not auth.startswith("SIGNED "):
+            return None
+
+        signed_value = auth[len("SIGNED "):]
+        signer = Signer()
+        try:
+            value = signer.unsign(signed_value)
+            if value != "system":
+                raise AuthenticationFailed("Invalid system token")
+            user = User.objects.get(username="system")
+            return (user, None)
+        except BadSignature:
+            raise AuthenticationFailed("Invalid system token")
+
+
+

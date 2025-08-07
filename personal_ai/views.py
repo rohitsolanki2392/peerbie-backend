@@ -3374,7 +3374,6 @@ class TaskConflictCheckView(APIView):
             return Response({"error": "Invalid username_uid"}, status=400)
 
         user = profile.user
-        user_timezone = profile.timezone or "UTC"
 
         try:
             try:
@@ -3383,9 +3382,6 @@ class TaskConflictCheckView(APIView):
             except ValueError:
                 due_time = datetime.strptime(due_time_str, "%Y-%m-%d")
                 is_date_only = True
-
-            tz = pytz.timezone(user_timezone)
-            due_time = tz.localize(due_time)
         except Exception:
             return Response({"error": "Invalid datetime format"}, status=400)
 
@@ -3407,12 +3403,12 @@ class TaskConflictCheckView(APIView):
                 })
 
         else:
-            start_time = due_time - timedelta(minutes=15)
-            end_time = due_time + timedelta(minutes=15)
+            start_time = due_time - timedelta(minutes=5)
+            end_time = due_time + timedelta(minutes=5)
 
             time_conflict = ToDo.objects.filter(
                 user=user,
-                one_off__range=(start_time, end_time)
+                start_time__range=(start_time, end_time)
             ).exists()
 
             if time_conflict:

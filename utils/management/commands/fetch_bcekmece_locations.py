@@ -101,7 +101,7 @@ class Command(BaseCommand):
         page_count = 1000
         start_index = 0
         for _ in range(15):
-            url = f"https://keos.bcekmece.bel.tr/BELNET/gisapi/query/query?queryname=kr_poi.Sorgusu&sessionid={session_id}&startReadIndex={start_index}&pageCount={page_count}"
+            url = f"https://keos.bcekmece.bel.tr/BELNET/gisapi/query/query?queryname=kr_poi.Sorgusu&sessionid={session_id}&startReadIndex={start_index}&pageCount={page_count}&applyPagination=true"
             start_index = start_index + page_count
             
             network = Network.objects.get(uid="9405571b-8df0-4ea6-80cf-5a4ff294874b")

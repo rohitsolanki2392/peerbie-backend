@@ -155,12 +155,15 @@ class Command(BaseCommand):
                         venue_state = venue['venue']['location'].get('state')
                         venue_country = venue['venue']['location']['country']
                         venue_postal_code = venue['venue']['location'].get('postalCode')
-                        venue_category = venue['venue']['categories'][0]['name']
-                        venue_category_id = venue['venue']['categories'][0]['id']
-                        print(f"Max Matching Location (Score: {max_score}): ", name, venue_name, venue_category_id, venue_cross_street or venue_address, venue_category)
-                        category = LocationCategory.objects.filter(category_id=venue_category_id).first()
-                        if not category:
-                            category = LocationCategory.objects.create(name=venue_category, category_id=venue_category_id)
+                        try:
+                            venue_category = venue['venue']['categories'][0]['name']
+                            venue_category_id = venue['venue']['categories'][0]['id']
+                            print(f"Max Matching Location (Score: {max_score}): ", name, venue_name, venue_category_id, venue_cross_street or venue_address, venue_category)
+                            category = LocationCategory.objects.filter(category_id=venue_category_id).first()
+                            if not category:
+                                category = LocationCategory.objects.create(name=venue_category, category_id=venue_category_id)
+                        except:
+                            category = None
 
                         location_data.update({
                             "venue_id": venue_id,

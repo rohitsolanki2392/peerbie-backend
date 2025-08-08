@@ -172,9 +172,12 @@ class Command(BaseCommand):
                             "state": venue_state,
                             "country": venue_country,
                             "postal_code": venue_postal_code,
-                            "category": str(category.category_id) if category else None,
                             "cross_street": venue_cross_street, 
                         })
+
+                        if category:
+                            location_data['category'] = str(category.category_id)
+                            
                 form = LocationFormForCron(location_data)
                 if form.is_valid():
                     location = form.save()

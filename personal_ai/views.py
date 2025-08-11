@@ -2926,6 +2926,8 @@ import uuid
 from django.utils.safestring import mark_safe
 from django.template.loader import get_template
 from django.core.mail import EmailMessage, get_connection
+import re
+from urllib.parse import urlparse
 
 class LifeCoachAPIView(APIView,APIViewMixin):
 
@@ -2936,99 +2938,115 @@ class LifeCoachAPIView(APIView,APIViewMixin):
             tell_us_about_yourself = request.data.get("user_about")
             goal = request.data.get("goal")
             time_frame = request.data.get("timeframe")
+            facebook_link = request.data.get("facebook_link")
+
             API_KEY = "_e7uWA0YiQJGCcidDV_n1YHT-g8OkMOc"
             DOMAIN_NAME = "infocomnity1554-vdwqcfo"
             
             if not email:
                 return Response({"error": "Email is required."}, status=status.HTTP_400_BAD_REQUEST)
+            
             if email:
                 username = email.split("@")[0]
 
             normalized_email = email.strip().lower()
             session_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, normalized_email))
 
-            if linkedln:
-                memory_check_payload = {
-                    "Text": username,
-                    "DomainName": DOMAIN_NAME
-                }
-                memory_response = self.send_request(GD_API_URL, memory_check_payload, API_KEY)
-                memory_data = memory_response.json() if memory_response.status_code == 200 else []
 
-                if not memory_data:
-                    payload = {
-                        "Url": linkedln,
-                        "Title": username,
-                        "DomainName": DOMAIN_NAME
-                    }
-                    self.send_request(UU_API_URL, payload, API_KEY)
+            linkedin_username = None
+            linkedin_data = None
+
+            if linkedln:  
+                linkedin_username = linkedln.strip().rstrip('/').split('/')[-1]
+
+                if not re.match(r'^[a-zA-Z0-9-]+$', linkedin_username):
+                    return Response({"error": "Invalid LinkedIn profile URL."}, status=status.HTTP_400_BAD_REQUEST)
+
+                linkedin_data = self.get_clean_linkedin_profile(linkedin_username)
+                if linkedin_data:
+                    print("Profile Data:", linkedin_data)
+                else:
+                    print("Failed to fetch profile")
+            else:
+                print("No LinkedIn link provided - skipping profile fetch.")
+
                 
+            facebook_data = None
+            if facebook_link:
+                facebook_data = self.get_clean_facebook_profile(facebook_link)
+                print("Facebook Data:", facebook_data)
+
             life_coach_project_prompt = f"""
             Please create a structured life coaching plan based on the following user inputs and personal memory stack (persona):
+
             - Timeframe: {time_frame}
-            - LinkedIn: {linkedln}
+            - LinkedIn Data: {linkedin_data}
+            - Facebook Data: {facebook_data}
             - About the User: {tell_us_about_yourself}
             - Goal: {goal}
             - Email (used for naming the user): {email}
 
-            You are a world-class life coach and strategist. Your job is to help the user (referred to by their email or provided name) achieve their personal and professional goals through clear, actionable steps. 
-            You must access the AI memory system(Based on title) to retrieve the user's persona—including their psychological profile, interests, skills, and preferences. 
-            This memory-based personalization is mandatory and must inform all decisions.
+            You are a world-class life coach and strategist. Your job is to help the user (referred to by their email or provided name) achieve their personal and professional goals through clear, actionable steps.
 
-            🔥 **Start the output with EXACTLY ONE introductory paragraph** that must meet these criteria:
-            - Tone: Friendly, warm, clear, and motivating — like a great coach giving a focused pep talk.
-            - Length: Medium-sized (4-6 sentences), neither too short nor too long.
+            You must access the AI memory system (based on title) to retrieve the user's persona - including their psychological profile, interests, skills, and preferences. This memory-based personalization is mandatory and must inform all decisions.
+
+            🔥 Introductory Paragraph Rules (Most Important):
+            - Tone: Friendly, warm, clear, and motivating - like a great coach giving a focused pep talk.
+            - Length: Medium-sized (8-10 sentences), neither too short nor too long.
             - Content:
-                - Make the user feel seen and supported based on their input and memory.
-                - Highlight the transformation they're about to start.
+                - Make the user feel seen and supported based on their input data.
+                - Highlight the transformation they are about to start.
                 - Clearly reflect the user's goal and background.
-                - Sound inspiring, full of clarity, and slightly joyful.
-                - Use light emojis to keep the tone fun and encouraging (1-3 max).
-                - NEVER mention memory or AI in the paragraph. Speak **directly to the user** in natural, human tone.
+                - Sound inspiring, clear, and slightly joyful.
+                - Use light emojis to keep the tone fun and encouraging.
+            - NEVER mention "memory", "AI", or system processes in the paragraph.
+            - Speak directly to the user in a natural, human tone.
 
-            📌 IMPORTANT:
-            - STRICTLY follow this structure.
-            - The *output structure must NEVER break*.
-            - Always follow the format below.
-            - Do not include an "Assignee" field in any part of the output.
-            - Every task must have a due date.
-            - Never generate or guess any Uid.
-            - Always use the memory stack data based on the title/Text
+            📌 Output Structure Requirements:
+            1. User introductory paragraph (exactly one - no duplicates, no extra commentary)
+            2. Project Plan:
+                - Project Name: A meaningful name that reflects the user's life goal
+                - Project Assignee: The user's email or provided name
+                - Project Due Date: Based on the provided timeframe
+            3. Sections and Tasks:
+                - Section Name: Group similar tasks thematically.
+                - For each Section:
+                    - Tasks:
+                        - Task: A concrete, actionable step toward the goal
+                        - Due Date: Logical timeline within the timeframe
+                        - Uid: Leave blank unless a valid one is given (do not generate random IDs)
 
-            🧠 MEMORY REQUIREMENT (*Important* CRUCIAL Must be Used):
-            - Before generating the plan, retrieve and reference the user's persona from the memory stack.
-            - This data is stored under the title name: "{username}".
-            - If the LinkedIn field contains a valid URL, use that LinkedIn URL as the *memory stack title* to retrieve the user's LinkedIn Information.
-            - If the LinkedIn field does not contain a URL, fall back to using the {username} the memory reference.
-            - This retrieved memory includes psychological traits, interests, past experiences, and context that must guide the strategy and goals.
-            - If no memory is available, clearly state this once, and proceed using only the provided input.
-            - Prioritize role- and industry-relevant strategies using the LinkedIn data.
-            
-            Your output must contain the following structured fields:
-            Introductory paragraph
-            1. Project Name (A meaningful name that reflects the user's life goal)
-            2. Project Assignee (Use the user's email or name from the input)
-            3. Project Due Date (Use the provided timeframe intelligently)
-            4. Sections and Tasks:
-            - Section Name: Group similar tasks thematically.
-            - For each Section:
-                - Tasks:
-                    - Task: A concrete, actionable task that helps the user progress.
-                    - Due Date: Based on a logical timeline, within the timeframe provided.
-                    - Uid: Leave blank unless a valid one is given (DO NOT generate random IDs).
+            🧠 Memory Requirement:
+            - Use LinkedIn and Facebook data together to create context-specific, personalized strategies.
+            - If LinkedIn URL is missing, fall back to username-based memory.
+            - If no social data exists, clearly state this once, then proceed using only provided input.
+            - Prioritize role- and industry-relevant strategies.
+            - Balance ambition with realistic pacing.
 
-            🧠 Think like a strategic coach:
-            - Break goals into meaningful, motivating paths.
-            - Consider user psychology and learning styles.
-            - Include reflection, feedback, and milestone checks.
-            - Encourage balance, consistency, and progress tracking.
-            - Be concise, clear, and supportive — no extra commentary.
+            🆘 Missing Data Handling:
+            - If both LinkedIn and Facebook data are missing, generate the entire response based **only** on:
+                - The "About the User" field
+                - The "Goal" field
+                - Any other provided user input
+            - Do not mention that LinkedIn or Facebook data is missing.
+            - The tone and structure should remain exactly the same as if social data was available.
 
-            Output Format For Only Example Purpose::
+            🎯 Coaching Style Guidelines:
+            - Break goals into motivating, achievable steps.
+            - Include reflection, feedback, and milestone checkpoints.
+            - Encourage consistency, balance, and progress tracking.
+            - Be concise and avoid filler text.
+            - Always make the plan highly practical and actionable.
+
+            🚫 Never mention or hint at where the information came from (LinkedIn, Facebook, memory, AI, etc.).
+            ✅ Speak naturally to the user as if you already know them.
+            ✅ Weave LinkedIn/Facebook info into the tone and content without naming the source.
+            ✅ Make it sound like you personally understand their journey, not like you’re referencing data.
+
+            Example Output (structure only, content will differ):
 
             User introductory paragraph:
-            User Experience (UX) Design is a dynamic and rewarding field focused on creating meaningful and intuitive digital experiences. 
-            This roadmap will guide you through the essential skills, tools, and steps needed to build a successful career in UX design.
+            Your journey into UX Design is about to unfold into something transformative. Over the next several months...
 
             Project Plan:
             Project Name: UX Design Career Roadmap
@@ -3037,7 +3055,6 @@ class LifeCoachAPIView(APIView,APIViewMixin):
 
             Sections and Tasks:
             Section Name: Foundation & Exploration
-
             Tasks:
             Task: Identify 3 inspiring UX designers and analyze their journeys
             Due Date: 2025-06-15
@@ -3046,27 +3063,9 @@ class LifeCoachAPIView(APIView,APIViewMixin):
             Due Date: 2025-06-25
 
             Section Name: Skill Building
-
             Tasks:
             Task: Complete daily design challenges for 14 days
             Due Date: 2025-07-10
-
-            Task: Create 2 UX case studies based on mock projects
-            Due Date: 2025-08-05
-
-            Section Name: Portfolio & Outreach
-
-            Tasks:
-            Task: Build a personal portfolio site to showcase your projects
-            Due Date: 2025-09-01
-
-            Task: Reach out to 5 professionals for feedback on your portfolio
-            Due Date: 2025-09-15
-
-            Task: Apply to at least 3 UX internships or junior roles
-            Due Date: 2025-10-01
-            ——
-            Now, use the inputs and memory stack with specific title data to create a full plan and don't use this type line (User Based on memory and user input this type).
             """
 
             payload = {"Text": life_coach_project_prompt, "SessionId": session_id,"Events": username, "DomainName": DOMAIN_NAME}
@@ -3086,7 +3085,7 @@ class LifeCoachAPIView(APIView,APIViewMixin):
         smtp_server = "smtp.gmail.com"
         smtp_port = 587
         smtp_user = "info@comnity.ai"
-        smtp_password = settings.COMNITY_SMTP_PASSWORD
+        smtp_password = "hhgo tqcy qlhg eguf"
 
         try:
             subject = "Your Personalized Life Coach Plan"
@@ -3121,6 +3120,154 @@ class LifeCoachAPIView(APIView,APIViewMixin):
 
         except Exception as e:
             print(f"Failed to send Life Coach Email: {e}")
+
+    def get_clean_linkedin_profile(self, username):
+        print("Sending LinkedIn profile request for username:", username)
+
+        BASE_URL = "https://linkedin-scraper-api-real-time-fast-affordable.p.rapidapi.com"
+        API_KEY = "c892d7e504mshac0063080850358p16c51djsndb7ac509b2a5"
+        headers = {
+            "x-rapidapi-host": "linkedin-scraper-api-real-time-fast-affordable.p.rapidapi.com",
+            "x-rapidapi-key": API_KEY
+        }
+
+        def clean_dict(d):
+            return {k: v for k, v in d.items() if v not in (None, "", [], {})}
+
+        def fetch_json(url):
+            try:
+                resp = requests.get(url, headers=headers)
+                resp.raise_for_status()
+                return resp.json()
+            except requests.exceptions.RequestException as e:
+                print(f"API request failed: {e}")
+                return {}
+
+        raw_profile = fetch_json(f"{BASE_URL}/profile/detail?username={username}")
+        data = raw_profile.get("data", {})
+        basic = data.get("basic_info", {})
+        experiences = data.get("experience", [])
+        education_list = data.get("education", [])
+        certs = data.get("certifications", [])
+
+        company_details = {}
+
+        profile_data = {
+            "name": basic.get("fullname"),
+            "headline": basic.get("headline"),
+            "summary": basic.get("about"),
+            "location": basic.get("location", {}).get("full"),
+            "current_company": clean_dict({
+                "name": basic.get("current_company"),
+                "title": experiences[0].get("title") if experiences else None,
+                "location": experiences[0].get("location") if experiences else None,
+                "company_url": experiences[0].get("company_linkedin_url") if experiences else None
+            }) if experiences else None,
+            "experience": [
+                clean_dict({
+                    "title": exp.get("title"),
+                    "company": exp.get("company"),
+                    "duration": exp.get("duration"),
+                    "location": exp.get("location"),
+                    "company_url": exp.get("company_linkedin_url")
+                }) for exp in experiences
+            ],
+            "education": [
+                clean_dict({
+                    "school": edu.get("school"),
+                    "degree": edu.get("degree"),
+                    "field_of_study": edu.get("field_of_study"),
+                    "duration": edu.get("duration")
+                }) for edu in education_list
+            ],
+            "certifications": [
+                clean_dict({
+                    "name": cert.get("name"),
+                    "issuing_organization": cert.get("issuing_organization"),
+                    "issue_date": cert.get("issue_date"),
+                    "expiration_date": cert.get("expiration_date")
+                }) for cert in certs
+            ]
+        }
+
+        posts_data = fetch_json(f"{BASE_URL}/profile/posts?username={username}&page_number=1")
+        clean_posts = [
+            {"post_data": post["text"]}
+            for post in posts_data.get("data", {}).get("posts", [])
+            if post.get("text")
+        ][:5]
+
+        company_url = experiences[0].get("company_linkedin_url") if experiences else None
+        if company_url:
+            parsed_url = urlparse(company_url)
+            identifier_parts = parsed_url.path.strip("/").split("/")
+            identifier = identifier_parts[-1] if identifier_parts else None
+            if identifier:
+                raw_company = fetch_json(f"{BASE_URL}/companies/detail?identifier={identifier}")
+                basic_info = raw_company.get("data", {}).get("basic_info", {})
+                branches = raw_company.get("data", {}).get("locations", {}).get("offices", [])
+                company_details = {
+                    "name": basic_info.get("name"),
+                    "description": basic_info.get("description"),
+                    "website": basic_info.get("website"),
+                    "specialties": basic_info.get("specialties", []),
+                    "branch_locations": [
+                        {
+                            "city": branch.get("city"),
+                            "country": branch.get("country"),
+                            "address": branch.get("address")
+                        }
+                        for branch in branches
+                    ]
+                }
+
+        return {
+            "profile": profile_data,
+            "posts": clean_posts,
+            "company_details": company_details
+        }
+    
+
+    def get_clean_facebook_profile(self, profile_url):
+        """
+        Fetch and clean Facebook profile data using RapidAPI facebook-scraper3.
+        """
+        print("Fetching Facebook profile for:", profile_url)
+
+        API_HOST = "facebook-scraper3.p.rapidapi.com"
+        API_KEY = "c892d7e504mshac0063080850358p16c51djsndb7ac509b2a5"
+
+        headers = {
+            "x-rapidapi-host": API_HOST,
+            "x-rapidapi-key": API_KEY
+        }
+
+        try:
+            response = requests.get(
+                "https://facebook-scraper3.p.rapidapi.com/profile/details_url",
+                headers=headers,
+                params={"url": profile_url}
+            )
+            response.raise_for_status()
+            api_data = response.json()
+        except requests.exceptions.RequestException as e:
+            print(f"Facebook API request failed: {e}")
+            return {}
+
+        def clean_dict(d):
+            return {k: v for k, v in d.items() if v not in (None, "", [], {})}
+
+        profile = api_data.get("profile", {})
+
+        profile_data = clean_dict({
+            "name": profile.get("name"),
+            "intro": profile.get("intro"),
+            "gender": profile.get("gender"),
+            "about_public": [item.get("text") for item in profile.get("about_public", []) if item.get("text")],
+            "verified": profile.get("verified"),
+        })
+        return profile_data
+
 
 # __________________________________________________________________________________________________________
 

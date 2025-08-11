@@ -3075,6 +3075,7 @@ class LifeCoachAPIView(APIView,APIViewMixin):
             self.send_mail_via_comnity_ai(task_guidance, email, username)
 
             return Response({"Life_Coach": task_guidance}, status=response.status_code)
+        
         except Exception as e:
             print("Error:", str(e))
             return Response({"error": "Data not found"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

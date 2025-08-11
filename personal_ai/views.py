@@ -2921,7 +2921,6 @@ class TaskGuidanceAPIView(APIView, APIViewMixin):
         
 # _________________________________________Comnity ai Life coach Testing _________________________________________
 
-GD_API_URL = settings.GD_API_URL
 import uuid
 from django.utils.safestring import mark_safe
 from django.template.loader import get_template
@@ -3086,7 +3085,7 @@ class LifeCoachAPIView(APIView,APIViewMixin):
         smtp_server = "smtp.gmail.com"
         smtp_port = 587
         smtp_user = "info@comnity.ai"
-        smtp_password = "hhgo tqcy qlhg eguf"
+        smtp_password = settings.COMNITY_SMTP_PASSWORD
 
         try:
             subject = "Your Personalized Life Coach Plan"

@@ -183,6 +183,7 @@ class ProjectsListView(BaseView):
             project.end_date = data.get("end_date", None)
             project.description = data.get("description", "")
             project.total_budget = data.get("budget", None)
+            project.currency_symbol = data.get("currency_symbol", None)
             project.network = network
             project.channel = channel
             project.user = self.user
@@ -202,7 +203,7 @@ class ProjectsListView(BaseView):
             network.plan_quotas["number_of_projects"] = Project.objects.filter(
                 network=network
             ).count()
-            network.save()
+            # network.save()
             project = (
                 Project.objects.filter(uid=project.uid)
                 .annotate_for_user(self.user)

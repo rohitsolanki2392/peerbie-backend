@@ -91,6 +91,8 @@ class ProjectSerializer(BaseModelSerializer):
             "currentSpending": obj.current_spending,
             "currencySymbol": obj.currency_symbol,
             "estimatedBudget": obj.estimated_budget,
+            "description": obj.description,
+            "ai_estimate_time": obj.ai_estimate_time,
         }
 
     @cached(timeout=600, version=2)
@@ -122,6 +124,8 @@ class ProjectSerializer(BaseModelSerializer):
             "currentSpending": obj.current_spending,
             "currencySymbol": obj.currency_symbol,
             "estimatedBudget": obj.estimated_budget,
+            "description": obj.description,
+            "ai_estimate_time": obj.ai_estimate_time,
         }
         return data
 

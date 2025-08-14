@@ -399,6 +399,7 @@ class Network(GeoObject, CacheableMixin):
         help_text=_("Indicates if AI agent functionalities are enabled for the workspace."),
     )
 
+
     def __str__(self):
         return self.name
 
@@ -1251,7 +1252,8 @@ class Member(models.Model, CacheableMixin):
     workspace_summary = models.BooleanField(default=False)
 
     daily_messages = models.TextField(null=True, blank=True)
-    daily_slug= models.CharField(max_length=100, null=True, blank=True)
+    daily_slug = models.CharField(max_length=100, null=True, blank=True)
+    yearly_cost = models.CharField(max_length=50, null=True, blank=True)
 
     @property
     def my_relations(self):

@@ -184,6 +184,8 @@ class ProjectsListView(BaseView):
             project.description = data.get("description", "")
             project.total_budget = data.get("budget", None)
             project.currency_symbol = data.get("currency_symbol", None)
+            project.estimated_budget = data.get("ai_estimated_budget", None)
+            project.ai_estimate_time = data.get("ai_estimate_time", None)
             project.network = network
             project.channel = channel
             project.user = self.user

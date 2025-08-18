@@ -483,7 +483,7 @@ class Project_planAPIView(APIView, APIViewMixin):
             formatted_members = (
                 "\n".join(
                     [
-                        f"- {member['name']} ({member['primary_role']} {member['formatted_members']}) - {member['username']}"
+                        f"- {member['name']} ({member['primary_role']} {member['formatted_role']}) - {member['username']}"
                         for member in member_details
                     ]
                 )

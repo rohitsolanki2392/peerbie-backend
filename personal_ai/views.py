@@ -547,12 +547,20 @@ class Project_planAPIView(APIView, APIViewMixin):
             - There is no limit on the number of tasks per section—include as many as necessary.
             - Also no limition to create the task inside the every sections.
 
-            For Example, and please follow this same example format exactly as shown below:
+            Always generate the response strictly in the exact same format as shown in the example project plan.
 
             Project Plan:
-            Project Update Name: Website Redesign Progress
+            Project Name: Website Redesign Progress
+            Project Objective: To create a comprehensive project plan for the website redesign project.
             Project Assignee: John Doe (Project Manager)
             Project Due Date: 2024-09-30
+
+            Budget = currency_symbol + 1000 = $1000 (Note: This is the budget provided by the user and of user not provide return only 0).
+
+            aiestimatedBudget: $4050 (You must still calculate your own "estimatedBudget" 
+            based on the stakeholders' roles, formatted roles, locations (hourly rates), and estimated hours,even if it differs from the provided budget.)
+
+            aiEstimateTime: 200 hours(Generate the time basic on project plan requirement(Like only Hours)
             
             Sections and Tasks:
             Section Name: Initial Planning
@@ -584,12 +592,6 @@ class Project_planAPIView(APIView, APIViewMixin):
             Due Date: 2024-07-31
             Assignee: Emily Davis
             Uid: 2a719a40-3946-402c-a0a0-723c6fc6c7f4 (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder data if not send not generate any Uid)
-
-            Budget = currency_symbol + 3000 = $3000 (Note: This is the budget provided by the user. You must still calculate your own "estimatedBudget" 
-            based on the stakeholders' roles, formatted roles, locations (hourly rates), and estimated hours,even if it differs from the provided budget.)
-
-            aiestimatedBudget: $4050
-            aiEstimateTime: 200 hours(Generate the time basic on project plan requirement(Like only Hours)
 
             Think strategically across all project phases, act decisively in task definition, and deliver a project plan that showcases your exceptional project management and CEO-level planning skills for any project endeavor!
             Always include the line 'Tasks \n:' under each `Section Name` without exception.

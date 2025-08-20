@@ -437,6 +437,8 @@ class Project_planAPIView(APIView, APIViewMixin):
         objective = payload.get("Objective", "No objective provided")
         due_date = payload.get("Due_date", "No Due_date provided")
         stakeholder_ids = payload.get("Stakeholders", "No stakeholder provided")
+        budget = payload.get("budget","Not mention")
+        currency_symbol = payload.get("currency_symbol")
         member_details = []
         # Check if stakeholder_ids is provided and split by commas for multiple IDs
         if stakeholder_ids:
@@ -456,6 +458,7 @@ class Project_planAPIView(APIView, APIViewMixin):
                             "username": member["user"]["username"],
                             "name": member["user"]["name"],
                             "primary_role": member["user"]["primary_role"],
+                            "formatted_role" : member["user"]["formatted_role"],
                         }
                         for member in members_response.data.get("objects", [])
                         if "user" in member
@@ -469,6 +472,7 @@ class Project_planAPIView(APIView, APIViewMixin):
                                 "username": member_serialized["user"]["username"],
                                 "name": member_serialized["user"]["name"],
                                 "primary_role": member_serialized["user"]["primary_role"],
+                                "formatted_role": member_serialized["user"]["formatted_role"],
                             }
                         )
                     except Exception as e:
@@ -479,7 +483,7 @@ class Project_planAPIView(APIView, APIViewMixin):
             formatted_members = (
                 "\n".join(
                     [
-                        f"- {member['name']} ({member['primary_role']}) - {member['username']}"
+                        f"- {member['name']} ({member['primary_role']} {member['formatted_role']}) - {member['username']}"
                         for member in member_details
                     ]
                 )
@@ -497,6 +501,8 @@ class Project_planAPIView(APIView, APIViewMixin):
             f"Objective: {objective}\n"
             f"Due Date: {due_date}\n"
             f"Stakeholders: {formatted_members}\n"
+            f"Budget: {budget}\n"
+            f"currency_symbol: {currency_symbol}\n"
             f"Current Date: {current_date}\n"
             """
             You are an exceptional project creator, manager, and visionary CEO. Your ability to craft comprehensive and actionable project plans is truly outstanding. 
@@ -514,6 +520,22 @@ class Project_planAPIView(APIView, APIViewMixin):
                 - Task Due Date (Calculate accurately based on task dependencies and the overall project timeline, starting from today)
                 - Responsible Team Member(s) (Assign tasks strategically to the most appropriate stakeholders involved in the project)
                 - Uid (Only include a Unique Identifier if this is provided in the stakeholder data; otherwise, omit it)
+            
+            1. EstimatedBudget — Calculate based on stakeholders' roles, formatted roles, experience, and location:
+            - Create the Project EstimatedBudget based on the project plan.
+            - Use location to determine a realistic hourly rate for each stakeholder based on global market standards.
+            - Estimate the number of hours each stakeholder will contribute based on their role in the project.
+            - Multiply each stakeholder's estimated hours by their hourly rate, then sum up to get the total estimated budget.
+            - If any stakeholder's location is missing or unrecognizable, assume an industry-standard average hourly rate based on their role and formatted role.
+            - Return the budget with the given currency symbol.
+            Stakeholder Data Format Example:
+            - Name (Role-FormattedRole-Experience-Designation-Location)
+                Example: "John Doe (Employee-Board Of Directors-6 years-CEO-Founder-Taksim)"
+                Where "Taksim" is the location to use for hourly rate estimation.
+
+            2. AiEstimateTime — Calculate based on total work hours required from all tasks, factoring stakeholder availability and realistic task durations(The sum of estimated work hours for all tasks.).
+               - The sum of estimated work hours for all tasks.
+               - User-provided due date is only a reference. Always determine AiEstimateTime based solely on actual work hours, stakeholder availability, and realistic task durations from the generated project plan. 
 
             Universal Project Planning Rules:
             - Tasks get assignees/due dates, not sections.
@@ -525,12 +547,20 @@ class Project_planAPIView(APIView, APIViewMixin):
             - There is no limit on the number of tasks per section—include as many as necessary.
             - Also no limition to create the task inside the every sections.
 
-            For Example, and please follow this same example format exactly as shown below:
+            Always generate the response strictly in the exact same format as shown in the example project plan.
 
             Project Plan:
-            Project Update Name: Website Redesign Progress
+            Project Name: Website Redesign Progress
+            Project Objective: To create a comprehensive project plan for the website redesign project.
             Project Assignee: John Doe (Project Manager)
             Project Due Date: 2024-09-30
+
+            Budget = currency_symbol + 1000 = $1000 (Note: This is the budget provided by the user and of user not provide return only 0).
+
+            aiestimatedBudget: $4050 (You must still calculate your own "estimatedBudget" 
+            based on the stakeholders' roles, formatted roles, locations (hourly rates), and estimated hours,even if it differs from the provided budget.)
+
+            aiEstimateTime: 200 hours(Generate the time basic on project plan requirement(Like only Hours)
             
             Sections and Tasks:
             Section Name: Initial Planning
@@ -1631,10 +1661,14 @@ class ImportProjectCreateView(APIView):
                 "name": request.data.get("project_name"),
                 "start_date": timezone.now().date().isoformat(),
                 "end_date": request.data.get("project_due_date"),
+                "description": request.data.get("project_description"),
+                "budget": request.data.get("budget", 0),
+                "currency_symbol": request.data.get("currency_symbol", "$"),
+                "ai_estimated_budget": request.data.get("ai_estiamate_budget", 0),
+                "ai_estimate_time": request.data.get("ai_estimate_time", "0"),
             }
             if not project_data["name"]:
                 return Response({"error": "Project name is required."}, status=status.HTTP_400_BAD_REQUEST)
-
             request._full_data = project_data
             project_view = ProjectsListView()
             project_view.user = request.user

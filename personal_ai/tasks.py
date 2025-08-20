@@ -2,7 +2,7 @@ from celery import shared_task
 from issues.models import ToDo
 from personal_ai.task import task_estimate_view, generate_team_analysis
 from networks.models import Member
-from personal_ai.task import auto_train_digital_twin
+from personal_ai.task import auto_train_digital_twin, process_member_hourly_rate
 
 
 @shared_task
@@ -28,3 +28,7 @@ def auto_train_digital_twin_task(member_id):
     except Member.DoesNotExist:
         pass
 
+
+@shared_task
+def trigger_member_hourly_rate(member_id):
+    process_member_hourly_rate(member_id)

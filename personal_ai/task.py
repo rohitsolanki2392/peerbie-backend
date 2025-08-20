@@ -24,6 +24,7 @@ from generic.serializers import CommentSerializer
 from generic.models import Section
 from django.utils import timezone
 from rest_framework import status
+from decimal import Decimal, InvalidOperation
 
 
 TU_API_URL = settings.TU_API_URL
@@ -1170,3 +1171,62 @@ def auto_train_digital_twin_every(member):
         }
     except Exception as e:
             return {"error": f"Data retrieval processing failed: {str(e)}"}
+
+
+def process_member_hourly_rate(member_id):
+    DEFAULT_HOURLY_RATE = Decimal("40.00")
+    try:
+        member = Member.objects.get(uid=member_id)
+    except Member.DoesNotExist:
+        return {"error": f"Member with id {member_id} does not exist."}
+
+    hourly_rate = DEFAULT_HOURLY_RATE
+    network = member.network
+
+    if not network or not network.ai_enabled or not network.ai_conf:
+        member.hourly_cost = hourly_rate
+        member.save(update_fields=["hourly_cost"])
+        return {"message": f"AI disabled or missing config. Default {hourly_rate} set."}
+
+    ai_conf = network.ai_conf
+    api_key = ai_conf.get("api_key")
+    domain_name = ai_conf.get("domain_name")
+
+    prompt_hourly_rate = f"""
+    You are a professional Hourly Rate Estimator.
+    Here are the details of a member:
+
+    - Role Details: {member.role_details}
+    - Primary Role: {member.primary_role}
+    - Member Role: {member.member_role}
+    - Formatted Role (includes location information if available): {member.formatted_role}
+
+    Task:
+    Estimate the member's hourly rate in USD based on the given details.
+
+    Instructions:
+    1. Return only a single numeric value (the hourly rate in USD).
+    2. If the Formatted Role includes a location, base the hourly rate on the market standards of that location.
+    3. If the location is not provided, estimate the rate based on the global/average market standards for the Primary Role.
+    4. Do not include any text, symbols, explanations, or additional formatting — return only the number.
+    """
+
+    payload = {
+        "Text": prompt_hourly_rate,
+        "SessionId": str(member_id),
+        "DomainName": domain_name,
+    }
+    try:
+        response = send_request(MS_API_URL, payload, api_key)
+        hourly_rate_text = response.json().get("ai_message", "").strip()
+        hourly_rate = Decimal(hourly_rate_text)
+    except (InvalidOperation, ValueError, TypeError):
+        hourly_rate = DEFAULT_HOURLY_RATE
+    except Exception as e:
+        return {"error": f"AI request failed: {e}", "rate_used": str(hourly_rate)}
+    try:
+        member.hourly_cost = hourly_rate
+        member.save(update_fields=["hourly_cost"])
+        return {"message": f"Hourly rate set to {hourly_rate}"}
+    except Exception as e:
+        return {"error": f"Error saving hourly rate: {e}"}

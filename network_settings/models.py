@@ -1005,12 +1005,12 @@ GROUP_ROLES = {
                 },
             ),
             (
-                "yearly_cost",
+                "hourly_cost",
                 {
                     "model": "Member",
                     "name": _("Yearly Start"),
-                    "field": "yearly_cost",
-                    "key": "yearly_cost",
+                    "field": "hourly_cost",
+                    "key": "hourly_cost",
                     "type": "text",
                     "filterable": True,
                     "visible": True,

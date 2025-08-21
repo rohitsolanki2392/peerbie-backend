@@ -1012,6 +1012,15 @@ class Project(models.Model, CacheableMixin):
     neutral_counts = models.IntegerField(default=0)
     send_update_email = models.BooleanField(default=True, null=True, blank=True)
 
+    total_budget = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    current_spending = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    currency_symbol = models.CharField(max_length=5, null=True, blank=True)
+    estimated_budget = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    ai_estimate_time = models.CharField(max_length=10, null=True, blank=True)
+    description = models.CharField(max_length=150, default="", blank=True)
+
+
+
     def __str__(self):
         return self.name
 

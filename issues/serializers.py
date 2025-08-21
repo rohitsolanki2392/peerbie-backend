@@ -86,6 +86,13 @@ class ProjectSerializer(BaseModelSerializer):
             "end_date": str(obj.end_date),
             "archived": obj.archived,
             "network": str(obj.network_id),
+
+            "totalBudget": obj.total_budget,
+            "currentSpending": obj.current_spending,
+            "currencySymbol": obj.currency_symbol,
+            "estimatedBudget": obj.estimated_budget,
+            "description": obj.description,
+            "ai_estimate_time": obj.ai_estimate_time,
         }
 
     @cached(timeout=600, version=2)
@@ -112,6 +119,13 @@ class ProjectSerializer(BaseModelSerializer):
             "email_last_sent": obj.email_last_sent,
             "email_notifications": obj.email_notifications,
             "network": obj.network_id,
+
+            "totalBudget": obj.total_budget,
+            "currentSpending": obj.current_spending,
+            "currencySymbol": obj.currency_symbol,
+            "estimatedBudget": obj.estimated_budget,
+            "description": obj.description,
+            "ai_estimate_time": obj.ai_estimate_time,
         }
         return data
 

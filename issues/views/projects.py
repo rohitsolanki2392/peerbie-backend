@@ -181,6 +181,11 @@ class ProjectsListView(BaseView):
                     channel = Channel.objects.filter(uid=data.get("channel")).first()
             project.start_date = data.get("start_date", None)
             project.end_date = data.get("end_date", None)
+            project.description = data.get("description", "")
+            project.total_budget = data.get("budget", None)
+            project.currency_symbol = data.get("currency_symbol", None)
+            project.estimated_budget = data.get("ai_estimated_budget", None)
+            project.ai_estimate_time = data.get("ai_estimate_time", None)
             project.network = network
             project.channel = channel
             project.user = self.user

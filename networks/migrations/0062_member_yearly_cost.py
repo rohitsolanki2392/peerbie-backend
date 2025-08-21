@@ -12,7 +12,7 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AddField(
             model_name='member',
-            name='hourly_cost',
+            name='yearly_cost',
             field=models.CharField(blank=True, max_length=50, null=True),
         ),
     ]

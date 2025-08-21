@@ -67,15 +67,22 @@ def update_project_on_task_save(sender, instance, created, **kwargs):
         return
 
     update_fields = {}
-
     estimated_budget = project.estimated_budget or Decimal("0.00")
     current_spending = project.current_spending or Decimal("0.00")
 
-    if (instance.ai_estimate_time or instance.estimate) and not instance.elapsed_time:
-        estimate_val = instance.ai_estimate_time or instance.estimate
-        hourly_cost = get_hourly_cost(instance)
-        new_estimated = estimated_budget + (Decimal(estimate_val) * hourly_cost)
-        update_fields["estimated_budget"] = new_estimated
+    if not instance.elapsed_time:  
+        if instance.ai_estimate_time and instance.estimate:
+            return
+
+        if instance.ai_estimate_time and not instance.estimate:
+            hourly_cost = get_hourly_cost(instance)
+            new_estimated = estimated_budget + (Decimal(instance.ai_estimate_time) * hourly_cost)
+            update_fields["estimated_budget"] = new_estimated
+
+        elif instance.estimate and not instance.ai_estimate_time:
+            hourly_cost = get_hourly_cost(instance)
+            new_estimated = estimated_budget + (Decimal(instance.estimate) * hourly_cost)
+            update_fields["estimated_budget"] = new_estimated
 
     if instance.elapsed_time:
         hourly_cost = get_hourly_cost(instance)

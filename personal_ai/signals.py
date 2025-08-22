@@ -62,9 +62,14 @@ def get_hourly_cost(instance: ToDo) -> Decimal:
 
 @receiver(post_save, sender=ToDo)
 def update_project_on_task_save(sender, instance, created, **kwargs):
-    project = instance.project
-    if not project:
+
+    project_id = instance.project_id
+    if not project_id:
         return
+    try:
+        project = Project.objects.get(pk=project_id)
+    except Project.DoesNotExist:
+        return 
 
     update_fields = {}
     estimated_budget = project.estimated_budget or Decimal("0.00")
@@ -95,9 +100,14 @@ def update_project_on_task_save(sender, instance, created, **kwargs):
 
 @receiver(post_delete, sender=ToDo)
 def update_project_on_task_delete(sender, instance, **kwargs):
-    project = instance.project
-    if not project:
+    project_id = instance.project_id
+    if not project_id:
         return
+
+    try:
+        project = Project.objects.get(pk=project_id)
+    except Project.DoesNotExist:
+        return 
 
     estimated_budget = project.estimated_budget or Decimal("0.00")
     current_spending = project.current_spending or Decimal("0.00")

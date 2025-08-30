@@ -555,9 +555,10 @@ class Project_planAPIView(APIView, APIViewMixin):
             Project Assignee: John Doe (Project Manager)
             Project Due Date: 2024-09-30
 
-            Budget = currency_symbol + 1000 = $1000 (Note: This is the budget provided by the user and of user not provide return only 0).
+            budget = 1000 (Note: Only the numeric value of the budget. If the user does not provide a budget, return 0.)
+            currency_symbol = "$" (Note: This must be only the currency symbol exactly as provided by the user. Do not include it inside the budget. If the user does not provide a currency symbol, return null.)
 
-            aiestimatedBudget: $4050 (You must still calculate your own "estimatedBudget" 
+            aiestimatedBudget: 4050 (You must still calculate your own "estimatedBudget" 
             based on the stakeholders' roles, formatted roles, locations (hourly rates), and estimated hours,even if it differs from the provided budget.)
 
             aiEstimateTime: 200 hours(Generate the time basic on project plan requirement(Like only Hours)

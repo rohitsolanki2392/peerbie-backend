@@ -4,13 +4,25 @@ from ..views.locations import (
     LocationDetailView,
     ChekinForLocationView,
     SavedLocationListView,
+    ClaimBusinessView,
+    ApproveClaimView,
+    UnclaimBusinessView,
+    MenuView,
+    OwnerPhotoListCreateView,
+    OwnerPinPhotoView,
+    OwnerDeletePhotoView,
+    CustomerPhotoUploadView,
+    PromotionListCreateView,
+    PromotionDetailView,
+
 )
 from generic.views.flags import FlagForLocationListView
 from generic.views.follows import FollowForLocationListView
 
 urlpatterns = [
     path("", LocationListView.as_view(), name="locations-list"),
-    path("<uuid:location_uid>/", LocationDetailView.as_view(), name="location-detail"),
+    # path("<uuid:location_uid>/", LocationDetailView.as_view(), name="location-detail"),
+    path("<uuid:location_uid>/<uuid:member_uid>/", LocationDetailView.as_view(), name="location-detail"),
     path(
         "<uuid:location_uid>/checkins/",
         ChekinForLocationView.as_view(),
@@ -31,4 +43,16 @@ urlpatterns = [
         SavedLocationListView.as_view(),
         name="location-save",
     ),
+    path("<uuid:location_uid>/<uuid:member_uid>/claim-business/", ClaimBusinessView.as_view(), name="claim-business"),
+    path("<uuid:location_uid>/networks/<uuid:network_uid>/approve-business/", ApproveClaimView.as_view(), name="approve-claim"),
+    path("<uuid:location_uid>/<uuid:member_uid>/unclaim-business/", UnclaimBusinessView.as_view(), name="unclaim-business"),
+    path("<uuid:location_uid>/<uuid:member_uid>/menu/", MenuView.as_view(), name="location-menu"),
+
+    path("<uuid:location_uid>/<uuid:member_uid>/photos/",OwnerPhotoListCreateView.as_view(),name="owner-photo-list-create"),
+    path("<uuid:location_uid>/<uuid:member_uid>/photos/<int:photo_id>/pin/",OwnerPinPhotoView.as_view(),name="owner-photo-pin"),
+    path("<uuid:location_uid>/<uuid:member_uid>/photos/delete/",OwnerDeletePhotoView.as_view(),name="owner-photo-delete"),
+    path("<uuid:location_uid>/<uuid:member_uid>/customer/photos/",CustomerPhotoUploadView.as_view(),name="customer-photo-upload"),
+
+    path("<uuid:location_uid>/<uuid:member_uid>/promotions/", PromotionListCreateView.as_view(), name="promotion"),
+    path("<uuid:location_uid>/<uuid:member_uid>/promotions/<uuid:promotion_uid>/", PromotionDetailView.as_view(), name="promotion"),
 ]

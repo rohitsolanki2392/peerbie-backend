@@ -16,16 +16,21 @@ from api.views import BaseView
 from api.exceptions import ErrorPermissions, ErrorBadRequest
 from notifications.models import InAppNotificationType
 from posts.models import PostAttachment
-from network_settings.models import Location, Checkin, SavedLocation
+from network_settings.models import Location, Checkin, SavedLocation,LocationPhoto,Promotion
 from ..forms import LocationForm, CheckinForm, SavedLocationForm
 from ..models import Network, Member
 from users.models import Profile
+from uploads.models import Upload
+
+from networks.models import Channel
 
 from network_settings.serializers import (
     LocationSerializer,
     CheckinSerializer,
     SavedLocationSerializer,
     LocationCategorySerializer,
+    LocationPhotoSerializer,
+    PromotionSerializer,
 )
 
 
@@ -151,13 +156,14 @@ class LocationDetailView(BaseView):
         except:
             raise ErrorBadRequest("Invalid near parameter")
 
-    def get(self, request, location_uid):
-
+    def get(self, request, location_uid,member_uid):
         self.point = None
         near = self.request.GET.get("near", None)
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-
+        member = Member.objects.filter(uid=member_uid).first()
+        if not member:
+            return Response({"error": "Member not found"}, status=400)
         # location = get_object_or_404(Location, pk=location_uid)
         queryset = Location.objects.filter(pk=location_uid)
 
@@ -171,7 +177,7 @@ class LocationDetailView(BaseView):
         location = queryset.first()
 
         serializer = LocationSerializer(
-            instance=location, network=self.network, user=self.user, point=self.point
+            instance=location, network=self.network, user=self.user, point=self.point, member=member, include_is_owner=True
         )
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
@@ -531,3 +537,431 @@ class LocationCategoryForNetworkView(BaseView):
             queryset = queryset.filter(name__icontains=category_slug)
 
         return self.paginate(queryset)
+    
+
+class ClaimBusinessView(BaseView):
+    """Any member of the network can claim this business"""
+    def post(self, request, location_uid,member_uid):
+        try:
+            location = Location.objects.get(uid=location_uid)
+        except Location.DoesNotExist:
+            return Response({"error": "Location not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        member = Member.objects.filter(uid = member_uid).first()
+        if not member:
+            return Response({"error": "Member not found"}, status=status.HTTP_400_BAD_REQUEST)
+
+        if location.ownership_status == Location.OwnershipStatus.CLAIMED.value:
+            return Response({"error": "Location already claimed"}, status=status.HTTP_400_BAD_REQUEST)
+
+        if location.ownership_status == Location.OwnershipStatus.PENDING.value:
+            return Response(
+                {"message": "Already requested. Status is pending."},
+                status=status.HTTP_200_OK
+            )
+        location.ownership_status = Location.OwnershipStatus.PENDING.value
+        location.owner_member = member
+        location.save()
+
+        return Response(
+            {
+                "message": "Location claim request submitted. Pending admin approval.",
+                "location_uid": str(location.uid),
+                "ownership_status": location.ownership_status,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+class ApproveClaimView(BaseView):
+    """Only network admin or super admin can approve the claim request"""
+
+    def post(self, request, location_uid, network_uid):
+        location = get_object_or_404(Location, uid=location_uid)
+
+        if location.ownership_status == Location.OwnershipStatus.CLAIMED.value:
+            return Response(
+                {"warning": "This business is already claimed."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        if location.ownership_status != Location.OwnershipStatus.PENDING.value:
+            return Response(
+                {"error": "This claim cannot be approved in current status."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        network = get_object_or_404(Network, pk=network_uid)
+        if not (
+            Member.objects.filter(
+                network=network,
+                type=Member.Types.Admin.value,
+                user=self.user
+            ).exists()
+            or network.admin == self.user
+        ):
+            raise ErrorPermissions()
+        location.ownership_status = Location.OwnershipStatus.CLAIMED.value
+        location.owner = True
+        location.save()
+
+        return Response(
+            {"message": "Business claim approved successfully"},
+            status=status.HTTP_200_OK
+        )
+
+class UnclaimBusinessView(BaseView):
+    """Allow only owner to unclaim a claimed bisiness"""
+
+    def post(self, request, location_uid, member_uid):
+        try:
+            location = Location.objects.get(uid=location_uid)
+
+            if location.ownership_status != Location.OwnershipStatus.CLAIMED.value:
+                return Response(
+                    {"error": "This business is not claimed, so it can't be unclaimed"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            member = Member.objects.filter(uid=member_uid).first()
+            if not member:
+                return Response({"error": "Member not found"}, status=status.HTTP_400_BAD_REQUEST)
+
+            if location.owner_member != member or not location.owner:
+                return Response({"error": "Only owner can unclaim this business"}, status=403)
+
+            location.ownership_status = Location.OwnershipStatus.UNCLAIMED.value
+            location.owner = False
+            location.owner_member = None
+            location.menu_link = None
+            location.save(update_fields=["ownership_status", "owner", "owner_member", "menu_link"])
+
+            return Response({"message": "Business unclaimed successfully"}, status=status.HTTP_200_OK)
+
+        except Location.DoesNotExist:
+            return Response({"error": "Location not found"}, status=status.HTTP_404_NOT_FOUND)
+
+class MenuView(BaseView):
+    """Get, Add/Update, Delete menu link of a location. Only owner can add/update/delete menu link"""
+    def get(self, request, location_uid, member_uid):
+        """Any member can view the menu link"""
+        try:
+            location = Location.objects.get(uid=location_uid)
+            member = Member.objects.filter(uid=member_uid).first()
+            if not member:
+                return Response({"error": "Member not found"}, status=status.HTTP_400_BAD_REQUEST)
+
+            return Response({"menu_link": location.menu_link})
+        except Location.DoesNotExist:
+            return Response({"error": "Location not found"}, status=404)
+
+    def post(self, request, location_uid, member_uid):
+        """Only owner can add/update menu link"""
+        try:
+            location = Location.objects.get(uid=location_uid)
+
+            if location.ownership_status != Location.OwnershipStatus.CLAIMED.value:
+                return Response({"error": "You are not allowed to update menu"}, status=403)
+
+            member = Member.objects.filter(uid=member_uid).first()
+            if not member:
+                return Response({"error": "Member not found"}, status=status.HTTP_400_BAD_REQUEST)
+
+            if location.owner_member != member or not location.owner:
+                return Response({"error": "Only owner can update menu"}, status=403)
+
+            menu_link = request.data.get("menu_link")
+            if not menu_link:
+                return Response({"error": "Menu link is required"}, status=400)
+
+            location.menu_link = menu_link
+            location.save(update_fields=["menu_link"])
+            return Response({"message": "Menu added successfully"})
+
+        except Location.DoesNotExist:
+            return Response({"error": "Location not found"}, status=404)
+
+    def delete(self, request, location_uid, member_uid):
+        """Only owner can delete menu link"""
+        try:
+            location = Location.objects.get(uid=location_uid)
+
+            if location.ownership_status != Location.OwnershipStatus.CLAIMED.value:
+                return Response({"error": "You are not allowed to delete menu"}, status=403)
+
+            member = Member.objects.filter(uid=member_uid).first()
+            if not member:
+                return Response({"error": "Member not found"}, status=status.HTTP_400_BAD_REQUEST)
+
+            if location.owner_member != member or not location.owner:
+                return Response({"error": "Only owner can delete menu"}, status=403)
+
+            location.menu_link = None
+            location.save(update_fields=["menu_link"])
+            return Response({"message": "Menu deleted successfully"})
+
+        except Location.DoesNotExist:
+            return Response({"error": "Location not found"}, status=404)
+        
+class OwnerPhotoListCreateView(BaseView):
+    """Owner: list photos / upload photo"""
+    serializer_class = LocationPhotoSerializer
+
+    def get(self, request, location_uid, member_uid):
+        """List all photos of a location"""
+        location = get_object_or_404(Location, uid=location_uid)
+        member = Member.objects.filter(uid = member_uid).first()
+        if not member:
+                return Response({"error": "Member not found"}, status=status.HTTP_400_BAD_REQUEST)
+        if location.owner_member != member or not location.owner:
+                return Response({"error": "Only owner can see photos"}, status=403)
+
+        photos = LocationPhoto.objects.filter(location=location).order_by("-created_at")
+        return self.paginate(photos)   
+
+    def post(self, request, location_uid, member_uid):
+        """Owner uploads multiple photos"""
+        location = get_object_or_404(Location, uid=location_uid)
+        member = Member.objects.filter(uid=member_uid).first()
+        if not member:
+            return Response({"error": "Member not found"}, status=status.HTTP_400_BAD_REQUEST)
+        if location.owner_member != member or not location.owner:
+            return Response({"error": "Only owner can add the photo"}, status=403)
+
+        upload_id = request.data.get("upload_id")
+        if not upload_id:
+            return Response({"error": "upload_ids is required"}, status=400)
+
+        upload_ids = upload_id.split("|")
+        photos = []
+        for uid in upload_ids:
+            try:
+                upload = Upload.objects.get(uid=uid.strip())
+                photo = LocationPhoto.objects.create(
+                    location=location,
+                    upload=upload,
+                    is_owner_uploaded=True,
+                )
+                photos.append(photo)
+            except Upload.DoesNotExist:
+                continue 
+
+        serializer = LocationPhotoSerializer(photos, many=True)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+class OwnerPinPhotoView(BaseView):
+    """Owner: pin a photo"""
+
+    def post(self, request, location_uid,member_uid, photo_id):
+        location = get_object_or_404(Location, uid=location_uid)
+        member = Member.objects.filter(uid = member_uid).first()
+        if not member:
+                return Response({"error": "Member not found"}, status=status.HTTP_400_BAD_REQUEST)
+        if location.owner_member != member or not location.owner:
+                return Response({"error": "Only owner can pin the photo"}, status=403)
+        photo = get_object_or_404(LocationPhoto, pk=photo_id, location=location)
+
+        LocationPhoto.objects.filter(location=location, pinned=True).update(pinned=False)
+        photo.pinned = True
+        photo.save(update_fields=["pinned"])
+
+        return Response({"message": "Photo pinned successfully"}, status=status.HTTP_200_OK)
+
+
+class OwnerDeletePhotoView(BaseView):
+    """Owner: delete a photo"""
+
+    def delete(self, request, location_uid, member_uid):
+        location = get_object_or_404(Location, uid=location_uid)
+        member = Member.objects.filter(uid=member_uid).first()
+        if not member:
+            return Response({"error": "Member not found"}, status=status.HTTP_400_BAD_REQUEST)
+        if location.owner_member != member or not location.owner:
+            return Response({"error": "Only owner can delete photo"}, status=403)
+
+        photo_id = request.data.get("photo_id")
+        if not photo_id:
+            return Response({"error": "photo_ids is required"}, status=400)
+
+        photo_ids = photo_id.split("|")
+        deleted_count = 0
+        already_deleted = []
+        for pid in photo_ids:
+            try:
+                photo = LocationPhoto.objects.get(pk=pid, location=location)
+                photo.delete()
+                deleted_count += 1
+            except LocationPhoto.DoesNotExist:
+                already_deleted.append(pid)
+
+        return Response(
+            {
+                "message": f"{deleted_count} photos deleted successfully",
+                "note": f"Photos with IDs {', '.join(already_deleted)} were already deleted or do not exist"
+                if already_deleted else None
+            },
+            status=status.HTTP_200_OK
+        )
+class CustomerPhotoUploadView(BaseView):
+    """Customer: only upload photo"""
+
+    def post(self, request, location_uid, member_uid):
+        location = get_object_or_404(Location, uid=location_uid)
+        member = Member.objects.filter(uid = member_uid).first()
+        if not member:
+                return Response({"error": "Member not found"}, status=status.HTTP_400_BAD_REQUEST)
+
+        upload_id = request.data.get("upload_id")
+        if not upload_id:
+            return Response({"error": "upload_id is required"}, status=400)
+
+        upload_ids = upload_id.split("|")
+        photos = []
+        for uid in upload_ids:
+            try:
+                upload = Upload.objects.get(uid=uid.strip())
+                photo = LocationPhoto.objects.create(
+                    location=location,
+                    upload=upload,
+                    is_owner_uploaded=False,
+                )
+                photos.append(photo)
+            except Upload.DoesNotExist:
+                continue
+
+        serializer = LocationPhotoSerializer(photos, many=True)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+class PromotionListCreateView(BaseView):
+    """List all promotions of a location."""
+
+    def get(self, request, location_uid, member_uid):
+        location = get_object_or_404(Location, uid=location_uid)
+        promotions = Promotion.objects.filter(location=location)
+        member = get_object_or_404(Member, uid=member_uid)
+        if not member:
+                return Response({"error": "Member not found"}, status=status.HTTP_400_BAD_REQUEST)
+        serializer = PromotionSerializer(promotions, many=True)
+        return Response(serializer.data, status=200)
+    
+    def post(self, request, location_uid, member_uid):
+        location = get_object_or_404(Location, uid=location_uid)
+        member = get_object_or_404(Member, uid=member_uid)
+
+        if location.owner_member != member or not location.owner:
+            return Response({"error": "Only owner can create promotion"}, status=403)
+
+        data = request.data.copy()
+
+        channel_uid = data.get("channel")
+        channel = None
+        if channel_uid:
+            channel = Channel.objects.filter(uid=channel_uid).first()
+
+        promotion = Promotion.objects.create(
+            location=location,
+            member=member,
+            name=data.get("name"),
+            description=data.get("description"),
+            fine_print=data.get("fine_print"),
+            allow_comments=data.get("allow_comments", True),
+            content_privacy=data.get("content_privacy"),
+            custom_privacy=data.get("custom_privacy"),
+            channel=channel,
+        )
+
+        images_str = data.get("images")
+        if images_str:
+            image_uids = [uid.strip() for uid in images_str.split("|") if uid.strip()]
+            uploads = Upload.objects.filter(uid__in=image_uids)
+            if uploads.exists():
+                promotion.images.add(*uploads)
+
+        if not location.is_promoted:
+            location.is_promoted = True
+            location.save(update_fields=["is_promoted"])
+
+        serializer = PromotionSerializer(promotion)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+class PromotionDetailView(BaseView):
+    """Get promotion details."""
+
+    def get(self, request, location_uid,member_uid, promotion_uid):
+        location = get_object_or_404(Location, uid=location_uid)
+
+        try:
+            promotion = Promotion.objects.get(uid=promotion_uid, location=location)
+        except Promotion.DoesNotExist:
+            return Response(
+                {"error": "Promotion not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        serializer = PromotionSerializer(promotion)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+    
+    def put(self, request, location_uid,member_uid, promotion_uid):
+        """Full update of promotion"""
+        location = get_object_or_404(Location, uid=location_uid)
+        member = get_object_or_404(Member, uid=member_uid)
+
+        if location.owner_member != member or not location.owner:
+            return Response({"error": "Only owner can create promotion"}, status=403)
+        try:
+            promotion = Promotion.objects.get(uid=promotion_uid, location=location)
+        except Promotion.DoesNotExist:
+            return Response(
+                {"error": "Promotion not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        data = request.data.copy()
+        channel_uid = data.get("channel")
+        channel = None
+        if channel_uid:
+            channel = Channel.objects.filter(uid=channel_uid).first()
+
+        promotion.name = data.get("name", promotion.name)
+        promotion.description = data.get("description", promotion.description)
+        promotion.fine_print = data.get("fine_print", promotion.fine_print)
+        promotion.allow_comments = data.get("allow_comments", promotion.allow_comments)
+        promotion.content_privacy = data.get("content_privacy", promotion.content_privacy)
+        promotion.custom_privacy = data.get("custom_privacy", promotion.custom_privacy)
+        promotion.channel = channel or promotion.channel
+        promotion.save()
+
+        images_str = data.get("images")
+        if images_str is not None:
+            promotion.images.clear()
+            image_uids = [uid.strip() for uid in images_str.split("|") if uid.strip()]
+            uploads = Upload.objects.filter(uid__in=image_uids)
+            if uploads.exists():
+                promotion.images.add(*uploads)
+
+        serializer = PromotionSerializer(promotion)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+    
+    def delete(self, request, location_uid, member_uid, promotion_uid):
+        """Only Owner Delete a promotion"""
+
+        location = get_object_or_404(Location, uid=location_uid)
+        member = get_object_or_404(Member, uid=member_uid) 
+
+        try:
+            promotion = Promotion.objects.get(uid=promotion_uid, location=location)
+        except Promotion.DoesNotExist:
+            return Response(
+                {"error": "Promotion not found or already deleted"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        if location.owner_member != member or not location.owner:
+            return Response({"error": "Only owner can create promotion"}, status=403)
+        
+        promotion.delete()
+        remaining_count = Promotion.objects.filter(location=location).count()
+        if remaining_count == 0:
+            location.is_promoted = False
+        else:
+            location.is_promoted = True  
+        location.save(update_fields=["is_promoted"])
+        return Response(
+            {"message": "Promotion deleted successfully"},
+            status=status.HTTP_200_OK
+        )

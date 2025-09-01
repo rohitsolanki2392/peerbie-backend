@@ -550,7 +550,7 @@ class Project_planAPIView(APIView, APIViewMixin):
             Always generate the response strictly in the exact same format as shown in the example project plan.
 
             Project Plan:
-            Project Name: Website Redesign Progress
+            Project Name: Website Redesign Progress (Field name always use the same format [Project Name:])
             Project Objective: To create a comprehensive project plan for the website redesign project.
             Project Assignee: John Doe (Project Manager)
             Project Due Date: 2024-09-30

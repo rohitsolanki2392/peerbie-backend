@@ -596,6 +596,12 @@ class Project_planAPIView(APIView, APIViewMixin):
 
             Think strategically across all project phases, act decisively in task definition, and deliver a project plan that showcases your exceptional project management and CEO-level planning skills for any project endeavor!
             Always include the line 'Tasks \n:' under each `Section Name` without exception.
+            IMPORTANT: The output must strictly follow the exact same format, field names, indentation, spacing, and line breaks as provided in the example. 
+            - Do not add or remove any fields. 
+            - Do not change the labels (like Project Name:, Project Objective:, budget, currency_symbol, aiestimatedBudget, aiEstimateTime, Section Name:, Tasks \n:, Task:, Due Date:, Assignee:, Uid:). 
+            - Always include 'Tasks \n:' under each Section Name even if no tasks are provided. 
+            - Do not generate any random values (such as Uid) unless explicitly provided. 
+            - If any value is missing, leave the field blank but keep the field name in place.
             
             Note: Please don't change the format of the response and always use the same field names as mentioned above. 
                 This instruction is of **high priority** and must be strictly followed in all responses.

@@ -74,27 +74,22 @@ def update_project_on_task_save(sender, instance, created, **kwargs):
     update_fields = {}
     estimated_budget = project.estimated_budget or Decimal("0.00")
     current_spending = project.current_spending or Decimal("0.00")
-    ai_estimate_time_total = project.ai_estimate_time or Decimal("0.00")
+    ai_estimate_time_total = Decimal(project.ai_estimate_time or Decimal("0.00"))
 
     if not instance.elapsed_time:  
-        if instance.ai_estimate_time and instance.estimate:
-            return
+        hourly_cost = get_hourly_cost(instance)
+        if instance.ai_estimate_time:
+            estimate_value = Decimal(instance.ai_estimate_time)
+            estimated_budget += estimate_value * hourly_cost
+            ai_estimate_time_total += estimate_value
 
-        if instance.ai_estimate_time and not instance.estimate:
-            hourly_cost = get_hourly_cost(instance)
-            new_estimated = estimated_budget + (Decimal(instance.ai_estimate_time) * hourly_cost)
-            update_fields["estimated_budget"] = new_estimated
-
-            ai_estimate_time_total += Decimal(instance.ai_estimate_time)
-            update_fields["ai_estimate_time"] = ai_estimate_time_total
-
-        elif instance.estimate and not instance.ai_estimate_time:
-            hourly_cost = get_hourly_cost(instance)
-            new_estimated = estimated_budget + (Decimal(instance.estimate) * hourly_cost)
-            update_fields["estimated_budget"] = new_estimated
-
-            ai_estimate_time_total += Decimal(instance.estimate)
-            update_fields["ai_estimate_time"] = ai_estimate_time_total
+        elif instance.estimate:  
+            estimate_value = Decimal(instance.estimate)
+            estimated_budget += estimate_value * hourly_cost
+            ai_estimate_time_total += estimate_value
+        
+        update_fields["estimated_budget"] = estimated_budget
+        update_fields["ai_estimate_time"] = ai_estimate_time_total
 
     if instance.elapsed_time:
         hourly_cost = get_hourly_cost(instance)
@@ -118,7 +113,7 @@ def update_project_on_task_delete(sender, instance, **kwargs):
 
     estimated_budget = project.estimated_budget or Decimal("0.00")
     current_spending = project.current_spending or Decimal("0.00")
-    ai_estimate_time_total = project.ai_estimate_time or Decimal("0.00")
+    ai_estimate_time_total = Decimal(project.ai_estimate_time or "0.00")
     hourly_cost = get_hourly_cost(instance)
 
     if instance.ai_estimate_time:  

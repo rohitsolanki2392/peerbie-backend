@@ -521,7 +521,8 @@ class Project_planAPIView(APIView, APIViewMixin):
                 - Responsible Team Member(s) (Assign tasks strategically to the most appropriate stakeholders involved in the project)
                 - Uid (Only include a Unique Identifier if this is provided in the stakeholder data; otherwise, omit it)
             
-            1. EstimatedBudget — Calculate based on stakeholders' roles, formatted roles, experience, and location:
+            1. EstimatedBudget 
+            — Calculate based on stakeholders' roles, formatted roles, experience, and location:
             - Create the Project EstimatedBudget based on the project plan.
             - Use location to determine a realistic hourly rate for each stakeholder based on global market standards.
             - Estimate the number of hours each stakeholder will contribute based on their role in the project.
@@ -535,7 +536,8 @@ class Project_planAPIView(APIView, APIViewMixin):
 
             2. AiEstimateTime — Calculate based on total work hours required from all tasks, factoring stakeholder availability and realistic task durations(The sum of estimated work hours for all tasks.).
                - The sum of estimated work hours for all tasks.
-               - User-provided due date is only a reference. Always determine AiEstimateTime based solely on actual work hours, stakeholder availability, and realistic task durations from the generated project plan. 
+               - User-provided due date is only a reference. Always determine AiEstimateTime based solely on actual work hours, stakeholder availability, and realistic task durations from the generated project plan.
+               - Return the time in hours only in the format (e.g., "150:30"). 
 
             Universal Project Planning Rules:
             - Tasks get assignees/due dates, not sections.
@@ -555,13 +557,24 @@ class Project_planAPIView(APIView, APIViewMixin):
             Project Assignee: John Doe (Project Manager)
             Project Due Date: 2024-09-30
 
-            budget = 1000 (Note: Only the numeric value of the budget. If the user does not provide a budget, return 0.)
-            currency_symbol = "$" (Note: This must be only the currency symbol exactly as provided by the user. Do not include it inside the budget. If the user does not provide a currency symbol, return null.)
+            budget = 1000 (Note: Only return the numeric value of the budget. 
+                            Do NOT return it as an object, JSON, or dictionary. 
+                            Always return it in this exact flat format: 
+                            Budget: <number>)
+            currency_symbol = "$" (Note: Only return the currency symbol exactly as provided. 
+                                Do NOT return it as {currency: "$"} or similar. 
+                                Always return it in this exact flat format: 
+                                currency_symbol: <symbol or null>)
 
             aiestimatedBudget: 4050 (You must still calculate your own "estimatedBudget" 
             based on the stakeholders' roles, formatted roles, locations (hourly rates), and estimated hours,even if it differs from the provided budget.)
 
-            aiEstimateTime: 200 hours(Generate the time basic on project plan requirement(Like only Hours)
+            aiEstimateTime: "200:00"(Always return the time strictly in hours and minutes format, 
+                            e.g., "150:30". 
+                            Do NOT add words like "hours", 
+                            and do NOT return it as {amount: 200, unit: "hours"} or similar. 
+                            Always return it in this exact flat format:
+                            aiEstimateTime: "<HH:MM>")
             
             Sections and Tasks:
             Section Name: Initial Planning

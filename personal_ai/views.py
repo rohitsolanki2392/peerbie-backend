@@ -606,6 +606,11 @@ class Project_planAPIView(APIView, APIViewMixin):
             Due Date: 2024-07-31
             Assignee: Emily Davis
             Uid: 2a719a40-3946-402c-a0a0-723c6fc6c7f4 (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder data if not send not generate any Uid)
+            Uid Rules:
+            - Only include a Uid if it is explicitly provided in the stakeholder data.  
+            - Never generate or invent any random Uid values.  
+            - If a stakeholder has a Uid in the input, then for any task assigned to that stakeholder, the same Uid must be included.  
+            - If no Uid is given for a stakeholder, completely omit the Uid field for tasks assigned to them.  
 
             Think strategically across all project phases, act decisively in task definition, and deliver a project plan that showcases your exceptional project management and CEO-level planning skills for any project endeavor!
             Always include the line 'Tasks \n:' under each `Section Name` without exception.

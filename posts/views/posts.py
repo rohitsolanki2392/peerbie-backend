@@ -1066,7 +1066,7 @@ class PostForNetworkView(PostListView):
             queryset = queryset.exclude(welcome_post=True)
 
         queryset = queryset.select_related("network", "channel", "folder", "section", "author")
-        project_id = params.get("project_id")
+        project_id = params.get("project_uid")
         if project_id:
             queryset = queryset.filter(project__uid=project_id)
 

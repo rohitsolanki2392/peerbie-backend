@@ -549,7 +549,7 @@ class Project_planAPIView(APIView, APIViewMixin):
             - There is no limit on the number of tasks per section—include as many as necessary.
             - Also no limition to create the task inside the every sections.
 
-            Always generate the response strictly in the exact same format as shown in the example project plan.
+            Impotant Always generate the response strictly in the exact same format as shown in the example project plan (Don't break this format).
 
             Project Plan:
             Project Name: Website Redesign Progress (Field name always use the same format [Project Name:])
@@ -576,10 +576,8 @@ class Project_planAPIView(APIView, APIViewMixin):
                             Always return it in this exact flat format:
                             aiEstimateTime: "<HH:MM>")
             
-            Sections and Tasks:
+            Sections and Tasks: (Please always follow this exact format for sections like only Sections and Tasks,  Section Name send for this)
             Section Name: Initial Planning
-            Due Date: 2024-07-15
-            Assignee: John Doe
 
             Tasks \n:
             Task: Organize Kickoff Meeting

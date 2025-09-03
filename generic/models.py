@@ -27,7 +27,7 @@ from uploads.models import Upload, GalleryItem, Video
 
 # from merchants.models import Location
 from networks.models import Member, Network, Channel
-from network_settings.models import Location
+from network_settings.models import Location,Promotion
 from users.models import ContactInformation
 
 # from questions.models import Question
@@ -421,6 +421,7 @@ class Comment(GenericBase, CacheableMixin):
         Customer,
         ToDo,
         TableItem,
+        Promotion,
     )
     __detail_view_name__ = "user-comments-detail"
     __form_for_fields__ = CommentForm

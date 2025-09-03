@@ -2579,6 +2579,11 @@ class Location(GeoObject, CacheableMixin):
         MANUAL = 1
         BUCEP = 2
 
+    class OwnershipStatus(CustomEnum):
+        UNCLAIMED = 0
+        PENDING = 1
+        CLAIMED = 2
+
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     created = models.DateTimeField(auto_now_add=True)
     venue_id = models.CharField(max_length=100, null=True, blank=True)
@@ -2599,6 +2604,16 @@ class Location(GeoObject, CacheableMixin):
     website = models.URLField(max_length=255, blank=True, null=True)
     phone = models.CharField(max_length=20, blank=True, null=True)
     image_urls = ArrayField(models.CharField(max_length=500), null=True, blank=True)
+    is_promoted = models.BooleanField(default=False)
+    owner = models.BooleanField(default=False)
+    ownership_status = models.IntegerField(
+        default=0, choices=OwnershipStatus.as_user_friendly()
+    )
+    menu_link = models.URLField(max_length=500, null=True, blank=True)
+    owner_member = models.ForeignKey(
+            "networks.Member", null=True, blank=True, on_delete=models.CASCADE, related_name="owned_locations"
+    )
+
 
     def __str__(self):
         return self.name
@@ -4141,3 +4156,75 @@ class AccountImage(models.Model):
     #     simple = self.upload.simplified
     #     simple.update({'tag': self.info})
     #     return simple
+
+
+class LocationPhoto(models.Model):
+
+    """Photos for locations"""
+    location = models.ForeignKey(
+        "Location",
+        related_name="photos",
+        on_delete=models.CASCADE
+    )
+    upload = models.ForeignKey(
+        "uploads.Upload",
+        related_name="location_photos",
+        on_delete=models.CASCADE
+    )
+    pinned = models.BooleanField(default=False)
+    is_owner_uploaded = models.BooleanField(default=False)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class Promotion(models.Model):
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+    member = models.ForeignKey(
+        "networks.Member",
+        related_name="member_promotions",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+    )
+    location = models.ForeignKey(
+        Location,
+        related_name="location_promotions",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+    )
+    name = models.CharField(max_length=150)                
+    description = models.TextField(blank=True, null=True)  
+    fine_print = models.TextField(blank=True, null=True) 
+    # image = models.ForeignKey(
+    #     "uploads.Upload",
+    #     related_name="promotion_images",
+    #     null=True,
+    #     blank=True,
+    #     on_delete=models.CASCADE,
+    # )
+    images = models.ManyToManyField(
+        "uploads.Upload",
+        related_name="promotion_images",
+        blank=True
+    )
+    allow_comments = models.BooleanField(default=True)   
+
+    content_privacy = models.JSONField(null=True, blank=True)
+    custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
+
+    channel = models.ForeignKey(
+        "networks.Channel",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+    )
+
+    def __str__(self):
+        return self.name

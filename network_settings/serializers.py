@@ -119,7 +119,12 @@ class CheckinSerializer(BaseModelSerializer):
 
 
 class LocationSerializer(BaseModelSerializer):
-    @cached(timeout=600)
+
+    def __init__(self, *args, **kwargs):
+        self.include_is_owner = kwargs.pop("include_is_owner", False)
+        super().__init__(*args, **kwargs)
+
+    # @cached(timeout=10)
     def _summarized(self, obj):
         data = {
             "uid": obj.uid,
@@ -140,7 +145,12 @@ class LocationSerializer(BaseModelSerializer):
             "user_ratings_count": obj.user_ratings_count,
             "checkin_count": self.get_checkin_count(obj),
             "image_urls": obj.image_urls,
+            "isPromoted": obj.is_promoted,
+            "ownership_status": obj.ownership_status,
         }
+        if self.include_is_owner:
+            data["is_owner"] = self.get_is_owner(obj)
+
         return data
 
     @cached(timeout=600)
@@ -194,7 +204,12 @@ class LocationSerializer(BaseModelSerializer):
             )
         elif self.network:
             return self.network.get_distance_of_network(obj.point)
-        return None
+        
+    def get_is_owner(self, obj):
+        member = self.member
+        if not member:
+            return False
+        return obj.owner_member == member and obj.owner
 
 
 class SavedLocationSerializer(BaseModelSerializer):
@@ -227,5 +242,40 @@ class LocationCategorySerializer(BaseModelSerializer):
         return data
 
     @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
+
+class LocationPhotoSerializer(BaseModelSerializer):
+    def _summarized(self, obj):
+        return {
+            "photo_id": obj.id,
+            "location_id": obj.location.uid,
+            "upload": obj.upload.serialized_data if obj.upload else None,
+            "pinned": obj.pinned,
+            "is_owner_uploaded": obj.is_owner_uploaded,
+            "created_at": obj.created_at,
+        }
+
+    def _simplified(self, obj):
+        return self._summarized(obj)
+
+
+class PromotionSerializer(BaseModelSerializer):
+    def _summarized(self, obj):
+        return {
+            "uid": obj.uid,
+            "name": obj.name,
+            "description": obj.description,
+            "fine_print": obj.fine_print,
+            "allow_comments": obj.allow_comments,
+            # "image": obj.image.serialized_data if obj.image else None,
+            "images": [img.serialized_data for img in obj.images.all()],
+
+            "created": obj.created,
+            "updated": obj.updated,
+            "member": str(obj.member.uid) if obj.member else None,
+            "location": str(obj.location.uid) if obj.location else None,
+        }
+
     def _simplified(self, obj):
         return self._summarized(obj)

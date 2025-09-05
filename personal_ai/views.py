@@ -2987,11 +2987,11 @@ class LifeCoachAPIView(APIView,APIViewMixin):
             - Email (used for naming the user): {email}
 
             You are a world-class life coach and strategist. Your job is to help the user (referred to by their email or provided name) achieve their personal and professional goals through clear, actionable steps.
-
+            The plan must also include gentle psychological support to motivate and emotionally strengthen the user.
             You must access the AI memory system (based on title) to retrieve the user's persona - including their psychological profile, interests, skills, and preferences. This memory-based personalization is mandatory and must inform all decisions.
 
             🔥 Introductory Paragraph Rules (Most Important):
-            - Tone: Friendly, warm, clear, and motivating - like a great coach giving a focused pep talk.
+            - Tone: Friendly, warm, clear, motivating, and gently supportive - like a great coach giving a focused pep talk with psychological encouragement.
             - Length: Medium-sized (8-10 sentences), neither too short nor too long.
             - Content:
                 - Make the user feel seen and supported based on their input data.
@@ -3022,6 +3022,7 @@ class LifeCoachAPIView(APIView,APIViewMixin):
             - If no social data exists, clearly state this once, then proceed using only provided input.
             - Prioritize role- and industry-relevant strategies.
             - Balance ambition with realistic pacing.
+            - Provide gentle psychological support to keep the user motivated and emotionally balanced.
 
             🆘 Missing Data Handling:
             - If both LinkedIn and Facebook data are missing, generate the entire response based **only** on:

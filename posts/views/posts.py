@@ -1067,7 +1067,7 @@ class PostForNetworkView(PostListView):
 
         queryset = queryset.select_related("network", "channel", "folder", "section", "author")
         project_id = params.get("project_uid")
-        if project_id:
+        if project_id and project_id not in ["null", "", None]:
             queryset = queryset.filter(project__uid=project_id)
 
         if owner:

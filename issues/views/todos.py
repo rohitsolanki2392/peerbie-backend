@@ -65,6 +65,7 @@ from users.models import Profile
 from utils.helpers import validate_assign_reward
 from issues.tasks import call_ai_agent_api, update_todo_relations, send_project_update
 from manageable_apps.models import TableItem
+from personal_ai.task import update_project_estimate_from_task,update_project_spending_from_task,update_project_on_task_delete
 
 loger = logging.getLogger("todo")
 
@@ -947,7 +948,7 @@ class ToDoDetailView(ToDoListView):
         images = data.getlist("images", [])
         todolist_uid = data.get("todolist_uid", None)
         project = data.get("project")
-        estimate = data.get("estimate", 0)
+        estimate = data.get("estimate")
         if estimate and len(estimate) > 5:
             if "." in estimate:
                 a, b = estimate.split(".")
@@ -1050,8 +1051,10 @@ class ToDoDetailView(ToDoListView):
             todo.outcome = ToDo.OutcomeTypes.from_slug(outcome)
 
         # form = ToDoForm(data, instance=todo)
+        old_estimate = todo.estimate
         if form.is_valid():
             form.save()
+            todo.estimate = old_estimate
         if elapsed_time:
             todo.elapsed_time = elapsed_time
         todo.assignee = assigned_user
@@ -1168,6 +1171,19 @@ class ToDoDetailView(ToDoListView):
                     ] = todo.title
                 if update_data:
                     send_project_update.delay(section.project.uid, update_data)
+        
+        if estimate is not None:  
+            if todo.estimate and (not todo.ai_estimate_time or todo.ai_estimate_time == 0):
+                try:
+                    update_project_estimate_from_task(todo)
+                except Exception as e:
+                    print("Error updating project estimate:", e)
+        if elapsed_time is not None:  
+            update_project_spending_from_task(todo)
+            if (todo.estimate is not None and todo.estimate == todo.elapsed_time and 
+                (not todo.ai_estimate_time or todo.ai_estimate_time == 0)):
+                update_project_estimate_from_task(todo)
+
         todo = ToDo.all_objects.get(uid=todo_uid)
         serializer = ToDoSerializer(instance=todo)
 
@@ -1211,9 +1227,13 @@ class ToDoDetailView(ToDoListView):
         except:
             pass
         if todo.project:
+            try:
+                update_project_on_task_delete(todo)
+            except Exception as e:
+                print("Error in update_project_on_task_delete:", e)
             project = todo.project
             project.reset_counts
-            project.save()
+            # project.save()
             project.delete_from_cache()
             for post in project.post_set.all():
                 post.delete_from_cache()

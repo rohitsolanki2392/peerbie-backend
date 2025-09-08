@@ -817,6 +817,7 @@ def task_estimate_view(task):
     if task_guidance:
         task.ai_estimate_time = task_guidance
         task.save(update_fields=["ai_estimate_time"])
+        update_project_estimate_from_task(task)
 
         comment_text = f"Task Created: {task_name}. Estimated by AI: {task_guidance}."
         try:
@@ -829,8 +830,6 @@ def task_estimate_view(task):
             )
         except Exception as e:
             print("Error creating comment for task:")
-
-
 
     return {"Task_Guidance": task_guidance}
 
@@ -1230,3 +1229,100 @@ def process_member_hourly_rate(member_id):
         return {"message": f"Hourly rate set to {hourly_rate}"}
     except Exception as e:
         return {"error": f"Error saving hourly rate: {e}"}
+    
+from decimal import Decimal
+
+def get_hourly_cost(task):
+    member = None
+
+    if task.assignee:member = Member.objects.filter(user=task.assignee, network=task.network).first()
+    if not member and task.user:member = Member.objects.filter(user=task.user, network=task.network).first()
+    if member and member.hourly_cost:
+        return Decimal(str(member.hourly_cost))
+    return Decimal("40.00")
+
+
+def update_project_estimate_from_task(task):
+    
+    if not task.project_id:
+        return  
+
+    try:
+        project = Project.objects.get(pk=task.project_id)
+    except Project.DoesNotExist:
+        return
+
+    estimated_budget = project.estimated_budget or Decimal("0.00")
+    ai_estimate_time_total = project.ai_estimate_time or Decimal("0.00")
+
+    hourly_cost = get_hourly_cost(task)
+
+    if task.ai_estimate_time:                     
+        estimate_value = Decimal(task.ai_estimate_time)
+
+    else:                                        
+        estimate_value = Decimal(task.estimate)
+
+    estimated_budget += estimate_value * hourly_cost
+    ai_estimate_time_total += estimate_value
+
+    project.estimated_budget = estimated_budget
+    project.ai_estimate_time = ai_estimate_time_total
+    project.save(update_fields=["estimated_budget", "ai_estimate_time"])
+
+
+def update_project_spending_from_task(task):
+    
+    if not task.project_id or not task.elapsed_time:
+        return 
+
+    try:
+        project = Project.objects.get(pk=task.project_id)
+    except Project.DoesNotExist:
+        return
+
+    current_spending = project.current_spending or Decimal("0.00")
+    hourly_cost = get_hourly_cost(task)
+
+    try:
+        elapsed_value = Decimal(task.elapsed_time)
+    except:
+        return  
+    current_spending += elapsed_value * hourly_cost
+
+    project.current_spending = current_spending
+    project.save(update_fields=["current_spending"])
+
+
+def update_project_on_task_delete(task):
+
+    if not task.project_id:
+        return  
+    try:
+        project = Project.objects.get(pk=task.project_id)
+    except Project.DoesNotExist:
+        return  
+
+    estimated_budget = project.estimated_budget or Decimal("0.00")
+    ai_estimate_time_total = project.ai_estimate_time or Decimal("0.00")
+    current_spending = project.current_spending or Decimal("0.00")
+
+    hourly_cost = get_hourly_cost(task)
+
+    if task.ai_estimate_time:
+        estimate_value = Decimal(task.ai_estimate_time)
+    else:
+        estimate_value = Decimal(task.estimate or 0)
+
+    elapsed_value = Decimal(task.elapsed_time or 0)
+
+    estimated_budget -= estimate_value * hourly_cost
+    ai_estimate_time_total -= estimate_value
+    current_spending -= elapsed_value * hourly_cost
+
+    project.estimated_budget = max(Decimal("0.00"), estimated_budget)
+    project.ai_estimate_time = max(Decimal("0.00"), ai_estimate_time_total)
+    project.current_spending = max(Decimal("0.00"), current_spending)
+    print("Final project values to save - Estimated Budget:", project.estimated_budget, "AI Estimate Time:", project.ai_estimate_time, "Current Spending:", project.current_spending)
+
+    project.save(update_fields=["estimated_budget", "ai_estimate_time", "current_spending"])

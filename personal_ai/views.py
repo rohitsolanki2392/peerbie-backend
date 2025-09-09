@@ -440,51 +440,63 @@ class Project_planAPIView(APIView, APIViewMixin):
         budget = payload.get("budget","Not mention")
         currency_symbol = payload.get("currency_symbol")
         member_details = []
-        # Check if stakeholder_ids is provided and split by commas for multiple IDs
+
+        privacy = {"everyone": False, "members": [], "teams": []}
+        def serialize_member(member):
+            return {
+                "username": member["user"]["username"],
+                "name": member["user"]["name"],
+                "primary_role": member["user"]["primary_role"],
+                "formatted_role": member["user"]["formatted_role"],
+            }
         if stakeholder_ids:
-            stakeholder_ids = stakeholder_ids.split(",")  # Split the IDs into a list
-            formatted_members_list = []
+            stakeholder_ids = [s.strip() for s in stakeholder_ids.split(",")]
 
             for stakeholder_id in stakeholder_ids:
-                try:
-                    channel_member_list_view = ChannelMemberListView()
-                    channel_member_list_view.request = self.request
-                    channel_member_list_view.user = self.request.user
-                    members_response = channel_member_list_view.get(self.request, channel_uid=stakeholder_id.strip())
-
-                    # Add each member's details to member_details list
-                    member_details += [
-                        {
-                            "username": member["user"]["username"],
-                            "name": member["user"]["name"],
-                            "primary_role": member["user"]["primary_role"],
-                            "formatted_role" : member["user"]["formatted_role"],
-                        }
-                        for member in members_response.data.get("objects", [])
-                        if "user" in member
-                    ]
-                except Exception as e:
+                if stakeholder_id.lower() == "everyone":
+                    privacy["everyone"] = True
+                    network_uid = payload.get("network_uid")
                     try:
-                        member = get_object_or_404(Member, uid=stakeholder_id.strip())
-                        member_serialized = MemberSerializer(member).data
+                        all_members = Member.objects.filter(network__uid=network_uid)
+                        for member in all_members:
+                            member_serialized = MemberSerializer(member).data
+                            member_details.append(serialize_member(member_serialized))
+                    except Exception:
                         member_details.append(
-                            {
-                                "username": member_serialized["user"]["username"],
-                                "name": member_serialized["user"]["name"],
-                                "primary_role": member_serialized["user"]["primary_role"],
-                                "formatted_role": member_serialized["user"]["formatted_role"],
-                            }
+                            {"username": "-", "name": "No team members found", "primary_role": "-", "formatted_role": "-"}
                         )
-                    except Exception as e:
-                        # Handle cases where no member is found or there’s an error
-                        formatted_members_list.append("No team members specified for one or more IDs")
+                else:
+                    try:
+                        team = get_object_or_404(Channel, uid=stakeholder_id)
+                        privacy["teams"].append({"name": team.name, "id": team.uid})
 
-            # Format the list of members as a single string
+                        channel_member_list_view = ChannelMemberListView()
+                        channel_member_list_view.request = self.request
+                        channel_member_list_view.user = self.request.user
+                        members_response = channel_member_list_view.get(self.request, channel_uid=stakeholder_id)
+
+                        for member in members_response.data.get("objects", []):
+                            if "user" in member:
+                                member_details.append(serialize_member(member))
+                        continue
+                    except Exception:
+                        pass
+                    try:
+                        member = get_object_or_404(Member, uid=stakeholder_id)
+                        member_serialized = MemberSerializer(member).data
+                        member_details.append(serialize_member(member_serialized))
+
+                        privacy["members"].append({"name": member_serialized["user"]["name"], "id": member.uid})
+                    except Exception:
+                        member_details.append(
+                            {"username": "-", "name": "No member found", "primary_role": "-", "formatted_role": "-"}
+                        )
+
             formatted_members = (
                 "\n".join(
                     [
-                        f"- {member['name']} ({member['primary_role']} {member['formatted_role']}) - {member['username']}"
-                        for member in member_details
+                        f"- {m['name']} ({m['primary_role']} {m['formatted_role']}) - {m['username']}"
+                        for m in member_details
                     ]
                 )
                 if member_details
@@ -492,8 +504,6 @@ class Project_planAPIView(APIView, APIViewMixin):
             )
         else:
             formatted_members = "No team members specified"
-
-        print("````~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~", formatted_members)
 
         response_text = (
             f"Please create a project plan with the following details and don't create the key-point of this informtion :\n"
@@ -504,6 +514,7 @@ class Project_planAPIView(APIView, APIViewMixin):
             f"Budget: {budget}\n"
             f"currency_symbol: {currency_symbol}\n"
             f"Current Date: {current_date}\n"
+            f"Privacy: {privacy}\n"
             """
             You are an exceptional project creator, manager, and visionary CEO. Your ability to craft comprehensive and actionable project plans is truly outstanding. 
             Leveraging your deep understanding of project management best practices and strategic thinking, please generate an incredibly detailed and effective project plan for the project described below.  
@@ -522,22 +533,12 @@ class Project_planAPIView(APIView, APIViewMixin):
                 - Uid (Only include a Unique Identifier if this is provided in the stakeholder data; otherwise, omit it)
             
             1. EstimatedBudget 
-            — Calculate based on stakeholders' roles, formatted roles, experience, and location:
-            - Create the Project EstimatedBudget based on the project plan.
-            - Use location to determine a realistic hourly rate for each stakeholder based on global market standards.
-            - Estimate the number of hours each stakeholder will contribute based on their role in the project.
-            - Multiply each stakeholder's estimated hours by their hourly rate, then sum up to get the total estimated budget.
-            - If any stakeholder's location is missing or unrecognizable, assume an industry-standard average hourly rate based on their role and formatted role.
-            - Return the budget with the given currency symbol.
-            Stakeholder Data Format Example:
-            - Name (Role-FormattedRole-Experience-Designation-Location)
-                Example: "John Doe (Employee-Board Of Directors-6 years-CEO-Founder-Taksim)"
-                Where "Taksim" is the location to use for hourly rate estimation.
+            - Always return the numeric value **0**.
+            - estimatedBudget: 0  
 
-            2. AiEstimateTime — Calculate based on total work hours required from all tasks, factoring stakeholder availability and realistic task durations(The sum of estimated work hours for all tasks.).
-               - The sum of estimated work hours for all tasks.
-               - User-provided due date is only a reference. Always determine AiEstimateTime based solely on actual work hours, stakeholder availability, and realistic task durations from the generated project plan.
-               - Return the time in hours only in the format (e.g., "150:30"). 
+            2. AiEstimateTime
+            - Always return the fixed time value **"00:00"**. 
+            - aiEstimateTime: "00:00"  
 
             Universal Project Planning Rules:
             - Tasks get assignees/due dates, not sections.
@@ -556,6 +557,16 @@ class Project_planAPIView(APIView, APIViewMixin):
             Project Objective: To create a comprehensive project plan for the website redesign project.
             Project Assignee: John Doe (Project Manager)
             Project Due Date: 2024-09-30
+            Privacy : Privacy: {
+                    "everyone": true,
+                    "members": [
+                        { "name": "Harsh", "id": "member_uid_111" }
+                    ],
+                    "teams": [
+                        { "name": "Dev Team", "id": "team_uid_123" }
+                    ]
+                } (Always return the privacy in this exact same format as shown in the example project plan.)
+
 
             budget = 1000 (Note: Only return the numeric value of the budget. 
                             Do NOT return it as an object, JSON, or dictionary. 
@@ -566,15 +577,8 @@ class Project_planAPIView(APIView, APIViewMixin):
                                 Always return it in this exact flat format: 
                                 currency_symbol: <symbol or null>)
 
-            aiestimatedBudget: 4050 (You must still calculate your own "estimatedBudget" 
-            based on the stakeholders' roles, formatted roles, locations (hourly rates), and estimated hours,even if it differs from the provided budget.)
-
-            aiEstimateTime: "200:00"(Always return the time strictly in hours and minutes format, 
-                            e.g., "150:30". 
-                            Do NOT add words like "hours", 
-                            and do NOT return it as {amount: 200, unit: "hours"} or similar. 
-                            Always return it in this exact flat format:
-                            aiEstimateTime: "<HH:MM>")
+            aiestimatedBudget: 0 (Note: Only return the numeric value of the estimated budget.
+            aiEstimateTime: "00:00" (Note: Only return the estimated time in hours and minutes in the format "HH:MM".)
             
             Sections and Tasks: (Please always follow this exact format for sections like only Sections and Tasks,  Section Name send for this)
             Section Name: Initial Planning
@@ -1687,8 +1691,9 @@ class ImportProjectCreateView(APIView):
                 "description": request.data.get("project_description"),
                 "budget": request.data.get("budget", 0),
                 "currency_symbol": request.data.get("currency_symbol", "$"),
-                "ai_estimated_budget": request.data.get("ai_estiamate_budget", 0),
-                "ai_estimate_time": request.data.get("ai_estimate_time", "0"),
+                "channel": request.data.get("channel"),
+                # "ai_estimated_budget": request.data.get("ai_estiamate_budget", 0),
+                # "ai_estimate_time": request.data.get("ai_estimate_time", "0"),
             }
             if not project_data["name"]:
                 return Response({"error": "Project name is required."}, status=status.HTTP_400_BAD_REQUEST)
@@ -3464,33 +3469,40 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
             Here is how you should approach the recommendation generation:
 
             1️⃣ **Memory Analysis:**  
-            You have access to the persona memory stack, which includes all tasks the user has worked on in the past. 
-            Consider these past tasks to understand the user's ongoing workflows, priorities, and patterns and also create task based on this present infomations.
-            - If tasks in memory have `status` as "closed", suggest relevant follow-up tasks, testing, or validation.
-            - If tasks are "open" or "assigned", suggest continuing or completing them as priority.
+            - You have access to the persona memory stack (past tasks).  
+            - Use these to understand workflows, patterns, and priorities.
+            - If tasks in memory have `status = closed`, suggest **related follow-up tasks** (e.g., testing, validation, deployment).
+            - If tasks are `open` or `assigned`, suggest **continuing or completing them**, but avoid repeating the exact same task titles.
 
             2️⃣ **Yesterday's Activities and Comments:**  
             You will receive structured data containing:
-            - Tasks that were created, started, and completed yesterday.
-            - Consider the most recently created tasks and pending tasks from yesterday for recommendations.
-            - Comments made on these tasks, which may indicate pending issues, requested follow-ups, or next steps.
+            - Input includes: tasks created, started, completed yesterday + comments. 
+            - Consider most recent tasks & pending tasks from yesterday.
+            - Use comments to detect **issues, requested follow-ups, or discussions** that need continuation.
+            - If a task was closed yesterday, suggest logical **next-step tasks** (e.g., bug → testing, feature → review).  
 
             Use this to check for:
             - Tasks that require continuation or testing (for example, if a developer closed a task yesterday, check if testing or deployment should follow today).
             - Any issues mentioned in comments that need resolution.
 
             3️⃣ **Role-Based Recommendations:**  
-            You will receive the user's role (e.g., Android Developer). Generate tasks that align with the responsibilities and expectations of that role, ensuring the recommendations are relevant and practical.
+            - Always align recommendations with the user's role (e.g., Android Developer → coding, testing, code review, integration).
+            - Ensure tasks are **practical, actionable, and role-relevant**.
 
             4️⃣ **Unreturned Conversations:**  
-            Check comments and conversations from yesterday to see if there are any pending discussions or follow-ups required, and generate a task to close these loops.
+            - If comments/conversations are unresolved, generate a follow-up task to close the loop.
 
             5️⃣ **First-Time in Product (if applicable):**  
-            If the user has no past activity or tasks, generate onboarding and product exploration tasks to help them understand the product and get started effectively.
+            - If the user has no past activity or tasks, generate onboarding and product exploration tasks to help them understand the product and get started effectively.
+            
+            6️⃣ **Fresh New Task Requirement:**  
+            - At least **one new unique task** must always be recommended.  
+            - This new task must be **generated based on the given data (past tasks, yesterday’s activities, comments, and role)** and should not be a random or unrelated suggestion.  
+            - It must **not duplicate any existing or past task** but should be meaningful and realistic.  
 
             **Client Guideline Alignment:**
             - If the user is new (has no past), generate product exploration and familiarization tasks.
-            - Always consider the user's role in the company while generating tasks.
+            - Always consider the user's role while generating tasks.
             - Check for any unreturned conversations for follow-up.
             - Consider yesterday's completed tasks and any follow-up required from comments for missed or pending tasks.
             - Your response **must be only a list of 2-4 unique recommended tasks** in JSON format.

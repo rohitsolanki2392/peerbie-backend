@@ -757,7 +757,7 @@ class OwnerPinPhotoView(BaseView):
                 return Response({"error": "Only owner can pin the photo"}, status=403)
         photo = get_object_or_404(LocationPhoto, pk=photo_id, location=location)
 
-        LocationPhoto.objects.filter(location=location, pinned=True).update(pinned=False)
+        LocationPhoto.objects.filter(location=location, pinned=True)
         photo.pinned = True
         photo.save(update_fields=["pinned"])
 

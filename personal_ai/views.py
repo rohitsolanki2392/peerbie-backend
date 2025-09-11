@@ -486,7 +486,11 @@ class Project_planAPIView(APIView, APIViewMixin):
                         member_serialized = MemberSerializer(member).data
                         member_details.append(serialize_member(member_serialized))
 
-                        privacy["members"].append({"name": member_serialized["user"]["name"], "id": member.uid})
+                        privacy["members"].append({
+                            "name": member_serialized["user"]["name"],
+                            "userId": member_serialized["user"]["userId"],   
+                            "memberId": member_serialized["uid"]            
+                        })
                     except Exception:
                         member_details.append(
                             {"username": "-", "name": "No member found", "primary_role": "-", "formatted_role": "-"}
@@ -534,11 +538,11 @@ class Project_planAPIView(APIView, APIViewMixin):
             
             1. EstimatedBudget 
             - Always return the numeric value **0**.
-            - estimatedBudget: 0  
+            - EstimatedBudget: 0  
 
             2. AiEstimateTime
-            - Always return the fixed time value **"00:00"**. 
-            - aiEstimateTime: "00:00"  
+            - Always return the fixed time value **0**. 
+            - AiEstimateTime: 0  
 
             Universal Project Planning Rules:
             - Tasks get assignees/due dates, not sections.
@@ -560,7 +564,7 @@ class Project_planAPIView(APIView, APIViewMixin):
             Privacy : Privacy: {
                     "everyone": true,
                     "members": [
-                        { "name": "Harsh", "id": "member_uid_111" }
+                        { "name": "Rahul","userId":"2323", "memberId": "member_uid_111" }
                     ],
                     "teams": [
                         { "name": "Dev Team", "id": "team_uid_123" }
@@ -568,17 +572,17 @@ class Project_planAPIView(APIView, APIViewMixin):
                 } (Always return the privacy in this exact same format as shown in the example project plan.)
 
 
-            budget = 1000 (Note: Only return the numeric value of the budget. 
+            Budget : 1000 (Note: Only return the numeric value of the budget. 
                             Do NOT return it as an object, JSON, or dictionary. 
                             Always return it in this exact flat format: 
-                            Budget: <number>)
-            currency_symbol = "$" (Note: Only return the currency symbol exactly as provided. 
+                            Budget: <number> with the field name always in TitleCase formatting)
+            Currency_symbol : "$" (Note: Only return the currency symbol exactly as provided. 
                                 Do NOT return it as {currency: "$"} or similar. 
                                 Always return it in this exact flat format: 
-                                currency_symbol: <symbol or null>)
+                                currency_symbol: <symbol or null> with the field name always in TitleCase formatting)
 
-            aiestimatedBudget: 0 (Note: Only return the numeric value of the estimated budget.
-            aiEstimateTime: "00:00" (Note: Only return the estimated time in hours and minutes in the format "HH:MM".)
+            AiestimatedBudget: 0 (Note: Only return the numeric value of the estimated budget and the field name always in TitleCase formatting.
+            AiEstimateTime: 0 (Note: Only return the numeric value of the estimated budget and the field name always in TitleCase formatting.)
             
             Sections and Tasks: (Please always follow this exact format for sections like only Sections and Tasks,  Section Name send for this)
             Section Name: Initial Planning
@@ -1692,6 +1696,8 @@ class ImportProjectCreateView(APIView):
                 "budget": request.data.get("budget", 0),
                 "currency_symbol": request.data.get("currency_symbol", "$"),
                 "channel": request.data.get("channel"),
+                "custom_privacy": request.data.get("custom_privacy"),
+                "content_privacy": request.data.get("content_privacy"),
                 # "ai_estimated_budget": request.data.get("ai_estiamate_budget", 0),
                 # "ai_estimate_time": request.data.get("ai_estimate_time", "0"),
             }

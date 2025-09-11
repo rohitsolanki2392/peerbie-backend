@@ -1178,7 +1178,7 @@ class ToDoDetailView(ToDoListView):
                     update_project_estimate_from_task(todo)
                 except Exception as e:
                     print("Error updating project estimate:", e)
-        if elapsed_time is not None:  
+        if todo.status == ToDo.Status.CLOSED.value:  
             update_project_spending_from_task(todo)
             if (todo.estimate is not None and todo.estimate == todo.elapsed_time and 
                 (not todo.ai_estimate_time or todo.ai_estimate_time == 0)):

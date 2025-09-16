@@ -73,6 +73,16 @@ class APIViewMixin:
 
     def send_request(self, url, payload, api_key, streaming=False):
         """Send data to the Memory API endpoint."""
+        if "Text" in payload:
+            payload["Text"] = (
+                f"{payload['Text']}\n\n"
+                "Language Instruction: Respond strictly in the same language as the user's input. "
+                "Automatically detect the input language and use it for the response. "
+                "Keep all field names, keys, and special terms (like 'Project Name', 'Task', 'Due Date') Please don't translate field names or keys, keep them"
+                "exactly as they are in the original input — do not translate or modify them. "
+                "Only translate or generate the response content in the user's language."
+            )
+
         payload = json.dumps(payload)
         headers = {"Content-Type": "application/json", "x-api-key": api_key}
         response = requests.post(url, headers=headers, data=payload, stream=streaming)

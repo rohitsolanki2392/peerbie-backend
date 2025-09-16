@@ -33,6 +33,11 @@ from network_settings.serializers import (
     PromotionSerializer,
 )
 
+from generic.views.generic import GenericForContentListView
+from generic.models import Comment
+from generic.serializers import CommentSerializer
+from django.contrib.contenttypes.models import ContentType
+
 
 class LocationListView(BaseView):
     """
@@ -965,3 +970,21 @@ class PromotionDetailView(BaseView):
             {"message": "Promotion deleted successfully"},
             status=status.HTTP_200_OK
         )
+class CommentForPromotionListView(GenericForContentListView):
+    __generic_class__ = Comment
+    __content_class__ = Promotion
+    serializer_class = CommentSerializer
+
+    def get(self, request, promotion_uid):
+        content_type = ContentType.objects.get_for_model(Promotion)
+
+        promotion = get_object_or_404(Promotion.objects.only("uid"), uid=promotion_uid)
+        print("promotion", promotion.uid)
+        queryset = Comment.objects.filter(
+            content_type=content_type,
+            content_uid=promotion.uid,
+            parent__isnull=True
+        )
+        queryset = queryset.annotate_for_user(self.user).order_by("-modified")
+
+        return self.process_queryset(request, queryset)

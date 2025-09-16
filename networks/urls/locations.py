@@ -14,6 +14,7 @@ from ..views.locations import (
     CustomerPhotoUploadView,
     PromotionListCreateView,
     PromotionDetailView,
+    CommentForPromotionListView
 
 )
 from generic.views.flags import FlagForLocationListView
@@ -55,4 +56,5 @@ urlpatterns = [
 
     path("<uuid:location_uid>/<uuid:member_uid>/promotions/", PromotionListCreateView.as_view(), name="promotion"),
     path("<uuid:location_uid>/<uuid:member_uid>/promotions/<uuid:promotion_uid>/", PromotionDetailView.as_view(), name="promotion"),
+    path("promotions/<uuid:promotion_uid>/comments/", CommentForPromotionListView.as_view(), name="promotion-comments")
 ]

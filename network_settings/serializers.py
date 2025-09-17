@@ -157,7 +157,19 @@ class LocationSerializer(BaseModelSerializer):
     def _simplified(self, obj):
         return self._summarized(obj)
 
+    # def get_image(self, obj):
+    #     return UploadSerializer(obj.image).data if obj.image_id else None
+
     def get_image(self, obj):
+        """
+        Priority:
+        1. If pinned image exists in LocationPhoto → return that
+        2. Else fallback to obj.image (existing behavior)
+        """
+        pinned_photo = obj.photos.filter(pinned=True).first()
+        if pinned_photo:
+            return UploadSerializer(pinned_photo.upload).data
+        
         return UploadSerializer(obj.image).data if obj.image_id else None
 
     def get_address(self, obj):

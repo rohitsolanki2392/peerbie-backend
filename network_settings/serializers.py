@@ -159,7 +159,6 @@ class LocationSerializer(BaseModelSerializer):
 
     # def get_image(self, obj):
     #     return UploadSerializer(obj.image).data if obj.image_id else None
-
     def get_image(self, obj):
         """
         Priority:

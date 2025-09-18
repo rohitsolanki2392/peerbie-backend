@@ -543,7 +543,6 @@ class LocationCategoryForNetworkView(BaseView):
 
         return self.paginate(queryset)
     
-
 class ClaimBusinessView(BaseView):
     """Any member of the network can claim this business"""
     def post(self, request, location_uid,member_uid):
@@ -568,6 +567,19 @@ class ClaimBusinessView(BaseView):
         location.owner_member = member
         location.save()
 
+        notification_type = InAppNotificationType.objects.get(slug="business-claim-request")
+
+        admins = Member.objects.filter(
+            network=member.network,
+            type=Member.Types.Admin.value
+        ).select_related("user")  
+        for admin_member in admins:
+            location.create_inappnotifications(
+                user=admin_member.user,
+                inappnotification_type=notification_type,
+                title="Business Claim Request",
+                body=f"{member.name} has requested to claim {location.name}."
+            )
         return Response(
             {
                 "message": "Location claim request submitted. Pending admin approval.",
@@ -607,6 +619,13 @@ class ApproveClaimView(BaseView):
         location.owner = True
         location.save()
 
+        notification_type = InAppNotificationType.objects.get(slug="business-claim-approved")
+        
+        if location.owner_member:
+            location.create_inappnotifications(
+                user=location.owner_member.user,
+                inappnotification_type=notification_type,
+            )
         return Response(
             {"message": "Business claim approved successfully"},
             status=status.HTTP_200_OK
@@ -636,6 +655,18 @@ class UnclaimBusinessView(BaseView):
             location.owner_member = None
             location.menu_link = None
             location.save(update_fields=["ownership_status", "owner", "owner_member", "menu_link"])
+
+            notification_type = InAppNotificationType.objects.get(slug="business-unclaimed")
+            admins = Member.objects.filter(
+                network=member.network,
+                type=Member.Types.Admin.value
+            ).select_related("user")
+
+            for admin_member in admins:
+                location.create_inappnotifications(
+                    user=admin_member.user,
+                    inappnotification_type=notification_type,
+                )
 
             return Response({"message": "Business unclaimed successfully"}, status=status.HTTP_200_OK)
 
@@ -762,7 +793,7 @@ class OwnerPinPhotoView(BaseView):
                 return Response({"error": "Only owner can pin the photo"}, status=403)
         photo = get_object_or_404(LocationPhoto, pk=photo_id, location=location)
 
-        LocationPhoto.objects.filter(location=location, pinned=True)
+        LocationPhoto.objects.filter(location=location, pinned=True).update(pinned=False)
         photo.pinned = True
         photo.save(update_fields=["pinned"])
 

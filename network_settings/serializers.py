@@ -135,6 +135,7 @@ class LocationSerializer(BaseModelSerializer):
             "name": obj.name,
             "address": self.get_address(obj),
             "image": self.get_image(obj),
+            "location_pinned_image": self.get_has_pinned_image(obj),
             "rating": obj.rating,
             "website": obj.website,
             "phone": obj.phone,
@@ -168,6 +169,10 @@ class LocationSerializer(BaseModelSerializer):
         pinned_photo = obj.photos.filter(pinned=True).first()
         if pinned_photo:
             return UploadSerializer(pinned_photo.upload).data
+        
+        customer_photo = obj.photos.filter(is_owner_uploaded=False).order_by("-created_at").first()
+        if customer_photo:
+            return UploadSerializer(customer_photo.upload).data
         
         return UploadSerializer(obj.image).data if obj.image_id else None
 
@@ -221,6 +226,12 @@ class LocationSerializer(BaseModelSerializer):
         if not member:
             return False
         return obj.owner_member == member and obj.owner
+    
+    def get_has_pinned_image(self, obj):
+        """
+        Returns True if this location has any pinned photo, else False.
+        """
+        return obj.photos.filter(pinned=True).exists()
 
 
 class SavedLocationSerializer(BaseModelSerializer):

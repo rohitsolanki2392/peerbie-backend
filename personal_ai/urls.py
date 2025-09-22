@@ -35,7 +35,8 @@ from .views import (
     LifeCoachAPIView,
     EnableWorkspaceSummaryAPIView,
     StartDayTaskRecommend,
-    TaskConflictCheckView
+    TaskConflictCheckView,
+    LifeCoachChatAPIView
 )
 
 urlpatterns = [
@@ -78,6 +79,7 @@ urlpatterns = [
     path("posts/<post_uid>/post_summarize/", PostSummarizerAPIView.as_view(), name="post-summmary"),
     path("todo/<todo_uid>/task_guidance/",TaskGuidanceAPIView.as_view(), name = 'task-guidance'),
     path("life_coach/", LifeCoachAPIView.as_view(), name="Comnity-lifecoach"),
+    path("life_coach/chat/<str:session_id>/", LifeCoachChatAPIView.as_view(), name="Comnity-lifecoach-chat"),
     path("members/<str:member_uid>/workspace_summary/",EnableWorkspaceSummaryAPIView.as_view(), name = 'workspace-summary'),
     path("members/<str:member_uid>/task_recommendation/",StartDayTaskRecommend.as_view(), name = 'start-day-task-recommendation'),
     path("todo/<username_uid>/check-conflict/", TaskConflictCheckView.as_view(), name="task-check-conflict"),

@@ -2921,7 +2921,7 @@ class TaskGuidanceAPIView(APIView, APIViewMixin):
         
 # _________________________________________Comnity ai Life coach Testing _________________________________________
 
-GD_API_URL = settings.GD_API_URL
+# GD_API_URL = settings.GD_API_URL
 import uuid
 from django.utils.safestring import mark_safe
 from django.template.loader import get_template
@@ -3075,7 +3075,7 @@ class LifeCoachAPIView(APIView,APIViewMixin):
 
             self.send_mail_via_comnity_ai(task_guidance, email, username)
 
-            return Response({"Life_Coach": task_guidance}, status=response.status_code)
+            return Response({"Life_Coach": task_guidance, "session_id": session_id}, status=response.status_code)
         
         except Exception as e:
             print("Error:", str(e))
@@ -3269,6 +3269,46 @@ class LifeCoachAPIView(APIView,APIViewMixin):
             "verified": profile.get("verified"),
         })
         return profile_data
+
+
+class LifeCoachChatAPIView(APIView, APIViewMixin):
+    def post(self, request, session_id):
+        try:
+            user_message = request.data.get("user_message")
+            API_KEY = "_e7uWA0YiQJGCcidDV_n1YHT-g8OkMOc"
+            DOMAIN_NAME = "infocomnity1554-vdwqcfo"
+
+            if not user_message:
+                return Response({"error": "User Message are required"}, status=status.HTTP_400_BAD_REQUEST)
+
+            context_prompt = f"""
+            You are a warm and supportive life coach.
+            Continue the conversation naturally, based on the previous context and flow of this life coach.
+            User just said: "{user_message}"
+
+            Guidelines:
+            1. Keep continuity with the conversation flow.
+            2. Respond in a friendly, short, and natural chat style (like a real conversation, not a lecture).
+            3. Keep the tone encouraging, empathetic, and helpful.
+            4. Give practical and thoughtful guidance that feels personal and supportive.
+            5. Please generate the response in very short length, not too long.
+            6. Never mention technical or system details.
+            """
+
+            payload = {
+                "Text": context_prompt,
+                "SessionId": session_id,  
+                "DomainName": DOMAIN_NAME
+            }
+
+            response = self.send_message(payload, API_KEY)
+            ai_response = response.json().get("ai_message")
+
+            return Response({"reply": ai_response}, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            print("Chat error:", e)
+            return Response({"error": "Chat failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 # __________________________________________________________________________________________________________

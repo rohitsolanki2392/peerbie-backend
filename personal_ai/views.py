@@ -626,6 +626,8 @@ class Project_planAPIView(APIView, APIViewMixin):
             - Always include 'Tasks \n:' under each Section Name even if no tasks are provided. 
             - Do not generate any random values (such as Uid) unless explicitly provided. 
             - If any value is missing, leave the field blank but keep the field name in place.
+            - Please create multiple sections and tasks within this project plan based on the project requirements. 
+              Generate as many sections and tasks as needed to fully cover the project — there is no limit on the number of sections or tasks.
             
             Note: Please don't change the format of the response and always use the same field names as mentioned above. 
                 This instruction is of **high priority** and must be strictly followed in all responses.
@@ -3482,10 +3484,10 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
 
             2️⃣ **Yesterday's Activities and Comments:**  
             You will receive structured data containing:
-            - Input includes: tasks created, started, completed yesterday + comments. 
-            - Consider most recent tasks & pending tasks from yesterday.
-            - Use comments to detect **issues, requested follow-ups, or discussions** that need continuation.
-            - If a task was closed yesterday, suggest logical **next-step tasks** (e.g., bug → testing, feature → review).  
+            - Analyze yesterday's tasks (created, started, completed).
+            - From completed tasks → suggest logical follow-ups (e.g., if code implemented → suggest testing/review).
+            - From open/pending tasks → do NOT repeat them, instead suggest **a new supporting or follow-up task** (e.g., open "Implement API" → new task could be "Write unit tests for API").
+            - From comments → detect unresolved issues, blockers, or discussions → create follow-up tasks.
 
             Use this to check for:
             - Tasks that require continuation or testing (for example, if a developer closed a task yesterday, check if testing or deployment should follow today).
@@ -3503,8 +3505,11 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
             
             6️⃣ **Fresh New Task Requirement:**  
             - At least **one new unique task** must always be recommended.  
-            - This new task must be **generated based on the given data (past tasks, yesterday’s activities, comments, and role)** and should not be a random or unrelated suggestion.  
-            - It must **not duplicate any existing or past task** but should be meaningful and realistic.  
+            - This new task must be **generated based on the given data (past tasks, yesterdays activities, comments, and role)** and should not be a random or unrelated suggestion.  
+            - It must **not duplicate any existing or past task** but should be meaningful and realistic.
+
+            **Conversation Continuity**
+            - If any discussion or comment is unresolved, generate a new task to close the loop. 
 
             **Client Guideline Alignment:**
             - If the user is new (has no past), generate product exploration and familiarization tasks.
@@ -3513,6 +3518,8 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
             - Consider yesterday's completed tasks and any follow-up required from comments for missed or pending tasks.
             - Your response **must be only a list of 2-4 unique recommended tasks** in JSON format.
             - Output must be in **pure JSON format only**, without greetings or explanations.
+            - Do NOT repeat or rephrase any existing or past task titles.
+            - Only generate tasks that are **fresh, meaningful next steps.
 
             **Output Example only your refrence:**
             [

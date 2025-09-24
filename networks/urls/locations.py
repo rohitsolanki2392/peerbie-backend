@@ -11,10 +11,12 @@ from ..views.locations import (
     OwnerPhotoListCreateView,
     OwnerPinPhotoView,
     OwnerDeletePhotoView,
-    CustomerPhotoUploadView,
     PromotionListCreateView,
     PromotionDetailView,
-    CommentForPromotionListView
+    CommentForPromotionListView,
+    CustomerPhotoView,
+    ReportPhotoView
+
 
 )
 from generic.views.flags import FlagForLocationListView
@@ -52,9 +54,9 @@ urlpatterns = [
     path("<uuid:location_uid>/<uuid:member_uid>/photos/",OwnerPhotoListCreateView.as_view(),name="owner-photo-list-create"),
     path("<uuid:location_uid>/<uuid:member_uid>/photos/<int:photo_id>/pin/",OwnerPinPhotoView.as_view(),name="owner-photo-pin"),
     path("<uuid:location_uid>/<uuid:member_uid>/photos/delete/",OwnerDeletePhotoView.as_view(),name="owner-photo-delete"),
-    path("<uuid:location_uid>/<uuid:member_uid>/customer/photos/",CustomerPhotoUploadView.as_view(),name="customer-photo-upload"),
-
+    path("<uuid:location_uid>/<uuid:member_uid>/customer/photos/",CustomerPhotoView.as_view(),name="customer-photo-upload"),
     path("<uuid:location_uid>/<uuid:member_uid>/promotions/", PromotionListCreateView.as_view(), name="promotion"),
     path("<uuid:location_uid>/<uuid:member_uid>/promotions/<uuid:promotion_uid>/", PromotionDetailView.as_view(), name="promotion"),
-    path("promotions/<uuid:promotion_uid>/comments/", CommentForPromotionListView.as_view(), name="promotion-comments")
+    path("promotions/<uuid:promotion_uid>/comments/", CommentForPromotionListView.as_view(), name="promotion-comments"),
+    path("<uuid:location_uid>/<uuid:member_uid>/photos/<int:photo_id>/report/",ReportPhotoView.as_view(),name="report-photo"),
 ]

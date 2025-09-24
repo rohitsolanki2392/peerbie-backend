@@ -27,7 +27,7 @@ from uploads.models import Upload, GalleryItem, Video
 
 # from merchants.models import Location
 from networks.models import Member, Network, Channel
-from network_settings.models import Location,Promotion
+from network_settings.models import Location,Promotion,LocationPhoto
 from users.models import ContactInformation
 
 # from questions.models import Question
@@ -672,6 +672,7 @@ class Flag(GenericBase, CacheableMixin):
         Comment,
         Issue,
         Customer,
+        LocationPhoto
     )
     __detail_view_name__ = "user-flags-detail"
     __form_for_fields__ = FlagForm
@@ -790,6 +791,16 @@ class Flag(GenericBase, CacheableMixin):
                 "illegal": _("Illegal"),
                 "other": _("Something Else"),
             },
+            "LocationPhoto": {
+                "inappropriate": _("Inappropriate Photo"),
+                "spam": _("Spam"),
+                "harassment": _("Bullying, threatening or harassing"),
+                "violence": _("Violent, pornographic or sexually explicit"),
+                "fake": _("Fake or misleading photo"),
+                "illegal": _("Illegal content"),
+                "other": _("Something Else"),
+            },
+
         }
 
     # @property

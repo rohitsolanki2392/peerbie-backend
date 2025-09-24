@@ -34,7 +34,7 @@ from network_settings.serializers import (
 )
 
 from generic.views.generic import GenericForContentListView
-from generic.models import Comment
+from generic.models import Comment,Flag
 from generic.serializers import CommentSerializer
 from django.contrib.contenttypes.models import ContentType
 
@@ -773,6 +773,7 @@ class OwnerPhotoListCreateView(BaseView):
                     location=location,
                     upload=upload,
                     is_owner_uploaded=True,
+                    member=member
                 )
                 photos.append(photo)
             except Upload.DoesNotExist:
@@ -834,14 +835,28 @@ class OwnerDeletePhotoView(BaseView):
             },
             status=status.HTTP_200_OK
         )
-class CustomerPhotoUploadView(BaseView):
-    """Customer: only upload photo"""
+class CustomerPhotoView(BaseView):
+    """Customer: upload, list, and delete their photos"""
+
+    serializer_class = LocationPhotoSerializer
+
+    def get(self, request, location_uid, member_uid):
+        """List all photos with is_mine flag"""
+        location = get_object_or_404(Location, uid=location_uid)
+        member = Member.objects.filter(uid=member_uid).first()
+        if not member:
+            return Response({"error": "Member not found"}, status=status.HTTP_400_BAD_REQUEST)
+
+        photos = LocationPhoto.objects.filter(location=location).order_by("-created_at")
+        serializer = self.serializer_class(photos, many=True, member=member)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
     def post(self, request, location_uid, member_uid):
+        """Upload one or more photos"""
         location = get_object_or_404(Location, uid=location_uid)
-        member = Member.objects.filter(uid = member_uid).first()
+        member = Member.objects.filter(uid=member_uid).first()
         if not member:
-                return Response({"error": "Member not found"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Member not found"}, status=status.HTTP_400_BAD_REQUEST)
 
         upload_id = request.data.get("upload_id")
         if not upload_id:
@@ -856,6 +871,7 @@ class CustomerPhotoUploadView(BaseView):
                     location=location,
                     upload=upload,
                     is_owner_uploaded=False,
+                    member=member
                 )
                 photos.append(photo)
             except Upload.DoesNotExist:
@@ -863,6 +879,49 @@ class CustomerPhotoUploadView(BaseView):
 
         serializer = LocationPhotoSerializer(photos, many=True)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    def delete(self, request, location_uid, member_uid):
+        """Delete only photos uploaded by the member"""
+        location = get_object_or_404(Location, uid=location_uid)
+        member = Member.objects.filter(uid=member_uid).first()
+        if not member:
+            return Response({"error": "Member not found"}, status=status.HTTP_400_BAD_REQUEST)
+
+        photo_id = request.data.get("photo_id")
+        if not photo_id:
+            return Response({"error": "photo_id is required"}, status=400)
+
+        photo_ids = photo_id.split("|")
+        deleted_count = 0
+        not_found = []
+        print("Photo IDs to delete:", photo_ids)
+
+        for pid in photo_ids:
+            try:
+                photo = LocationPhoto.objects.get(pk=pid, location=location)
+                if photo.member != member:
+                    print("Photo belongs to you, cannot be deleted",photo.member == member)
+                    return Response(
+                        {"error": f"Photo with ID {pid} belongs to you, cannot be deleted"},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
+
+                photo.delete()
+                deleted_count += 1
+            except LocationPhoto.DoesNotExist:
+                not_found.append(pid)
+
+        return Response(
+            {
+                "message": f"{deleted_count} photos deleted successfully",
+                "not_found": (
+                    f"Photos with IDs {', '.join(not_found)} do not exist or are already deleted"
+                    if not_found else None
+                ),
+            },
+            status=status.HTTP_200_OK,
+        )
+
 
 class PromotionListCreateView(BaseView):
     """List all promotions of a location."""
@@ -1019,3 +1078,62 @@ class CommentForPromotionListView(GenericForContentListView):
         queryset = queryset.annotate_for_user(self.user).order_by("-modified")
 
         return self.process_queryset(request, queryset)
+
+
+class ReportPhotoView(BaseView):
+    """Members can report a photo"""
+
+    def post(self, request, location_uid, member_uid, photo_id):
+        location = get_object_or_404(Location, uid=location_uid)
+        member = Member.objects.filter(uid=member_uid).first()
+        if not member:
+            return Response({"error": "Member not found"}, status=400)
+
+        photo = get_object_or_404(LocationPhoto, pk=photo_id, location=location)
+
+        reason = request.data.get("reason")
+        text = request.data.get("text", "")
+
+        valid_reasons = Flag.get_reasons().get("LocationPhoto", {})
+        if reason not in valid_reasons.keys():
+            return Response({"error": "Invalid reason"}, status=400)
+        
+        photo_ct = ContentType.objects.get_for_model(LocationPhoto)
+
+        flag = Flag.objects.create(
+            user=member.user,
+            content_type=photo_ct,
+            content_uid=photo.id, 
+            reason=reason,
+            text=text,
+            network=member.network,
+        )
+
+        inapp_type = InAppNotificationType.objects.get(slug="photo-flagged")
+
+        admins = Member.objects.filter(
+            network=member.network,
+            type=Member.Types.Admin.value
+        ).select_related("user")
+
+        for admin in admins:
+            flag.create_inappnotifications(
+                user=admin.user,
+                inappnotification_type=inapp_type,
+                # title="Photo Reported",
+                # body=f"{member.name} reported a photo at {location.name}. Reason: {valid_reasons[reason]}",
+                # follow_url=f"locationphotos/{photo.id}"  (I am working on it)
+            )
+
+        if location.owner_member:
+            flag.create_inappnotifications(
+                user=location.owner_member.user,
+                inappnotification_type=inapp_type,
+                # title="Photo Reported",
+                # body=f"A customer reported a photo at your business {location.name}. Reason: {valid_reasons[reason]}",
+            )
+
+        return Response(
+            {"message": "Photo reported successfully"},
+            status=status.HTTP_201_CREATED,
+        )

@@ -1,0 +1,131 @@
+{% load invoice_filters %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Invoice {{ invoice.number }}</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 40px;
+      background: #fff;
+      color: #222;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .logo {
+      font-size: 2em;
+      font-weight: bold;
+      color: #ea3b88; /* PeerBie like color */
+    position: absolute;
+    right: 0;
+    margin-right: 100px;
+
+    }
+    .invoice-title {
+      margin-top: 30px;
+      font-size: 2em;
+      font-weight: bold;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 25px;
+    }
+    th, td {
+      border-bottom: 1px solid #eee;
+      padding: 8px;
+      text-align: left;
+    }
+    th {
+      background: #faf7f9;
+      font-weight: bold;
+    }
+    .totals td {
+      border: none;
+      text-align: right;
+    }
+    .amount-due {
+      color: #ea3b88;
+      font-size: 1.2em;
+      font-weight: bold;
+    }
+    .address, .billto {
+      margin-top: 20px;
+      line-height: 1.5;
+    }
+    .bill-label {
+      font-weight: bold;
+    }
+    .footer {
+      margin-top: 40px;
+      font-size: 0.9em;
+      color: #888;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo" >
+      <img data-perfmatters-preload="" width="338px" height="92px" src="https://peerbie.com/wp-content/uploads/2023/09/0.png" class="attachment-full size-full wp-image-21705" alt="" srcset="https://peerbie.com/wp-content/uploads/2023/09/0.png 338w, https://peerbie.com/wp-content/uploads/2023/09/0-300x82.png 300w" sizes="(max-width: 338px) 100vw, 338px">
+    </div>
+  </div>
+  <h2>Invoice</h2>
+  <div>
+    <b>Invoice number:</b> {{ invoice.number }}<br>
+    <b>Date of issue:</b> {{ invoice.created|timestamp }}<br>
+    {% if due_date %}
+    <b>Date due:</b> {{ due_date|timestamp }}
+    {% endif %}
+  </div>
+  <div>
+    <b>Bill to:</b> {{ customer.email }}
+  </div>
+  <div class="address">
+    <b>PeerBie Inc</b><br>
+    237 Kearny Street #9217<br>
+    San Francisco, California 94108<br>
+    United States<br>
+    +1 916-342-2098
+  </div>
+  {% if due_date %}
+  <div class="amount-due">
+    ${{ invoice.amount_due|money }} USD due {{ due_date|timestamp }}
+  </div>
+  {% endif %}
+  <table>
+  <tr>
+    <th>Description</th>
+    <th>Qty</th>
+    <th>Unit Price</th>
+    <th>Amount</th>
+  </tr>
+  {% for line in stripe_line_items %}
+    <tr>
+      <td>
+        {{ line.description }}<br>
+        <small>
+        {{ line.period.start|timestamp }} – {{ line.period.end|timestamp }}
+        </small>
+      </td>
+      <td>{{ line.quantity|default:"1" }}</td>
+      <td>${{ line.price.unit_amount|money }}</td>
+      <td>${{ line.amount|money }}</td>
+    </tr>
+  {% endfor %}
+</table>
+
+<p style="text-align: right;">Subtotal: ${{ subtotal|money }}</p>
+{% if discount_amount > 0 %}
+  <p style="text-align: right;">Discount: -${{ discount_amount|money }}</p>
+{% endif %}
+<p style="text-align: right;"><strong>Amount due: ${{ total|money }}</strong></p>
+<p style="text-align: right;">Due date: {{ due_date|timestamp }}</p>
+  <div class="footer">Page 1 of 1</div>
+</body>
+</html>

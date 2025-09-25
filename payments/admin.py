@@ -123,7 +123,7 @@ class NetworkPlanAdmin(admin.ModelAdmin):
         return super().render_change_form(request, context, *args, **kwargs)
 
     def latest_invoice_pdf(self, obj):
-        invoice_url = obj.latest_invoice
+        invoice_url = obj.generate_invoice_url
         if invoice_url:
             return mark_safe(
                 "<a href='%s' target='_blank'>View Latest invoice</a>" % invoice_url

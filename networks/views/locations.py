@@ -1100,14 +1100,22 @@ class ReportPhotoView(BaseView):
         
         photo_ct = ContentType.objects.get_for_model(LocationPhoto)
 
-        flag = Flag.objects.create(
+        flag, created = Flag.objects.get_or_create(
             user=member.user,
             content_type=photo_ct,
-            content_uid=photo.id, 
-            reason=reason,
-            text=text,
-            network=member.network,
+            content_uid=photo.id,
+            defaults={
+                "reason": reason,
+                "text": text,
+                "network": member.network,
+            },
         )
+
+        if not created:
+            return Response(
+                {"error": "You have already reported this photo."},
+                status=400
+            )
 
         inapp_type = InAppNotificationType.objects.get(slug="photo-flagged")
 

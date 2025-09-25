@@ -1130,7 +1130,8 @@ class ReportPhotoView(BaseView):
                 inappnotification_type=inapp_type,
                 # title="Photo Reported",
                 # body=f"{member.name} reported a photo at {location.name}. Reason: {valid_reasons[reason]}",
-                # follow_url=f"locationphotos/{photo.id}"  (I am working on it)
+                # follow_url=f"locationphotos/{photo.id}"  
+                # (I am working on it)
             )
 
         if location.owner_member:

@@ -254,13 +254,15 @@ class GenericBase(models.Model):
         generic.save()
         return generic
 
-    def create_inappnotifications(self, inappnotification_type, user=None):
+    def create_inappnotifications(self, inappnotification_type=None, user=None):
         """Creates the message for the given messagestype."""
         msg = InAppNotifications(
             inappnotification_type=inappnotification_type,
             content_type=self.content_type,
             content_uid=self.content_uid,
             user=user,
+            network=self.network,
+            content=self,
         )
         msg.save()
 

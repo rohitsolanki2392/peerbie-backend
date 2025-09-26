@@ -577,8 +577,6 @@ class ClaimBusinessView(BaseView):
             location.create_inappnotifications(
                 user=admin_member.user,
                 inappnotification_type=notification_type,
-                title="Business Claim Request",
-                body=f"{member.name} has requested to claim {location.name}."
             )
         return Response(
             {
@@ -1090,6 +1088,7 @@ class ReportPhotoView(BaseView):
             return Response({"error": "Member not found"}, status=400)
 
         photo = get_object_or_404(LocationPhoto, pk=photo_id, location=location)
+        photo_url = photo.upload.url 
 
         reason = request.data.get("reason")
         text = request.data.get("text", "")
@@ -1125,21 +1124,20 @@ class ReportPhotoView(BaseView):
         ).select_related("user")
 
         for admin in admins:
-            flag.create_inappnotifications(
+            msg = flag.create_inappnotifications(
                 user=admin.user,
                 inappnotification_type=inapp_type,
-                # title="Photo Reported",
-                # body=f"{member.name} reported a photo at {location.name}. Reason: {valid_reasons[reason]}",
-                # follow_url=f"locationphotos/{photo.id}"  (I am working on it)
             )
+            msg.follow_url = photo_url
+            msg.save()
 
         if location.owner_member:
-            flag.create_inappnotifications(
-                user=location.owner_member.user,
+            msg = flag.create_inappnotifications(
+                user=admin.user,
                 inappnotification_type=inapp_type,
-                # title="Photo Reported",
-                # body=f"A customer reported a photo at your business {location.name}. Reason: {valid_reasons[reason]}",
             )
+            msg.follow_url = photo_url
+            msg.save()
 
         return Response(
             {"message": "Photo reported successfully"},

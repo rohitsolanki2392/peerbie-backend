@@ -167,6 +167,7 @@ class FolderListView(BaseView):
         # channel_uid = params.get("channel", None)
         collaboration = params.get("collaboration", None)
         filter_type = params.get("type", None)
+        collection_type = params.get("collection_type", None)
 
         if network:
             network = get_object_or_404(Network, uid=network)
@@ -223,6 +224,11 @@ class FolderListView(BaseView):
                 queryset = queryset.exclude(
                     Q(user=self.user) | Q(following_users=self.user)
                 )
+        if collection_type == "My_collections":
+            queryset = queryset.filter(user=self.user)
+        elif collection_type == "Other_collections":
+            queryset = queryset.exclude(user=self.user)
+
         if collaboration:
             collaboration = True if collaboration == "true" else False
             queryset = queryset.filter(collaboration=collaboration)

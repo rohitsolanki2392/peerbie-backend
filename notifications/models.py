@@ -474,6 +474,8 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
 
         if self.inappnotification_type.slug == "new-device-login":
             title = "<b>Unrecognised login from a new device</b>"
+        elif self.inappnotification_type.slug == "photo-flagged":
+            title = _("Photo Reported")
         elif self.inappnotification_type.slug == BONUS_REWARD_SLUG:
             title = _("Good job!  points rewarded!")
         elif self.network:
@@ -951,6 +953,54 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
                 "title": encode_html(self.content.app.title),
                 "action": self.content.action["name"],
             }
+        elif self.inappnotification_type.slug == "photo-flagged":
+            try:
+                reporter_name = self.safe_user_name
+                location_name = getattr(self.content, "location", None).name if getattr(self.content, "location", None) else ""
+                reason = getattr(self.content, "reason", "")
+                photo_id = getattr(self.content, "content_uid", None)
+
+                body = _("<b>%(user)s</b> reported a photo at <b>%(location)s</b>. Reason: %(reason)s. [Photo ID: %(photo_id)s]") % {
+                    "user": reporter_name,
+                    "location": encode_html(location_name),
+                    "reason": encode_html(reason),
+                    "photo_id": photo_id,
+                }
+            except Exception:
+                body = _("A photo was flagged for review.")
+        elif self.inappnotification_type.slug == "business-claim-request":
+            try:
+                requester_name = self.safe_user_name
+                location_name = getattr(self.content, "name", "")
+                body = _("<b>%(user)s</b> has requested to claim the business <b>%(location)s</b>.") % {
+                    "user": requester_name,
+                    "location": encode_html(location_name),
+                }
+            except Exception:
+                body = _("A business claim request was submitted.")
+
+        elif self.inappnotification_type.slug == "business-claim-approved":
+            try:
+                approver_name = self.safe_user_name
+                location_name = getattr(self.content, "name", "")
+                body = _("<b>%(user)s</b> has approved your claim request for <b>%(location)s</b>.") % {
+                    "user": approver_name,
+                    "location": encode_html(location_name),
+                }
+            except Exception:
+                body = _("Your business claim request was approved.")
+
+        elif self.inappnotification_type.slug == "business-unclaimed":
+            try:
+                unclaimer_name = self.safe_user_name
+                location_name = getattr(self.content, "name", "")
+                body = _("<b>%(user)s</b> has unclaimed the business <b>%(location)s</b>.") % {
+                    "user": unclaimer_name,
+                    "location": encode_html(location_name),
+                }
+            except Exception:
+                body = _("A business was unclaimed.")
+
         return body
 
     @property

@@ -228,6 +228,8 @@ class FolderListView(BaseView):
             queryset = queryset.filter(user=self.user)
         elif collection_type == "Other_collections":
             queryset = queryset.exclude(user=self.user)
+        elif collection_type == "Following_collections":
+            queryset = queryset.filter(following_users=self.user)
 
         if collaboration:
             collaboration = True if collaboration == "true" else False
@@ -407,7 +409,9 @@ class FolderForUserListView(FolderListView):
         return self.paginate(queryset.order_by("repeat_cycle", "-open_count"))
 
     def post(self, request, username):
+        print("request.data", request.data)
         profile = get_object_or_404(Profile, uid=username)
+        print("profddddddddddddddddddddile", profile)
         user = profile.user
         folder = self.data.get("folder")
         archived = self.data.get("archived", False)

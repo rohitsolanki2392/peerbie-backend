@@ -3038,6 +3038,11 @@ class LifeCoachAPIView(APIView,APIViewMixin):
             - Encourage consistency, balance, and progress tracking.
             - Be concise and avoid filler text.
             - Always make the plan highly practical and actionable.
+            - Always Please create multiple sections and tasks within this project plan based on the project requirements. 
+            - Generate as many sections and tasks as needed to fully cover the project — there is no limit on the number of sections or tasks.
+            - Never limit the number of sections or tasks — generate as many as are needed to fully cover the project requirements, breaking it down into the smallest possible actionable steps.
+            - If the project is large, create a comprehensive and detailed roadmap with sections covering discovery, learning, execution, review, and growth.
+            - Do NOT use a fixed number of tasks per section — generate as many tasks as are realistically needed based on the requirements.
 
             🚫 Never mention or hint at where the information came from (LinkedIn, Facebook, memory, AI, etc.).
             ✅ Speak naturally to the user as if you already know them.

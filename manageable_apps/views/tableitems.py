@@ -140,9 +140,7 @@ class TableItemsListView(BaseView):
                     Q(action__assignedUser__username=assigned) | Q(user__isnull=False, user__profile__uid=assigned)
                 )
         if product:
-            queryset = queryset.filter(
-                data__contains=[{"name": "product", "value": product}]
-            )
+            queryset = queryset.filter(data__product__iexact=product)
 
         if select_key and select_key in [column["name"] for column in app.columns]:
             if select_value:

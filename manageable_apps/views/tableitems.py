@@ -303,6 +303,8 @@ class TableItemDetailView(TableItemsListView):
             print(f"Validation error: {e}")
             raise ErrorBadRequest("Invalid actions")
 
+        archived = self.data.get("archived", False)
+
         next_action = None
         next_state = None
         generate_comment = False
@@ -345,11 +347,19 @@ class TableItemDetailView(TableItemsListView):
             if not table_item.share_url:
                 table_item.share_url = generate_branch_io_share_url(table_item)
 
+            if archived in ["True", "true", True, 1, "1"]:        
+                table_item.archive = True
+            else:
+                table_item.archive = False
+
             table_item.save()
             if generate_comment:
                 table_item.auto_generate_comment(self.user)
         else:
             raise ErrorBadRequest(form.errors)
+
+ 
+
         table_item.delete_from_cache()
         table_item = TableItem.objects.get(uid=item_uid)
         serializer = TableItemSerializer(table_item)

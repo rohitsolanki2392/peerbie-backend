@@ -4171,6 +4171,12 @@ class LocationPhoto(models.Model):
         related_name="location_photos",
         on_delete=models.CASCADE
     )
+    member = models.ForeignKey(  
+        "networks.Member",
+        related_name="photos",
+        on_delete=models.CASCADE,
+        null=True, blank=True
+    )
     pinned = models.BooleanField(default=False)
     is_owner_uploaded = models.BooleanField(default=False)
 

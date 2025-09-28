@@ -636,6 +636,8 @@ class Project_planAPIView(APIView, APIViewMixin):
             - Always include 'Tasks \n:' under each Section Name even if no tasks are provided. 
             - Do not generate any random values (such as Uid) unless explicitly provided. 
             - If any value is missing, leave the field blank but keep the field name in place.
+            - Please create multiple sections and tasks within this project plan based on the project requirements. 
+              Generate as many sections and tasks as needed to fully cover the project — there is no limit on the number of sections or tasks.
             
             Note: Please don't change the format of the response and always use the same field names as mentioned above. 
                 This instruction is of **high priority** and must be strictly followed in all responses.
@@ -2999,6 +3001,7 @@ class TaskGuidanceAPIView(APIView, APIViewMixin):
         
 # _________________________________________Comnity ai Life coach Testing _________________________________________
 
+# GD_API_URL = settings.GD_API_URL
 import uuid
 from django.utils.safestring import mark_safe
 from django.template.loader import get_template
@@ -3115,6 +3118,11 @@ class LifeCoachAPIView(APIView,APIViewMixin):
             - Encourage consistency, balance, and progress tracking.
             - Be concise and avoid filler text.
             - Always make the plan highly practical and actionable.
+            - Always Please create multiple sections and tasks within this project plan based on the project requirements. 
+            - Generate as many sections and tasks as needed to fully cover the project — there is no limit on the number of sections or tasks.
+            - Never limit the number of sections or tasks — generate as many as are needed to fully cover the project requirements, breaking it down into the smallest possible actionable steps.
+            - If the project is large, create a comprehensive and detailed roadmap with sections covering discovery, learning, execution, review, and growth.
+            - Do NOT use a fixed number of tasks per section — generate as many tasks as are realistically needed based on the requirements.
 
             🚫 Never mention or hint at where the information came from (LinkedIn, Facebook, memory, AI, etc.).
             ✅ Speak naturally to the user as if you already know them.
@@ -3152,7 +3160,7 @@ class LifeCoachAPIView(APIView,APIViewMixin):
 
             self.send_mail_via_comnity_ai(task_guidance, email, username)
 
-            return Response({"Life_Coach": task_guidance}, status=response.status_code)
+            return Response({"Life_Coach": task_guidance, "session_id": session_id}, status=response.status_code)
         
         except Exception as e:
             print("Error:", str(e))
@@ -3348,6 +3356,46 @@ class LifeCoachAPIView(APIView,APIViewMixin):
         return profile_data
 
 
+class LifeCoachChatAPIView(APIView, APIViewMixin):
+    def post(self, request, session_id):
+        try:
+            user_message = request.data.get("user_message")
+            API_KEY = "_e7uWA0YiQJGCcidDV_n1YHT-g8OkMOc"
+            DOMAIN_NAME = "infocomnity1554-vdwqcfo"
+
+            if not user_message:
+                return Response({"error": "User Message are required"}, status=status.HTTP_400_BAD_REQUEST)
+
+            context_prompt = f"""
+            You are a warm and supportive life coach.
+            Continue the conversation naturally, based on the previous context and flow of this life coach.
+            User just said: "{user_message}"
+
+            Guidelines:
+            1. Keep continuity with the conversation flow.
+            2. Respond in a friendly, short, and natural chat style (like a real conversation, not a lecture).
+            3. Keep the tone encouraging, empathetic, and helpful.
+            4. Give practical and thoughtful guidance that feels personal and supportive.
+            5. Please generate the response in very short length, not too long.
+            6. Never mention technical or system details.
+            """
+
+            payload = {
+                "Text": context_prompt,
+                "SessionId": session_id,  
+                "DomainName": DOMAIN_NAME
+            }
+
+            response = self.send_message(payload, API_KEY)
+            ai_response = response.json().get("ai_message")
+
+            return Response({"reply": ai_response}, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            print("Chat error:", e)
+            return Response({"error": "Chat failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
 # __________________________________________________________________________________________________________
 
 
@@ -3492,10 +3540,10 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
 
             2️⃣ **Yesterday's Activities and Comments:**  
             You will receive structured data containing:
-            - Input includes: tasks created, started, completed yesterday + comments. 
-            - Consider most recent tasks & pending tasks from yesterday.
-            - Use comments to detect **issues, requested follow-ups, or discussions** that need continuation.
-            - If a task was closed yesterday, suggest logical **next-step tasks** (e.g., bug → testing, feature → review).  
+            - Analyze yesterday's tasks (created, started, completed).
+            - From completed tasks → suggest logical follow-ups (e.g., if code implemented → suggest testing/review).
+            - From open/pending tasks → do NOT repeat them, instead suggest **a new supporting or follow-up task** (e.g., open "Implement API" → new task could be "Write unit tests for API").
+            - From comments → detect unresolved issues, blockers, or discussions → create follow-up tasks.
 
             Use this to check for:
             - Tasks that require continuation or testing (for example, if a developer closed a task yesterday, check if testing or deployment should follow today).
@@ -3513,8 +3561,11 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
             
             6️⃣ **Fresh New Task Requirement:**  
             - At least **one new unique task** must always be recommended.  
-            - This new task must be **generated based on the given data (past tasks, yesterday’s activities, comments, and role)** and should not be a random or unrelated suggestion.  
-            - It must **not duplicate any existing or past task** but should be meaningful and realistic.  
+            - This new task must be **generated based on the given data (past tasks, yesterdays activities, comments, and role)** and should not be a random or unrelated suggestion.  
+            - It must **not duplicate any existing or past task** but should be meaningful and realistic.
+
+            **Conversation Continuity**
+            - If any discussion or comment is unresolved, generate a new task to close the loop. 
 
             **Client Guideline Alignment:**
             - If the user is new (has no past), generate product exploration and familiarization tasks.
@@ -3523,6 +3574,8 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
             - Consider yesterday's completed tasks and any follow-up required from comments for missed or pending tasks.
             - Your response **must be only a list of 2-4 unique recommended tasks** in JSON format.
             - Output must be in **pure JSON format only**, without greetings or explanations.
+            - Do NOT repeat or rephrase any existing or past task titles.
+            - Only generate tasks that are **fresh, meaningful next steps.
 
             **Output Example only your refrence:**
             [

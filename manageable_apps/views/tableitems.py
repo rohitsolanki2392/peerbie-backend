@@ -118,6 +118,7 @@ class TableItemsListView(BaseView):
         assigned = self.data.get("assigned", None)
         sort_by = self.data.get("sort_by", None)
         archive = True if self.data.get("archive") == "true" else False
+        product = self.data.get("product", None)
 
         select_key = self.data.get("select_key", None)
         select_value = self.data.get("select_value", None)
@@ -138,6 +139,9 @@ class TableItemsListView(BaseView):
                 queryset = queryset.filter(
                     Q(action__assignedUser__username=assigned) | Q(user__isnull=False, user__profile__uid=assigned)
                 )
+        if product:
+            queryset = queryset.filter(data__product__iexact=product)
+
         if select_key and select_key in [column["name"] for column in app.columns]:
             if select_value:
                 select_value = [value for value in select_value.split("|") if value]

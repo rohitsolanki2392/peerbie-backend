@@ -135,6 +135,7 @@ class LocationSerializer(BaseModelSerializer):
             "name": obj.name,
             "address": self.get_address(obj),
             "image": self.get_image(obj),
+            "location_pinned_image": self.get_has_pinned_image(obj),
             "rating": obj.rating,
             "website": obj.website,
             "phone": obj.phone,
@@ -157,19 +158,24 @@ class LocationSerializer(BaseModelSerializer):
     def _simplified(self, obj):
         return self._summarized(obj)
 
-    # def get_image(self, obj):
-    #     return UploadSerializer(obj.image).data if obj.image_id else None
     def get_image(self, obj):
         """
-        Priority:
-        1. If pinned image exists in LocationPhoto → return that
-        2. Else fallback to obj.image (existing behavior)
+        Returns array of images with priority:
+        1. Pinned images from owner (first)
+        2. Latest customer uploaded images (ordered by created_at desc)
+        3. Fallback to obj.image if nothing else exists
         """
-        pinned_photo = obj.photos.filter(pinned=True).first()
-        if pinned_photo:
-            return UploadSerializer(pinned_photo.upload).data
-        
-        return UploadSerializer(obj.image).data if obj.image_id else None
+        images = []
+        pinned_photos = obj.photos.filter(pinned=True).order_by("-created_at")
+        images.extend([UploadSerializer(photo.upload).data for photo in pinned_photos])
+
+        customer_photos = obj.photos.filter(is_owner_uploaded=False).order_by("-created_at")[:5]
+        images.extend([UploadSerializer(photo.upload).data for photo in customer_photos])
+
+        if not images and obj.image_id:
+            images.append(UploadSerializer(obj.image).data)
+
+        return images
 
     def get_address(self, obj):
         return AddressSerializer(obj.address).data
@@ -221,6 +227,12 @@ class LocationSerializer(BaseModelSerializer):
         if not member:
             return False
         return obj.owner_member == member and obj.owner
+    
+    def get_has_pinned_image(self, obj):
+        """
+        Returns True if this location has any pinned photo, else False.
+        """
+        return obj.photos.filter(pinned=True).exists()
 
 
 class SavedLocationSerializer(BaseModelSerializer):
@@ -265,10 +277,17 @@ class LocationPhotoSerializer(BaseModelSerializer):
             "pinned": obj.pinned,
             "is_owner_uploaded": obj.is_owner_uploaded,
             "created_at": obj.created_at,
+            "is_mine": self.get_is_mine(obj),
         }
 
     def _simplified(self, obj):
         return self._summarized(obj)
+    
+    def get_is_mine(self, obj):
+        member = self.member
+        if not member:
+            return False
+        return obj.member == member
 
 
 class PromotionSerializer(BaseModelSerializer):

@@ -256,7 +256,12 @@ class AppDetailView(AppsListView):
 
         if not app:
             raise ErrorNotFound()
-
+        
+        pinned_app = Member.objects.filter(user=self.user, network=network).pinned_app_id
+        if pinned_app and pinned_app == app.pk:
+            app.is_pinned = True
+        else:
+            app.is_pinned = False   
         serializer = AppSerializer(app)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -347,6 +352,11 @@ class AppDetailView(AppsListView):
 
             updated_app.save()
             updated_app.delete_from_cache()
+            pinned_app = Member.objects.filter(user=self.user, network=network).pinned_app_id
+            if pinned_app and pinned_app == updated_app.pk:
+                updated_app.is_pinned = True
+            else:
+                updated_app.is_pinned = False 
             serializer = AppSerializer(updated_app)
             return Response(serializer.data, status=status.HTTP_200_OK)
         raise ErrorBadRequest(form.errors)

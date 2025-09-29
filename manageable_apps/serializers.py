@@ -71,7 +71,7 @@ class AppSerializer(BaseModelSerializer):
             "industry": self.get_industry(obj),
             "version": obj.version,
             "template_id": obj.get_template_id,
-            "is_pinned": Member.objects.filter(user=self.context['request'].user, pinned_app=obj).exists(),
+            "is_pinned": obj.is_pinned if hasattr(obj, "is_pinned") else False,
         }
         return data
 

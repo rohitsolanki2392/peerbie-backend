@@ -959,12 +959,14 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
                 location_name = getattr(self.content, "location", None).name if getattr(self.content, "location", None) else ""
                 reason = getattr(self.content, "reason", "")
                 photo_id = getattr(self.content, "content_uid", None)
+                network_id = self.network.uid if self.network else None
 
                 body = _("<b>%(user)s</b> reported a photo at <b>%(location)s</b>. Reason: %(reason)s. [Photo ID: %(photo_id)s]") % {
                     "user": reporter_name,
                     "location": encode_html(location_name),
                     "reason": encode_html(reason),
                     "photo_id": photo_id,
+                    "network_id": network_id or ""
                 }
             except Exception:
                 body = _("A photo was flagged for review.")

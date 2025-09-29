@@ -262,7 +262,6 @@ class GenericBase(models.Model):
             content_uid=self.content_uid,
             user=user,
             network=self.network,
-            content=self,
         )
         msg.save()
 

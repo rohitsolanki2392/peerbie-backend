@@ -276,8 +276,8 @@ class LocationPhotoSerializer(BaseModelSerializer):
             "upload": obj.upload.serialized_data if obj.upload else None,
             "pinned": obj.pinned,
             "is_owner_uploaded": obj.is_owner_uploaded,
-            "created_at": obj.created_at,
             "is_mine": self.get_is_mine(obj),
+            "uploaded_by": self.get_uploaded_by(obj),
         }
 
     def _simplified(self, obj):
@@ -288,6 +288,22 @@ class LocationPhotoSerializer(BaseModelSerializer):
         if not member:
             return False
         return obj.member == member
+
+    def get_uploaded_by(self, obj):
+        user_data = UserSerializer(obj.member.user).data
+        images = user_data.get("images", [])
+        profile_photo = None
+
+        if images:
+            first_image = images[0]
+            profile_photo = first_image
+
+        return {
+            "name": user_data.get("name"),
+            "upload_time": obj.created_at,
+            "profile_photo": profile_photo,
+        }
+
 
 
 class PromotionSerializer(BaseModelSerializer):

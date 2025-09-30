@@ -3,7 +3,7 @@ import logging
 import uuid
 from django.http import Http404
 from django.shortcuts import get_object_or_404
-from django.db.models import Q
+from django.db.models import Q, Case, When, Value, BooleanField
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import AllowAny
@@ -131,6 +131,17 @@ class AppsListView(BaseView):
             )
             .distinct()
         )
+
+        pinned_app = Member.objects.filter(user=self.user, network=network).values_list("pinned_app", flat=True).first()
+        if pinned_app:
+            queryset = queryset.annotate(
+                is_pinned=Case(
+                    When(pk=pinned_app, then=Value(True)),
+                    default=Value(False),
+                    output_field=BooleanField(),
+                )
+            ).order_by("-is_pinned")
+
         return self.paginate(queryset)
 
     def post(self, request, network_uid):
@@ -245,7 +256,12 @@ class AppDetailView(AppsListView):
 
         if not app:
             raise ErrorNotFound()
-
+        
+        pinned_app = Member.objects.filter(user=self.user, network=network).first().pinned_app_id
+        if pinned_app and pinned_app == app.pk:
+            app.is_pinned = True
+        else:
+            app.is_pinned = False   
         serializer = AppSerializer(app)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -336,6 +352,11 @@ class AppDetailView(AppsListView):
 
             updated_app.save()
             updated_app.delete_from_cache()
+            pinned_app = Member.objects.filter(user=self.user, network=network).first().pinned_app_id
+            if pinned_app and pinned_app == updated_app.pk:
+                updated_app.is_pinned = True
+            else:
+                updated_app.is_pinned = False 
             serializer = AppSerializer(updated_app)
             return Response(serializer.data, status=status.HTTP_200_OK)
         raise ErrorBadRequest(form.errors)
@@ -495,3 +516,31 @@ class AppDetailViewForSharedForm(AppsListView):
 
         serializer = AppSharedFormSerializer(app)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class PinAppView(BaseView):
+    """
+    API endpoint to pin or unpin a CustomApp for a member.
+    """
+    http_method_names = ["post"]
+
+    def post(self, request, network_uid, app_uid):
+        if not self.user.is_authenticated:
+            raise ErrorCredentials()
+
+        network = get_object_or_404(Network, pk=network_uid)
+        app = get_object_or_404(CustomApp, uid=app_uid, network=network)
+
+        member = Member.objects.filter(network=network, user=self.user).first()
+        if not member:
+            raise ErrorPermissions()
+
+        if member.pinned_app == app:
+            # Unpin the app
+            member.pinned_app = None
+        else:
+            # Pin the app
+            member.pinned_app = app
+
+        member.save()
+        return Response({"pinned_app": app_uid if member.pinned_app else None}, status=status.HTTP_200_OK)

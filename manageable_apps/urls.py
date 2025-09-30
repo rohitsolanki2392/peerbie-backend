@@ -6,6 +6,7 @@ from manageable_apps.views.apps import (
     AppStatusView,
     AppStatesView,
     AppActionsView,
+    PinAppView,
 )
 from manageable_apps.views.tableitems import (
     TableItemsAssigneeListView,
@@ -90,4 +91,5 @@ urlpatterns = [
         CFCustomReportView.as_view(),
         name="networks-app-custom-report-data",
     ),
+    path("<uuid:app_uid>/pin/", PinAppView.as_view(), name="pin-app"),
 ]

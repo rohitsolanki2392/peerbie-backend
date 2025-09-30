@@ -8,6 +8,7 @@ from users.serializers import UserSerializer
 from users.models import Profile
 from uploads.models import Upload
 from utils.helpers import validate_uuid4
+from networks.models import Member
 
 
 class ManagementSerializer(BaseModelSerializer):
@@ -70,6 +71,7 @@ class AppSerializer(BaseModelSerializer):
             "industry": self.get_industry(obj),
             "version": obj.version,
             "template_id": obj.get_template_id,
+            "is_pinned": obj.is_pinned if hasattr(obj, "is_pinned") else False,
         }
         return data
 

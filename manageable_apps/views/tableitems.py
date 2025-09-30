@@ -118,6 +118,7 @@ class TableItemsListView(BaseView):
         assigned = self.data.get("assigned", None)
         sort_by = self.data.get("sort_by", None)
         archive = True if self.data.get("archive") == "true" else False
+        product = self.data.get("product", None)
 
         select_key = self.data.get("select_key", None)
         select_value = self.data.get("select_value", None)
@@ -138,6 +139,9 @@ class TableItemsListView(BaseView):
                 queryset = queryset.filter(
                     Q(action__assignedUser__username=assigned) | Q(user__isnull=False, user__profile__uid=assigned)
                 )
+        if product:
+            queryset = queryset.filter(data__product__iexact=product)
+
         if select_key and select_key in [column["name"] for column in app.columns]:
             if select_value:
                 select_value = [value for value in select_value.split("|") if value]
@@ -303,6 +307,8 @@ class TableItemDetailView(TableItemsListView):
             print(f"Validation error: {e}")
             raise ErrorBadRequest("Invalid actions")
 
+        archived = self.data.get("archived", False)
+
         next_action = None
         next_state = None
         generate_comment = False
@@ -345,11 +351,19 @@ class TableItemDetailView(TableItemsListView):
             if not table_item.share_url:
                 table_item.share_url = generate_branch_io_share_url(table_item)
 
+            if archived in ["True", "true", True, 1, "1"]:        
+                table_item.archive = True
+            else:
+                table_item.archive = False
+
             table_item.save()
             if generate_comment:
                 table_item.auto_generate_comment(self.user)
         else:
             raise ErrorBadRequest(form.errors)
+
+ 
+
         table_item.delete_from_cache()
         table_item = TableItem.objects.get(uid=item_uid)
         serializer = TableItemSerializer(table_item)

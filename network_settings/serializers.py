@@ -288,23 +288,29 @@ class LocationPhotoSerializer(BaseModelSerializer):
         if not member:
             return False
         return obj.member == member
-
+    
     def get_uploaded_by(self, obj):
-        user_data = UserSerializer(obj.member.user).data
-        images = user_data.get("images", [])
-        profile_photo = None
+        member = getattr(obj, "member", None)
+        user = getattr(member, "user", None) if member else None
 
-        if images:
-            first_image = images[0]
-            profile_photo = first_image
+        if user:
+            try:
+                return UserSerializer(user).data
+            except Exception:
+                pass 
+        photo_url = None
+        if member and getattr(member, "profile_photo", None):
+            try:
+                photo_url = member.profile_photo.url
+            except Exception:
+                photo_url = None
 
         return {
-            "name": user_data.get("name"),
-            "upload_time": obj.created_at,
-            "profile_photo": profile_photo,
+            "memberId": getattr(member, "uid", None),
+            "name": getattr(member, "name", None),
+            "uploadTime": getattr(obj, "created_at", None),
+            "profilePhoto": photo_url,
         }
-
-
 
 class PromotionSerializer(BaseModelSerializer):
     def _summarized(self, obj):

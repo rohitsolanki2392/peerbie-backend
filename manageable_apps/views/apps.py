@@ -257,7 +257,7 @@ class AppDetailView(AppsListView):
         if not app:
             raise ErrorNotFound()
         
-        pinned_app = Member.objects.filter(user=self.user, network=network).pinned_app_id
+        pinned_app = Member.objects.filter(user=self.user, network=network).first().pinned_app_id
         if pinned_app and pinned_app == app.pk:
             app.is_pinned = True
         else:
@@ -352,7 +352,7 @@ class AppDetailView(AppsListView):
 
             updated_app.save()
             updated_app.delete_from_cache()
-            pinned_app = Member.objects.filter(user=self.user, network=network).pinned_app_id
+            pinned_app = Member.objects.filter(user=self.user, network=network).first().pinned_app_id
             if pinned_app and pinned_app == updated_app.pk:
                 updated_app.is_pinned = True
             else:

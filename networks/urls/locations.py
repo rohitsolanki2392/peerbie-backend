@@ -15,7 +15,9 @@ from ..views.locations import (
     PromotionDetailView,
     CommentForPromotionListView,
     CustomerPhotoView,
-    ReportPhotoView
+    ReportPhotoView,
+    ListClaimRequestsView,
+    RejectClaimView
 
 
 )
@@ -47,7 +49,10 @@ urlpatterns = [
         name="location-save",
     ),
     path("<uuid:location_uid>/<uuid:member_uid>/claim-business/", ClaimBusinessView.as_view(), name="claim-business"),
-    path("<uuid:location_uid>/networks/<uuid:network_uid>/approve-business/", ApproveClaimView.as_view(), name="approve-claim"),
+    path("<uuid:location_uid>/list-claim-business/",ListClaimRequestsView.as_view(), name = "list-claim-business"),
+    # path("<uuid:location_uid>/networks/<uuid:network_uid>/approve-business/", ApproveClaimView.as_view(), name="approve-claim"),
+    path("claims/<uuid:claim_uid>/owner-assign/",ApproveClaimView.as_view(), name="approve-claim"),
+    path("claims/<uuid:claim_uid>/claim-reject/",RejectClaimView.as_view(), name="claim-reject"),
     path("<uuid:location_uid>/<uuid:member_uid>/unclaim-business/", UnclaimBusinessView.as_view(), name="unclaim-business"),
     path("<uuid:location_uid>/<uuid:member_uid>/menu/", MenuView.as_view(), name="location-menu"),
 

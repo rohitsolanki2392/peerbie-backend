@@ -1002,6 +1002,17 @@ class InAppNotifications(gismodels.Model, CacheableMixin):
                 }
             except Exception:
                 body = _("A business was unclaimed.")
+        
+        elif self.inappnotification_type.slug == "business-claim-rejected":
+            try:
+                unclaimer_name = self.safe_user_name
+                location_name = getattr(self.content, "name", "")
+                body = _("<b>%(user)s</b> has rejected the business <b>%(location)s</b>.") % {
+                    "user": unclaimer_name,
+                    "location": encode_html(location_name),
+                }
+            except Exception:
+                body = _("A business request is rejected.")
 
         return body
 

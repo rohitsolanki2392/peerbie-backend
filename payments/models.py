@@ -1243,19 +1243,29 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
             return self.get_subscription_from_stripe()
 
     def get_subscription_from_stripe(self, subscription_id=None, parsed=False):
-        if self.stripe_subscription_id or subscription_id:
-            stripe.api_key = settings.STRIPE_SECRET_KEY
-            subscription = stripe.Subscription.retrieve(
-                self.stripe_subscription_id or subscription_id
-            )
+        """
+        Return the raw or parsed Stripe subscription.
+        Updates the local subscription_cached and local state.
+        """
+        sub_id = self.stripe_subscription_id or subscription_id
+        if not sub_id:
+            return None
+        stripe.api_key = settings.STRIPE_SECRET_KEY
+        try:
+            subscription = stripe.Subscription.retrieve(sub_id)
             parsed_subscription = self.get_plan_if_multiple(subscription)
-            self.subscription_cached = json.dumps(parsed_subscription)
+            try:
+                self.subscription_cached = json.dumps(parsed_subscription)
+            except Exception as e:
+                self.subscription_cached = "{}"
+                logging.error("Could not serialize parsed_subscription: %s", e)
             self.update_from_stripe(subscription, parsed_subscription)
             self.save()
-            if parsed:
-                return parsed_subscription
-            return subscription
-        return None
+            return parsed_subscription if parsed else subscription
+        except Exception as e:
+            logging.error("Could not retrieve Stripe subscription %s: %s", sub_id, e)
+            return None
+
 
     def extend_trial(self, trial_expiry_date):
         data = {}
@@ -1662,12 +1672,15 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
         return success, response
 
     @property
+    def generate_invoice_url(self):
+        if not self.stripe_subscription_id:
+            return ""
+        from django.urls import reverse
+        return reverse('payments:download_invoice_pdf', kwargs={'subscription_id': self.stripe_subscription_id})
+
+    @property
     def latest_invoice(self):
-        try:
-            invoice = self.get_invoice(self.get_parsed_subscription())
-            return invoice.get("invoice_pdf")
-        except:
-            pass
+        return self.generate_invoice_url
 
     def get_invoices(self, status="open"):
         import stripe
@@ -1702,7 +1715,7 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
                         "number": invoice.get("number"),
                         "attempt_count": invoice.get("attempt_count"),
                         "status": invoice.get("status"),
-                        "invoice_pdf": invoice.get("invoice_pdf"),
+                        "invoice_pdf": self.generate_invoice_url,
                     }
                 )
         except:
@@ -1876,8 +1889,8 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
             try:
                 invoice = stripe.Invoice.retrieve(invoice_id)
                 return {
-                    "invoice_url": invoice.get("hosted_invoice_url"),
-                    "invoice_pdf": invoice.get("invoice_pdf"),
+                    "invoice_url": self.generate_invoice_url,
+                    "invoice_pdf": self.generate_invoice_url,
                 }
             except:
                 return {}
@@ -2073,75 +2086,142 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
             data["total_amount"] = total_amount
             return data
 
-    def handle_add_on(self, add_ons=[]):
-        # add_ons = [{"id": "prod_RJ8DN8S5jyc19P", "quantity": 10 },
-        #   {"id": "prod_RJ87OPaVlPWtQH", "quantity": 10,}]
-        # Add ons are handled similar to subscription.
-        # In the stripe everything is handled as a subscription item
-        # Add ons are handled in a similar way. If an add on is added,
-        # it is added to subscription items. if add_ons is empty, this will remove the add ons.
+    def handle_add_on(self, add_ons=None):
+        """
+        Handles add-ons for a Stripe subscription.
 
-        current_plan = self.get_subscription_from_stripe()
-        current_subscriptions = current_plan.get('items', {}).get('data', [])
-        # all_prices = [item['price']['id'] for item in current_subscriptions]
-        # get price ids for yearly and monthly subscription to get the subscription item id for network plan.
-        # This is used to keep the network plan and handle the add ons.
-        renewal_frequency = None
-        current_subscription_prices = [item[0] for item in self.subscription_template.get_all_prices().values()]
+        Args:
+            add_ons (list[dict]): List of add-ons to update, each a dict with 'id' (product or price) and 'quantity'.
+
+        Returns:
+            tuple: (success (bool), errors (list of str))
+        """
+        if add_ons is None:
+            add_ons = []
+
+        errors = []
+        success = False
+        updated_add_ons = []
+
+        try:
+            current_plan = self.get_subscription_from_stripe()
+            current_subscriptions = current_plan.get('items', {}).get('data', [])
+        except Exception as e:
+            logging.error("Failed to fetch current subscription from Stripe: %s", e)
+            return False, ["Failed to retrieve subscription info"]
+
+        # Prepare lists and dicts for existing subscription
+        current_subscription_prices = [
+            price_id
+            for price_id_list in self.subscription_template.get_all_prices().values()
+            for price_id in price_id_list
+        ]
         current_subscription_plan = {}
         current_add_ons = {}
-        success = False
+        renewal_frequency = None
+
+        # Parse existing subscription items
         for item in current_subscriptions:
-            if item.get("price", {}).get("id") in current_subscription_prices:
+            price_id = item.get("price", {}).get("id")
+            if price_id in current_subscription_prices:
+                # Network plan
                 current_subscription_plan = {
-                    "id": item.get("id"), "quantity": item.get("quantity") or self.number_of_seats
+                    "id": item.get("id"),
+                    "quantity": item.get("quantity") or self.number_of_seats
                 }
-                # We need to use renewal frequency of the network plan for add ons also
                 renewal_frequency = item.get('plan', {}).get("interval") or "monthly"
             else:
-                current_add_ons[item.get("price", {}).get("id")] = {"id": item.get("id"), "quantity": item.get("quantity")}
+                # Add-on
+                current_add_ons[price_id] = {
+                    "id": item.get("id"),
+                    "quantity": item.get("quantity")
+                }
+
+        if not renewal_frequency:
+            errors.append("Unable to determine subscription renewal frequency.")
+            return False, errors
+
         modified = False
-        updated_add_ons = []
-        errors = []
+
         for add_on in add_ons:
-            prod_id = add_on["id"]
-            add_on_template = SubscriptionTemplate.objects.filter(stripe_price_id=prod_id).first()
+            prod_or_price_id = add_on.get("id")
+            add_on_quantity = add_on.get("quantity")
+
+            if not prod_or_price_id or add_on_quantity is None:
+                errors.append(f"Add-on id or quantity missing: {add_on}")
+                continue
+
+            # If stored as product_id, look up by product_id ({stripe_product_id=prod_or_price_id})
+            add_on_template = SubscriptionTemplate.objects.filter(stripe_price_id=prod_or_price_id).first()
             if not add_on_template:
-                errors.append(f"Invalid add_on {prod_id}")
+                # Or, fallback: try by price id if model stores price id
+                add_on_template = SubscriptionTemplate.objects.filter(stripe_price_id=prod_or_price_id).first()
+
+            if not add_on_template:
+                errors.append(f"Invalid add-on {prod_or_price_id}")
+                continue
+
             if renewal_frequency.lower().startswith('month'):
                 price_id = add_on_template.get_monthly_price_id()
             else:
                 price_id = add_on_template.get_yearly_price_id()
-            add_on_quantity = add_on["quantity"]
+
+            # Find existing add-on subscription item ID, if present
+            existing = current_add_ons.get(price_id)
             updated_add_ons.append({
-                "price": price_id, "quantity": add_on_quantity,
+                "price": price_id,
+                "quantity": add_on_quantity,
                 "name": add_on_template.name,
-                "id": current_add_ons.get(price_id, {}).get("id")
+                "id": existing["id"] if existing else None  # <--- id is None for new add-on
             })
-            if price_id in current_add_ons and current_add_ons[price_id]["quantity"] == add_on_quantity:
-                pass
-            else:
+
+            # Detect modification (new add-on or quantity change)
+            if not existing or existing.get("quantity") != add_on_quantity:
                 modified = True
-        # if updated add ons is empty, we need to remove all the adons
-        modified = not updated_add_ons or modified
-        if modified:
+
+        # Detect removals: if user removed all add-ons, clear them.
+        if not updated_add_ons and current_add_ons:
+            modified = True
+
+        response = None
+        if modified and not errors:
             try:
-                subscription = [current_subscription_plan]
+                # Always include the subscription plan
+                stripe_items = [current_subscription_plan] if current_subscription_plan else []
+                # Prepare add-on items for Stripe: only include 'id' OR 'price', never id=None!
+                for item in updated_add_ons:
+                    if item.get("id"):  # Existing add-on, update by ID
+                        stripe_item = {
+                            "id": item["id"],
+                            "quantity": item["quantity"]
+                        }
+                    else:  # New add-on, add by price/quantity
+                        stripe_item = {
+                            "price": item["price"],
+                            "quantity": item["quantity"]
+                        }
+                    stripe_items.append(stripe_item)
+
                 response = stripe.Subscription.modify(
                     self.stripe_subscription_id,
-                    items=subscription + [{"price": item['price'], "id": item.get("id"),  'quantity': item["quantity"]} for item in updated_add_ons]  # Send only id and quantity exclude the name
+                    items=stripe_items,
+                    proration_behavior="none",  # Or your preferred proration behavior
                 )
+
                 if response:
                     self.add_ons = updated_add_ons
                     self.save()
                     success = True
-                    if updated_add_ons:
+                    # Optionally update related objects
+                    if updated_add_ons and hasattr(self, 'network'):
                         self.network.add_default_ai_configuration()
-                        if not self.network.llm_collection:
+                        if not getattr(self.network, 'llm_collection', None):
                             self.network.create_llm_collection()
+                    logging.info("Stripe response: %s", response)
             except Exception as err:
+                logging.error("Error modifying Stripe subscription: %s", err)
                 errors.append(str(err))
-            print(response)
+
         return success, errors
 
     def manage_plan(

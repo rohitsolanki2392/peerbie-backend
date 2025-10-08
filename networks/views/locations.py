@@ -37,6 +37,8 @@ from generic.views.generic import GenericForContentListView
 from generic.models import Comment,Flag
 from generic.serializers import CommentSerializer
 from django.contrib.contenttypes.models import ContentType
+from users.serializers import UserSerializer
+
 
 
 class LocationListView(BaseView):
@@ -596,12 +598,10 @@ class ListClaimRequestsView(BaseView):
             network = Network.objects.get(uid=network_uid)
         except Network.DoesNotExist:
             return Response({"error": "Network not found"}, status=status.HTTP_404_NOT_FOUND)
-
-        if not (
-            Member.objects.filter(network=network, type=Member.Types.Admin.value, user=request.user).exists()
-            or network.admin == request.user
-        ):
-            return Response({"error": "You do not have permission to view claim requests."}, status=status.HTTP_403_FORBIDDEN)
+        is_admin = (Member.objects.filter(network=network,type=Member.Types.Admin.value,user=request.user).exists() 
+                    or network.admin == request.user)
+        if not is_admin:
+            return Response({"error": "You do not have permission to view claim requests."},status=status.HTTP_403_FORBIDDEN)
 
         try:
             location = Location.objects.get(uid=location_uid)
@@ -613,11 +613,25 @@ class ListClaimRequestsView(BaseView):
             status=ClaimRequest.Status.PENDING
         ).select_related("location", "member__user")
 
+        data = []
+        for claim in claims:
+            member = claim.member
+            user = member.user if member else None
+            profile_image = None
+            if user:
+                try:
+                    user_data = UserSerializer(user).data
+                    images = user_data.get("images", [])
+                    if images:
+                        profile_image = images[0]
+                except Exception:
+                    profile_image = None
+
         data = [
             {
                 "claim_id": str(c.uid),
                 "location": {"uid": str(c.location.uid), "name": c.location.name},
-                "member": {"uid": str(c.member.uid), "name": c.member.user.get_full_name()},
+                "member": {"uid": str(c.member.uid), "name": c.member.user.get_full_name(),"profile_image": profile_image,},
                 "status": c.status,
                 "requested_at": c.created_at,
             }

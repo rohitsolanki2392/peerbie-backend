@@ -12,5 +12,6 @@ peerbie/common_settings/99-overrides.py
 utils/node_socket/
 
 .env
+myenv/
 
 .vscode

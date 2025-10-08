@@ -123,14 +123,6 @@ class Command(BaseCommand):
                 self.stdout.write(f"Skipped (exists): {object_id}")
                 continue
 
-            uploads = []
-            if images:
-                for img_url in images:
-                    upload = Upload.create_from_url(img_url, owner=user)
-                    upload.network = network
-                    upload.save()
-                    uploads.append(upload)
-
             # Create Post
             post, created = Post.objects.get_or_create(
                 title = f"{gender} {breed} {animal_type}",
@@ -144,8 +136,12 @@ class Command(BaseCommand):
                     "category": Category.objects.get(slug="other")
                 }
             )
-            if created:
-                for upload in uploads:
+            if created and images:
+                for img_url in images:
+                    upload = Upload.create_from_url(img_url, owner=user)
+                    upload.network = network
+                    upload.save()
+
                     attachment = PostAttachment(post=post, upload=upload)
                     attachment.type = PostAttachment.AttachmentTypes.from_slug('photo')
                     attachment.save()

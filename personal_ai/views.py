@@ -3,6 +3,7 @@ import requests
 import pymongo
 from bson import ObjectId
 import pytz
+import fitz
 
 from django.conf import settings
 from rest_framework.views import APIView
@@ -55,6 +56,8 @@ from manageable_apps.serializers import (
 )
 from .serializers import PeerbieAiAssistantSerializer,MyTwinConversationSerializer,BucepAiAssistantSerializer
 from peerbie.authentication import SignedTokenAuthentication, CustomTokenAuthentication
+from uploads.models import Upload
+from io import BytesIO
 
 
 PEERBIE_AI_API_KEY = settings.PEEBIE_AI_API_KEY
@@ -390,8 +393,7 @@ class WritePostAPIView(APIView, APIViewMixin):
             return Response({"error": "Invalid JSON format."}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
+        
 class Project_planAPIView(APIView, APIViewMixin):
     permission_classes = (IsAuthenticated,)
 
@@ -415,6 +417,15 @@ class Project_planAPIView(APIView, APIViewMixin):
             session_id = payload.get("SessionId")
             payload["DomainName"] = domain_name
             current_date = datetime.now().strftime("%Y-%m-%d")
+            document_text = ""
+            document_uid = payload.get("document_uid")
+            if document_uid:
+                try:
+                    document_text = self.extract_text_from_upload(document_uid)
+                except Exception as e:
+                    print(f"Error fetching document text: {e}")
+                    document_text = ""
+
             if "Re_generate_name" in payload:
                 response_text = self.Re_generate_name(payload)
                 payload["Text"] = response_text
@@ -428,7 +439,7 @@ class Project_planAPIView(APIView, APIViewMixin):
                 payload["Text"] = response_text
                 response = self.send_message(payload, api_key)
             else:
-                response_text = self.create_project_request_text(payload, current_date)
+                response_text = self.create_project_request_text(payload, current_date,document_text)
                 payload["Text"] = response_text
                 payload["SessionId"] = session_id
                 response = self.send_message(payload, api_key)
@@ -442,7 +453,7 @@ class Project_planAPIView(APIView, APIViewMixin):
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-    def create_project_request_text(self, payload, current_date):
+    def create_project_request_text(self, payload, current_date, document_text=""):
         project_name = payload.get("Project_name", "Unnamed Project")
         objective = payload.get("Objective", "No objective provided")
         due_date = payload.get("Due_date", "No Due_date provided")
@@ -529,120 +540,128 @@ class Project_planAPIView(APIView, APIViewMixin):
             f"currency_symbol: {currency_symbol}\n"
             f"Current Date: {current_date}\n"
             f"Privacy: {privacy}\n"
-            """
-            You are an exceptional project creator, manager, and visionary CEO. Your ability to craft comprehensive and actionable project plans is truly outstanding. 
-            Leveraging your deep understanding of project management best practices and strategic thinking, please generate an incredibly detailed and effective project plan for the project described below.  
-            Your plan should be suitable for any type of project and include in same name field everytime:
-
-            1. Project Name (Use the provided project name)
-            2. Project Assignee (Identify a suitable project lead from the stakeholder information, or use 'Project Manager' if no specific lead is given)
-            3. Due Date (Calculate the project completion date based on the provided project duration, starting from today's date. Use YYYY-MM-DD format.  Do NOT return random dates.)
-            4. Project Breakdown into Sections and Actionable Tasks:
-            - Organize the project into logical sections.
-            - Within each section, define all necessary tasks to ensure successful project completion.
-            - For each task, provide the following details:
-                - Task Name (Be exceptionally specific, clear, and actionable - think like a top-tier project manager ensuring no ambiguity)
-                - Task Due Date (Calculate accurately based on task dependencies and the overall project timeline, starting from today)
-                - Responsible Team Member(s) (Assign tasks strategically to the most appropriate stakeholders involved in the project)
-                - Uid (Only include a Unique Identifier if this is provided in the stakeholder data; otherwise, omit it)
-            
-            1. EstimatedBudget 
-            - Always return the numeric value **0**.
-            - EstimatedBudget: 0  
-
-            2. AiEstimateTime
-            - Always return the fixed time value **0**. 
-            - AiEstimateTime: 0  
-
-            Universal Project Planning Rules:
-            - Tasks get assignees/due dates, not sections.
-            - Be thorough: include all necessary tasks.
-            - Imply good communication: tasks support progress tracking.
-            - Be resource-aware: flag high-effort tasks.
-            - Include tasks for project finalization and follow-up.
-            - Output actionable plan only, no extra details.
-            - There is no limit on the number of tasks per section—include as many as necessary.
-            - Also no limition to create the task inside the every sections.
-
-            Impotant Always generate the response strictly in the exact same format as shown in the example project plan (Don't break this format).
-
-            Project Plan:
-            Project Name: Website Redesign Progress (Field name always use the same format [Project Name:])
-            Project Objective: To create a comprehensive project plan for the website redesign project.
-            Project Assignee: John Doe (Project Manager)
-            Project Due Date: 2024-09-30
-            Privacy : Privacy: {
-                    "everyone": true,
-                    "members": [
-                        { "name": "Rahul","userId":"2323", "memberId": "member_uid_111" }
-                    ],
-                    "teams": [
-                        { "name": "Dev Team", "id": "team_uid_123" }
-                    ]
-                } (Always return the privacy in this exact same format as shown in the example project plan.)
-
-
-            Budget : 1000 (Note: Only return the numeric value of the budget. 
-                            Do NOT return it as an object, JSON, or dictionary. 
-                            Always return it in this exact flat format: 
-                            Budget: <number> with the field name always in TitleCase formatting)
-            Currency_symbol : "$" (Note: Only return the currency symbol exactly as provided. 
-                                Do NOT return it as {currency: "$"} or similar. 
-                                Always return it in this exact flat format: 
-                                currency_symbol: <symbol or null> with the field name always in TitleCase formatting)
-
-            AiestimatedBudget: 0 (Note: Only return the numeric value of the estimated budget and the field name always in TitleCase formatting.
-            AiEstimateTime: 0 (Note: Only return the numeric value of the estimated budget and the field name always in TitleCase formatting.)
-            
-            Sections and Tasks: (Please always follow this exact format for sections like only Sections and Tasks,  Section Name send for this)
-            Section Name: Initial Planning
-
-            Tasks \n:
-            Task: Organize Kickoff Meeting
-            Due Date: 2024-07-10
-            Assignee: John Doe
-            Uid: 28284b0f-ecb8-4fdf-b3a0-84dc3d0392e3 (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder if not send not generate any Uid)
-            
-            Task: Define Project Scope and Objectives
-            Due Date: 2024-07-15
-            Assignee: John Doe
-            Uid: d18d3d72-b6cb-41a2-94c6-285f4aba31ca (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder if not send not generate any Uid)
-            
-            Section Name: User Research and Analysis
-            Due Date: 2024-07-31
-            Assignee: Emily Davis
-            
-            Tasks \n:
-            Task: Conduct User Surveys
-            Due Date: 2024-07-20
-            Assignee: Emily Davis
-            Uid: 00e06b6a-22b0-4b8a-8f32-7b9684674416 (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder if not send not generate any Uid)
-            
-            Task: Analyze Survey Data
-            Due Date: 2024-07-31
-            Assignee: Emily Davis
-            Uid: 2a719a40-3946-402c-a0a0-723c6fc6c7f4 (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder data if not send not generate any Uid)
-            Uid Rules:
-            - Only include a Uid if it is explicitly provided in the stakeholder data.  
-            - Never generate or invent any random Uid values.  
-            - If a stakeholder has a Uid in the input, then for any task assigned to that stakeholder, the same Uid must be included.  
-            - If no Uid is given for a stakeholder, completely omit the Uid field for tasks assigned to them.  
-
-            Think strategically across all project phases, act decisively in task definition, and deliver a project plan that showcases your exceptional project management and CEO-level planning skills for any project endeavor!
-            Always include the line 'Tasks \n:' under each `Section Name` without exception.
-            IMPORTANT: The output must strictly follow the exact same format, field names, indentation, spacing, and line breaks as provided in the example. 
-            - Do not add or remove any fields. 
-            - Do not change the labels (like Project Name:, Project Objective:, budget, currency_symbol, aiestimatedBudget, aiEstimateTime, Section Name:, Tasks \n:, Task:, Due Date:, Assignee:, Uid:). 
-            - Always include 'Tasks \n:' under each Section Name even if no tasks are provided. 
-            - Do not generate any random values (such as Uid) unless explicitly provided. 
-            - If any value is missing, leave the field blank but keep the field name in place.
-            - Please create multiple sections and tasks within this project plan based on the project requirements. 
-              Generate as many sections and tasks as needed to fully cover the project — there is no limit on the number of sections or tasks.
-            
-            Note: Please don't change the format of the response and always use the same field names as mentioned above. 
-                This instruction is of **high priority** and must be strictly followed in all responses.
-            """
         )
+        if document_text:
+            response_text += (
+        "\nAdditional Project Context (Extracted from Uploaded Document):\n"
+        "The user has provided a supporting PDF document that contains important project-related information. "
+        "Carefully review the extracted content below and use it as a **primary reference** when generating the project plan. "
+        "Incorporate any relevant details, objectives, milestones, or requirements mentioned in this document into the project plan."
+        "If the user-provided project name or objective appears incomplete, unrelated, inconsistent or like this Check doc with the document content,"
+        "then you must **replace or refine** them based on the details found in the document.\n\n"
+        f"{document_text}\n"
+        "generated project plan (including sections and tasks) reflects the actual context and goals derived from it.\n\n."
+            )
+        response_text +="""
+        You are an exceptional project creator, manager, and visionary CEO. Your ability to craft comprehensive and actionable project plans is truly outstanding. 
+        Leveraging your deep understanding of project management best practices and strategic thinking, please generate an incredibly detailed and effective project plan for the project described below.  
+        Your plan should be suitable for any type of project and include in same name field everytime:
+
+        1. Project Name (Use the provided project name)
+        2. Project Assignee (Identify a suitable project lead from the stakeholder information, or use 'Project Manager' if no specific lead is given)
+        3. Due Date (Calculate the project completion date based on the provided project duration, starting from today's date. Use YYYY-MM-DD format.  Do NOT return random dates.)
+        4. Project Breakdown into Sections and Actionable Tasks:
+        - Organize the project into logical sections.
+        - Within each section, define all necessary tasks to ensure successful project completion.
+        - For each task, provide the following details:
+            - Task Name (Be exceptionally specific, clear, and actionable - think like a top-tier project manager ensuring no ambiguity)
+            - Task Due Date (Calculate accurately based on task dependencies and the overall project timeline, starting from today)
+            - Responsible Team Member(s) (Assign tasks strategically to the most appropriate stakeholders involved in the project)
+            - Uid (Only include a Unique Identifier if this is provided in the stakeholder data; otherwise, omit it)
+        
+        1. EstimatedBudget 
+        - Always return the numeric value **0**.
+        - EstimatedBudget: 0  
+        2. AiEstimateTime
+        - Always return the fixed time value **0**. 
+        - AiEstimateTime: 0  
+
+        Universal Project Planning Rules:
+        - Tasks get assignees/due dates, not sections.
+        - Be thorough: include all necessary tasks.
+        - Imply good communication: tasks support progress tracking.
+        - Be resource-aware: flag high-effort tasks.
+        - Include tasks for project finalization and follow-up.
+        - Output actionable plan only, no extra details.
+        - There is no limit on the number of tasks per section—include as many as necessary.
+        - Also no limition to create the task inside the every sections.
+
+        Impotant Always generate the response strictly in the exact same format as shown in the example project plan (Don't break this format).
+        Project Plan:
+        Project Name: Website Redesign Progress (Field name always use the same format [Project Name:])
+        Project Objective: To create a comprehensive project plan for the website redesign project.
+        Project Assignee: John Doe (Project Manager)
+        Project Due Date: 2024-09-30
+        Privacy : Privacy: {
+                "everyone": true,
+                "members": [
+                    { "name": "Rahul","userId":"2323", "memberId": "member_uid_111" }
+                ],
+                "teams": [
+                    { "name": "Dev Team", "id": "team_uid_123" }
+                ]
+            } (Always return the privacy in this exact same format as shown in the example project plan.)
+
+        Budget : 1000 (Note: Only return the numeric value of the budget. 
+                        Do NOT return it as an object, JSON, or dictionary. 
+                        Always return it in this exact flat format: 
+                        Budget: <number> with the field name always in TitleCase formatting)
+        Currency_symbol :"$" (Note: Only return the currency symbol exactly as provided. 
+                        Do NOT return it as {currency: "$"} or similar. 
+                        Always return it in this exact flat format: 
+                        currency_symbol: <symbol or null> with the field name always in TitleCase formatting)
+
+        AiestimatedBudget: 0 (Note: Only return the numeric value of the estimated budget and the field name always in TitleCase formatting.
+        AiEstimateTime: 0 (Note: Only return the numeric value of the estimated budget and the field name always in TitleCase formatting.)
+        
+        Sections and Tasks: (Please always follow this exact format for sections like only Sections and Tasks,  Section Name send for this)
+        Section Name: Initial Planning
+
+        Tasks \n:
+        Task: Organize Kickoff Meeting
+        Due Date: 2024-07-10
+        Assignee: John Doe
+        Uid: 28284b0f-ecb8-4fdf-b3a0-84dc3d0392e3 (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder if not send not generate any Uid)
+        
+        Task: Define Project Scope and Objectives
+        Due Date: 2024-07-15
+        Assignee: John Doe
+        Uid: d18d3d72-b6cb-41a2-94c6-285f4aba31ca (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder if not send not generate any Uid)
+        
+        Section Name: User Research and Analysis
+        Due Date: 2024-07-31
+        Assignee: Emily Davis
+        
+        Tasks \n:
+        Task: Conduct User Surveys
+        Due Date: 2024-07-20
+        Assignee: Emily Davis
+        Uid: 00e06b6a-22b0-4b8a-8f32-7b9684674416 (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder if not send not generate any Uid)
+        
+        Task: Analyze Survey Data
+        Due Date: 2024-07-31
+        Assignee: Emily Davis
+        Uid: 2a719a40-3946-402c-a0a0-723c6fc6c7f4 (Please avoid generating any random or placeholder Uid based on other given ID . Only create a Uid if it is provided by the stakeholder data if not send not generate any Uid)
+        Uid Rules:
+        - Only include a Uid if it is explicitly provided in the stakeholder data.  
+        - Never generate or invent any random Uid values.  
+        - If a stakeholder has a Uid in the input, then for any task assigned to that stakeholder, the same Uid must be included.  
+        - If no Uid is given for a stakeholder, completely omit the Uid field for tasks assigned to them.  
+
+        Think strategically across all project phases, act decisively in task definition, and deliver a project plan that showcases your exceptional project management and CEO-level planning skills for any project endeavor!
+        Always include the line 'Tasks \n:' under each `Section Name` without exception.
+        IMPORTANT: The output must strictly follow the exact same format, field names, indentation, spacing, and line breaks as provided in the example. 
+        - Do not add or remove any fields. 
+        - Do not change the labels (like Project Name:, Project Objective:, budget, currency_symbol, aiestimatedBudget, aiEstimateTime, Section Name:, Tasks \n:, Task:, Due Date:, Assignee:, Uid:). 
+        - Always include 'Tasks \n:' under each Section Name even if no tasks are provided. 
+        - Do not generate any random values (such as Uid) unless explicitly provided. 
+        - If any value is missing, leave the field blank but keep the field name in place.
+        - Please create multiple sections and tasks within this project plan based on the project requirements. 
+        - Generate as many sections and tasks as needed to fully cover the project plan — there is no limit on the number of sections or tasks (Important).
+        
+        Note: Please don't change the format of the response and always use the same field names as mentioned above. 
+        This instruction is of **high priority** and must be strictly followed in all responses.
+            """
         return response_text
 
     def Re_generate_name(self, payload):
@@ -660,6 +679,23 @@ class Project_planAPIView(APIView, APIViewMixin):
         Generate new task based on the previous project plan response {payload.get('Re_generate_task')} Form based on previous project plan response'. Return only the new name without any additional text."""
         return response_text
 
+    def extract_text_from_upload(self, document_uid):
+        try:
+            document = get_object_or_404(Upload, uid=document_uid)
+            document_url = document.url
+            try:
+                response = requests.get(document_url, timeout=10)
+                response.raise_for_status()
+                with fitz.open(stream=BytesIO(response.content), filetype="pdf") as pdf:
+                    text = "".join(page.get_text("text") for page in pdf)
+                extracted_text = text.strip()
+                if not extracted_text:
+                    raise ValueError("No text could be extracted from the PDF.")
+                return extracted_text
+            except Exception as e:
+                raise ValueError(f"Error extracting text: {e}")
+        except Exception as e:
+            raise ValueError(f"Error extracting text: {e}") 
 
 class Task_planAPIView(APIView, APIViewMixin):
     permission_classes = (IsAuthenticated,)
@@ -2182,9 +2218,16 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
         payload = request.data
         title = payload.get("title", "Unnamed title")
         description = payload.get("description", "Unnamed description")
-
         if not title or not description:
             return Response({"error": "title and description are missing."}, status=status.HTTP_400_BAD_REQUEST)
+        document_text = ""
+        document_uid = payload.get("document_uid")
+        if document_uid:
+            try:
+                document_text = self.extract_text_from_upload_doc(document_uid)
+            except Exception as e:
+                print(f"Error fetching document text: {e}")
+                document_text = ""
         
         Prompt_generic_cf = f"""
         You are Peerbie AI, a workflow automation assistant with expertise in creating detailed and professional workflows. 
@@ -2193,10 +2236,12 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
         Validate the workflow output before providing it to the user to ensure it meets all the rules and guidelines.
         Important* = Please create the only Use-full inforamtion and use the same formed for all time and also not create any other informations and start with proper json formetd.
 
-        ---
-
+        Additional Context From Uploaded Document (if provided):
+        {document_text} "
+        If document content is available above, carefully analyze and incorporate it to refine the workflows design, states, fields, and triggers — ensuring they align with the goals, processes, or any relevant details mentioned in the document.
+        If the provided Custom Workflow (CF) Name or Description appears incomplete, irrelevant, or not aligned with the document content, intelligently refine or replace them based on the documents details to ensure accuracy, relevance, and completeness.
+         ---
         **Rules and Guidelines**:
-
         **1. Mandatory Starting State: 'New'**
         - All workflows **must start with the 'New' state**:
         - **State Name**: "New" (The name cannot be changed and must always remain "New").
@@ -2206,9 +2251,7 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
             - `top: 240px`
             - `left: 40px`
         - The "New" state represents the entry point into the workflow and is required for all workflows.
-
         ---
-
         **2. State Definition Rules**:
         - Define additional states for positive, neutral, and negative outcomes:
         - **Positive**: Represent progress or success (e.g., "In Progress", "Completed").
@@ -2225,9 +2268,7 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
         - **Position**:
             - Assign `top` and `left` values based on relationship-based positioning rules.
             - Ensure **minimum 80px spacing** between states in **all directions**.
-
         ---
-
         **3. State Positioning Rules (Minimum Spacing of 80px)**:
         - **Horizontal (left)**:
         - Child states (`to`) of the same parent (`from`) must have their `left` value incremented by **200px** from the parent's `left` value.
@@ -2238,9 +2279,7 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
         - Maintain a **minimum vertical spacing of 80px** between child states.
         - **Global Margin Rule**:
         - Regardless of relationship or direction, ensure that no two states overlap or are spaced closer than **80px** in any direction.
-
         ---
-
         **4. Single Trigger per Originating State**:
         - Each state (`from`) must appear **only once** across all triggers.
         - If multiple transitions exist from the same `from` state, consolidate them into a **single trigger** with multiple destinations (`to`).
@@ -2266,9 +2305,7 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
             "to": ["Disqualified"]
             }}
             ```
-
         ---
-
         **5. Validation Logic (Test Section)**:
         Before providing the output to the user:
         1. Validate that:
@@ -2280,9 +2317,7 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
         - **Field Name**: Use proper capitalization with spaces (e.g., `"Contact Info"`).
         - **Field Types**: Lowercase with underscores (e.g., `"multi_line_text"`).
         - **Action Names**: Lowercase with hyphens (e.g., `"create-tasks"`).
-
         ---
-
         **Field Type Rules and Options**:
         1. **Allowed Field Types**:
         - `"field_type": "text"`
@@ -2293,7 +2328,6 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
         - `"field_type": "number"`
         - `"field_type": "date"`
         - `"field_type": "attachment"`
-
         2. **Special Rules for `multi_select` and `single_select`**:
         - Both `multi_select` and `single_select` must include an `"options"` array:
             - Example:
@@ -2305,7 +2339,6 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
                 "options": ["High", "Medium", "Low"]
             }}
             ```
-
         3. **Attachment Field Rules**:
         - Fields with `"field_type": "attachment"` must specify `"attachment_type"`:
             - Allowed values: `"documents"` or `"image"`.
@@ -2318,9 +2351,7 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
                 "required": true
             }}
             ```
-
         ---
-
         **Workflow Components to Generate**:
 
         **1. Form Design**:
@@ -2333,16 +2364,12 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
         - **required**: Boolean indicating whether the field is required or optional.
         - For `multi_select` and `single_select`, include `"options"` where applicable.
         - For `attachment`, include `"attachment_type"` where applicable.
-
         ---
-
         **2. States Definition**:
         - Start with the mandatory "New" state.
         - Define additional states for positive, neutral, and negative outcomes.
         - Assign `top` and `left` values based on relationship-based positioning rules and ensure a minimum spacing of **80px** between all states.
-
         ---
-
         **3. Triggers Definition**:
         - Define a single trigger for each originating state, ensuring **each state appears only once as a `from` value**.
         - Each trigger must include:
@@ -2356,15 +2383,10 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
             - **required**: Boolean indicating whether the field is required or optional.
             - Include `"options"` for `multi_select` and `single_select` fields if applicable.
             - Include `"attachment_type"` for `attachment` fields where applicable.
-
         ---
-
         Take a deep breath and work on this problem step-by-step with same formted.
-
         For your reference, I have also sent an output example for reference only. I need the output formatted in this way.
-
         {{
-
         "cf_name": "Sales Pipeline Management",
         "cf_description": "A workflow to streamline sales processes, from lead acquisition to deal closure. Track lead progress, manage sales stages, and enhance collaboration with clear task assignments and notifications.",
         "form_design": [
@@ -2463,7 +2485,6 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
             }}
         ]
         }}
-
         """
         payload = {"Text": Prompt_generic_cf, 
                     "SessionId": str(member.uid),
@@ -2482,6 +2503,23 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
         serializer = AppSerializer(app)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
+    def extract_text_from_upload_doc(self, document_uid):
+        try:
+            document = get_object_or_404(Upload, uid=document_uid)
+            document_url = document.url
+            try:
+                response = requests.get(document_url, timeout=10)
+                response.raise_for_status()
+                with fitz.open(stream=BytesIO(response.content), filetype="pdf") as pdf:
+                    text = "".join(page.get_text("text") for page in pdf)
+                extracted_text = text.strip()
+                if not extracted_text:
+                    raise ValueError("No text could be extracted from the PDF.")
+                return extracted_text
+            except Exception as e:
+                raise ValueError(f"Error extracting text: {e}")
+        except Exception as e:
+            raise ValueError(f"Error extracting text: {e}")
 
 class PeerbieAIAssistantAPIView(BaseView, APIViewMixin):
     permission_classes = (IsAuthenticated,)

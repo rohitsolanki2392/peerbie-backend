@@ -163,3 +163,4 @@ pyvimeo==1.1.2
 python-Levenshtein==0.27.1
 thefuzz==0.22.1
 pdfkit==1.0.0
+PyMuPDF>=1.24.0

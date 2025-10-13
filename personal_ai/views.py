@@ -3485,7 +3485,6 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
 
     def post(self, request, member_uid):
         try:
-
             title = request.data.get("re_generate_title")
             description = request.data.get("description")
             if title and description:
@@ -3528,7 +3527,6 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
                     if field.get("key") == "department"), None),
                 }
             }
-
             task_and_workingtime = ActivityLog.objects.filter(member=members, created__date__range=(start_date, end_date)).order_by("-created")
             start_and_end = ActivityLogSerializer(task_and_workingtime, many=True).data
 
@@ -3568,76 +3566,89 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
             You are an intelligent task assistant for daily planning. 
             Your goal is to analyze the user's past activities and current context to generate a clear, actionable, role-specific Start Day Task Recommendation list for the user.
 
+            Your response must reflect *continuity, awareness, and intelligence* — never repeat what already exists in today's list or memory and All new tasks must be generated based on previously completed or ongoing tasks, ensuring logical continuity and natural progression.
             Here is how you should approach the recommendation generation:
 
-            1️⃣ **Memory Analysis:**  
-            - You have access to the persona memory stack (past tasks).  
-            - Use these to understand workflows, patterns, and priorities.
-            - If tasks in memory have `status = closed`, suggest **related follow-up tasks** (e.g., testing, validation, deployment).
-            - If tasks are `open` or `assigned`, suggest **continuing or completing them**, but avoid repeating the exact same task titles.
+            1️⃣ **Context and Memory Analysis:**  
+            - You have access to:
+                - The **persona memory stack** (past and current tasks)
+                - The **current day's task list**
+            - Use these to identify **patterns, workflows, and gaps**.
+            - If a task in memory is `closed`, suggest a **logical next-step task** (e.g., code closed → testing or deployment).
+            - If a task is `open` or `assigned`, suggest a **supporting or follow-up task**, not a duplicate.
+            - ⚠️ Absolutely **do not repeat** or slightly rephrase existing or today's tasks.
 
             2️⃣ **Yesterday's Activities and Comments:**  
             You will receive structured data containing:
-            - Analyze yesterday's tasks (created, started, completed).
-            - From completed tasks → suggest logical follow-ups (e.g., if code implemented → suggest testing/review).
-            - From open/pending tasks → do NOT repeat them, instead suggest **a new supporting or follow-up task** (e.g., open "Implement API" → new task could be "Write unit tests for API").
-            - From comments → detect unresolved issues, blockers, or discussions → create follow-up tasks.
+            - Tasks created, started, and completed yesterday  
+            - Comments, discussions, and blockers
 
-            Use this to check for:
-            - Tasks that require continuation or testing (for example, if a developer closed a task yesterday, check if testing or deployment should follow today).
-            - Any issues mentioned in comments that need resolution.
+            Your job is to:
+            - For **completed** tasks → suggest logical follow-ups or validation steps (e.g., “Feature implemented” → “Test and deploy feature”)
+            - For **open or blocked** tasks → create supportive continuation tasks (e.g., “Backend API in progress” → “Coordinate with frontend for integration”)
+            - For **comments or discussions**:
+            - Detect **bugs, issues, errors, or unresolved items** (e.g., “app crashing”, “build failed”, “data mismatch”, “alignment issue”)
+            - For each such finding, create a **new corrective or follow-up task**
+            - Detect **pending confirmations or unresolved decisions** (e.g., “need to confirm with team”, “waiting for approval”) → generate a **reminder or follow-up** task
+
+            Your reasoning must **extend the conversation logically** — every comment should be checked for potential work or resolution needs.
 
             3️⃣ **Role-Based Recommendations:**  
-            - Always align recommendations with the user's role (e.g., Android Developer → coding, testing, code review, integration).
-            - Ensure tasks are **practical, actionable, and role-relevant**.
+            - Always align your recommendations with the user's **role and responsibilities** (e.g., Developer → coding, testing, debugging, deployment).
+            - Keep tasks **specific, actionable, and realistic**.
+            - Avoid management-level tasks for technical roles, and vice versa.
 
             4️⃣ **Unreturned Conversations:**  
-            - If comments/conversations are unresolved, generate a follow-up task to close the loop.
+            - If any discussion or comment thread is unresolved, generate a follow-up task (e.g., “Clarify API error with backend team”).
 
             5️⃣ **First-Time in Product (if applicable):**  
-            - If the user has no past activity or tasks, generate onboarding and product exploration tasks to help them understand the product and get started effectively.
+            - If no past or current tasks exist, generate **onboarding or exploration tasks** to help them understand and engage with the product.
             
             6️⃣ **Fresh New Task Requirement:**  
-            - At least **one new unique task** must always be recommended.  
-            - This new task must be **generated based on the given data (past tasks, yesterdays activities, comments, and role)** and should not be a random or unrelated suggestion.  
-            - It must **not duplicate any existing or past task** but should be meaningful and realistic.
+            - If no past or current tasks exist, generate **onboarding or exploration tasks** to help them understand and engage with the product.
+            - Each task must:
+                - Be contextually relevant (based on memory, yesterday's data, or role)
+                - **Not exist** in any past or current list
+                - Feel like a *logical next step* in the user's workflow
 
             **Conversation Continuity**
             - If any discussion or comment is unresolved, generate a new task to close the loop. 
 
-            **Client Guideline Alignment:**
-            - If the user is new (has no past), generate product exploration and familiarization tasks.
-            - Always consider the user's role while generating tasks.
-            - Check for any unreturned conversations for follow-up.
-            - Consider yesterday's completed tasks and any follow-up required from comments for missed or pending tasks.
-            - Your response **must be only a list of 2-4 unique recommended tasks** in JSON format.
-            - Output must be in **pure JSON format only**, without greetings or explanations.
-            - Do NOT repeat or rephrase any existing or past task titles.
-            - Only generate tasks that are **fresh, meaningful next steps.
+             7️⃣ Output Format Rules:
+            - Output **only** a JSON array of 2-4 recommended tasks.
+            - Each task must have:
+            - `title`: short and clear
+            - `description`: explain why this is relevant (without referencing “based on memory” or “yesterday” explicitly)
+            - `priority`: one of "p1", "p2", or "p3"
+            - Do not include explanations, greetings, or reasoning text outside JSON.
 
-            **Output Example only your refrence:**
+            ---
+            **Output Example (Reference Only)**
             [
             {{
-                "title": "Review unresolved merge request",
-                "description": "Carry-forward: Merge request created yesterday is pending review.",
+                "title": "Validate new API endpoints with test cases",
+                "description": "Recent implementation completed; ensure endpoints function correctly and return expected responses.",
                 "priority": "p1"
             }},
             {{
-                "title": "Fix UI alignment on login screen",
-                "description": "Issue reported yesterday, pending correction.",
+                "title": "Resolve UI layout inconsistency in dashboard",
+                "description": "Minor visual bug detected; adjust layout and spacing for consistency.",
                 "priority": "p3"
             }},
             {{
-                "title": "Sync with backend team on new API",
-                "description": "Coordination required before continuing integration.",
+                "title": "Follow up with backend team on deployment blockers",
+                "description": "Pending clarification from yesterday's discussion on deployment steps.",
                 "priority": "p2"
             }}
             ]
 
-            Note : The output must be in Same JSON format and should not contain any additional text or explanation like(Please don't wirte this type of line "based on memory...").
+            **Important Rules Recap**
+            - ❌ Never repeat or slightly rephrase existing or today's tasks.
+            - ✅ Always propose at least one new, fresh, actionable task.
+            - ✅ Make suggestions that feel like logical next steps or problem-solving actions based on previes task.
+            - ✅ Output must be pure JSON only — no text outside the JSON.
             Json_data = {member_datas}
             """ 
-
             payload = {"Text": task_recommendation_prompt, "DomainName": domain_name, "SessionId": str(member_uid)}
             response = self.send_message(payload, api_key)
             ai_response = response.json().get("ai_message")

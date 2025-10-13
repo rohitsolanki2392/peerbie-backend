@@ -576,8 +576,9 @@ class ClaimBusinessView(BaseView):
             type=Member.Types.Admin.value
         ).select_related("user")  
         for admin_member in admins:
+            print("Admin Member:", admin_member)
             location.create_inappnotifications(
-                user=admin_member.user,
+                user=member.user,
                 inappnotification_type=notification_type,
             )
         return Response({
@@ -611,7 +612,7 @@ class ListClaimRequestsView(BaseView):
         claims = ClaimRequest.objects.filter(
             location=location,
             status=ClaimRequest.Status.PENDING
-        ).select_related("location", "member__user")
+        ).select_related("location", "member__user").order_by("-created_at")
 
         data = []
         for claim in claims:
@@ -627,16 +628,20 @@ class ListClaimRequestsView(BaseView):
                 except Exception:
                     profile_image = None
 
-        data = [
-            {
-                "claim_id": str(c.uid),
-                "location": {"uid": str(c.location.uid), "name": c.location.name},
-                "member": {"uid": str(c.member.uid), "name": c.member.user.get_full_name(),"profile_image": profile_image,},
-                "status": c.status,
-                "requested_at": c.created_at,
-            }
-            for c in claims
-        ]
+            data.append({
+                    "claimId": str(claim.uid),
+                    "location": {
+                        "uid": str(claim.location.uid),
+                        "name": claim.location.name,
+                    },
+                    "member": {
+                        "uid": str(member.uid),
+                        "name": member.user.get_full_name(),
+                        "profileImage": profile_image,
+                    },
+                    "status": claim.status,
+                    "requestedAt": claim.created_at,
+                })
         return Response(data, status=status.HTTP_200_OK)
 
 class ApproveClaimView(BaseView):

@@ -967,7 +967,7 @@ class CustomerPhotoView(BaseView):
         photos = []
         for uid in upload_ids:
             try:
-                upload = Upload.objects.get(uid=uid.strip()).first()
+                upload = Upload.objects.get(uid=uid.strip())
                 if not upload:
                     continue
                 photo = LocationPhoto.objects.create(

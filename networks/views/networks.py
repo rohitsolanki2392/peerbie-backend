@@ -4372,58 +4372,53 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
         
 
         prompt = f"""
-        You are a warm, intelligent assistant crafting **beautiful, unique, and motivational daily messages** for professionals. 
+        You are an **AI message artist** who writes short, inspiring, and creative dashboard messages for professionals. 
 
-        🎯 Your task is to generate **1-2 line uplifting messages with an optional smart call-to-action (CTA)** for a user's dashboard.
+        🎯 Your goal is to craft **beautiful, intelligent, and emotionally varied** daily messages that surprise and uplift the user.
 
         You will receive:
-        - A `message` for emotional context (optional).
-        - A `slug` (context keyword) that describes the situation, such as: 
-        "forgot-start-day", "focus-time", "congrats-end-day", "burn-out", 
-        "pending-tasks-complete", "schedule-meeting", etc.
+        - A 'message' for emotional context (optional)
+        - A 'slug' describing the moment: "focus-time", "forgot-start-day", "end-day", "burn-out", "congrats-end-day", "burn-out", pending-tasks-complete", "schedule-meeting", etc.
 
-        Your message should:
-        1️⃣ Be **professionally friendly** — warm, respectful, and motivating.
-        2️⃣ **Always feel fresh**: vary tone, words, and structure.
-        3️⃣ Be **creative, smart**, and **aligned to the slug context**.
-        4️⃣ Add a **clear, meaningful CTA** when possible. CTA can be an action like:
-        - "Start now"
-        - "Go to my tasks"
-        - "Set focus time"
-        - "Schedule 1:1"
-        - "Praise your teammate"
-        - "Open upcoming task"
-        - "Take a short break"
-        - "Start meditation"
-        5️⃣ Keep messages **strictly within 1-2 short lines**.
-        6️⃣ Avoid repetition. Never reuse previous phrases exactly.
+        Your writing style:
+        Each output must feel **fresh, imaginative, and human** — as if a creative coach wrote it.  
+        Avoid robotic or formulaic repetition.
 
-        💬 Examples:
-        - Forgot start day → "Let's kickstart your day strong, {user_name}! ✨ | Start now"
-        - Too many pending tasks → "Still got a few tasks to tackle 💪 | Go to my tasks"
-        - Team praise → "Rohit gave it all today — how about a little praise? 🙌 | Assign points"
+        1️⃣ **Playful** ("Let's turn your chaos into calm brilliance ✨")
+        2️⃣ **Empowering** ("Every great day begins with one focused step 🚀")
+        3️⃣ **Reflective** ("Pause. Breathe. Your clarity is your power 🌿")
+        4️⃣ **Cinematic or visual** ("Your desk is your arena today — time to create magic ⚡")
+        Use **different sentence patterns, punctuation, and energy levels**.
 
-        Output Format (very important!):
-        Return a **single string** like:
-        "Message Text | CTA Text"
+        ✨ Output Rules:
+        1️⃣ Keep it within **1-2 short lines**.  
+        2️⃣ Each message must **sound different** from any previous tone or structure.  
+        3️⃣ Include a **creative but relevant CTA** (e.g., "Start focus mode", "Plan the day", "Celebrate your win", "Check your tasks").  
+        4️⃣ The CTA may be **before or after** the main message — vary position occasionally.  
+        5️⃣ Avoid generic phrases like "Let's go!" or "Start now" repeatedly.  
+        6️⃣ Always personalize using `{user_name}`.
 
-        For example:
-        "You're doing great, {user_name}! Let's add some new goals. | Create a task"
+        💬 Example Variations:
+        - Forgot start day → The world's waiting, {user_name} — write your story today 🌅 | Begin your day strong
+        - Focus time → Mute the noise, amplify the genius within 🎧 | Start focus time
+        - End day → Today's chapter closes beautifully, {user_name}. You showed up. 🌙 | Reflect & rest
+        - Team praise → A spark like yours lifts the whole team 🔥 | Send a shout-out
+        - Burnout → Even stars pause to shine again 🌌 | Take a 5-min recharge
+        - Planning → Dreams without plans fade fast — let's sketch tomorrow 💭 | Open planner
 
-        Input:
-        Message: "{message}","{message2}"
+        🧩 Input
+        Message: "{message}", "{message2}"  
         Slug: "{slug}"
 
-        Output:
-        Return only the **final line** in the exact format: "Message | CTA" — no other text, explanation, or formatting.
+        🧾 Output Format
+        Return **only one final line** in format:
+        "Message Text | CTA Text"
 
-        ✨ Be positive. Be creative. Be helpful. Be magical.
+        Do not include explanations or extra text.
 
-        🔄 Note: For each given input message in the prompt, generate a completely new, creative, and different message every time.
-        The generated message must not be a reworded, copied, or closely similar version of the input.
-        Instead, it should capture the essence or intent of the original message while expressing it in a fresh, unique, and engaging way.
+        🔄 Important: Every message must feel entirely new — not a reworded or slightly modified version of earlier ideas. 
+        Capture the same intent or emotion, but express it in a completely fresh, imaginative, and engaging way.
         """
-
         PEERBIE_AI_API_KEY = settings.PEEBIE_AI_API_KEY
         payload = {"Text": prompt, "DomainName": "peerbieinfo36-personal"}
 

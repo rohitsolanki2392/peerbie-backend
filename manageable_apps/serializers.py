@@ -167,6 +167,8 @@ class TableItemSerializer(BaseModelSerializer):
             "attachments": obj.attachments,
             "actions": actions,
             "assigned_user": self.get_assigned_user(obj, action),
+            "is_archived": obj.archive
+
         }
         return data
 
@@ -254,6 +256,7 @@ class TableItemSimplifiedSerializer(BaseModelSerializer):
             "data": self.get_data(obj),
             "new_action": True,
             "attachments": obj.attachments,
+            "is_archived": obj.archive
         }
         return data
 

@@ -132,11 +132,11 @@ class AppsListView(BaseView):
             .distinct()
         )
 
-        pinned_app = Member.objects.filter(user=self.user, network=network).values_list("pinned_app", flat=True).first()
-        if pinned_app:
+        pinned_apps = member.pinned_apps.values_list("customapp_id", flat=True)
+        if pinned_apps.exists():
             queryset = queryset.annotate(
                 is_pinned=Case(
-                    When(pk=pinned_app, then=Value(True)),
+                    When(pk__in=pinned_apps, then=Value(True)),
                     default=Value(False),
                     output_field=BooleanField(),
                 )
@@ -257,8 +257,8 @@ class AppDetailView(AppsListView):
         if not app:
             raise ErrorNotFound()
         
-        pinned_app = Member.objects.filter(user=self.user, network=network).first().pinned_app_id
-        if pinned_app and pinned_app == app.pk:
+        pinned_app_uids = member.pinned_apps.values_list("customapp_id", flat=True)
+        if app.pk in pinned_app_uids:
             app.is_pinned = True
         else:
             app.is_pinned = False   
@@ -270,6 +270,10 @@ class AppDetailView(AppsListView):
             raise ErrorCredentials()
 
         network = get_object_or_404(Network, pk=network_uid)
+
+        member = Member.objects.filter(network=network, user=self.user).first()
+        if not member:
+            raise ErrorPermissions()
 
         app = CustomApp.objects.filter(
             uid=app_uid,
@@ -352,11 +356,11 @@ class AppDetailView(AppsListView):
 
             updated_app.save()
             updated_app.delete_from_cache()
-            pinned_app = Member.objects.filter(user=self.user, network=network).first().pinned_app_id
-            if pinned_app and pinned_app == updated_app.pk:
+            pinned_app_uids = member.pinned_apps.values_list("customapp_id", flat=True)
+            if updated_app.pk in pinned_app_uids:
                 updated_app.is_pinned = True
             else:
-                updated_app.is_pinned = False 
+                updated_app.is_pinned = False
             serializer = AppSerializer(updated_app)
             return Response(serializer.data, status=status.HTTP_200_OK)
         raise ErrorBadRequest(form.errors)
@@ -535,12 +539,11 @@ class PinAppView(BaseView):
         if not member:
             raise ErrorPermissions()
 
-        if member.pinned_app == app:
+        if app in member.pinned_apps.all():
             # Unpin the app
-            member.pinned_app = None
+            member.pinned_apps.remove(app)
         else:
             # Pin the app
-            member.pinned_app = app
+            member.pinned_apps.add(app)
 
-        member.save()
-        return Response({"pinned_app": app_uid if member.pinned_app else None}, status=status.HTTP_200_OK)
+        return Response({"pinned_apps": list(member.pinned_apps.values_list("uid", flat=True))}, status=status.HTTP_200_OK)

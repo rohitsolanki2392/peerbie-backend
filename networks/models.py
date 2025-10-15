@@ -610,7 +610,7 @@ class Network(GeoObject, CacheableMixin):
 
     def add_default_ai_configuration(self):
         """
-        Add default AI configuration and enable AI feature.
+        Add default AI configuration and enable AI feature for free trail.
         """
         try:
             default_config = {
@@ -1255,12 +1255,10 @@ class Member(models.Model, CacheableMixin):
     daily_slug = models.CharField(max_length=100, null=True, blank=True)
     hourly_cost = models.CharField(max_length=50, null=True, blank=True)
 
-    pinned_app = models.ForeignKey(
+    pinned_apps = models.ManyToManyField(
         "manageable_apps.CustomApp",
         related_name="pinned_by_members",
-        null=True,
         blank=True,
-        on_delete=models.SET_NULL,
     )
 
     @property

@@ -132,7 +132,7 @@ class AppsListView(BaseView):
             .distinct()
         )
 
-        pinned_apps = member.pinned_apps.values_list("customapp_id", flat=True)
+        pinned_apps = member.pinned_apps.values_list("uid", flat=True)
         if pinned_apps.exists():
             queryset = queryset.annotate(
                 is_pinned=Case(
@@ -257,7 +257,7 @@ class AppDetailView(AppsListView):
         if not app:
             raise ErrorNotFound()
         
-        pinned_app_uids = member.pinned_apps.values_list("customapp_id", flat=True)
+        pinned_app_uids = member.pinned_apps.values_list("uid", flat=True)
         if app.pk in pinned_app_uids:
             app.is_pinned = True
         else:
@@ -356,7 +356,7 @@ class AppDetailView(AppsListView):
 
             updated_app.save()
             updated_app.delete_from_cache()
-            pinned_app_uids = member.pinned_apps.values_list("customapp_id", flat=True)
+            pinned_app_uids = member.pinned_apps.values_list("uid", flat=True)
             if updated_app.pk in pinned_app_uids:
                 updated_app.is_pinned = True
             else:

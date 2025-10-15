@@ -87,7 +87,7 @@ def send_invoice_email(data):
         interval = (
             "Monthly" if interval == "month" else "Yearly" if interval == "year" else ""
         )
-        invoice_url = invoice_obj.get("invoice_pdf")
+        invoice_url = network_plan.generate_invoice_url
         plan_name = network_plan.subscription_template.name
         plan = "({0}) {1} seats {2} Package".format(interval, seats, plan_name)
         if is_paid and payment_status != "Failed":

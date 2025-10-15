@@ -16,7 +16,7 @@ from api.views import BaseView
 from api.exceptions import ErrorPermissions, ErrorBadRequest
 from notifications.models import InAppNotificationType
 from posts.models import PostAttachment
-from network_settings.models import Location, Checkin, SavedLocation,LocationPhoto,Promotion
+from network_settings.models import Location, Checkin, SavedLocation,LocationPhoto,Promotion,ClaimRequest
 from ..forms import LocationForm, CheckinForm, SavedLocationForm
 from ..models import Network, Member
 from users.models import Profile
@@ -37,6 +37,8 @@ from generic.views.generic import GenericForContentListView
 from generic.models import Comment,Flag
 from generic.serializers import CommentSerializer
 from django.contrib.contenttypes.models import ContentType
+from users.serializers import UserSerializer
+
 
 
 class LocationListView(BaseView):
@@ -554,18 +556,18 @@ class ClaimBusinessView(BaseView):
         member = Member.objects.filter(uid = member_uid).first()
         if not member:
             return Response({"error": "Member not found"}, status=status.HTTP_400_BAD_REQUEST)
-
+        
+        if ClaimRequest.objects.filter(location=location,member=member,status=ClaimRequest.Status.APPROVED).exists():
+            return Response(
+                {"error": "You already own this business."},status=status.HTTP_400_BAD_REQUEST)
+        
         if location.ownership_status == Location.OwnershipStatus.CLAIMED.value:
             return Response({"error": "Location already claimed"}, status=status.HTTP_400_BAD_REQUEST)
 
-        if location.ownership_status == Location.OwnershipStatus.PENDING.value:
-            return Response(
-                {"message": "Already requested. Status is pending."},
-                status=status.HTTP_200_OK
-            )
-        location.ownership_status = Location.OwnershipStatus.PENDING.value
-        location.owner_member = member
-        location.save()
+        if ClaimRequest.objects.filter(location=location, member=member, status=ClaimRequest.Status.PENDING).exists():
+            return Response({"message": "You already submitted a claim request."}, status=status.HTTP_200_OK)
+
+        claim = ClaimRequest.objects.create(location=location, member=member)
 
         notification_type = InAppNotificationType.objects.get(slug="business-claim-request")
 
@@ -574,102 +576,203 @@ class ClaimBusinessView(BaseView):
             type=Member.Types.Admin.value
         ).select_related("user")  
         for admin_member in admins:
+            print("Admin Member:", admin_member)
             location.create_inappnotifications(
-                user=admin_member.user,
+                user=member.user,
                 inappnotification_type=notification_type,
             )
-        return Response(
-            {
-                "message": "Location claim request submitted. Pending admin approval.",
-                "location_uid": str(location.uid),
-                "ownership_status": location.ownership_status,
-            },
-            status=status.HTTP_200_OK,
-        )
+        return Response({
+            "message": "Claim request submitted successfully.",
+            "claim_id": str(claim.uid),
+            "location": {"uid": str(location.uid), "name": location.name},
+            "member": {"uid": str(member.uid), "name": member.user.get_full_name()},
+            "status": claim.status,
+            "created_at": claim.created_at
+        })
+
+class ListClaimRequestsView(BaseView):
+    def get(self, request, location_uid):
+        network_uid = request.query_params.get("network_uid")
+        if not network_uid:
+            return Response({"error": "network_uid is required"}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            network = Network.objects.get(uid=network_uid)
+        except Network.DoesNotExist:
+            return Response({"error": "Network not found"}, status=status.HTTP_404_NOT_FOUND)
+        is_admin = (Member.objects.filter(network=network,type=Member.Types.Admin.value,user=request.user).exists() 
+                    or network.admin == request.user)
+        if not is_admin:
+            return Response({"error": "You do not have permission to view claim requests."},status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            location = Location.objects.get(uid=location_uid)
+        except Location.DoesNotExist:
+            return Response({"error": "Location not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        claims = ClaimRequest.objects.filter(
+            location=location,
+            status=ClaimRequest.Status.PENDING
+        ).select_related("location", "member__user").order_by("-created_at")
+
+        data = []
+        for claim in claims:
+            member = claim.member
+            user = member.user if member else None
+            profile_image = None
+            if user:
+                try:
+                    user_data = UserSerializer(user).data
+                    images = user_data.get("images", [])
+                    if images:
+                        profile_image = images[0]
+                except Exception:
+                    profile_image = None
+
+            data.append({
+                    "claimId": str(claim.uid),
+                    "location": {
+                        "uid": str(claim.location.uid),
+                        "name": claim.location.name,
+                    },
+                    "member": {
+                        "uid": str(member.uid),
+                        "name": member.user.get_full_name(),
+                        "profileImage": profile_image,
+                    },
+                    "status": claim.status,
+                    "requestedAt": claim.created_at,
+                })
+        return Response(data, status=status.HTTP_200_OK)
 
 class ApproveClaimView(BaseView):
-    """Only network admin or super admin can approve the claim request"""
+    def post(self, request, claim_uid):
+        network_uid = request.data.get("network_uid")   
+        if not network_uid:
+            return Response({"error": "network_uid is required"}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            claim = ClaimRequest.objects.get(uid=claim_uid)
+        except ClaimRequest.DoesNotExist:
+            return Response({"error": "Claim request not found for this ID"}, status=status.HTTP_404_NOT_FOUND)
 
-    def post(self, request, location_uid, network_uid):
-        location = get_object_or_404(Location, uid=location_uid)
+        location = claim.location
+        member = claim.member
+
+        try:
+            network = Network.objects.get(uid=network_uid)
+        except Network.DoesNotExist:
+            return Response({"error": "Network not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        if not (
+            Member.objects.filter(network=network, type=Member.Types.Admin.value, user=request.user).exists()
+            or network.admin == request.user
+        ):
+            return Response({"error": "You do not have permission to approve this claim."}, status=status.HTTP_403_FORBIDDEN)
+
+        if claim.status == ClaimRequest.Status.APPROVED:
+            return Response({"message": "This claim request is already approved."}, status=status.HTTP_200_OK)
+
+        if claim.status == ClaimRequest.Status.REJECTED:
+            return Response({"error": "This claim request has already been rejected."}, status=status.HTTP_400_BAD_REQUEST)
 
         if location.ownership_status == Location.OwnershipStatus.CLAIMED.value:
-            return Response(
-                {"warning": "This business is already claimed."},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        if location.ownership_status != Location.OwnershipStatus.PENDING.value:
-            return Response(
-                {"error": "This claim cannot be approved in current status."},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        network = get_object_or_404(Network, pk=network_uid)
-        if not (
-            Member.objects.filter(
-                network=network,
-                type=Member.Types.Admin.value,
-                user=self.user
-            ).exists()
-            or network.admin == self.user
-        ):
-            raise ErrorPermissions()
+            return Response({"error": "Business already claimed by another member."}, status=status.HTTP_400_BAD_REQUEST)
+
+        claim.status = ClaimRequest.Status.APPROVED
+        claim.save()
+
         location.ownership_status = Location.OwnershipStatus.CLAIMED.value
+        location.owner_member = member
         location.owner = True
         location.save()
 
         notification_type = InAppNotificationType.objects.get(slug="business-claim-approved")
-        
-        if location.owner_member:
-            location.create_inappnotifications(
-                user=location.owner_member.user,
-                inappnotification_type=notification_type,
-            )
-        return Response(
-            {"message": "Business claim approved successfully"},
-            status=status.HTTP_200_OK
+        location.create_inappnotifications(
+            user=member.user,
+            inappnotification_type=notification_type,
         )
 
-class UnclaimBusinessView(BaseView):
-    """Allow only owner to unclaim a claimed bisiness"""
-
-    def post(self, request, location_uid, member_uid):
+        return Response({"message": "Claim approved successfully"}, status=status.HTTP_200_OK)
+   
+class RejectClaimView(BaseView):
+    def post(self, request, claim_uid):
+        network_uid = request.data.get("network_uid")   
+        if not network_uid:
+            return Response({"error": "network_uid is required"}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            location = Location.objects.get(uid=location_uid)
+            claim = ClaimRequest.objects.get(uid=claim_uid)
+        except ClaimRequest.DoesNotExist:
+            return Response({"error": "Claim request not found for this ID"}, status=status.HTTP_404_NOT_FOUND)
 
-            if location.ownership_status != Location.OwnershipStatus.CLAIMED.value:
-                return Response(
-                    {"error": "This business is not claimed, so it can't be unclaimed"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            member = Member.objects.filter(uid=member_uid).first()
-            if not member:
-                return Response({"error": "Member not found"}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            network = Network.objects.get(uid=network_uid)
+        except Network.DoesNotExist:
+            return Response({"error": "Network not found"}, status=status.HTTP_404_NOT_FOUND)
 
-            if location.owner_member != member or not location.owner:
-                return Response({"error": "Only owner can unclaim this business"}, status=403)
+        if not (
+            Member.objects.filter(network=network, type=Member.Types.Admin.value, user=request.user).exists()
+            or network.admin == request.user
+        ):
+            return Response({"error": "You do not have permission to reject this claim."}, status=status.HTTP_403_FORBIDDEN)
 
-            location.ownership_status = Location.OwnershipStatus.UNCLAIMED.value
-            location.owner = False
-            location.owner_member = None
-            location.menu_link = None
-            location.save(update_fields=["ownership_status", "owner", "owner_member", "menu_link"])
+        if claim.status == ClaimRequest.Status.APPROVED:
+            return Response({"error": "This claim request is already approved and cannot be rejected."}, status=status.HTTP_400_BAD_REQUEST)
 
-            notification_type = InAppNotificationType.objects.get(slug="business-unclaimed")
-            admins = Member.objects.filter(
-                network=member.network,
-                type=Member.Types.Admin.value
-            ).select_related("user")
+        if claim.status == ClaimRequest.Status.REJECTED:
+            return Response({"message": "This claim request is already rejected."}, status=status.HTTP_200_OK)
 
-            for admin_member in admins:
-                location.create_inappnotifications(
-                    user=admin_member.user,
-                    inappnotification_type=notification_type,
-                )
+        if claim.status == ClaimRequest.Status.PENDING:
+            claim.status = ClaimRequest.Status.REJECTED
+            claim.save()
 
-            return Response({"message": "Business unclaimed successfully"}, status=status.HTTP_200_OK)
+            notification_type = InAppNotificationType.objects.get(slug="business-claim-rejected")
+            claim.location.create_inappnotifications(
+                user=claim.member.user,
+                inappnotification_type=notification_type,
+            )
+            claim.delete()
+            return Response({"message": "Claim request rejected successfully"}, status=status.HTTP_200_OK)
 
-        except Location.DoesNotExist:
-            return Response({"error": "Location not found"}, status=status.HTTP_404_NOT_FOUND)
+        return Response({"error": "Invalid claim status for rejection."}, status=status.HTTP_400_BAD_REQUEST)
+
+class UnclaimBusinessView(BaseView):
+    def post(self, request, location_uid, member_uid):
+        location = get_object_or_404(Location, uid=location_uid)
+        member = get_object_or_404(Member, uid=member_uid)
+
+        if location.ownership_status != Location.OwnershipStatus.CLAIMED.value:
+            return Response({"error": "This business is not claimed"}, status=400)
+
+        is_owner = location.owner_member == member
+        is_admin = Member.objects.filter(network=member.network, type=Member.Types.Admin.value, uid=member_uid).exists()
+
+        if not (is_owner or is_admin):
+            return Response({"error": "Only owner and admin can unclaim this business"}, status=403)
+        
+        old_owner = location.owner_member
+        ClaimRequest.objects.filter(location=location,status=ClaimRequest.Status.APPROVED).delete()
+
+        location.ownership_status = Location.OwnershipStatus.UNCLAIMED.value
+        location.owner = False
+        location.owner_member = None
+        location.save()
+
+        notification_type = InAppNotificationType.objects.get(slug="business-unclaimed")
+
+        if is_admin and old_owner:
+            location.create_inappnotifications(
+                user=old_owner.user,
+                inappnotification_type=notification_type,
+            )
+
+        admins = Member.objects.filter(network=member.network, type=Member.Types.Admin.value)
+        for admin in admins:
+            location.create_inappnotifications(
+                user=admin.user,
+                inappnotification_type=notification_type,
+            )
+
+        return Response({"message": "Business unclaimed successfully"}, status=status.HTTP_200_OK)
+
 
 class MenuView(BaseView):
     """Get, Add/Update, Delete menu link of a location. Only owner can add/update/delete menu link"""
@@ -865,6 +968,8 @@ class CustomerPhotoView(BaseView):
         for uid in upload_ids:
             try:
                 upload = Upload.objects.get(uid=uid.strip())
+                if not upload:
+                    continue
                 photo = LocationPhoto.objects.create(
                     location=location,
                     upload=upload,

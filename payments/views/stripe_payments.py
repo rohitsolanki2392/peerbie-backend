@@ -5,7 +5,8 @@ from rest_framework.schemas import ManualSchema
 import coreapi
 import coreschema
 import logging
-
+import ast
+import pdfkit
 import stripe
 from django.conf import settings  # new
 from django.contrib import messages
@@ -20,6 +21,7 @@ from django.utils.translation import ugettext as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import TemplateView, FormView
 from django.core.cache import cache
+from django.template.loader import render_to_string
 from rest_framework.response import Response
 
 # from stripe.error import InvalidRequestError
@@ -968,7 +970,9 @@ class SubscriptionViews(BaseView):
 
         network_uid = request.POST.get("network")
         subscription_template_id = request.POST.get("subscription_template")
-        add_ons = request.POST.get("add_on", [])
+        add_ons = request.POST.get("add_ons", [])
+        if isinstance(add_ons, str):
+            add_ons = ast.literal_eval(add_ons)
         network = get_object_or_404(Network, uid=network_uid)
         subscription_template = get_object_or_404(
             SubscriptionTemplate, uid=subscription_template_id
@@ -982,10 +986,10 @@ class SubscriptionViews(BaseView):
         # response_type = request.POST.get('response_type')
         subscription_msg = ""
         if not (
-            Member.objects.filter(
-                network_id=network_uid, type=Member.Types.Admin.value, user=self.user
-            ).exists()
-            or network.admin == self.user
+                Member.objects.filter(
+                    network_id=network_uid, type=Member.Types.Admin.value, user=self.user
+                ).exists()
+                or network.admin == self.user
         ):
             raise ErrorPermissions()
         stripe_price_id = ""
@@ -998,22 +1002,21 @@ class SubscriptionViews(BaseView):
             if not coupon_obj.is_valid(network):
                 return JsonResponse({"error": "Invalid Coupon"}, status=400)
         if (
-            not subscription_period
-            or subscription_period
-            not in SubscriptionTemplate.RenewalFreequencies.as_slugs()
+                not subscription_period
+                or subscription_period
+                not in SubscriptionTemplate.RenewalFreequencies.as_slugs()
         ):
-
             raise ErrorBadRequest(_("Renewal frequency is required"))
         if (
-            SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period)
-            == SubscriptionTemplate.RenewalFreequencies.YEARLY.value
+                SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period)
+                == SubscriptionTemplate.RenewalFreequencies.YEARLY.value
         ):
             fees = subscription_template.annual_fee
             subscription_msg = "Annual"
             stripe_price_id = subscription_template.get_yearly_price_id()
         elif (
-            SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period)
-            == SubscriptionTemplate.RenewalFreequencies.MONTHLY.value
+                SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period)
+                == SubscriptionTemplate.RenewalFreequencies.MONTHLY.value
         ):
             fees = subscription_template.monthly_fee
             subscription_msg = "Monthly"
@@ -1027,19 +1030,19 @@ class SubscriptionViews(BaseView):
         error_list = []
         seats_params = 1
         if (
-            subscription_template.renewal_freequency
-            == SubscriptionTemplate.RenewalFreequencies.YEARLY.value
+                subscription_template.renewal_freequency
+                == SubscriptionTemplate.RenewalFreequencies.YEARLY.value
         ):
             if (
-                SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period)
-                == SubscriptionTemplate.RenewalFreequencies.MONTHLY.value
+                    SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period)
+                    == SubscriptionTemplate.RenewalFreequencies.MONTHLY.value
             ):
                 error_list.append("Monthly Plan not Available")
                 fees = 0
 
         if (
-            subscription_template.fee_type
-            == SubscriptionTemplate.FeeTypes.PER_SEAT.value
+                subscription_template.fee_type
+                == SubscriptionTemplate.FeeTypes.PER_SEAT.value
         ):
             try:
                 seats_count = int(seats_count)
@@ -1063,8 +1066,8 @@ class SubscriptionViews(BaseView):
         if not subscription_template:
             error_list.append("Invalid Subscription template")
         if (
-            currency_code
-            and not Currency.objects.filter(symbol__iexact=currency_code).exists()
+                currency_code
+                and not Currency.objects.filter(symbol__iexact=currency_code).exists()
         ):
             error_list.append("Invalid Currency Code")
         if subscription_template.stripe_price_id and fees < 0.5:
@@ -1101,7 +1104,7 @@ class SubscriptionViews(BaseView):
                     raise ErrorBadRequest(_("Not supported for appsumo"))
             try:
                 if current_plan and current_plan.get_subscription_from_stripe().get(
-                    "status"
+                        "status"
                 ) in ["trialing", "active"]:
                     active = True
             except Exception:
@@ -1130,7 +1133,11 @@ class SubscriptionViews(BaseView):
                 except Exception as e:
                     print(e)
                 if response:
-                    response.data.update({"actions": actions, "addons": {"success": success, "errors": error_list, "add_ons": current_plan.add_ons}})
+                    summarized_data = current_plan.get_subscription_summarized() or {}
+                    response.data.update({"actions": actions, "addons": {"success": success, "errors": error_list,
+                                                                         "add_ons": current_plan.add_ons},
+                                          "subscription_stripe_data": summarized_data,
+                                          })
                     return response
             else:
                 response = subscription_template.purchase_subscription(
@@ -1252,136 +1259,6 @@ class SubscriptionTrialView(BaseView):
         if network:
             response = network.create_trial_subscription()
             return Response(response)
-
-
-# class IndividualSubscriptionViews(BaseView):
-#     allowed_methods = ['get', 'post']
-
-#     def get(self, request, *args, **kwargs):
-#         network_uid = request.GET.get('network')
-#         network = get_object_or_404(Network, uid=network_uid)
-#         templates = SubscriptionTemplate.objects.filter(
-#             subscription_type=SubscriptionTemplate.SubscriptionTypes.INDIVIDUAL.value)
-#         subscription_templates = []
-#         for template in templates:
-#             subscription_templates.append(template.summarized)
-#         customer_id = request.user.profile.get_stripe_customer_id()
-#         if subscription_templates:
-#             return JsonResponse(
-#                 {'subscription_templates': subscription_templates,
-#                  'stripe_key': settings.STRIPE_PUBLISHABLE_KEY,
-#                  'stripe_customer_id': customer_id,
-#                  'user': UserSerializer(instance=request.user, context={'network': network, 'user': request.user}).data
-#                  }, status=200)
-#         return JsonResponse({'error': 'No subscription_template found for given details',
-#                              }, status=404)
-
-#     def post(self, request, *args, **kwargs):
-#         # subscription_uid = self.request.POST.get('subscription')
-#         # seats_count = self.request.POST.get('seats_count')
-#         from networks.models import Network, Member
-#         network_uid = request.POST.get('network')
-#         subscription_template_id = request.POST.get('subscription_template')
-#         network = get_object_or_404(Network, uid=network_uid)
-#         subscription_template = get_object_or_404(SubscriptionTemplate, uid=subscription_template_id,
-#                                                   subscription_type=SubscriptionTemplate.SubscriptionTypes.INDIVIDUAL.value)
-#         subscription_period = request.POST.get('renewal_frequency')
-#         currency_code = request.POST.get('currency') or 'USD'
-#         customer_id = self.user.profile.get_stripe_customer_id()
-#         payment_method_id = request.POST.get('payment_id')
-
-#         # response_type = request.POST.get('response_type')
-#         subscription_msg = ''
-#         stripe_price_id = ''
-#         if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
-#                 SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
-#             fees = subscription_template.annual_fee
-#             subscription_msg = "Annual"
-#             stripe_price_id = subscription_template.get_yearly_price_id()
-#         elif SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
-#                 SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
-#             fees = subscription_template.monthly_fee
-#             subscription_msg = "Monthly"
-#             stripe_price_id = subscription_template.get_monthly_price_id()
-#         else:
-#             fees = 0
-#             subscription_msg = "Not Defined"
-
-#         user = self.user
-
-#         error_list = []
-#         seats_params = 1
-#         if subscription_template.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
-#             if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
-#                     SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
-#                 error_list.append('Monthly Plan not Available')
-#                 fees = 0
-
-#         if not network:
-#             error_list.append('Invalid Network')
-#         if not subscription_template:
-#             error_list.append('Invalid Subscription template')
-#         if currency_code and not Currency.objects.filter(symbol__iexact=currency_code).exists():
-#             error_list.append('Invalid Currency Code')
-#         if subscription_template.stripe_price_id and fees < 0.5:
-#             error_list.append('Payment amount is too low')
-
-#         if subscription_template.stripe_price_id and not stripe_price_id:
-#             error_list.append('Couldn\'t find matching stripe plan for selected interval')
-#         if not error_list:
-#             # fees = int(subscription_template.fee) if subscription_template.fee else 0
-#             member = Member.objects.filter(user=self.user, network=network).first()
-#             currency = Currency.objects.filter(symbol__iexact=currency_code).first()
-#             if not currency_code:
-#                 try:
-#                     currency_code = user.profile.country.currency_code
-#                 except AttributeError:
-#                     currency_code = 'USD'
-#             # if not subscription_template.stripe_price_id:
-#             #     response = subscription_template.purchase_free_plan(member, seats_count)
-#             #     response['subscription'] = subscription_template.summarized
-#             #     return JsonResponse(
-#             #         data=response, status=200
-#             #     )
-
-#             users_current_plan = UserSubscriptionPlan.objects.filter(
-#                 user=self.user, network=network, stripe_subscription_id__isnull=False).first()
-#             if users_current_plan:
-#                 actions, response = users_current_plan.manage_plan(
-#                     subscription_template, subscription_period, payment_method_id)
-#                 if response:
-#                     response.data.update({'actions': actions})
-#                     return response
-#             else:
-#                 response = subscription_template.purchase_individual_subscription(
-#                     member=member, customer_id=customer_id, payment_method_id=payment_method_id,
-#                     currency=currency, interval=subscription_period)
-#             if response.get('subscription'):
-#                 data = {
-#                     'stripe_subscription_id': response.get('subscription').get('id'),
-#                     'start_date': response.get('start_date'),
-#                     'amount': response.get('amount'),
-#                     'seats': response.get('seats'),
-#                     'trial_end': response.get('trial_end', 0),
-#                     'trial_start': response.get('trial_start', 0),
-#                     'subscription': subscription_template.summarized,
-#                     'message': subscription_msg,
-#                     'seats_params': seats_params,
-#                     'transaction_id': response.get('transaction_id'),
-#                 }
-#                 current_plan = UserSubscriptionPlan.objects.filter(
-#                     user=self.user, network=network, stripe_subscription_id__isnull=False).first()
-#                 if current_plan:
-#                     subscription_summarized = current_plan.get_subscription_summarized() or {}
-#                     data.update({
-#                         'subscription_stripe_data': subscription_summarized,
-#                         'invoice': subscription_summarized.get('invoice'),
-#                     })
-#                 return JsonResponse(data, status=200)
-#             else:
-#                 return JsonResponse({'errors': response}, status=400)
-#         return JsonResponse({'errors': error_list}, status=403)
-
 
 class InvoiceListView(LoginRequiredMixin, TemplateView):
     template_name = "invoice_payment_page.html"
@@ -1596,3 +1473,66 @@ class CouponValidateView(BaseView):
                 status=200,
             )
         return JsonResponse({"error": "Invalid Coupon"}, status=400)
+
+
+def download_invoice_pdf(request, subscription_id):
+    try:
+        # 1. Fetch Subscription from Stripe
+        subscription = stripe.Subscription.retrieve(subscription_id)
+        invoice_id = subscription.get("latest_invoice")
+        if not invoice_id:
+            raise Http404("No invoice for this subscription.")
+
+        invoice = stripe.Invoice.retrieve(invoice_id, expand=["lines.data.price", "customer"])
+        customer = invoice.customer if isinstance(invoice.customer, dict) else stripe.Customer.retrieve(
+            invoice.customer)
+
+        # Calculate subtotal from Stripe line items only (no custom add-ons)
+        stripe_line_items = invoice.lines.data
+        subtotal = sum(item.amount for item in stripe_line_items)  # in cents
+
+        # Pull any Stripe-provided discount amount, if any
+        discount_amount = 0
+        if invoice.get("discount") and invoice["discount"].get("coupon"):
+            coupon = invoice["discount"]["coupon"]
+            if coupon.get("amount_off"):
+                discount_amount = coupon["amount_off"]
+            elif coupon.get("percent_off"):
+                discount_amount = int(subtotal * coupon["percent_off"] / 100)
+        # But generally, Stripe will already apply this discount to invoice.amount_due
+
+        # The actual amount Stripe collects is invoice.amount_due (in cents)
+        total = invoice.amount_due
+
+        # Get end of service period from invoice line items
+        try:
+            due_date = max(line.period.end for line in stripe_line_items if
+                           hasattr(line, 'period') and getattr(line.period, 'end', None))
+        except (KeyError, ValueError):
+            due_date = None
+
+        rendered_html = render_to_string(
+            'stripe_invoice_pdf_print.html',
+            {
+                'invoice': invoice,
+                'customer': customer,
+                'stripe_line_items': stripe_line_items,  # Only real Stripe items
+                # 'addons': addons,  # Omit or remove 'addons' from context
+                'subtotal': subtotal,
+                'discount_amount': discount_amount,
+                'total': total,  # Amount Stripe will charge the customer (matches Stripe dashboard and receipt)
+                'due_date': due_date
+            },
+            request=request
+        )
+
+        pdf = pdfkit.from_string(rendered_html, False)
+
+        response = HttpResponse(pdf, content_type='application/pdf')
+        response['Content-Disposition'] = f'attachment; filename=invoice_{invoice.number or invoice.id}.pdf'
+        return response
+
+    except stripe.error.InvalidRequestError:
+        raise Http404("Invalid subscription or invoice not found")
+    except Exception as e:
+        return HttpResponse(f"Error: {str(e)}", status=500)

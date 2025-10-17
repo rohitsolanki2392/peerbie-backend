@@ -545,5 +545,5 @@ class PinAppView(BaseView):
         else:
             # Pin the app
             member.pinned_apps.add(app)
-
+        app.delete_from_cache()
         return Response({"pinned_apps": list(member.pinned_apps.values_list("uid", flat=True))}, status=status.HTTP_200_OK)

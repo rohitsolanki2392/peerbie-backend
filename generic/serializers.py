@@ -130,10 +130,10 @@ class CommentSerializer(BaseModelSerializer):
             return data
         return None
 
-    @cached
     def is_user_mentioned(self, obj):
-        return True if self.user and self.user in obj.mentioned_users.all() \
-                       and self.user not in obj.visited_users.all() else False
+        if not self.user:
+            return False
+        return self.user in obj.mentioned_users.all() and self.user not in obj.visited_users.all()
 
     @cached
     def get_mentioned_users(self, obj):

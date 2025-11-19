@@ -606,7 +606,7 @@ class Project_planAPIView(APIView, APIViewMixin):
                         Do NOT return it as an object, JSON, or dictionary. 
                         Always return it in this exact flat format: 
                         Budget: <number> with the field name always in TitleCase formatting)
-        Currency_symbol :"$" (Note: Only return the currency symbol exactly as provided. 
+        Currency_symbol :"$" (Note: Only return the currency symbol exactly as provided and if not please provide "$". 
                         Do NOT return it as {currency: "$"} or similar. 
                         Always return it in this exact flat format: 
                         currency_symbol: <symbol or null> with the field name always in TitleCase formatting)
@@ -658,10 +658,13 @@ class Project_planAPIView(APIView, APIViewMixin):
         - If any value is missing, leave the field blank but keep the field name in place.
         - Please create multiple sections and tasks within this project plan based on the project requirements. 
         - Generate as many sections and tasks as needed to fully cover the project plan — there is no limit on the number of sections or tasks (Important).
-        
-        Note: Please don't change the format of the response and always use the same field names as mentioned above. 
-        This instruction is of **high priority** and must be strictly followed in all responses.
-            """
+        - Please follow same formatting for sections and tasks as shown in the example project plan.
+
+        Note: *You must not modify the response field format under any circumstances.
+            Always return the output using exactly the same structure and field names provided above.
+            This requirement is mandatory and has the highest priority.
+            All responses must follow this format strictly*.
+        """
         return response_text
 
     def Re_generate_name(self, payload):
@@ -2485,6 +2488,7 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
             }}
         ]
         }}
+        Note = Please use this formet only and no other formet not write like ```json\n.
         """
         payload = {"Text": Prompt_generic_cf, 
                     "SessionId": str(member.uid),

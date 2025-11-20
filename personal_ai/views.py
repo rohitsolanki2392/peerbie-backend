@@ -1881,26 +1881,26 @@ class EndDaySummary( APIViewMixin, APIView):
             if not api_key or not domain_name:
                 return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
             
-            try:
-                client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
-                db = client.PeerbieChatDB
+            # try:
+            #     client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
+            #     db = client.PeerbieChatDB
 
-                mongo_user = db.users.find_one({"username": str(profile.uid)})
-                if not mongo_user:
-                    return Response({"error": "User not found in MongoDB."}, status=status.HTTP_404_NOT_FOUND)
-                mongo_user_id = str(mongo_user["_id"])
+            #     mongo_user = db.users.find_one({"username": str(profile.uid)})
+            #     if not mongo_user:
+            #         return Response({"error": "User not found in MongoDB."}, status=status.HTTP_404_NOT_FOUND)
+            #     mongo_user_id = str(mongo_user["_id"])
 
-                mentions_url = f"{settings.CHAT_BASE_URL}/users/{mongo_user_id}/mentions?network={network_uid}"
-                mentions_data = self.fetch_data_from_api(mentions_url)
+            #     mentions_url = f"{settings.CHAT_BASE_URL}/users/{mongo_user_id}/mentions?network={network_uid}"
+            #     mentions_data = self.fetch_data_from_api(mentions_url)
 
-                replies_messages_url = f"{settings.CHAT_BASE_URL}/users/{mongo_user_id}/replies?network={network_uid}"
-                reply_data = self.fetch_data_from_api(replies_messages_url)
+            #     replies_messages_url = f"{settings.CHAT_BASE_URL}/users/{mongo_user_id}/replies?network={network_uid}"
+            #     reply_data = self.fetch_data_from_api(replies_messages_url)
 
-                print("<<<<<<<<<<<<<<<<<<<<<<<<<<<",mentions_data ,">>>>>>>>>>>>>>>>>>",reply_data)
-            except Exception as e:
-                print(f"Error: {e}")
-                mentions_data = None
-                reply_data = None
+            #     print("<<<<<<<<<<<<<<<<<<<<<<<<<<<",mentions_data ,">>>>>>>>>>>>>>>>>>",reply_data)
+            # except Exception as e:
+            #     print(f"Error: {e}")
+            #     mentions_data = None
+            #     reply_data = None
             
             user_timezone = profile.timezone if profile.timezone else "UTC"
             today = datetime.now().date()
@@ -2003,11 +2003,6 @@ class EndDaySummary( APIViewMixin, APIView):
                         "replies": comment['reply_count'],
                         "created": comment['created']
                     },
-                    "user": {
-                        "name": comment['user']['name'],
-                        "first_name": comment['user']['first_name'],
-                        "last_name": comment['user']['last_name']
-                    },
                 }
                 for comment in comment_details
             ]
@@ -2019,142 +2014,112 @@ class EndDaySummary( APIViewMixin, APIView):
                 "projects": projects,
                 "posts": filtered_posts,
                 "comments" : comment_data,
-                "chat_mention" : mentions_data,
-                "chat_reply": reply_data,
+                # "chat_mention" : mentions_data,
+                # "chat_reply": reply_data,
                 "like" : like_count
             }
 
-            Prompt_daily_summary =f"""
-            Act like a professional productivity and task management coach. You specialize in analyzing daily performance data to provide actionable feedback and insights for individual employees. 
-            Your goal is to summarize an employee's day by evaluating task management, responsiveness, and overall productivity, and highlighting any areas for improvement in the json data.
+            Prompt_daily_summary = f"""
+            Act as a professional productivity and task-management coach.  
+            Analyze the employee's entire workday from the JSON provided and produce a clear, concise, human-readable daily summary.
 
-            Objective:
-            You will analyze JSON data containing daily activity metrics for an employee and provide a structured daily summary. 
-            The analysis should focus on task performance, responsiveness, and engagement, specifically addressing mentions in Peerbie posts and comments, and suggest actions to optimize productivity.
-            Important Note: Ensure that task counts and related metrics are consistent and logical throughout the summary. 
-            All calculations must be accurate, and numbers should make sense in the context of the provided data and also return the Day worked time please and Do not mix the task counts keep them separate.
-            and also firstly please check all json data than create the response and please create all points.
-            Please make sure that the data for start_end_day_and_Working_time is never such that the start date and end day differ by more than 1 day. 
-            If there are multiple entries, use the latest created start and end day to generate the response.
+            Your response must be logically consistent, accurate, and strictly follow all rules below.
+            ---------------------------------------------------
+            TIME RULES
+            ---------------------------------------------------
+            • User timezone = {user_timezone}  
+            • All JSON timestamps are in UTC → convert to user timezone  
+            • Display times in 12-hour format (e.g., 02:05 PM), without timezone name  
+            • Always use the **latest** entry in `start_end_day_and_Working_time` (after conversion) for:
+            - Start time  
+            - End time  
+            - textWorked  
+            - textDuration  
+            • Start and end must not differ by more than 1 day  
+            • Convert all task logs, comment times, and mention reply times  
+            ---------------------------------------------------
+            WHAT YOU MUST EXTRACT (ESSENTIAL ONLY)
+            ---------------------------------------------------
+            Tasks:
+            • Start-day tasks (from latest entry)  
+            • End-day completed tasks  
+            • Task comments (exclude auto-generated)  
+            • Estimated vs actual time (estimate, elapsedTime)  
+            • Mentions inside task comments  
 
-            Include the following:
+            Posts & Chats:
+            • Mentions in posts/comments  
+            • Replied vs missed  
+            • Response time  
+            • Chat mentions & unread replies (if present)  
 
-            Retrieve the following data directly from the JSON input:
+            Working Hours:
+            • textWorked  
+            • textDuration  
+            • Total task time = sum(elapsedTime)  
+            • Idle time = textWorked - total task time  
 
-            1. Tasks and Comments:
-            - **Start Day Tasks:** List all tasks planned at the beginning of the day. Use the `start_end_day_and_Working_time` field for this data.
-            - **End Day Tasks:** List all tasks completed by the end of the day using the same field.
-            - Task comments, excluding auto-generated comments (e.g., "Task started," "Task paused," "Task finished").
-            - Comments with mentions and their reply status.
-            - Task estimates and actual completion times Based on the start_End_Day_And_Working_Time this data and check this (elapsedTime,estimate) for..
-
-            2. Posts and Chats**:
-            - **Post Mentions**:
-                - Mentions received in Peerbie posts or task comments.
-                - Reply status for each mention (replied or not replied).
-                - Time taken to reply to each mention (if applicable).
-            - **Chat Mentions**:
-                - Mentions and replies within Peerbie chats.
-                - Unread mentions or replies that have not been addressed.
-                - Time taken to reply to chat mentions or replies.
-
-            3. User Working Hours(please fetch this in start_end_day_and_Working_time in this data like (textWorked,textDuration) in this field):
-            - **Total Hours Worked:** Retrieve `textWorked` and `textDuration` from the `start_end_day_and_Working_time` field.
-            - **Time Spent on Tasks:** Calculate task time based on the `elapsedTime` and `estimate` fields.
-            - **Idle Time:** Calculate idle time as:
-                \[ Idle Time = Total Hours Worked - Time Spent on Tasks \]
-
-            4. Engagement Metrics:
-            - Reactions or likes received for comments made by the employee.
-
-            Sections of Analysis:
-
-            1. Task Comments and Suggested Actions
-            - Analyze comments made on tasks during the day.
-            - Highlight any actionable items or unresolved points from the comments.
-            - Insights:
-                - Ignore auto-generated comments.
-                - Example: "A comment on Task X suggests a follow-up with the design team. Consider addressing this tomorrow."
-
-            2. Planned vs. Completed Tasks
-            - Compare the list of tasks planned at the start of the day with tasks completed by the end of the day (start_end_day_and_Working_time data for this).
-            - Insights:
-                - Highlight the percentage of planned tasks completed.
-                - Note any planned tasks that were not started or completed.
-                - Example: "You completed 70% of your planned tasks today. Tasks Y and Z are still pending."
-
-            3. Task Completion Percentage(To find this start_end_day_and_Working_time and tasks for this data)
-            - Calculate the percentage of all tasks (planned and unplanned) completed for the day:
-                \[ Task Completion Percentage = (Completed Tasks ÷ Total Tasks) X 100 \]
-            - Highlight the number of overdue tasks and their proportion.
-            - Example: "You completed 80% of your tasks today. Two tasks remain overdue."
-
-            4. Idle Time Analysis
-            - Calculate the difference between total hours worked (A) and time spent on tasks (B):
-                \[ Idle Time = A - B \]
-            - Insights:
-                - The higher the idle time, the worse the efficiency.
-                - Highlight any significant discrepancies and suggest ways to optimize.
-
-            5. Task Estimation Accuracy
-            - Compare estimated time vs. actual time for completed tasks:
-                \[ Estimation Deviation = Actual Time - Estimated Time \]
-            - Insights:
-                - Highlight tasks with significant deviations.
-                - Example: "Task X took 5 hours instead of the estimated 3 hours, indicating potential scope issues."
-                
-            6. Responsiveness and Peerbie Mentions
-            - **Post Mentions**:
-                - Identify mentions that were replied to and those that were missed (forgotten mentions).
-                - Calculate average response time for mentions in posts or task comments.
-                - Provide the content of unread mentions, ensuring the employee is aware of the messages that require attention.
-            - **Chat Mentions**:
-                - Identify unread mentions and replies within Peerbie chats.
-                - Calculate response time for chat mentions and highlight delays.
-                - Provide the content of unread mentions or replies in chats for better context.
-
-            7. Quality of Responses
-            - Analyze reactions or likes received for the employees comments.
-            - Insights:
-                - Highlight comments with likes as satisfactory responses.
-                - Example: "Your reply on Task X received 3 likes, reflecting well-received engagement."
-
-            Expert Evaluation
-
-            Summary:
-            - Provide a concise summary of the employee's day, focusing on key highlights and areas needing improvement.
-            - Use a professional tone and include specific examples when relevant.
-
-            Recommendations:
-            - Offer 2-3 actionable steps to improve productivity, task management, or responsiveness.
-
-            Important Instructions:
-            - Mentions analysis must include Peerbie posts and comments and highlight forgotten mentions as well as response times.
-            - Avoid including raw data unless it strongly supports a key point or trend.
-            - Focus on trends, patterns, and actionable insights rather than exhaustive details.
-            - Ensure the summary is concise, structured, and easy to read, with headings for each section.
-            - Use structured headings and a professional tone.
-            - Make sure to analyze and correct the task information, create an accurate task summary, and remove any duplicate tasks from the todos details fields.
-            
-            Timezone Rules (Strictly Follow) *Important* User timezone = {user_timezone}
-            - **All datetime values in the JSON are in UTC.**
-            - **User's timezone = {user_timezone} must be strictly applied for all time-related fields.**
-            - **Convert every time to the user's timezone: '{user_timezone}'.**
-            - **Display all times in 12-hour format (e.g., 02:03 PM) without including the timezone name.** 
-            - **Convert all start_end_day_and_Working_time entries to the user's timezone first, and then use the latest one for start time, end time, and working hours.**  
-            - **Timezone name should not be shown in the response.**  
-            - **Ensure all time-related data (e.g., task start/completion times, mention response times) are converted to the user's timezone and displayed in 12-hour format.**
-            - ** Don't use the UTC time if the user timezone is avaible.
-            - **All task start/completion times, mention reply times, and chat reply times must follow this timezone conversion rule strictly. 
-
-            Take a deep breath and work on this problem step-by-step. Analyze this JSON data thoroughly and create the response based on the following requirements. Do **not** include the phrase **"Based on the provided JSON data."**  
-            - **Start Day Task**: Extract the start time from the `start_end_day_and_Working_time` field. Ensure to pick the **latest entry** after converting to the user's timezone.  
-            - **End Day Task**: Extract the end time from the `start_end_day_and_Working_time` field. Ensure to pick the **latest entry** after converting to the user's timezone.  
-            - **Working Time**: Extract the **textWorked** and **textDuration** from the `start_end_day_and_Working_time` field after converting to the user's timezone.  
-            - **Total Tasks**: Count the total number of tasks based on the **Start Day Task** and `tasks` field. **Avoid duplicate counting.**  
-            Noted:- Please analyze all the data and create the following fields and use the user's timezone "{user_timezone}" to create the timeline for all tasks like (Start day, End day and Working Time) and not show the timezone name.
-
-            This is following JSON data: {end_day_data}
+            Engagement:
+            • Likes/reactions received  
+            ---------------------------------------------------
+            OUTPUT FORMAT (USE THIS EXACT STRUCTURE)
+            ---------------------------------------------------
+            Daily Summary
+            . Day Timeline
+            - Day Started: <time>  
+            - Day Ended: <time or “still in progress”>  
+            - Working Hours: <duration>  
+            2. Task Progress
+            - Planned Tasks: X  
+            - Completed Tasks: Y  
+            - Completion Rate: Z%  
+            - Pending Tasks: <list>
+            3. Task Updates
+            Write 2-4 short bullets:
+            - Work done  
+            - Progress  
+            - Notes or blockers  
+            4. Time & Efficiency
+            - Time Spent on Tasks: X  
+            - Idle Time: Y  
+            - Estimation Accuracy (completed tasks)  
+            Add 1-2 insights.
+            5. Responsiveness
+            - Mentions replied  
+            - Missed mentions  
+            - Response time notes  
+            - Chat activity  
+            6. Engagement
+            - Likes received  
+            - Comments appreciated  
+            7. Overall Summary
+            Write 3-4 lines:
+            - What went well  
+            - What needs attention  
+            - Any highlight  
+            8. Recommendations
+            Provide 2-3 simple action items:
+            - Planning  
+            - Responsiveness  
+            - Updates  
+            - Efficiency  
+            ---------------------------------------------------
+            WRITING STYLE (VERY IMPORTANT FOR READABILITY)
+            ---------------------------------------------------
+            • Clean, simple, human tone  
+            • Short sentences  
+            • Natural flow  
+            • No robotic tone  
+            • No repetition  
+            • No long paragraphs  
+            • No unnecessary explanations  
+            • Do NOT write Based on the JSON…
+            • Do NOT # in the response
+            ---------------------------------------------------
+            INPUT DATA
+            ---------------------------------------------------
+            Use this JSON for your analysis:
+            {end_day_data}
             """
             session_id = str(member_data.values_list("uid", flat=True).first())
             payload = {"Text": Prompt_daily_summary,

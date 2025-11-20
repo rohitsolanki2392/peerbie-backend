@@ -617,7 +617,7 @@ class Project_planAPIView(APIView, APIViewMixin):
         Sections and Tasks: (Please always follow this exact format for sections like only Sections and Tasks,  Section Name send for this)
         Section Name: Initial Planning
 
-        Tasks \n:
+        Tasks:
         Task: Organize Kickoff Meeting
         Due Date: 2024-07-10
         Assignee: John Doe
@@ -632,7 +632,7 @@ class Project_planAPIView(APIView, APIViewMixin):
         Due Date: 2024-07-31
         Assignee: Emily Davis
         
-        Tasks \n:
+        Tasks:
         Task: Conduct User Surveys
         Due Date: 2024-07-20
         Assignee: Emily Davis

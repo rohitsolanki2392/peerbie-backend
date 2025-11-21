@@ -330,6 +330,41 @@ class ActivityLog(models.Model, CacheableMixin):
         return total_time
 
 
+class AIAgentType(models.Model):
+
+    name = models.CharField(max_length=75)
+    slug = models.SlugField(max_length=75, unique=True)
+    description = models.TextField(max_length=500, null=True, blank=True)
+
+    def __str__(self):
+        return self.slug
+
+    class Meta:
+        verbose_name_plural = "Agent Type"
+
+    @property
+    def summarized(self):
+        summary = {"slug": self.slug}
+        return summary
+    
+
+class AIAgentConfiguration(models.Model):
+    # add agent configuration
+    agent_type = models.ForeignKey(AIAgentType, related_name="ai_agent_configurations", on_delete=models.CASCADE)
+    api_key = models.TextField()
+    api_url = models.TextField()
+    fields_required = models.TextField()
+    modified = models.DateTimeField(auto_now=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.agent_type.name}"
+
+    class Meta:
+        verbose_name_plural = "AI Agent Configurations"
+        
+
+
 class Profile(models.Model, CacheableMixin):
     """The profile for a user as a consumer."""
 
@@ -367,16 +402,16 @@ class Profile(models.Model, CacheableMixin):
             return tuple((i.name, i.value) for i in cls)
         
 
-    class AIAgentTypes(CustomEnum):
-        """Fields to store the ai agent type."""
+    # class AIAgentTypes(CustomEnum):
+    #     """Fields to store the ai agent type."""
 
-        SOCIAL_MEDIA_AGENT = "social_media_agent"  
-        SALES_DEMO_AGENT = "sales_demo_agent"  
-        MARKETING_AGENT = "marketing_agent"  
+    #     SOCIAL_MEDIA_AGENT = "social_media_agent"  
+    #     SALES_DEMO_AGENT = "sales_demo_agent"  
+    #     MARKETING_AGENT = "marketing_agent"  
 
-        @classmethod
-        def as_choices(cls):
-            return tuple((i.name, i.value) for i in cls)
+    #     @classmethod
+    #     def as_choices(cls):
+    #         return tuple((i.name, i.value) for i in cls)
         
 
     uid = models.UUIDField(unique=True, default=uuid.uuid4, editable=False)
@@ -522,14 +557,19 @@ class Profile(models.Model, CacheableMixin):
     )
 
     is_ai_agent = models.BooleanField(default=False, help_text=_("Is this user an AI agent?"))
-    agent_type = models.CharField(
-        max_length=100,
+    # agent_type = models.CharField(
+    #     max_length=100,
+    #     blank=True,
+    #     choices=AIAgentTypes.as_user_friendly(),
+    #     default="",
+    #     help_text=_("Type of AI agent"),
+    # )
+    ai_agent_config = models.ForeignKey(
+        AIAgentConfiguration,
+        null=True,
         blank=True,
-        choices=AIAgentTypes.as_user_friendly(),
-        default="",
-        help_text=_("Type of AI agent"),
+        on_delete=models.SET_NULL,        
     )
-
 
     # def __str__(self):
     #     return "Profile for: %s" % self.user.username

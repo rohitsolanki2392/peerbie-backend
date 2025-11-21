@@ -2,12 +2,14 @@ import requests
 
 from datetime import datetime, timedelta
 
+from issues.serializers import ToDoSerializer
 import peerbie.celery as peerbie_celery
 from django.conf import settings
 # from django.contrib.auth.models import User
 from django.core.mail import EmailMessage
 from django.template.loader import get_template
 from django.utils.translation import ugettext as _
+from django.db import models
 
 # from issues.issues_template_data import create_sample_project_tasks_member, create_sample_project_tasks_admin
 from django.utils import translation
@@ -121,30 +123,53 @@ def call_ai_agent_api(todo_uid):
 
     API_KEY = settings.AUTH_AGENT_API_KEY
     todo = ToDo.objects.get(uid=todo_uid)
-    payload = {
-        "topic": todo.description,
-        "title": todo.title,
-        "network_id": str(todo.network_id),
+    profile = todo.assignee.profile
+
+    ai_agent_config = profile.ai_agent_config
+    if not ai_agent_config:
+        print(f"No AI agent config found for Agent {profile.user}")
+        return
+    
+    # Load additional fields from config
+    fields = ai_agent_config.fields.split(',')
+    serializer = ToDoSerializer(instance=todo)
+    payload = serializer.data
+    try:
+        for field_str in fields:
+            field_names = field_str.split('__')
+            obj = todo
+            value = None
+            for field_name in field_names:
+                if hasattr(obj, field_name):
+                    obj = getattr(obj, field_name)
+            if not isinstance(obj, models.Model):
+                value = obj
+            if value is not None:
+                payload[field_str] = value
+    except AttributeError:
+        print(f"Invalid field path: {field_str}")
+        return
+
+    payload.update({
         "instagram_access_token": todo.network.get_instagram_access_token(),
         "instagram_page_id": todo.network.get_instagram_user_id(),
-    }
+    })
+
+    api_url = ai_agent_config.api_url
+    api_key = ai_agent_config.api_key
+
     headers = {
         "Content-Type": "application/json",
-        "x-api-key": API_KEY,
+        "x-api-key": api_key,
     }
 
     response = requests.post(
-        f"{settings.AI_AGENT_API_URL}generate_and_publish_social_post",
+        api_url,
         json=payload,
         headers=headers,
     )
 
     if response.status_code == 200:
         print(f"Agent API called successfully for ToDo {todo.uid}")
-        data = response.json()
-        if data.get("publishing_status") == "success":
-            print(f"Agent API response: {data}")
-            todo.status = 3
-            todo.save()
     else:
         print(f"Agent API response error: {response.text}")

@@ -37,6 +37,8 @@ from django.db.models import Q
 # from taggit.forms import TagWidget
 from relationships.models import Relationship
 from users.models import (
+    AIAgentConfiguration,
+    AIAgentType,
     Profile,
     UserAddress,
     Work,
@@ -1585,6 +1587,19 @@ class IdentityProviderAdmin(admin.ModelAdmin):
     list_display = ("user", "network", "provider")
 
 
+class AIAgentTypeAdmin(admin.ModelAdmin):
+    list_display = ("name", "slug")
+    search_fields = ("name", "slug")
+    prepopulated_fields = {"slug": ("name",)}
+
+
+class AIAgentConfigurationAdmin(admin.ModelAdmin):
+    list_display = ("agent_type", "api_url", "modified")
+    list_filter = ("agent_type",)
+    search_fields = ("agent_type__name",)
+    raw_id_fields = ("agent_type",)
+
+
 admin.site.register(Profile, ProfileAdmin)
 admin.site.register(UserAddress, UserAddressAdmin)
 admin.site.register(Work, WorkAdmin)
@@ -1600,6 +1615,13 @@ admin.site.register(ContactInformation, ContactInformationAdmin)
 admin.site.register(Tag, TagAdmin)
 admin.site.register(NetworkLeave, NetworkLeaveAdmin)
 admin.site.register(IdentityProvider, IdentityProviderAdmin)
+
+
+
+
+admin.site.register(AIAgentType, AIAgentTypeAdmin)
+admin.site.register(AIAgentConfiguration, AIAgentConfigurationAdmin)
+
 
 admin.site.register(PartnerStackProfile)
 # admin.site.unregister(WorkerState)

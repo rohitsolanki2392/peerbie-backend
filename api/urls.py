@@ -312,4 +312,5 @@ urlpatterns = [
         name="custom-template-industry-list",
     ),
     path("ai/", include("personal_ai.urls")),
+    path("mcp/", include("mcp_api.urls")),
 ]

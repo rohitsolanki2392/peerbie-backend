@@ -85,6 +85,8 @@ class CommentSerializer(BaseModelSerializer):
                 "text": obj.text,
                 "reply_count": len(obj.get_children([])) if not obj.parent else 0,
                 "unread_count": self.get_unread_message_count(obj),
+                "mentioned_users": self.get_mentioned_users(obj),
+                "userMentioned": self.is_user_mentioned(obj),
             }
         )
 
@@ -107,7 +109,8 @@ class CommentSerializer(BaseModelSerializer):
             # 'children': self.get_children(obj),
             "user": self.get_user(obj),
             "view_count": obj.visited_users.all().count(),
-            "ai_comment": obj.ai_comment
+            "ai_comment": obj.ai_comment,
+            "userMentioned": self.is_user_mentioned(obj),
         }
 
     def get_unread_message_count(self, obj):
@@ -126,6 +129,11 @@ class CommentSerializer(BaseModelSerializer):
             # data['parent'] = True
             return data
         return None
+
+    def is_user_mentioned(self, obj):
+        if not self.user:
+            return False
+        return self.user in obj.mentioned_users.all() and self.user not in obj.visited_users.all()
 
     @cached
     def get_mentioned_users(self, obj):

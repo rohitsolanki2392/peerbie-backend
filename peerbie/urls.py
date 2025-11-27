@@ -144,6 +144,16 @@ if settings.DEBUG and not settings.IS_DOCKER_ENV:
             },
         ),
     ]
+    if settings.LOCAL_DEV_ENV:
+        urlpatterns += [
+            re_path(
+                r"^uploads/(?P<path>.*)$",
+                serve,
+                {
+                    "document_root": settings.MEDIA_ROOT,
+                },
+            ),
+        ]
 
 admin.site.site_header = settings.ADMIN_HEADER
 admin.site.site_title = settings.ADMIN_TITTLE

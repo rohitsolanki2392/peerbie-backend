@@ -7,6 +7,7 @@ from manageable_apps.views.apps import (
     AppStatesView,
     AppActionsView,
     PinAppView,
+    AiSourceView,
 )
 from manageable_apps.views.tableitems import (
     TableItemsAssigneeListView,
@@ -92,4 +93,5 @@ urlpatterns = [
         name="networks-app-custom-report-data",
     ),
     path("<uuid:app_uid>/pin/", PinAppView.as_view(), name="pin-app"),
+    path("<uuid:app_uid>/<uuid:state_uid>/ai-sources/", AiSourceView.as_view(), name="ai-sources"),
 ]

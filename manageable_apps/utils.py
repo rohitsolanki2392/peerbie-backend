@@ -139,6 +139,10 @@ def get_actions(states, input_json):
 
         if from_operator and to_operator:
             action_name = from_operator['properties']['action']
+            assignee = from_operator['properties'].get('assignee', None)
+            ai_instructions = from_operator['properties'].get('ai_instructions', None)
+            ai_ref_docs = from_operator['properties'].get('ai_ref_docs', None)
+            is_ai_agent = from_operator['properties'].get('isAiAgent', False)
 
             # Create a unique key for each action based on its name
             action_key = action_name
@@ -155,9 +159,12 @@ def get_actions(states, input_json):
                     'parent': from_operator['properties'].get('parent'),
                     'opid': link.get('fromOperator'),
                     'states': [],
-                    'assignedUser': None,
+                    'assignedUser': assignee,
                     'fields': from_operator['properties'].get('fields', []),
                     'uid': from_operator['properties']['state']['uid'],
+                    'aiInstructions': ai_instructions,
+                    'aiRefDocs': ai_ref_docs,
+                    'isAiAgent': is_ai_agent,
                 }
 
                 # Add the states for the current action

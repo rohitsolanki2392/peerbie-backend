@@ -365,7 +365,7 @@ class AgentProfileSerializer(BaseModelSerializer):
             "availability_status": obj.availability_status,
             "timezone": obj.timezone,
             "language":self.get_language(obj),
-            "agent_type": obj.ai_agent_config.agent_type.slug,
+            "agent_type": obj.ai_agent_config.agent_type.slug if obj.ai_agent_config else None,
         }
         return data
     

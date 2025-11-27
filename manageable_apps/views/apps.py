@@ -28,12 +28,13 @@ from issues.serializers import ToDoSerializer, IssueSerializer, CustomerSerializ
 
 # from utils.helpers import get_privacy_filtered_results
 
-from manageable_apps.models import CFReport, CustomAppAttachment, Management, CustomApp, AppTemplate, create_default_report
+from manageable_apps.models import CFReport, CustomAppAttachment, Management, CustomApp, AppTemplate, AiSource, create_default_report
 from manageable_apps.forms import AppForm
 from manageable_apps.serializers import (
     ManagementSerializer,
     AppSerializer,
     AppSharedFormSerializer,
+    AiSourceSerializer,
 )
 from manageable_apps.tasks import update_table_items
 from manageable_apps.utils import WorkFlow
@@ -547,3 +548,83 @@ class PinAppView(BaseView):
             member.pinned_apps.add(app)
         app.delete_from_cache()
         return Response({"pinned_apps": list(member.pinned_apps.values_list("uid", flat=True))}, status=status.HTTP_200_OK)
+
+
+class AiSourceView(BaseView):
+    """
+    API endpoint to manage AI sources for a user.
+    POST: Add multiple sources (replaces all existing sources)
+    DELETE: Delete a specific source
+    """
+    http_method_names = ["post", "delete", "get"]
+    serializer_class = AiSourceSerializer
+
+    def get(self, request, network_uid, app_uid, state_uid):
+        """Get all AI sources for the authenticated user"""
+        if not self.user.is_authenticated:
+            raise ErrorCredentials()
+    
+        sources = AiSource.objects.filter(state_uid=state_uid, app_id=app_uid)
+        serializer = AiSourceSerializer(sources, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def post(self, request, network_uid, app_uid, state_uid):
+        """
+        Add multiple AI sources. This replaces all existing sources for the user.
+        Expected payload: {"sources": [{"source_uid": "...", "title": "...", "description": "...", "app_id": "..."}, ...]}
+        """
+        if not self.user.is_authenticated:
+            raise ErrorCredentials()
+
+        app = CustomApp.objects.filter(uid=app_uid).first()
+        if not app:
+            raise ErrorPermissions()
+
+        network = app.network
+
+        # Check if user is either super admin or admin role
+        if not (
+            Member.objects.filter(network=network, type=Member.Types.Admin.value, user=self.user).exists()
+            or network.admin == self.user
+            or app.user == self.user
+        ):
+            raise ErrorPermissions()
+
+        sources_data = self.data
+        if not isinstance(sources_data, list):
+            raise ErrorBadRequest("sources must be a list")
+
+        # Delete all existing sources for this user
+        AiSource.objects.filter(state_uid=state_uid, app_id=app_uid).delete()
+
+        # Create new sources
+        created_sources = []
+        for source_data in sources_data:
+            if not source_data.get("title"):
+                raise ErrorBadRequest("Each source must have a title")
+            
+            # Get app if app_id is provided
+            app = None
+            app_id = source_data.get("app_id")
+            if app_id:
+                try:
+                    app = CustomApp.objects.get(uid=app_id)
+                except CustomApp.DoesNotExist:
+                    raise ErrorBadRequest(f"CustomApp with uid {app_id} not found")
+
+            mapped_field = source_data.get("mapped_field")
+            
+            source = AiSource.objects.create(
+                user=self.user,
+                state_uid=state_uid,
+                app_id=app_uid,
+                title=source_data.get("title"),
+                description=source_data.get("description", ""),
+                app=app,
+                mapped_field=mapped_field   
+            )
+            created_sources.append(source)
+
+        serializer = AiSourceSerializer(created_sources, many=True)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+

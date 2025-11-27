@@ -1,4 +1,5 @@
 import coreapi
+from datetime import datetime
 import coreschema
 from rest_framework.schemas import ManualSchema
 
@@ -276,7 +277,6 @@ class GenericForUserListView(GenericListViewBase):
         try:
             content_class, content_pk = self.guess_content()
         except ContentError as e:
-            print(e)
             raise ErrorParameterNeeded(e)
 
         if content_class._meta.model_name == "todo":
@@ -286,8 +286,12 @@ class GenericForUserListView(GenericListViewBase):
 
         # send to the create method & validate
         try:
+            s = datetime.now()
             gen = self.generic_class.create(self.user, content, self.data)
+            e = datetime.now()
+            print("Time taken to create generic: ", e - s)  
             self.create_hook(gen)
+            print("Time taken to create hook: ", datetime.now() - e)
             try:
                 if self.network and self.network.points_earning and gen:
                     validate_assign_reward(

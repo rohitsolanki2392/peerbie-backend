@@ -1,11 +1,17 @@
 import ast
+from datetime import datetime
 import peerbie.celery as peerbie_celery
 from django.contrib.auth.models import User
+from django.utils import timezone
 
-from posts.models import Post
-from generic.models import Comment
 from celery import shared_task
 from personal_ai.task import CommentMentionProcessor
+
+from notifications.models import InAppNotificationType
+from issues.models import Issue, Customer, ToDo
+from posts.models import Post
+from generic.models import Comment
+from utils.helpers import validate_assign_reward
 
 
 @peerbie_celery.app.task
@@ -46,3 +52,40 @@ def process_mentions_task(comment_pk):
         processor.process_mentions()
     except Exception as e:
         print(f"Error in process_mentions_task: {str(e)}")
+
+
+
+@shared_task
+def create_comment_background_task(comment_pk):
+    """Create notification logic from comment create_hook"""
+    obj = Comment.objects.get(pk=comment_pk)
+    inappnotification_type = None
+    if isinstance(obj.content, Post):
+        inappnotification_type = InAppNotificationType.objects.get(slug="post-comment")
+    elif isinstance(obj.content, Issue):
+        inappnotification_type = InAppNotificationType.objects.get(slug="issue-comment")
+    elif isinstance(obj.content, Customer):
+        inappnotification_type = InAppNotificationType.objects.get(slug="customer-comment")
+    elif isinstance(obj.content, ToDo) and "Task started" not in obj.text:
+        inappnotification_type = InAppNotificationType.objects.get(slug="todo-comment")
+
+    if inappnotification_type:
+        obj.create_inappnotifications(user=obj.user, inappnotification_type=inappnotification_type)
+
+    if obj.mentioned_users.exists():
+        inappnotification_type = InAppNotificationType.objects.get(slug="comment-mention")
+        obj.create_inappnotifications(user=obj.user, inappnotification_type=inappnotification_type)
+    if obj.get_parent() and not isinstance(obj.content, ToDo):
+        parent = obj.get_parent()
+        parent.delete_from_cache()
+        parent.modified = datetime.now()
+        parent.save()
+        inappnotification_type = InAppNotificationType.objects.get(slug="comment-reply")
+        obj.create_inappnotifications(user=obj.user, inappnotification_type=inappnotification_type)
+    network_id = getattr(obj.content, "network", None)
+    credit = validate_assign_reward(
+        instance_id=str(obj.uid),
+        instance_type="Comment",
+        user_id=obj.user.id,
+        network_id=str(network_id.uid) if network_id else None,
+    )

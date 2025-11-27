@@ -124,6 +124,7 @@ class CustomApp(ManagementBase):
         return f"APP > {self.title} [{self.network_id}]"
 
     def save(self, *args, **kwargs):
+        from users.serializers import UserSerializer
         user_keys = ["assignee", "assignedUser", "assigned_user"]
         if self.columns:
             for column in self.columns:
@@ -151,7 +152,13 @@ class CustomApp(ManagementBase):
 
                 for key in user_keys:
                     if key in action:
-                        action["assignedUser"] = action[key]
+                        if action[key] and len(action[key]) == 36:
+                            user = Profile.objects.select_related("user").get(uid=action[key]).user
+                            # action["assignedUser"] = {"username": str(user.uid)}
+                            # user = Profile.objects.select_related("user").get(uid=action[key]).user
+                            action["assignedUser"] = UserSerializer(user, network=self.network, user=self.user).data
+                        else:
+                            action["assignedUser"] = action[key]
         if self.states and isinstance(self.states, list):
             for state in self.states:
                 if "uid" not in state:
@@ -212,7 +219,7 @@ class CustomApp(ManagementBase):
     def update_table_items(self):
         workflow = self.workflow
         table_items = []
-        columns = [col["name"] for col in self.columns]
+        columns = [col["name"] for col in self.columns] if self.columns else []
         for table_item in self.table_items.all():
             action, actions = table_item.get_action_data(self.actions)
             workflow_data = {
@@ -525,6 +532,19 @@ class TableItem(ManagementBase):
         comment.network = self.app.network
         comment.save()
 
+    def save_ai_comment(self, user, comment):
+        """Auto generate comments when users change states"""
+        from generic.models import Comment
+
+        text = comment
+        comment = Comment(text=text)
+        comment.user = user
+        comment.auto_generated = True
+        comment.content = self
+        comment.network = self.app.network
+        comment.save()
+
+
 
 class AppTemplateDepartment(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -750,3 +770,28 @@ class CFReport(models.Model):
                 f"{dict(CFReport.OperatorType.as_user_friendly())[self.operator].lower()} {self.parameter}".title()
             )
         return super().save(*args, **kwargs)
+
+
+class AiSource(models.Model):
+    """AI Source model for storing user's AI sources"""
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    state_uid = models.CharField(max_length=255, blank=True, null=True)
+    title = models.CharField(max_length=500)
+    description = models.TextField(blank=True, null=True)
+    user = models.ForeignKey(User, related_name="ai_sources", on_delete=models.CASCADE)
+    app = models.ForeignKey(
+        CustomApp,
+        related_name="ai_sources",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True
+    )
+    mapped_field = models.CharField(max_length=255, blank=True, null=True)
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.title} - {self.user.username}"
+
+    class Meta:
+        ordering = ['-created']

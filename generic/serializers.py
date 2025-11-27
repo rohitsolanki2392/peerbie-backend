@@ -133,7 +133,17 @@ class CommentSerializer(BaseModelSerializer):
     def is_user_mentioned(self, obj):
         if not self.user:
             return False
-        return self.user in obj.mentioned_users.all() and self.user not in obj.visited_users.all()
+
+        # Collect mentioned + visited on the object
+        mentioned = set(obj.mentioned_users.all())
+        visited = set(obj.visited_users.all())
+
+        # Include children
+        for child in obj.get_children():
+            mentioned.update(child.mentioned_users.all())
+            visited.update(child.visited_users.all())
+
+        return self.user in mentioned and self.user not in visited
 
     @cached
     def get_mentioned_users(self, obj):

@@ -832,7 +832,9 @@ class CombinedProjectDataView(APIView, APIViewMixin):
             )
 
             sections = Section.objects.filter(project=project)
-            todo = ToDo.objects.filter(project=project_uid)
+            sixty_days_ago = timezone.now() - timedelta(days=60)
+
+            todo = ToDo.objects.filter(project=project_uid,created__gte=sixty_days_ago)
             content_uids = [
                 str(todo.uid) for todo in todo if todo.uid is not None
             ]
@@ -890,85 +892,51 @@ class CombinedProjectDataView(APIView, APIViewMixin):
             }
 
             Prompt_project = f"""
-            Act like a senior project management consultant specializing in agile and analysis development. You have 15 years of experience managing complex product delivery schedules and analyzing project risks.
-            Your goal is to deliver actionable insights based on the provided JSON data to ensure project success. 
-            Based on the provided project data (given as a JSON response), perform the following tasks:
-            objective:
-            Given the project data provided (in JSON format), complete the following tasks. 
-            Your output should focus on providing practical recommendations and summaries useful for a project manager.
-            1.  Comprehensive Project Overview (in paragraph form).
-               Include the following:
-               - Project Name:
-               - Project Start Date and Due Date  
-               - Estimated vs. Actual Time (Provide delta analysis if there is any gap within the selected time frame)
-               - Project Status
-               - Team Members (with roles)  
-               - Milestones (name and status)
-               - List all tasks and their details, including:  
-               - Task Name 
-               - Description 
-               - Assignee  
-               - Due time  
-               - Status (open, started, paused, finished)  
-               - If the task is finished: 
-               - Total time taken  
-               - If the task was started and finished: Compare estimated vs. actual time  
-               - If the task is started but not finished: Provide only the estimated time.  
-               - Include any comments added to the tasks
-            
-            2. Analyze task velocity and project risk:
-               - Derive the daily task closure rate by dividing the number of closed tasks by the number of working days from the projects start.
-               - Project the expected closure rate for remaining tasks to determine if the project can finish on time.
-               - Provide a time-to-completion forecast based on current trends (e.g., “At the current velocity, the project is projected to finish X days before/after the deadline.”).
- 
-            3. Risk Analysis: Bottlenecks and Resource Allocation.:  
-               - Identify single-point dependencies (tasks assigned to only one person).
-               - If one or more critical tasks are blocked or concentrated on a single person, highlight the risk level (e.g., “high risk due to single-threaded dependencies”).
-               - Provide suggestions to mitigate risks (e.g., reassign tasks, adjust workload). 
-            
-            4. Analyze task comments to identify meaningful insights:
-               - Review all comments added to tasks.  
-               - Exclude system-generated comments (e.g., comments added automatically when tasks are started, paused, or finished).  
-               - Identify patterns or relationships between comments and task progress. For example:
-               - Highlight comments that indicate potential blockers or issues.  
-               - Summarize feedback or suggestions from team members within the comments.  
-               - Provide insights into collaboration trends (e.g., frequent comments on a task might indicate ongoing discussions or unresolved issues). 
-            
-            5. Project Risk Alerts:
-               - Identify projects where more than 20% of tasks are overdue.  
-               - Highlight these projects and provide suggestions for realignment with team priorities. Example:  
-               - “Project X has 25% of tasks overdue, primarily in the development phase. Consider redistributing tasks or adjusting deadlines to regain control over timelines.”
-            6. Comment on the projects overall progress:
-               - Highlight stagnation periods or any lack of progress (e.g., “No tasks were completed in the last week.”).  
-               - If there are blockers or issues, recommend actions to address them promptly. Example: “Hold a team meeting to address blockers and re-align on deliverables.”
-            7. Extract and summarize 5-6 key points specific, focusing on:
-               - Project Planning and Management (e.g., clear milestones, sectioned tasks)  
-               - Team Dynamics and Collaboration (e.g., active contributors, task distribution)  
-               - Challenges Faced and Solutions Implemented (e.g., delays or blockers)  
-               - Achievements and Milestones (e.g., completed tasks or goals)  
-               - Resource Utilization (e.g., estimated vs. actual time usage for the selected period) 
+            You are a senior project management consultant. Analyze the project using the JSON and generate a clear, concise summary. 
+            Keep the output naturally short and focused, without listing every detail.
 
-            8. Project Cost Estimation Rule:
-               - For each task, determine the hourly rate:
-                - First, check 'assignee_details' to find the user location and apply location-based rates for the task.
-                - If the location is unavailable, determine the rate based on 'assignee_name'.
-               - Calculate cost = hourly rate * (actual time if finished, estimated time if ongoing).
-               - Group tasks under Technical Work, UI/UX Work, Project Management, etc., based on task type, section, or clear indicators.
-               - Include completed and remaining work breakdown.
-               - Clearly mention the logic used to determine the rate for each assignee.
-               - Add **Infrastructure & Tools** estimates if provided.
-               - Ensure the formatting is clean and ready for direct client delivery.
-               - Provide a final, clean Total Project Cost in USD.   
-            
-            9. Important Notes:
-               - Only analyze and present information.  
-               - Use clear, concise language suitable for both technical and non-technical users.  
-               - If any requested information is missing , state it explicitly.  
-               - Provide only the requested information without additional commentary.  
-            Take a deep breath and work on this problem step-by-step and do not write this Based on the provided JSON data.
-            This is Json data = {combined_data}
+            Include these sections:
+            1. Project Overview
+            - Brief summary of project timeline, status, team, and sections.
+            - Mention only the important dates, delays, and high-level time usage.
+            - Add a short milestone summary if available.
+
+            2. Task & Progress Insights
+            - Summarize task counts (completed, open, overdue).
+            - Highlight only the key or critical tasks, not all.
+            - Add a short note on effort insights (estimated vs actual) when present.
+
+            3. Velocity & Timeline Outlook
+            - Comment on pace of work and whether the project is on track or delayed.
+            - Add a simple projection based on current progress.
+
+            4. Bottlenecks & Risks
+            - Identify major risks such as single-owner workload or overdue items.
+            - Give a few short, actionable suggestions.
+
+            5. Comment Insights
+            - Summarize meaningful user comments if present.
+            - Ignore system-generated comments.
+            - Briefly mention collaboration quality.
+
+            6. Alerts
+            - If a significant portion of tasks are overdue, highlight it.
+            - Add short suggestions to realign.
+
+            7. Key Takeaways
+            - Provide a small set of important observations from the overall project.
+
+            8. Cost Summary
+            - Determine hourly rate using assignee location or name.
+            - Calculate cost using estimated/actual time.
+            - Present costs at a high level (grouped by category).
+            - Give one final total project cost in USD.
+
+            Keep the tone simple, practical, and manager-friendly.  
+            Only summarize what is meaningful; skip unnecessary details.
+
+            JSON data: {combined_data}
             """
-
             payload = {"Text": Prompt_project, "SessionId": str(project_uid), "DomainName": domain_name}
             response = self.send_message(payload, api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
@@ -1121,13 +1089,13 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
         if time_period in periods:
             return today - periods[time_period]
         else:
-            return None
+            return today - timedelta(days=180)
 
     def get(self, request, network_uid, member_uid):
         try:
             # Get membership details
             time_period = request.query_params.get("time_period", None)
-            time_threshold = self.get_time_threshold(time_period) if time_period else datetime(1970, 1, 1)
+            time_threshold = self.get_time_threshold(time_period)
             network = get_object_or_404(Network, uid=network_uid)
             if not network.ai_enabled:
                 return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
@@ -1184,7 +1152,6 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 "estimated_time",
                 "status",
             )
-
             # Get post details
             posts = Post.objects.filter(member=member, created__gte=time_threshold)
             post_count = posts.count()
@@ -1199,84 +1166,60 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 "like_count": like_count,
                 "comment_count": comment_count,
             }
-            Prompt_employee_evaluation =f"""
-                Act like a professional data analyst with expertise in employee performance evaluation, task management metrics, and engagement analysis. 
-                You specialize in reviewing detailed JSON data for workforce insights and trends, ensuring every critical aspect of employee behavior, productivity, and engagement is surfaced for business decision-makers.
-                Objective:
-                You will analyze JSON data containing an employee performance metrics and extract comprehensive insights. 
-                Your task is to present your findings in a structured and professional manner. Focus on delivering a clear Expert Evaluation that highlights key trends and actionable recommendations. 
-                Answer explicitly whether the Task Completion Percentage is improving over time.
+            Prompt_employee_evaluation = f"""
+            You are an expert Employee performance analyst. Review the JSON and produce a clear, short, well-formatted evaluation covering productivity, task performance, responsiveness, and key insights. Keep the tone professional and manager-friendly.
 
-                Include the following:
-                Retrieve the following data directly from the JSON input:
-                1. Working Hours:
-                - Start time and end time of the employee's workday.
-                - Total hours worked per day.
-                2. Task Data:
-                - Task name and description.
-                - Estimated time for each task.
-                - Actual time spent on each task (if completed).
-                - Task status (e.g., open, started, paused, finished).
-                - Completion date (if finished).
-                - Comments associated with tasks:
-                    - Exclude system-generated comments (e.g., "Task started," "Task paused," "Task finished").
-                    - Include only user-added comments.
-                3. Responsiveness Data:
-                - Response times to mentions communication (if available).
-                - Reactions or likes to the employees comments or replies (if applicable).
+            📌 Format Requirements (very important):
+            - Use clear section headers with emojis.
+            - Add proper spacing between sections.
+            - Use short paragraphs (1-3 lines each).
+            - Use clean bullet points (•).
+            - Bold important metrics.
+            - Make the output visually easy to scan.
+            - Avoid dense blocks of text.
+            - Do NOT use '#' symbols anywhere.
 
-                Sections of Analysis:
-                1. Working Hours and Productivity
-                - Daily Metrics:
-                    - Summarize daily working hours, task time, and idle time.
-                    - Highlight days with unusually high idle time only if they represent a trend or extreme outlier.  
-                - Overall Averages:
-                    - Calculate averages for the selected time frame:
-                    - Average Working Hours per Day
-                    - Average Time Spent on Tasks per Day
-                    - Average Idle Time per Day
-                    - Insights:
-                    - Focus on trends like consistent inefficiencies or steady productivity.
+            Include these sections:
 
-                2. Task Performance
-                - Completion Trends:
-                    - Summarize task completion patterns across the time frame.
-                    - Calculate Task Completion Percentage:
-                    \[ Task Completion Percentage = (Tasks Completed ÷ Tasks Started) × 100 \]  
-                    - Analyze whether this percentage is improving, steady, or declining over the selected time frame.
-                - Task Estimation Accuracy:
-                    - Compare actual vs. estimated times for completed tasks.
-                    - Focus on trends, mentioning specific tasks only for extreme deviations.
-                - Deadline Alignment:
-                    - Summarize on-time vs. delayed task completions.
+            1️⃣ **Working Hours & Productivity** (⏱️)
+            - Always include membership_details in this section.
+            - Summarize working patterns if available.
+            - If start/end hours are missing, focus on activity patterns.
+            - Highlight overall task engagement and workflow trends.
 
-                3. Responsiveness and Engagement
-                - Timeliness:
-                    - Summarize average response times to mentions.
-                    - Highlight slow responses only if they are a recurring issue.
-                - Quality of Responses:
-                    - Evaluate reactions (e.g., likes) to comments.
-                    - Mention specific instances only if they are significant.
+            2️⃣ **Task Performance** (📊)
+            - Summarize completion behavior.
+            - Calculate Task Completion Percentage when possible.
+            - Clearly state if the trend is improving, steady, or declining.
+            - Compare estimated vs actual time only if data exists.
+            - Mention deadline alignment briefly.
+            - Highlight key task trends (no detailed listing).
 
-                4. Expert Evaluation
-                - Key Observations:
-                    - Deliver a concise evaluation of the employees performance, focusing on general trends and behaviors.  
-                    - Address explicitly if the Task Completion Percentage is improving, steady, or declining.  
-                - Recommendations:
-                    - Offer 2-3 actionable steps to enhance productivity, engagement, or task performance.
+            3️⃣ **Responsiveness & Engagement** (🔍)
+            - Summarize posts, likes, comments, and communication activity.
+            - Comment on responsiveness patterns if relevant.
+            - Skip missing information silently.
 
-                Important Instructions:
-                - Avoid unnecessary details unless highlighting a significant issue or achievement.
-                - Write the analysis as if addressing a senior decision-maker, maintaining professionalism and clarity.
-                - Summarize findings into actionable insights rather than presenting raw data.
-                - Answer explicitly whether the Task Completion Percentage is improving over time.
-                - Ensure the output is concise, structured, and easy to read, avoiding technical jargon.
+            4️⃣ **Expert Evaluation** (⚠️)
+            - Provide a concise evaluation of performance trends.
+            - Mention strengths based on data.
+            - Note gaps such as planning, documentation, engagement.
+            - Explicitly answer if the Task Completion Percentage trend is improving or not.
 
-                Take a deep breath and work through this problem step-by-step with accurate analysis. 
-                If any information is missing, avoid writing it as if it's required in a JSON format. Instead, remove the mention of such a requirement and do not write this Based on the provided JSON data.
-                This is Json data = {combined_response}
+            5️⃣ **Recommendations** (💡)
+            - Provide 2-3 short, actionable suggestions to improve efficiency or engagement.
+
+            General Rules:
+            - Keep the analysis concise and easy to read.
+            - Do not add raw data unless needed.
+            - Ignore system-generated comments.
+            - Focus on insights, not technical explanation.
+            - Avoid words like “JSON”.
+            - Always produce a clean employee performance summary.
+
+            Here is the data:
+            {combined_response}
             """
-
             payload = {"Text": Prompt_employee_evaluation, "SessionId": str(member_uid), "DomainName": domain_name}
             response = self.send_message(payload,api_key)
             if response.status_code == 200:
@@ -1285,7 +1228,6 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 return Response(
                     {"error": "Failed to get a valid response from the AI service"}, status=response.status_code
                 )
-
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -3458,7 +3400,6 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
             description = request.data.get("description")
             if title and description:
                 return self.regenerate_task(request, member_uid, title, description)
-            
             members = get_object_or_404(Member, uid=member_uid)
             ai_twin = members.twin
             if not ai_twin:
@@ -3468,7 +3409,6 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
             domain_name = ai_conf.get("domain")
             if not api_key or not domain_name:
                 return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
-            
             today = datetime.now().date()
             start_date = today - timedelta(days=1)
             end_date = today    
@@ -3616,6 +3556,7 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
             - ✅ Always propose at least one new, fresh, actionable task.
             - ✅ Make suggestions that feel like logical next steps or problem-solving actions based on previes task.
             - ✅ Output must be pure JSON only — no text outside the JSON.
+            - ❌ STRICTLY FORBIDDEN: Do NOT wrap the output in markdown code blocks (e.g., ```json ... ```). Return RAW JSON only.
             Json_data = {member_datas}
             """ 
             payload = {"Text": task_recommendation_prompt, "DomainName": domain_name, "SessionId": str(member_uid)}

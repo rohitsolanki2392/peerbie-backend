@@ -1866,8 +1866,23 @@ class EndDaySummary( APIViewMixin, APIView):
                 }
                 for member in memeber_datials
             ]
-            task_and_workingtime = ActivityLog.objects.filter(member__in=member_id,created__date = today,network=network).order_by("-created")
-            start_and_end =ActivityLogSerializer(task_and_workingtime, many=True).data
+            logs = ActivityLog.objects.filter(
+                member__in=member_id,
+                created__date=today,
+                network=network
+            ).order_by("-created")
+
+            end_day_log = logs.filter(label="End Day").first()
+            completion_logs = logs.filter(label="Task Completion")[:5]
+
+            logs_to_send = []
+
+            if end_day_log:
+                logs_to_send.append(end_day_log)
+
+            logs_to_send.extend(list(completion_logs))
+
+            start_and_end = ActivityLogSerializer(logs_to_send, many=True).data
 
             todos = ToDo.objects.filter(
                 user=user_id,

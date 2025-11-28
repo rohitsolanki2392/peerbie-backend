@@ -1871,9 +1871,12 @@ class EndDaySummary( APIViewMixin, APIView):
                 created__date=today,
                 network=network
             ).order_by("-created")
+            start_day_log = logs.filter(activity_type=6).first()
             end_day_log = logs.filter(activity_type=7).first()
             completion_logs = logs.filter(activity_type=8)[:5]
             logs_to_send = []
+            if start_day_log:
+                logs_to_send.append(start_day_log)
 
             if end_day_log:
                 logs_to_send.append(end_day_log)

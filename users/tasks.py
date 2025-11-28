@@ -374,11 +374,17 @@ def update_visible_user_count(data):
             if user not in comment.visited_users.all():
                 comment.visited_users.add(user)
                 comment.delete_from_cache()
+                parent = comment.get_parent()
+                if parent:
+                    parent.delete_from_cache()
     if content_type == "Comment":
         comment = Comment.objects.get(uid=content_uid)
         if user not in comment.visited_users.all():
             comment.visited_users.add(user)
             comment.delete_from_cache()
+            parent = comment.get_parent()
+            if parent:
+                parent.delete_from_cache()
 
 
 @peerbie_celery.app.task

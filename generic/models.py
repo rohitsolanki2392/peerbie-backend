@@ -586,6 +586,10 @@ class Comment(GenericBase, CacheableMixin):
                     n_child.get_children(children)
         return children
 
+    def all_children(self):
+        child_uids = self.get_children([])
+        return Comment.objects.filter(uid__in=child_uids).order_by("-created").distinct()
+
     # @property
     # def get_parent(self):
     #     if not self.parent:

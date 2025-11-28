@@ -86,7 +86,7 @@ class CommentSerializer(BaseModelSerializer):
                 "reply_count": len(obj.get_children([])) if not obj.parent else 0,
                 "unread_count": self.get_unread_message_count(obj),
                 "mentioned_users": self.get_mentioned_users(obj),
-                "userMentioned": self.is_user_mentioned(obj),
+                "viewedUsers": self.get_viewed_users(obj),
             }
         )
 
@@ -110,7 +110,7 @@ class CommentSerializer(BaseModelSerializer):
             "user": self.get_user(obj),
             "view_count": obj.visited_users.all().count(),
             "ai_comment": obj.ai_comment,
-            "userMentioned": self.is_user_mentioned(obj),
+            "viewedUsers": self.get_viewed_users(obj),
         }
 
     def get_unread_message_count(self, obj):
@@ -130,30 +130,18 @@ class CommentSerializer(BaseModelSerializer):
             return data
         return None
 
-    def is_user_mentioned(self, obj):
-        if not self.user:
-            return False
-
-        # Collect mentioned + visited on the object
-        mentioned = set(obj.mentioned_users.all())
-        visited = set(obj.visited_users.all())
-
-        child_uids = obj.get_children([])
-        children = Comment.objects.filter(uid__in=child_uids).order_by("-created").distinct()
-        # Include children
-        for child in children:
-            mentioned.update(child.mentioned_users.all())
-            visited.update(child.visited_users.all())
-
-        return self.user in mentioned and self.user not in visited
 
     @cached
     def get_mentioned_users(self, obj):
         from users.serializers import UserSerializer
 
-        if obj.mentioned_users.exists():
+        mentioned = set(obj.mentioned_users.all().values_list("id", flat=True))
+        for child in obj.all_children():
+            mentioned.update(child.mentioned_users.all().values_list("id", flat=True))
+
+        if mentioned:
             return UserSerializer(
-                obj.mentioned_users.select_related("profile")
+                User.objects.filter(id__in=mentioned).select_related("profile")
                 .prefetch_related("profile__images")
                 .all(),
                 many=True,
@@ -162,6 +150,15 @@ class CommentSerializer(BaseModelSerializer):
             ).data
         else:
             return None
+
+    @cached
+    def get_viewed_users(self, obj):
+
+        visited = set(obj.visited_users.all().values_list("profile__uid", flat=True))
+        for child in obj.all_children():
+            visited.update(child.visited_users.all().values_list("profile__uid", flat=True))
+
+        return list(visited)
 
     @cached
     def get_tags(self, obj):

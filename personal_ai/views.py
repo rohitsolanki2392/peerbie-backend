@@ -1089,7 +1089,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
         if time_period in periods:
             return today - periods[time_period]
         else:
-            return today - timedelta(days=180)
+            return today - timedelta(days=90)
 
     def get(self, request, network_uid, member_uid):
         try:
@@ -1166,6 +1166,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
                 "like_count": like_count,
                 "comment_count": comment_count,
             }
+            print("11111111111111111111111111111111111111",combined_response)
             Prompt_employee_evaluation = f"""
             You are an expert Employee performance analyst. Review the JSON and produce a clear, short, well-formatted evaluation covering productivity, task performance, responsiveness, and key insights. Keep the tone professional and manager-friendly.
 
@@ -1869,10 +1870,9 @@ class EndDaySummary( APIViewMixin, APIView):
             start_and_end =ActivityLogSerializer(task_and_workingtime, many=True).data
 
             todos = ToDo.objects.filter(
-            user=user_id ,
-            network=network
-            ).filter(
-                Q (created__date = today) | Q(modified__date = today) | Q(open_date__date=today) | Q(closed_date__date=today) | Q(one_off__date = today)
+                user=user_id,
+                network=network,
+                created__date=today
             )
             task_details = ToDoSerializer(todos, many=True).data
             filtered_tasks = [
@@ -1884,9 +1884,6 @@ class EndDaySummary( APIViewMixin, APIView):
                     "one_off": todo.get("one_off"),
                     "closed_date": todo.get("closed_date"),
                     "due_time": todo.get("due_time"),
-                    "folder_details": {
-                        "name": todo.get("folder_details", {}).get("name"),
-                    },
                 }
                 for todo in task_details
             ]
@@ -1905,49 +1902,17 @@ class EndDaySummary( APIViewMixin, APIView):
                 {
                     "title": post.get("title"),
                     "body": post.get("body"),
-                    "create_date": post.get("created"),
-                    "author": {
-                        "name": post.get("author", {}).get("name"),
-                        "role": post.get("author", {}).get("role"),
-                    },
-                    "mentions": [
-                        {
-                            "name": mentioned_user.get("name"),
-                            "role": mentioned_user.get("role"),
-                        }
-                        for mentioned_user in post.get("mentioned_users", [])
-                    ],
-                    "comments": [
-                        {
-                            "text": comment.get("text"),
-                            "created": comment.get("created"),
-                            "is_replied": comment.get("is_replied"),
-                        }
-                        for comment in post.get("comments", [])
-                        if not comment.get("is_auto_generated")  
-                    ],
-                    "reactions": post.get("rating", 0),  
+                    "create_date": post.get("created")
                 }
                 for post in post_details
             ]
-            commment= Comment.objects.filter(user = user_id,created__date=today,network=network)
-            comment_details= CommentSerializer(commment,many= True).data
-            comment_data = [
-                {
-                    "text": comment['text'],
-                    "mentioned_users": [
-                        {
-                            "name": user['name']
-                        } for user in (comment.get('mentioned_users') or [])
-                    ],
-                    "engagement": {
-                        "likes": comment['like_count'],
-                        "replies": comment['reply_count'],
-                        "created": comment['created']
-                    },
-                }
-                for comment in comment_details
-            ]
+            comments = Comment.objects.filter(
+                user=user_id,
+                created__date=today,
+                network=network
+            ).values_list("text", flat=True)
+
+            comment_texts = list(comments)
             like_count = Like.objects.filter(user = user_id,created__date=today,network=network).count()
             end_day_data = {
                 "members": filtered_members,
@@ -1955,7 +1920,7 @@ class EndDaySummary( APIViewMixin, APIView):
                 "tasks": filtered_tasks,
                 "projects": projects,
                 "posts": filtered_posts,
-                "comments" : comment_data,
+                "comments" : comment_texts,
                 # "chat_mention" : mentions_data,
                 # "chat_reply": reply_data,
                 "like" : like_count

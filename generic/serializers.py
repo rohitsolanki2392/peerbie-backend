@@ -8,6 +8,7 @@ from utils.cache.utils import cached
 from api.serializers import BaseSerializer, BaseModelSerializer
 from users.models import get_user_full_name
 from issues.models import ToDo
+from django.contrib.auth.models import User
 
 
 class GenericBaseSerializer(serializers.ModelSerializer, BaseSerializer):

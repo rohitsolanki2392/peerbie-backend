@@ -138,8 +138,10 @@ class CommentSerializer(BaseModelSerializer):
         mentioned = set(obj.mentioned_users.all())
         visited = set(obj.visited_users.all())
 
+        child_uids = obj.get_children([])
+        children = Comment.objects.filter(uid__in=child_uids).order_by("-created").distinct()
         # Include children
-        for child in obj.get_children():
+        for child in children:
             mentioned.update(child.mentioned_users.all())
             visited.update(child.visited_users.all())
 

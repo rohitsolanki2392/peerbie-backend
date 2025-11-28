@@ -1089,7 +1089,7 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
         if time_period in periods:
             return today - periods[time_period]
         else:
-            return today - timedelta(days=90)
+            return today - timedelta(days=30)
 
     def get(self, request, network_uid, member_uid):
         try:
@@ -1866,14 +1866,14 @@ class EndDaySummary( APIViewMixin, APIView):
                 }
                 for member in memeber_datials
             ]
-            task_and_workingtime = ActivityLog.objects.filter(member__in=member_id,created__date = today).order_by("-created")
+            task_and_workingtime = ActivityLog.objects.filter(member__in=member_id,created__date = today,network=network).order_by("-created")
             start_and_end =ActivityLogSerializer(task_and_workingtime, many=True).data
 
             todos = ToDo.objects.filter(
                 user=user_id,
                 network=network,
                 created__date=today
-            )
+            ).order_by("-created")[:15]
             task_details = ToDoSerializer(todos, many=True).data
             filtered_tasks = [
                 {
@@ -1881,9 +1881,7 @@ class EndDaySummary( APIViewMixin, APIView):
                     "create_date": todo.get("created"),
                     "status": todo.get("status"),
                     "estimated_time": todo.get("estimated_time"),
-                    "one_off": todo.get("one_off"),
                     "closed_date": todo.get("closed_date"),
-                    "due_time": todo.get("due_time"),
                 }
                 for todo in task_details
             ]
@@ -1894,9 +1892,9 @@ class EndDaySummary( APIViewMixin, APIView):
             
             posts = Post.objects.filter(
                 member__in=member_id,
+                network=network,
                 created__date=today,
             )
-
             post_details = PostSerializer(posts, many=True).data
             filtered_posts = [
                 {
@@ -1909,21 +1907,22 @@ class EndDaySummary( APIViewMixin, APIView):
             comments = Comment.objects.filter(
                 user=user_id,
                 created__date=today,
-                network=network
+                network=network,
+                auto_generated=False
             ).values_list("text", flat=True)
 
             comment_texts = list(comments)
             like_count = Like.objects.filter(user = user_id,created__date=today,network=network).count()
             end_day_data = {
-                "members": filtered_members,
-                "start_end_day_and_Working_time": start_and_end,
-                "tasks": filtered_tasks,
-                "projects": projects,
-                "posts": filtered_posts,
-                "comments" : comment_texts,
+                "Members": filtered_members,
+                "Start_end_day_and_Working_time": start_and_end,
+                "Tasks": filtered_tasks,
+                "Projects": projects,
+                "Posts": filtered_posts,
+                "Comments" : comment_texts,
                 # "chat_mention" : mentions_data,
                 # "chat_reply": reply_data,
-                "like" : like_count
+                "Like" : like_count
             }
 
             Prompt_daily_summary = f"""
@@ -1953,7 +1952,6 @@ class EndDaySummary( APIViewMixin, APIView):
             • Task comments (exclude auto-generated)  
             • Estimated vs actual time (estimate, elapsedTime)  
             • Mentions inside task comments  
-
             Posts & Chats:
             • Mentions in posts/comments  
             • Replied vs missed  

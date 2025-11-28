@@ -239,6 +239,7 @@ class TableItemsListView(BaseView):
                     inappnotification_type = InAppNotificationType.objects.filter(slug="new-table-item").first()
                     if inappnotification_type:
                         table_item.create_inappnotifications(user, inappnotification_type)
+            table_item.refresh_from_db()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         raise ErrorBadRequest(form.errors)
 
@@ -362,8 +363,6 @@ class TableItemDetailView(TableItemsListView):
                 table_item.auto_generate_comment(self.user)
         else:
             raise ErrorBadRequest(form.errors)
-
- 
 
         table_item.delete_from_cache()
         table_item = TableItem.objects.get(uid=item_uid)

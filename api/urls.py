@@ -69,7 +69,7 @@ from manageable_apps.views.templates import (
 
 from rest_framework_swagger.views import get_swagger_view
 from manageable_apps.views.tableitems import TableItemsCreateView
-from manageable_apps.views.apps import AppDetailViewForSharedForm
+from manageable_apps.views.apps import AppDetailViewForSharedForm, GetUploadTokenView
 
 
 urlpatterns = [
@@ -294,6 +294,11 @@ urlpatterns = [
         "shared-forms/<uuid:app_uid>/",
         AppDetailViewForSharedForm.as_view(),
         name="shared-form-get-app",
+    ),
+    path(
+        "shared-forms/<uuid:app_uid>/get-upload-token/",
+        GetUploadTokenView.as_view(),
+        name="shared-form-get-upload-token",
     ),
     path("templates/", CustomFlowTemplateListView.as_view(), name="custom-template-list"),
     path(

@@ -158,6 +158,9 @@ class BaseView(generics.GenericAPIView):
         if not network_uid and request.resolver_match.kwargs.get("network_uid", None):
             network_uid = request.resolver_match.kwargs.get("network_uid")
 
+        if request.resolver_match.url_name == "upload-proxy":
+            network_uid = None
+
         if network_uid:
             try:
                 self.network = (

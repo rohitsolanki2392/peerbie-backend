@@ -1,6 +1,12 @@
 import json
 import logging
 import uuid
+import secrets
+import requests
+from django.conf import settings
+from django.utils import timezone
+from django.core.cache import cache
+from utils.cache.utils import get_data_from_cache, set_data_to_cache
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.db.models import Q, Case, When, Value, BooleanField
@@ -627,4 +633,101 @@ class AiSourceView(BaseView):
 
         serializer = AiSourceSerializer(created_sources, many=True)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class GetUploadTokenView(BaseView):
+    """
+    Generates a one-time upload token after CAPTCHA verification.
+    """
+    http_method_names = ["post"]
+    permission_classes = (AllowAny,)
+
+    def post(self, request, app_uid):
+        captcha_token = self.data.get("captcha_token")
+        if not captcha_token:
+            raise ErrorBadRequest("Captcha token is required")
+
+        # Verify CAPTCHA
+        captcha_secret = getattr(settings, "CAPTCHA_SECRET", None)
+        if captcha_secret:
+            verify_url = "https://www.google.com/recaptcha/api/siteverify"
+            try:
+                client_ip = self.get_client_ip(request)
+                logging.info(f"CAPTCHA verification - Token length: {len(captcha_token)}, IP: {client_ip}")
+                
+                response = requests.post(
+                    verify_url,
+                    data={
+                        "secret": captcha_secret,
+                        "response": captcha_token,
+                        "remoteip": client_ip,
+                    },
+                    timeout=5,
+                )
+                result = response.json()
+                logging.info(f"CAPTCHA response: {result}")
+                
+                if not result.get("success"):
+                    error_codes = result.get("error-codes", [])
+                    logging.error(f"CAPTCHA verification failed: {error_codes}")
+                    raise ErrorBadRequest(f"Captcha verification failed: {', '.join(error_codes)}")
+            except requests.RequestException as e:
+                logging.error(f"CAPTCHA service error: {e}")
+                # Fail open or closed depending on policy? Failing closed for security.
+                raise ErrorBadRequest("Captcha verification service unavailable")
+
+        # Rate Limiting (Manual implementation using Redis to ensure strict control)
+        # Limit: 10 requests per hour per IP
+        ip_addr = self.get_client_ip(request)
+        rate_limit_key = f"rate_limit:get_upload_token:{ip_addr}"
+        
+        # Check current rate
+        current_requests = get_data_from_cache(rate_limit_key) or 0
+        if current_requests >= 10:
+            return Response(
+                {"detail": "Rate limit exceeded. Try again later."},
+                status=status.HTTP_429_TOO_MANY_REQUESTS
+            )
+
+        # Increment rate limit counter
+        if current_requests == 0:
+            set_data_to_cache(rate_limit_key, 1, expiry=10800)
+        else:
+            # Incrementing in Redis directly would be better for atomicity, 
+            # but using the existing utils wrapper for now.
+            # Ideally: cache.incr(rate_limit_key)
+            try:
+                cache.incr(rate_limit_key)
+            except ValueError:
+                set_data_to_cache(rate_limit_key, 1, expiry=10800)
+
+        # Generate Token
+        upload_token = secrets.token_hex(32)
+        ttl = getattr(settings, "UPLOAD_TOKEN_TTL_SEC", 10800)
+        
+        token_data = {
+            "ip": ip_addr,
+            "created_at": timezone.now().isoformat(),
+            "used": False,
+            "max_size": 15 * 1024 * 1024,  # 15MB
+            "allowed_types": ["*"], # Allow all for now, or restrict based on app settings
+            "app_uid": str(app_uid)
+        }
+        
+        # Store in Redis
+        token_key = f"upload_token:{upload_token}"
+        set_data_to_cache(token_key, token_data, expiry=ttl)
+
+        return Response({
+            "uploadToken": upload_token,
+            "expiresIn": ttl
+        }, status=status.HTTP_200_OK)
+
+    def get_client_ip(self, request):
+        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+        if x_forwarded_for:
+            ip = x_forwarded_for.split(',')[0]
+        else:
+            ip = request.META.get('REMOTE_ADDR')
+        return ip
 

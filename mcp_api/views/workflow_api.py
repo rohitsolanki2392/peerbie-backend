@@ -39,8 +39,6 @@ class UpdateWorkflowStatusView(BaseView):
         table_item = TableItem.objects.filter(uid=data.get("table_item_uid")).first()
         if not table_item:
             return Response({"status": "error", "message": "Table item not found"}, status=status.HTTP_404_NOT_FOUND)
-        table_item.status = data.get("status")
-        table_item.save()
 
         if not self.user.is_authenticated:
             raise ErrorCredentials()
@@ -58,7 +56,6 @@ class UpdateWorkflowStatusView(BaseView):
         selected_state_action_list = None
 
         selected_state = None
-
         for state in table_item.action.get("states", []):
             if state["uid"] == self.data["state_uid"]:
                 selected_state = state
@@ -84,7 +81,6 @@ class UpdateWorkflowStatusView(BaseView):
             table_item.action = next_action
 
         table_item.state = selected_state
-        print(next_action, "===========================>")
         user = table_item.get_assigned_user(next_action)
         if user:
             table_item.user = user
@@ -92,8 +88,6 @@ class UpdateWorkflowStatusView(BaseView):
         table_item.save()
         if generate_comment:
             table_item.save_ai_comment(self.user, self.data.get('comment', None))
- 
-        table_item.delete_from_cache()
         table_item.refresh_from_db()
         if trigger_action:
             if "delete" in selected_state_action_list:
@@ -133,5 +127,6 @@ class UpdateWorkflowStatusView(BaseView):
                 if action == "archive":
                     table_item.archive = True
                     table_item.save()
-
+        table_item.refresh_from_db()
+        table_item.delete_from_cache()
         return Response({"status": "success", "next_action": next_action}, status=status.HTTP_200_OK)

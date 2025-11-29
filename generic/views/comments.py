@@ -49,6 +49,8 @@ from generic.serializers import CommentSerializer
 # from generic.tasks import create_multiple_comments
 
 from notifications.models import InAppNotificationType
+from generic.tasks import create_comment_background_task
+
 
 
 class CommentForUserListView(GenericForUserListView):
@@ -184,7 +186,7 @@ class CommentForUserListView(GenericForUserListView):
                 attachment.save()
 
                 network = instance.content.network
-                if network and (not network.static_locations) and attachment.location not in network.locations.all():
+                if network and not network.static_locations:
                     network.locations.add(attachment.location)
                     network.save()
 
@@ -221,6 +223,7 @@ class CommentForUserListView(GenericForUserListView):
             return
         CommentAttachment.objects.filter(comment=instance).delete()
 
+        upload_list = []
         for id in attachments:
             upload = Upload.objects.filter(uid=id)
             if upload.exists():
@@ -229,9 +232,14 @@ class CommentForUserListView(GenericForUserListView):
                 if upload.filter(owner=instance.user).exists():
                     upload = upload.filter(owner=instance.user)
                 upload = upload[0]
-            attachment = CommentAttachment(comment=instance, upload=upload)
-            attachment.type = CommentAttachment.AttachmentTypes.from_slug(attachment_type)
-            attachment.save()
+            upload_list.append(
+                CommentAttachment(
+                    comment=instance, upload=upload, 
+                    attachment_type=CommentAttachment.AttachmentTypes.from_slug(attachment_type)
+                )
+            )
+        
+        CommentAttachment.objects.bulk_create(upload_list)
 
     def create_hook(self, obj):
         "Log a comment made by a user"
@@ -249,18 +257,20 @@ class CommentForUserListView(GenericForUserListView):
                 parent.delete_from_cache()
 
         if "hashtags" in self.data:
+            hashtags = []
             for hashtag in self.data["hashtags"].split(","):
                 if hashtag.strip():
                     hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=obj.content.network)[0]
-                    if hashtag not in obj.tags.all():
-                        obj.tags.add(hashtag)
+                    hashtags.append(hashtag)
+            obj.tags.add(*hashtags)
         if "mentioned_users" in self.data:
+            mentioned_users = []
             for mentioned_user in self.data.get("mentioned_users").split(","):
                 mentioned_user = mentioned_user.strip()
                 if mentioned_user and User.objects.filter(profile__uid=mentioned_user).exists():
                     user = User.objects.get(profile__uid=mentioned_user)
-                    if user not in obj.mentioned_users.all():
-                        obj.mentioned_users.add(user)
+                    mentioned_users.append(user)
+            obj.mentioned_users.add(*mentioned_users)
         attachment_type = self.data.get("attachment_type", None)
         if attachment_type:
             if (
@@ -291,58 +301,22 @@ class CommentForUserListView(GenericForUserListView):
             else:
                 self.save_attachment(obj, attachment_type)
 
-        credit = None
-        inappnotification_type = None
-        # slug = 'comment'
         if isinstance(obj.content, Post):
-            inappnotification_type = InAppNotificationType.objects.get(slug="post-comment")
             post = obj.post
             if post:
                 post.last_comment = obj
-                # if not post.summarized:
-                #     post.summarized = post.get_serialized_data
-                # post.summarized['last_comments'] = CommentSerializer(instance=obj).data
-                # post.summarized['comment_count'] = post.comments.count()
-                # post.modified = post.modified
                 post.update_related_counts
                 post.save(update_visible_users=False)
                 post.delete_from_cache()
-
-            cache_key = "posts:Post:%s:get_last_comments" % post.uid
-            cache.delete(cache_key)
+                cache_key = "posts:Post:%s:get_last_comments" % post.uid
+                cache.delete(cache_key)
         try:
             obj.content.delete_from_cache()
         except:
             pass
-        if isinstance(obj.content, Issue):
-            inappnotification_type = InAppNotificationType.objects.get(slug="issue-comment")
-        elif isinstance(obj.content, Customer):
-            inappnotification_type = InAppNotificationType.objects.get(slug="customer-comment")
-        elif isinstance(obj.content, ToDo) and "Task started" not in obj.text:
-            inappnotification_type = InAppNotificationType.objects.get(slug="todo-comment")
-        if inappnotification_type:
-            obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
-
-        if obj.mentioned_users.exists():
-            inappnotification_type = InAppNotificationType.objects.get(slug="comment-mention")
-            obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
-        if obj.get_parent() and not isinstance(obj.content, ToDo):
-            parent = obj.get_parent()
-            parent.delete_from_cache()
-            parent.modified = datetime.now()
-            parent.save()
-            # if obj.mentioned_users.all().count() > 1:
-            inappnotification_type = InAppNotificationType.objects.get(slug="comment-reply")
-            obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
-        # network_id = obj.content.network.uid if obj.content.network else None
-        network_id = getattr(obj.content, "network", None)
-        credit = validate_assign_reward(
-            instance_id=str(obj.uid),
-            instance_type="Comment",
-            user_id=self.user.id,
-            network_id=str(network_id.uid) if network_id else None,
-        )
-        return credit
+        
+        create_comment_background_task.delay(str(obj.uid))
+        return None
 
 
 class CommentDetailView(GenericDetailView, CommentForUserListView):

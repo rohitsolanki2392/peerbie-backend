@@ -327,8 +327,8 @@ class Upload(models.Model):
         upload.content_type = content_type
         upload.file_size = file_size
         upload.save()
-
-        upload._gen_thumbnails()
+        if content_type and "image" in content_type:
+            upload._gen_thumbnails()
 
         return upload
 

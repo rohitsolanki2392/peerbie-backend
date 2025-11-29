@@ -44,6 +44,26 @@ spec:
             port:
               number: 80
 
+  - host: studio.peerbie.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: agentstudio-service
+            port:
+              number: 80
+  - host: realtime.peerbie.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: realtime-service
+            port:
+              number: 80
 
   tls:
     - hosts:
@@ -51,4 +71,10 @@ spec:
       secretName: peerbietlssecret
     - hosts: 
         - media.peerbie.com 
+      secretName: peerbietlssecret
+    - hosts:
+        - studio.peerbie.com
+      secretName: peerbietlssecret
+    - hosts: 
+        - realtime.peerbie.com 
       secretName: peerbietlssecret

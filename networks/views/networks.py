@@ -2646,10 +2646,12 @@ class ActiveMembersListView(BaseView):
                         total_time = "%s.%s hours" % (total_hours, total_minutes)
                         if total_hours == 0:
                             total_time = "%s minutes" % total_minutes
-
-                        task_hours = ToDo.all_objects.filter(uid__in=todos_uid).aggregate(
-                            Sum("elapsed_time")
-                        )["elapsed_time__sum"]
+                        if todos_uid:
+                            task_hours = ToDo.all_objects.filter(uid__in=todos_uid).aggregate(
+                                Sum("elapsed_time")
+                            )["elapsed_time__sum"]
+                        else:
+                            task_hours = 0
 
                         comment_text = _(
                             "Good Bye! I worked %(total_time)s total today and completed %(task_hours)s hours of tasks. I have completed following tasks:"

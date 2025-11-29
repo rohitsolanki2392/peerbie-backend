@@ -6,10 +6,12 @@ from ..views.uploads import (
     UploadMineListView,
     StockImageListView,
     StockImageDetailView,
+    UploadProxyView,
 )
 
 urlpatterns = [
     path("", UploadListView.as_view(), name="uploads-root"),
+    path("upload-proxy/", UploadProxyView.as_view(), name="upload-proxy"),
     path("mine/", UploadMineListView.as_view(), name="uploads-gallery-root"),
     path("stock-images/", StockImageListView.as_view(), name="stock-image-root"),
     path("<str:uid>/", UploadDetailView.as_view(), name="uploads-detail"),

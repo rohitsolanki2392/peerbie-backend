@@ -374,3 +374,21 @@ class CFReportSerializer(BaseModelSerializer):
 
     def _simplified(self, obj):
         return self._summarized(obj)
+
+
+class AiSourceSerializer(BaseModelSerializer):
+    def _summarized(self, obj):
+        data = {
+            "uid": obj.uid,
+            "state_uid": obj.state_uid,
+            "title": obj.title,
+            "description": obj.description,
+            "app_id": obj.app_id,
+            "mapped_field": obj.mapped_field,
+            "created": obj.created,
+            "modified": obj.modified,
+        }
+        return data
+
+    def _simplified(self, obj):
+        return self._summarized(obj)

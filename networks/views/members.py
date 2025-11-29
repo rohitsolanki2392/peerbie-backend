@@ -1738,7 +1738,7 @@ class AddAgentMemberView(BaseView):
 
         data = self.data.copy()
         agent_user = User.objects.filter(
-            profile__is_ai_agent=True, profile__agent_type=data.get("agent_type"), profile__uid=data.get("username")
+            profile__is_ai_agent=True, profile__uid=data.get("username")
         ).first()
 
         if not agent_user:

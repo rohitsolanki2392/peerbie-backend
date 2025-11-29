@@ -17,6 +17,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.throttling import AnonRateThrottle
 from django.utils.translation import ugettext as _
 from django.conf import settings
+from oauthlib.oauth2.rfc6749.tokens import get_token_from_header
 
 from api.exceptions import (
     ErrorAppIsInUse,
@@ -40,6 +41,7 @@ from notifications.models import InAppNotificationType
 from users.serializers import UserSerializer
 from utils.helpers import validate_uuid4
 from utils.views.branchio import generate_branch_io_share_url
+from manageable_apps.tasks import call_ai_agent_api
 
 
 loger = logging.getLogger("commands")
@@ -147,11 +149,6 @@ class TableItemsListView(BaseView):
                 select_value = [value for value in select_value.split("|") if value]
                 queryset = queryset.filter(**{f"data__{select_key}__in": select_value})
 
-        if select_key and select_key in [column["name"] for column in app.columns]:
-            if select_value:
-                select_value = [value for value in select_value.split("|") if value]
-                queryset = queryset.filter(**{f"data__{select_key}__in": select_value})
-
         if sort_by:
             if "state" in sort_by:
                 sort_by = sort_by.replace("state", "state__state")
@@ -235,9 +232,14 @@ class TableItemsListView(BaseView):
             serializer = TableItemSerializer(table_item)
             if table_item.action and "assignedUser" in table_item.action and table_item.action["assignedUser"]:
                 user = User.objects.filter(profile__uid=table_item.action["assignedUser"]["username"]).first()
-                inappnotification_type = InAppNotificationType.objects.filter(slug="new-table-item").first()
-                if inappnotification_type:
-                    table_item.create_inappnotifications(user, inappnotification_type)
+                profile = user.profile
+                if profile.is_ai_agent:
+                    call_ai_agent_api(str(table_item.uid), get_token_from_header(request))
+                else:
+                    inappnotification_type = InAppNotificationType.objects.filter(slug="new-table-item").first()
+                    if inappnotification_type:
+                        table_item.create_inappnotifications(user, inappnotification_type)
+            table_item.refresh_from_db()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         raise ErrorBadRequest(form.errors)
 
@@ -362,8 +364,6 @@ class TableItemDetailView(TableItemsListView):
         else:
             raise ErrorBadRequest(form.errors)
 
- 
-
         table_item.delete_from_cache()
         table_item = TableItem.objects.get(uid=item_uid)
         serializer = TableItemSerializer(table_item)
@@ -445,13 +445,15 @@ class TableItemNextActionView(BaseView):
         )
         if not table_item:
             raise ErrorNotFound()
-
+        actions = table_item.app.actions
         next_action = {}
         if "state" in self.data:
             if table_item.actions:
-                for action in table_item.actions:
-                    if action["opid"].split("~:~1")[0].replace("|", " ") == self.data["state"]["state"]:
-                        next_action = action
+                for app_action, table_item_action in zip(actions, table_item.actions):
+                    if table_item_action["opid"].split("~:~1")[0].replace("|", " ") == self.data["state"]["state"]:
+                        if app_action.get('assignedUser') and not table_item_action.get('assignedUser'):
+                            table_item_action['assignedUser'] = app_action['assignedUser']
+                        next_action = table_item_action
                         break
         else:
             raise ErrorBadRequest("'state' is required")
@@ -537,6 +539,16 @@ class TableItemsCreateView(BaseView):
                 table_item.share_url = generate_branch_io_share_url(table_item)
 
             table_item.save()
+
+            if table_item.action and "assignedUser" in table_item.action and table_item.action["assignedUser"]:
+                user = User.objects.filter(profile__uid=table_item.action["assignedUser"]["username"]).first()
+                profile = user.profile
+                if profile.is_ai_agent:
+                    call_ai_agent_api(str(table_item.uid), None)
+                else:
+                    inappnotification_type = InAppNotificationType.objects.filter(slug="new-table-item").first()
+                    if inappnotification_type:
+                        table_item.create_inappnotifications(user, inappnotification_type)
             serializer = TableItemSimplifiedSerializer(table_item)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         raise ErrorBadRequest(form.errors)

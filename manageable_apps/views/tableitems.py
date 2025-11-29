@@ -234,7 +234,7 @@ class TableItemsListView(BaseView):
                 user = User.objects.filter(profile__uid=table_item.action["assignedUser"]["username"]).first()
                 profile = user.profile
                 if profile.is_ai_agent:
-                    call_ai_agent_api(str(table_item.uid), get_token_from_header(request))
+                    call_ai_agent_api.delay(str(table_item.uid), get_token_from_header(request))
                 else:
                     inappnotification_type = InAppNotificationType.objects.filter(slug="new-table-item").first()
                     if inappnotification_type:
@@ -544,7 +544,7 @@ class TableItemsCreateView(BaseView):
                 user = User.objects.filter(profile__uid=table_item.action["assignedUser"]["username"]).first()
                 profile = user.profile
                 if profile.is_ai_agent:
-                    call_ai_agent_api(str(table_item.uid), None)
+                    call_ai_agent_api.delay(str(table_item.uid), None)
                 else:
                     inappnotification_type = InAppNotificationType.objects.filter(slug="new-table-item").first()
                     if inappnotification_type:

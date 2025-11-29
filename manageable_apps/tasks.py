@@ -140,7 +140,7 @@ def call_ai_agent_api(table_item_uid, token):
 
     instructions = table_item.action.get('aiInstructions', '')
 
-    instructions += """\n\nFor your reference: This is the actual states available for this task: """
+    instructions += """\n\nFor your reference: The actual state(s) available for this task: """
     for state in table_item.action.get('states', []):
         instructions += f"**'{state['state']}' and the UID of the state is '{state['uid']}'**" + "\n"
 

@@ -65,6 +65,17 @@ spec:
             port:
               number: 80
 
+  - host: mcp.peerbie.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: mcp-service
+            port:
+              number: 80
+
   tls:
     - hosts:
         - api.peerbie.com
@@ -76,5 +87,8 @@ spec:
         - studio.peerbie.com
       secretName: peerbietlssecret
     - hosts: 
-        - realtime.peerbie.com 
+        - realtime.peerbie.com  
+      secretName: peerbietlssecret
+    - hosts:
+        - mcp.peerbie.com
       secretName: peerbietlssecret

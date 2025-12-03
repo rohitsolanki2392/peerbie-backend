@@ -351,9 +351,33 @@ class AIAgentType(models.Model):
 class AIAgentConfiguration(models.Model):
     # add agent configuration
     agent_type = models.ForeignKey(AIAgentType, related_name="ai_agent_configurations", on_delete=models.CASCADE)
-    api_key = models.TextField()
-    api_url = models.TextField()
-    fields_required = models.TextField()
+
+    # Agent studio configurations
+    api_key = models.TextField(null=True, blank=True)
+    api_url = models.TextField(null=True, blank=True)
+    fields_required = models.TextField(null=True, blank=True)
+
+    # Integrations
+    google_required = models.BooleanField(default=False)
+    microsoft_required = models.BooleanField(default=False)
+    facebook_required = models.BooleanField(default=False)
+    instagram_required = models.BooleanField(default=False)
+    linkedin_required = models.BooleanField(default=False)
+    x_required = models.BooleanField(default=False)
+
+    # Scopes that are required for each integration
+    google_scopes = models.TextField(null=True, blank=True)
+    microsoft_scopes = models.TextField(null=True, blank=True)
+    facebook_scopes = models.TextField(null=True, blank=True)
+    instagram_scopes = models.TextField(null=True, blank=True)
+    linkedin_scopes = models.TextField(null=True, blank=True)
+    x_scopes = models.TextField(null=True, blank=True)
+
+    # Configurations that is required to show modals in frontend
+    ai_instruction_required = models.BooleanField(default=False)
+    connection_required = models.BooleanField(default=False)
+    workflow_agent = models.BooleanField(default=False)
+
     modified = models.DateTimeField(auto_now=True)
     created = models.DateTimeField(auto_now_add=True)
 

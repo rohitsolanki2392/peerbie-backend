@@ -33,7 +33,7 @@ from ..views.networks import (
     NetworkCategoryDetailView,
     UserDailyMessageListView,
     NetworkInvite,
-    
+    NetworkConnectionsView,
 )
 from ..views.members import (
     MembershipListView,
@@ -42,7 +42,8 @@ from ..views.members import (
     ActivityLogListView,
     MemberPointListView,
     ZapMembersListView,
-    AddAgentMemberView
+    AddAgentMemberView,
+    AIAgentsMemberListView
 )
 
 # from offers.views.offers import OfferForNetworkListView
@@ -549,5 +550,15 @@ urlpatterns = [
         "<uuid:network_uid>/add-agent/",
         AddAgentMemberView.as_view(),
         name="network-add-agent",
+    ),
+    path(
+        "<uuid:network_uid>/ai-agents/",
+        AIAgentsMemberListView.as_view(),
+        name="network-ai-agents",
+    ),
+    path(
+        "<uuid:network_uid>/connections/",
+        NetworkConnectionsView.as_view(),
+        name="network-connections",
     ),
 ]

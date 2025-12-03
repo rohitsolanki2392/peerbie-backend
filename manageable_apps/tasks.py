@@ -1,4 +1,5 @@
 import io
+from datetime import datetime
 from PyPDF2 import PdfReader
 from openpyxl import load_workbook
 from docx import Document
@@ -157,9 +158,15 @@ def call_ai_agent_api(table_item_uid, token):
     if not ai_agent_config:
         print(f"No AI agent config found for Agent {profile.user}")
         return
+
+    # if ai_agent_config.ai_instruction_required:
+    #     if not instructions:
+    #         print("No instructions provided")
+    #         return
+    # else:
+    #     instructions = ""
     
-    # Load additional fields from config
-    # fields = ai_agent_config.fields_required.split(',')
+   
     serializer = TableItemSerializer(instance=table_item)
     data = serializer.data
 
@@ -184,30 +191,32 @@ def call_ai_agent_api(table_item_uid, token):
     # set expiry time for token to 10 min
     token.set_exp(lifetime=timedelta(minutes=10))
 
-    # try:
-    #     for field_str in fields:
-    #         field_names = field_str.split('__')
-    #         obj = table_item
-    #         value = None
-    #         for field_name in field_names:
-    #             if hasattr(obj, field_name):
-    #                 obj = getattr(obj, field_name)
-    #         if not isinstance(obj, models.Model):
-    #             value = obj
-    #         if value is not None:
-    #             payload[field_str] = value
-    # except AttributeError:
-    #     print(f"Invalid field path: {field_str}")
-    #     return
-
-
     payload = {
         "instruction": instructions,
         "item_data": item_data,
         "reference": serializered_source_str,
         "token": str(token),
-        "table_item_uid": str(table_item.uid)
+        "table_item_uid": str(table_item.uid),
+        "current_date_time": str(datetime.now()),
     }
+
+    # Load additional fields from config
+    try:
+        for field_str in ai_agent_config.fields_required.split(','):
+            field_names = [field.strip() for field in field_str.split('__')]
+            obj = table_item
+            value = None
+            for field_name in field_names:
+                if hasattr(obj, field_name):
+                    obj = getattr(obj, field_name)
+            if not isinstance(obj, models.Model):
+                value = obj
+            if value is not None:
+                payload['_'.join(field_names)] = value
+    except AttributeError:
+        print(f"Invalid field path: {field_str}")
+        return
+
 
     print(payload)
     api_url = ai_agent_config.api_url

@@ -56,7 +56,7 @@ from django.contrib.auth.tokens import default_token_generator
 from rest_framework.response import Response
 from rest_framework import status
 
-from users.models import get_user_full_name, ActivityLog
+from users.models import get_user_full_name, ActivityLog, IdentityProvider
 from notifications.models import (
     InAppNotificationType,
     UserNetworkNotificationSetting,
@@ -4644,3 +4644,32 @@ class UnAssignDigitalTwin(BaseView):
         return Response(
             {"success": True, "twin_left": count}, status=status.HTTP_200_OK
         )
+
+
+class NetworkConnectionsView(BaseView):
+    def get(self, request, network_uid):
+        network = get_object_or_404(Network, uid=network_uid)
+        connections = IdentityProvider.objects.filter(network=network)
+
+        # Check if user is either super admin or admin role
+        if not (
+            Member.objects.filter(network=network, type=Member.Types.Admin.value, user=self.user).exists()
+            or network.admin == self.user
+        ):
+            raise ErrorPermissions()
+
+        data = []
+        for connection in connections:
+            scope = []
+            if connection.token_info and 'scope' in connection.token_info:
+                scope = connection.token_info['scope']
+                # Ensure scope is a list, sometimes it might be a space-separated string depending on provider
+                if isinstance(scope, str):
+                    scope = scope.split(' ')
+            
+            data.append({
+                'provider': connection.provider,
+                'scope': scope
+            })
+            
+        return Response(data, status=status.HTTP_200_OK)

@@ -297,7 +297,7 @@ class MembershipListView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
         queryset = Member.objects.filter(network=network, visibility=True).exclude(
-            user__profile__ai_agent_config__agent_type__slug="workflow-agent"
+            user__profile__ai_agent_config__workflow_agent=True
         )
         member = self.member
 

@@ -349,7 +349,7 @@ class AgentProfileSerializer(BaseModelSerializer):
         data = self._simplified(obj)
         return data
     
-    @cached(timeout=1800)
+    @cached(timeout=1800, version=3)
     def _simplified(self, obj):
         data = {
             "id": obj.id,
@@ -366,6 +366,11 @@ class AgentProfileSerializer(BaseModelSerializer):
             "timezone": obj.timezone,
             "language":self.get_language(obj),
             "agent_type": obj.ai_agent_config.agent_type.slug if obj.ai_agent_config else None,
+            "is_member": self.get_is_member(obj),
+            "description": obj.ai_agent_config.agent_type.description if obj.ai_agent_config else None,
+            "agent_name": obj.ai_agent_config.agent_type.name if obj.ai_agent_config else None,
+            "is_workflow_agent": obj.ai_agent_config.workflow_agent if obj.ai_agent_config else None,
+            "configurations": self.get_configurations(obj),
         }
         return data
     
@@ -379,3 +384,25 @@ class AgentProfileSerializer(BaseModelSerializer):
                 "name": obj.language.name,
             }
         return None
+
+    def get_is_member(self, obj):
+        return Member.objects.filter(user=obj.user, network=self.network).exists()
+    
+    def get_configurations(self, obj):
+        return {
+                "ai_instruction_required": obj.ai_agent_config.ai_instruction_required if obj.ai_agent_config else None,
+                "connection_required": obj.ai_agent_config.connection_required if obj.ai_agent_config else None,
+                "google_required": obj.ai_agent_config.google_required if obj.ai_agent_config else None,
+                "microsoft_required": obj.ai_agent_config.microsoft_required if obj.ai_agent_config else None,
+                "facebook_required": obj.ai_agent_config.facebook_required if obj.ai_agent_config else None,
+                "instagram_required": obj.ai_agent_config.instagram_required if obj.ai_agent_config else None,
+                "linkedin_required": obj.ai_agent_config.linkedin_required if obj.ai_agent_config else None,
+                "x_required": obj.ai_agent_config.x_required if obj.ai_agent_config else None,
+                "google_scopes": obj.ai_agent_config.google_scopes if obj.ai_agent_config else None,
+                "microsoft_scopes": obj.ai_agent_config.microsoft_scopes if obj.ai_agent_config else None,
+                "facebook_scopes": obj.ai_agent_config.facebook_scopes if obj.ai_agent_config else None,
+                "instagram_scopes": obj.ai_agent_config.instagram_scopes if obj.ai_agent_config else None,
+                "linkedin_scopes": obj.ai_agent_config.linkedin_scopes if obj.ai_agent_config else None,
+                "x_scopes": obj.ai_agent_config.x_scopes if obj.ai_agent_config else None,
+            }
+        

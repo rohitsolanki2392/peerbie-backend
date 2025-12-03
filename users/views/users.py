@@ -1678,21 +1678,4 @@ class AIAgentsListView(BaseView):
     def get(self, request, format=None):
         """Get the list of  user types defined in the system."""
         queryset = Profile.objects.filter(is_ai_agent=True, ai_agent_config__isnull=False)
-        network_id = request.query_params.get("network_id", None)
-        if network_id:
-            network = Network.objects.filter(uid=network_id).first()
-            if not network:
-                return Response(
-                    {"error": "Invalid network_id"},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-            else:
-                member = Member.objects.filter(network=network, user=request.user).first()
-                if not member:
-                    return Response(
-                        {"error": "User is not a member of the network"},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-                members = Member.objects.filter(network=network, user__in=queryset.values_list("user", flat=True))
-                queryset = queryset.filter(user__in=members.values_list("user", flat=True))
         return self.paginate(queryset)

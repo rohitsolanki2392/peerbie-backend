@@ -14,7 +14,7 @@ from api.exceptions import (
 from notifications.models import InAppNotificationType
 from users.models import User
 from issues.views.todos import ToDoForUserListView
-
+from mcp_api.utils import schedule_meeting_fn
 
 class UpdateWorkflowStatusView(BaseView):
     """
@@ -50,6 +50,9 @@ class UpdateWorkflowStatusView(BaseView):
 
         self.app_allowed_new_item(table_item.app)
 
+        schedule_meeting = self.data.get('schedule_meeting', False)
+
+
         next_action = None
         generate_comment = False
         trigger_action = False
@@ -80,6 +83,19 @@ class UpdateWorkflowStatusView(BaseView):
         if next_action:
             table_item.action = next_action
 
+        ai_comment = self.data.get('comment', None)
+        if schedule_meeting:
+            assigned_user = next_action.get('assignedUser')
+            self.data['attendees'] = [data.get('email', None)]
+            if assigned_user:
+                assigned_user_obj = User.objects.filter(id=assigned_user['userId']).first()
+                self.data['attendees'].append(assigned_user_obj.email)
+            self.data['meeting_title'] = next_action.get('name', None)
+            scheduled, event, message = schedule_meeting_fn(self.data, network)
+            if not scheduled:
+               return Response({"status": "error", "message": "Meeting not scheduled"}, status=status.HTTP_400_BAD_REQUEST)
+            ai_comment += f"\n{message}\nEvent created: {event.get('htmlLink', 'N/A')}"
+
         table_item.state = selected_state
         user = table_item.get_assigned_user(next_action)
         if user:
@@ -87,7 +103,7 @@ class UpdateWorkflowStatusView(BaseView):
 
         table_item.save()
         if generate_comment:
-            table_item.save_ai_comment(self.user, self.data.get('comment', None))
+            table_item.save_ai_comment(self.user, ai_comment)
         table_item.refresh_from_db()
         if trigger_action:
             if "delete" in selected_state_action_list:

@@ -37,7 +37,7 @@ from relationships.models import RelationshipStatus, Relationship
 from folders.models import Folder
 from issues.models import Customer, Issue, ToDo
 from users.serializers import ActivityLogSerializer, AgentProfileSerializer
-from users.models import ActivityLog
+from users.models import ActivityLog, Profile
 
 from ..models import (
     filterable_roles,
@@ -296,7 +296,9 @@ class MembershipListView(BaseView):
         self._network = network
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        queryset = Member.objects.filter(network=network, visibility=True)
+        queryset = Member.objects.filter(network=network, visibility=True).exclude(
+            user__profile__ai_agent_config__agent_type__slug="workflow-agent"
+        )
         member = self.member
 
         if (self.user.id == network.admin_id) or (
@@ -1790,3 +1792,26 @@ class AddAgentMemberView(BaseView):
             instance=member, network=network, user=agent_user
         )
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class AIAgentsMemberListView(BaseView):
+    """
+    API to get the list of AI agents available in the system.
+    """
+
+    serializer_class = AgentProfileSerializer
+
+    def get(self, request, network_uid):
+        """Get the list of  user types defined in the system."""
+        queryset = Profile.objects.filter(is_ai_agent=True, ai_agent_config__isnull=False)
+        network = Network.objects.filter(uid=network_uid).first()
+        member = Member.objects.filter(network=network, user=request.user).first()
+        if not member:
+            raise ErrorPermissions()
+        members = Member.objects.filter(network=network, user__in=queryset.values_list("user", flat=True))
+        queryset = queryset.filter(user__in=members.values_list("user", flat=True))
+
+        workflow_agent = self.data.get("workflow_agent", False)
+        if workflow_agent:
+            queryset = queryset.filter(ai_agent_config__workflow_agent=True)
+        return self.paginate(queryset)

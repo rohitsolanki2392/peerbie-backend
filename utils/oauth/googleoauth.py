@@ -62,6 +62,7 @@ IMAPFE and pass it as the second argument to the AUTHENTICATE command.
 
 import base64
 import json
+import jwt
 import urllib.parse
 import urllib.request
 from django.conf import settings
@@ -157,7 +158,6 @@ def authorize_tokens(client_id, client_secret, authorization_code):
       The decoded response from the Google Accounts server, as a dict. Expected
       fields include 'access_token', 'expires_in', and 'refresh_token'.
     """
-    print("-------------------->")
     params = dict()
     params["client_id"] = client_id
     params["client_secret"] = client_secret
@@ -165,11 +165,11 @@ def authorize_tokens(client_id, client_secret, authorization_code):
     params["redirect_uri"] = REDIRECT_URI
     params["grant_type"] = "authorization_code"
     request_url = accounts_url("o/oauth2/token")
-    print("request_url: ", request_url, params)
-    response = urllib.request.urlopen(
-        request_url, urllib.parse.urlencode(params).encode("utf-8")
-    )
-    return json.loads(response.read(), encoding="utf-8")
+    # response = urllib.request.urlopen(
+    #     request_url, urllib.parse.urlencode(params).encode("utf-8")
+    # )
+    response = requests.post(request_url, params)
+    return response.json()
 
 
 def refresh_token(client_id, client_secret, token):
@@ -191,11 +191,8 @@ def refresh_token(client_id, client_secret, token):
     params["refresh_token"] = token
     params["grant_type"] = "refresh_token"
     request_url = accounts_url("o/oauth2/token")
-
-    response = urllib.request.urlopen(
-        request_url, urllib.parse.urlencode(params).encode("utf-8")
-    ).read()
-    return json.loads(response, encoding="utf-8")
+    response = requests.post(request_url, params)
+    return response.json()
 
 
 def get_token_info(id_token):
@@ -211,7 +208,7 @@ def get_token_info(id_token):
     response = urllib.request.urlopen(
         TOKEN_INFO_URL, urllib.parse.urlencode(params).encode("utf-8")
     ).read()
-    return json.loads(response, encoding="utf-8")
+    return json.loads(response.decode("utf-8"))
 
 
 def generate_oauth2_string(username, access_token, base64_encode=True):
@@ -247,3 +244,11 @@ def stop_push_notification(token, uid, resource_id):
 
     if not res.status_code == 204:
         print("Notification stop API Failed", uid, res.text)
+
+
+def get_user_info_from_access_token(id_token):
+    """
+    get email from id_token
+    """
+    payload = jwt.decode(id_token, options={"verify_signature": False, "verify_aud": False})
+    return payload.get("email")

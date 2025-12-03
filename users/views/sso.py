@@ -13,8 +13,9 @@ from rest_framework.permissions import AllowAny
 from users.models import IdentityProvider
 from networks.models import Member, Network, Domain
 from networks.tasks import provision_user
-from utils.oauth.googleoauth import authorize_tokens
+from utils.oauth.googleoauth import authorize_tokens, get_user_info_from_access_token
 from utils.oauth.msoauth import authorize_tokens as ms_authorize_tokens
+
 
 
 class SPoAuthView(BaseView):
@@ -28,7 +29,7 @@ class SPoAuthView(BaseView):
         # print ("----------------------------------->", request.data)
         network = request.data["network"]
         network = Network.objects.get(uid=network)
-        provider = request.data.get("provider")
+        provider = request.data.get("provider", "google")
         member = Member.objects.get(network=network, user=request.user)
 
         if not member.member_type == "admin":
@@ -66,8 +67,13 @@ class SPoAuthView(BaseView):
                 datetime.now() + timedelta(seconds=token_info["expires_in"])
             ).strftime("%Y-%m-%dT%H:%M:%S")
             token_info["token"] = token_info["access_token"]
-            ip.token_info = token_info
             ip.config = {"connect": True}
+
+            if provider == "google" and "id_token" in token_info:
+                email = get_user_info_from_access_token(token_info["id_token"])
+                token_info["email"] = email
+            ip.token_info = token_info
+
             ip.save()
 
             res = {"success": True, "Message": "Successfully connected", "sp": ip.id}

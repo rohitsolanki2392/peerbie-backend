@@ -89,6 +89,7 @@ AZURE_OAUTH_REDIRECT_URI = os.getenv("AZURE_OAUTH_REDIRECT_URI", "https://my.pee
 AZURE_CLIENT_ID = os.getenv("AZURE_CLIENT_ID", "")
 AZURE_OBJECT_ID = os.getenv("AZURE_OBJECT_ID", "")
 AZURE_SCOPE = ["https://graph.microsoft.com/Directory.Read.All"]
+AZURE_SCOPE_2 = ["https://graph.microsoft.com/Calendars.ReadWrite", "https://graph.microsoft.com/Calendars.Read"]#, "offline_access", "openid", "profile"]
 AZURE_TENANT_ID = os.getenv("AZURE_TENANT_ID", "")
 AZURE_CLIENT_SECRET = os.getenv("AZURE_CLIENT_SECRET", "")
 

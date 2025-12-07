@@ -94,7 +94,7 @@ class UpdateWorkflowStatusView(BaseView):
             scheduled, event, message = schedule_meeting_fn(self.data, network)
             if not scheduled:
                return Response({"status": "error", "message": "Meeting not scheduled"}, status=status.HTTP_400_BAD_REQUEST)
-            ai_comment += f"\n{message}\nEvent created: {event.get('htmlLink', 'N/A')}"
+            ai_comment += f"\n{message}\nEvent created: {event.get('htmlLink', event.get('webLink', 'N/A'))}"
 
         table_item.state = selected_state
         user = table_item.get_assigned_user(next_action)

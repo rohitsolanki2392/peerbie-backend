@@ -30,6 +30,7 @@ class SPoAuthView(BaseView):
         network = request.data["network"]
         network = Network.objects.get(uid=network)
         provider = request.data.get("provider", "google")
+        scope = request.data.get("scope", "")
         member = Member.objects.get(network=network, user=request.user)
 
         if not member.member_type == "admin":
@@ -46,7 +47,7 @@ class SPoAuthView(BaseView):
                 )
             elif provider == "azure":
                 provider = IdentityProvider.Providers.AZURE_AD.value
-                authorize_data = ms_authorize_tokens(authorization_code)
+                authorize_data = ms_authorize_tokens(authorization_code, scope)
             else:
                 raise ErrorBadRequest("Undefined provider")
             # print(authorize_data)
@@ -62,7 +63,6 @@ class SPoAuthView(BaseView):
                 token_info = json.loads(authorize_data.decode())
             else:
                 token_info = authorize_data
-            # print (token_info,"===============>")
             token_info["expiry"] = (
                 datetime.now() + timedelta(seconds=token_info["expires_in"])
             ).strftime("%Y-%m-%dT%H:%M:%S")

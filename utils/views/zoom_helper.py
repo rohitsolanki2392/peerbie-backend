@@ -344,7 +344,6 @@ def refresh_token(user):
     headers = {"Authorization": "Basic {}".format(code)}
     res = requests.post(zoom_url, {}, headers=headers)
     expires = datetime.now() + timedelta(seconds=3599)
-
     try:
         if res.status_code == 200:
             profile = Profile.objects.get(user=user)

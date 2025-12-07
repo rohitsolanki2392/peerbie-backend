@@ -4669,7 +4669,8 @@ class NetworkConnectionsView(BaseView):
             
             data.append({
                 'provider': connection.provider,
-                'scope': scope
+                'scope': scope,
+                'id': connection.id
             })
             
         return Response(data, status=status.HTTP_200_OK)

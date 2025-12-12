@@ -414,7 +414,7 @@ class Project_planAPIView(APIView, APIViewMixin):
             if not api_key or not domain_name:
                 return Response({"error": "Please enter AI configuration."}, status=status.HTTP_400_BAD_REQUEST)
             payload = json.loads(request.body)
-            session_id = payload.get("SessionId")
+            # session_id = payload.get("SessionId")
             payload["DomainName"] = domain_name
             current_date = datetime.now().strftime("%Y-%m-%d")
             document_text = ""
@@ -439,9 +439,16 @@ class Project_planAPIView(APIView, APIViewMixin):
                 payload["Text"] = response_text
                 response = self.send_message(payload, api_key)
             else:
-                response_text = self.create_project_request_text(payload, current_date,document_text)
+                response_text = self.create_project_request_text(payload, current_date, document_text)
                 payload["Text"] = response_text
-                payload["SessionId"] = session_id
+
+                # Add required fields to payload
+                payload["UserName"] = "project"
+                payload["SourceName"] = "API"
+                payload["CreatedTime"] = ""
+                payload["is_draft"] = False
+                payload["Events"] = "Project plan create"
+
                 response = self.send_message(payload, api_key)
 
             return Response(
@@ -937,7 +944,11 @@ class CombinedProjectDataView(APIView, APIViewMixin):
 
             JSON data: {combined_data}
             """
-            payload = {"Text": Prompt_project, "SessionId": str(project_uid), "DomainName": domain_name}
+            payload = {"Text": Prompt_project, "DomainName": domain_name,"UserName": str(project_uid),
+            "SourceName": "API",
+            "CreatedTime": "",
+            "is_draft": False,
+            "Events": "Project Summary",}
             response = self.send_message(payload, api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
 
@@ -1049,7 +1060,11 @@ class CombinedTeamDataView(APIView, APIViewMixin):
             This is Team Json data : {team_data}
             Please take a deep breath, process the data carefully, and generate the structured report.
             """
-            payload = {"Text": prompt_team_analysis,"SessionId": str(channel_uid) ,"DomainName": domain_name}
+            payload = {"Text": prompt_team_analysis ,"DomainName": domain_name,"UserName": str(channel_uid),
+            "SourceName": "API",
+            "CreatedTime": "",
+            "is_draft": False,
+            "Events": "Team Summary",}
             response = self.send_message(payload,api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
         except Exception as e:
@@ -1221,7 +1236,11 @@ class CombinedEmployeeDataView(APIView, APIViewMixin):
             Here is the data:
             {combined_response}
             """
-            payload = {"Text": Prompt_employee_evaluation, "SessionId": str(member_uid), "DomainName": domain_name}
+            payload = {"Text": Prompt_employee_evaluation, "DomainName": domain_name,"UserName": str(member_uid),
+            "SourceName": "API",
+            "CreatedTime": "",
+            "is_draft": False,
+            "Events": "Employee Sumary",}
             response = self.send_message(payload,api_key)
             if response.status_code == 200:
                 return Response({"original_response": response.json()}, status=status.HTTP_200_OK)
@@ -1335,7 +1354,11 @@ class SummarizeProjectDataView(APIView, APIViewMixin):
                 """ + str(
                 combined_data
             )
-            payload = {"Text": analysis_project,"DomainName": domain_name}
+            payload = {"Text": analysis_project,"DomainName": domain_name,"UserName": str(project_uid),
+            "SourceName": "API",
+            "CreatedTime": "",
+            "is_draft": False,
+            "Events": "Project summary",}
             response = self.send_message(payload, api_key)
             return Response({"original_response": response.json()}, status=response.status_code)
         except Exception as e:
@@ -1398,7 +1421,11 @@ class Createcommentai(APIView, APIViewMixin):
                 Please Use this prompt and create the response on based on this prompt only and do not write this Based on the provided JSON data and generate only userfull reply with small message.
                 """
 
-            payload = {"Text": analysis_project, "DomainName": domain_name}
+            payload = {"Text": analysis_project, "DomainName": domain_name,"UserName": str(member_uid),
+            "SourceName": "API",
+            "CreatedTime": "",
+            "is_draft": False,
+            "Events": "Create comment",}
             response = self.send_message(payload, api_key)
             ai_response = response.json().get("ai_message")
             return Response({"ai_comment": ai_response}, status=response.status_code)
@@ -2041,11 +2068,14 @@ class EndDaySummary( APIViewMixin, APIView):
             Use this JSON for your analysis:
             {end_day_data}
             """
-            session_id = str(member_data.values_list("uid", flat=True).first())
+            # session_id = str(member_data.values_list("uid", flat=True).first())
             payload = {"Text": Prompt_daily_summary,
-                       "SessionId": session_id,
-                       "DomainName": domain_name
-                       }
+                       "DomainName": domain_name,
+                       "UserName": str(user_id),
+                        "SourceName": "API",
+                        "CreatedTime": "",
+                        "is_draft": False,
+                        "Events": "End summary",}
             
             response = self.send_message(payload,api_key)
             result = {
@@ -2376,9 +2406,12 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
         Note = Please use this formet only and no other formet not write like ```json\n.
         """
         payload = {"Text": Prompt_generic_cf, 
-                    "SessionId": str(member.uid),
-                    "DomainName": domain_name
-                    }
+                    "DomainName": domain_name,
+                    "UserName": str(user),
+                    "SourceName": "API",
+                    "CreatedTime": "",
+                    "is_draft": False,
+                    "Events": "Create application",}
         ai_response = self.send_message(payload,api_key)
   
         try:
@@ -2438,8 +2471,11 @@ class PeerbieAIAssistantAPIView(BaseView, APIViewMixin):
             payload = {
                 "DomainName": "peerbieinfo36-personal",
                 "Text": peerbie_ai_prompt,
-                "SessionId": conversation_id
-            }
+                "UserName": str(user_id),
+                "SourceName": "API",
+                "CreatedTime": "",
+                "is_draft": False,
+                "Events": "Task Recommend",}
             response = self.send_message(payload, PEERBIE_AI_API_KEY)
             if response.status_code == 200:
                 ai_response = response.json().get("ai_message")
@@ -2714,8 +2750,12 @@ class BucepAIAssistantAPIView(BaseView, APIViewMixin):
             payload = {
                 "DomainName": "peerbieinfo36-vasamwf",
                 "Text": bucep_ai_prompt,
-                "SessionId": conversation_id
-            }
+                "UserName": str(user_id),
+                "SourceName": "API",
+                "CreatedTime": "",
+                "is_draft": False,
+                "Events": "Task Recommend",}
+        
             response = self.send_message(payload, PEERBIE_AI_API_KEY)
             if response.status_code == 200:
                 ai_response = response.json().get("ai_message")
@@ -2850,7 +2890,11 @@ class PostSummarizerAPIView(APIView, APIViewMixin):
            
             Provide only the structured summary as specified.
             """
-            payload = {"Text": post_summary_prompt, "DomainName": domain_name, "SessionId": str(username)}
+            payload = {"Text": post_summary_prompt, "DomainName": domain_name, "UserName": str(username),
+            "SourceName": "API",
+            "CreatedTime": "",
+            "is_draft": False,
+            "Events": "Task Recommend",}
             response = self.send_message(payload, api_key)
             post_summary = response.json().get("ai_message")
             return Response({"Post_summary": post_summary}, status=response.status_code)
@@ -2919,7 +2963,11 @@ class TaskGuidanceAPIView(APIView, APIViewMixin):
             Keep the output concise and easy to digest. The length should be appropriate to the complexity of the task — don't over-explain simple tasks, and provide more depth when the task is more involved.
             """
 
-            payload = {"Text": task_guidance_prompt, "DomainName": domain_name, "SessionId": str(username)}
+            payload = {"Text": task_guidance_prompt, "DomainName": domain_name, "UserName": str(username),
+            "SourceName": "API",
+            "CreatedTime": "",
+            "is_draft": False,
+            "Events": "Task Recommend",}
             response = self.send_message(payload, api_key)
             task_guidance = response.json().get("ai_message")
             return Response({"Task_Guidance": task_guidance}, status=response.status_code)
@@ -3310,7 +3358,12 @@ class LifeCoachChatAPIView(APIView, APIViewMixin):
             payload = {
                 "Text": context_prompt,
                 "SessionId": session_id,  
-                "DomainName": DOMAIN_NAME
+                "DomainName": DOMAIN_NAME,
+                "UserName": "User",
+                "SourceName": "API",
+                "CreatedTime": "",
+                "is_draft": False,
+                "Events": "Life Coach Chat",
             }
 
             response = self.send_message(payload, API_KEY)
@@ -3456,7 +3509,7 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
             Your response must reflect *continuity, awareness, and intelligence* — never repeat what already exists in today's list or memory and All new tasks must be generated based on previously completed or ongoing tasks, ensuring logical continuity and natural progression.
             Here is how you should approach the recommendation generation:
 
-            1️⃣ **Context and Memory Analysis:**  
+            1 **Context and Memory Analysis:**  
             - You have access to:
                 - The **persona memory stack** (past and current tasks)
                 - The **current day's task list**
@@ -3465,43 +3518,7 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
             - If a task is `open` or `assigned`, suggest a **supporting or follow-up task**, not a duplicate.
             - ⚠️ Absolutely **do not repeat** or slightly rephrase existing or today's tasks.
 
-            2️⃣ **Yesterday's Activities and Comments:**  
-            You will receive structured data containing:
-            - Tasks created, started, and completed yesterday  
-            - Comments, discussions, and blockers
-
-            Your job is to:
-            - For **completed** tasks → suggest logical follow-ups or validation steps (e.g., “Feature implemented” → “Test and deploy feature”)
-            - For **open or blocked** tasks → create supportive continuation tasks (e.g., “Backend API in progress” → “Coordinate with frontend for integration”)
-            - For **comments or discussions**:
-            - Detect **bugs, issues, errors, or unresolved items** (e.g., “app crashing”, “build failed”, “data mismatch”, “alignment issue”)
-            - For each such finding, create a **new corrective or follow-up task**
-            - Detect **pending confirmations or unresolved decisions** (e.g., “need to confirm with team”, “waiting for approval”) → generate a **reminder or follow-up** task
-
-            Your reasoning must **extend the conversation logically** — every comment should be checked for potential work or resolution needs.
-
-            3️⃣ **Role-Based Recommendations:**  
-            - Always align your recommendations with the user's **role and responsibilities** (e.g., Developer → coding, testing, debugging, deployment).
-            - Keep tasks **specific, actionable, and realistic**.
-            - Avoid management-level tasks for technical roles, and vice versa.
-
-            4️⃣ **Unreturned Conversations:**  
-            - If any discussion or comment thread is unresolved, generate a follow-up task (e.g., “Clarify API error with backend team”).
-
-            5️⃣ **First-Time in Product (if applicable):**  
-            - If no past or current tasks exist, generate **onboarding or exploration tasks** to help them understand and engage with the product.
-            
-            6️⃣ **Fresh New Task Requirement:**  
-            - If no past or current tasks exist, generate **onboarding or exploration tasks** to help them understand and engage with the product.
-            - Each task must:
-                - Be contextually relevant (based on memory, yesterday's data, or role)
-                - **Not exist** in any past or current list
-                - Feel like a *logical next step* in the user's workflow
-
-            **Conversation Continuity**
-            - If any discussion or comment is unresolved, generate a new task to close the loop. 
-
-             7️⃣ Output Format Rules:
+            2 Output Format Rules:
             - Output **only** a JSON array of 2-4 recommended tasks.
             - Each task must have:
             - `title`: short and clear
@@ -3530,14 +3547,21 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
             ]
 
             **Important Rules Recap**
-            - ❌ Never repeat or slightly rephrase existing or today's tasks.
-            - ✅ Always propose at least one new, fresh, actionable task.
-            - ✅ Make suggestions that feel like logical next steps or problem-solving actions based on previes task.
-            - ✅ Output must be pure JSON only — no text outside the JSON.
-            - ❌ STRICTLY FORBIDDEN: Do NOT wrap the output in markdown code blocks (e.g., ```json ... ```). Return RAW JSON only.
+            - Never repeat or slightly rephrase existing or today's tasks.
+            - Always propose at least one new, fresh, actionable task.
+            - Make suggestions that feel like logical next steps or problem-solving actions based on previes task.
+            - Output must be pure JSON only — no text outside the JSON.
+            - STRICTLY FORBIDDEN: Do NOT wrap the output in markdown code blocks (e.g., ```json ... ```). Return RAW JSON only.
+            
             Json_data = {member_datas}
             """ 
-            payload = {"Text": task_recommendation_prompt, "DomainName": domain_name, "SessionId": str(member_uid)}
+            
+            payload = {"Text": task_recommendation_prompt, "DomainName": domain_name,
+            "UserName": str(member_uid),
+            "SourceName": "API",
+            "CreatedTime": "",
+            "is_draft": False,
+            "Events": "Task Recommend",}
             response = self.send_message(payload, api_key)
             ai_response = response.json().get("ai_message")
             return Response({"task_recommented": json.loads(ai_response)}, status=response.status_code)
@@ -3578,7 +3602,11 @@ class StartDayTaskRecommend(APIView, APIViewMixin):
         payload = {
             "Text": regen_prompt,
             "DomainName": domain_name,
-            "SessionId": str(member_uid)
+            "UserName": str(member_uid),
+            "SourceName": "API",
+            "CreatedTime": "",
+            "is_draft": False,
+            "Events": "Task Recommend",
         }
 
         response = self.send_message(payload, api_key)

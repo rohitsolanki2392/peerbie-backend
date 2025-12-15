@@ -19,6 +19,7 @@ from django.db.models.signals import post_save, post_delete, pre_save, pre_delet
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.search import SearchVector, SearchQuery
+from django.utils import timezone
 
 # from django.template.defaultfilters import default
 # from django_model_changes import ChangesMixin
@@ -372,7 +373,7 @@ class Issue(models.Model, CacheableMixin):
                 tz_info = Timezone.objects.filter(name=settings["time_zone"]).first()
                 one_off = datetime.now(tz_info.as_pytz_timezone)
             else:
-                one_off = datetime.now()
+                one_off = timezone.now()
             hour = minute = 0
             if "work_day_starts" in settings:
                 starts = settings["work_day_starts"]
@@ -1660,7 +1661,7 @@ class ToDo(models.Model, CacheableMixin):
                 tz_info = Timezone.objects.filter(name=self.network.timezone).first()
                 one_off = datetime.now(tz_info.as_pytz_timezone)
             else:
-                one_off = datetime.now()
+                one_off = timezone.now()
             hour = 1
             minute = 0
             # if "work_day_starts" in settings:
@@ -1676,6 +1677,7 @@ class ToDo(models.Model, CacheableMixin):
                 week_day = list(calendar.day_name).index(start_week.capitalize())
                 if self.one_off and self.one_off.date() <= one_off.date():
                     one_off = self.one_off + timedelta(days=7)
+                    one_off = one_off.astimezone(pytz.utc)
                     self.one_off = one_off
                 else:
                     one_off = self.next_weekday(one_off, week_day).replace(hour=int(hour), minute=0, second=0)
@@ -1683,6 +1685,7 @@ class ToDo(models.Model, CacheableMixin):
                 month_start = settings.get("month_start", "1")
                 if self.one_off and self.one_off.date() <= one_off.date():
                     one_off = self.one_off.replace(month=self.one_off.month + 1)
+                    one_off = one_off.astimezone(pytz.utc)
                     self.one_off = one_off
                 else:
                     one_off = one_off.replace(
@@ -1691,6 +1694,7 @@ class ToDo(models.Model, CacheableMixin):
             elif self.repeat_freequency == self.RepeatFreequency.YEARLY.value:
                 if self.one_off and self.one_off.date() <= one_off.date():
                     one_off = self.one_off.replace(year=self.one_off.year + 1)
+                    one_off = one_off.astimezone(pytz.utc)
                     self.one_off = one_off
                 else:
                     one_off = one_off.replace(day=int(1), hour=int(hour), minute=0, second=0) + relativedelta(

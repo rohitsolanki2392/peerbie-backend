@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from issues.models import ToDo
 from django.contrib.contenttypes.models import ContentType
 from generic.models import Reminder
+from django.utils import timezone
 
 import socket
 import sys
@@ -59,7 +60,7 @@ class Command(BaseCommand):
             ],
             already_repeated=False,
             repeat_time__isnull=False,
-            repeat_time__lt=datetime.now(),
+            repeat_time__lt=timezone.now(),
         ):
 
             member = Member.objects.filter(
@@ -96,9 +97,7 @@ class Command(BaseCommand):
                         content_uid=old_uid,
                     ):
                         sub_task.closed_date = None
-                        sub_task.created = (
-                            sub_task.open_date
-                        ) = sub_task.modified = datetime.now()
+                        sub_task.created = sub_task.open_date = sub_task.modified = timezone.now()
                         sub_task.status = ToDo.Status.OPEN.value
                         sub_task.repeat_time = None
                         sub_task.pk = None
@@ -108,10 +107,11 @@ class Command(BaseCommand):
                         reminder.pk = None
                         reminder.end = False
                         reminder.content = todo
+                        now = timezone.now()
                         reminder.reminder_at = reminder.reminder_at.replace(
-                            day=datetime.now().day,
-                            month=datetime.now().month,
-                            year=datetime.now().year,
+                            day=now.day,
+                            month=now.month,
+                            year=now.year,
                         )
                         reminder.save()
 

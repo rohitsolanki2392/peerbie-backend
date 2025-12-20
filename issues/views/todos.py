@@ -1254,7 +1254,11 @@ class ToDoForUserListView(ToDoListView):
     serializer_class = ToDoSerializer
 
     def get(self, request, username):
-        profile = get_object_or_404(Profile, uid=username)
+        try:
+            int(username)
+            profile = get_object_or_404(Profile, user_id=username)
+        except:
+            profile = get_object_or_404(Profile, uid=username)
         user = profile.user
         params = self.request.GET
         query = params.get("query", "")

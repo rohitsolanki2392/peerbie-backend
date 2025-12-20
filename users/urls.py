@@ -257,6 +257,7 @@ urlpatterns = [
         name="user-bookmarks-detail",
     ),
     path("<uuid:username>/todos/", ToDoForUserListView.as_view(), name="user-todos"),
+    path("<int:username>/todos/", ToDoForUserListView.as_view(), name="user-todos-1"),
     path(
         "<uuid:username>/multiple_comments/",
         GenericForUserMultipleListView.as_view(),

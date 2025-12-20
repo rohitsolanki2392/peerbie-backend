@@ -152,7 +152,6 @@ urlpatterns = [
     ),
     path("zoom-auth/", ZoomOauthView.as_view(), name="zoom_auth"),
     path("zoom-refresh/", ZoomTokenRefreshView.as_view(), name="zoom_refresh"),
-    path("zoom-event/", ZoomEventView.as_view(), name="zoom_event"),
     path("zoom-event", ZoomEventView.as_view(), name="zoom_event"),
     path("gd-notifications/", GoogleDirectoryEventView.as_view(), name="gd_event"),
     # Registration

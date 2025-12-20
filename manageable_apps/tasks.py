@@ -28,6 +28,8 @@ def read_file_from_url(value):
     Read and extract text from various file types (PDF, Excel, Word, Images)
     Returns extracted text content as string
     """
+    if len(value['preview_images']) == 0:
+        return ""
     url = value['preview_images'][0]['url']
     file_type = value['preview_images'][0]['type']
     
@@ -175,7 +177,9 @@ def call_ai_agent_api(table_item_uid, token):
         if item['type'] != 'attachment':
             item_data += f"{item['name']}\n: {item['value']}\n\n"
         else:
-            item_data += f"{item['name']}\n: {read_file_from_url(item['value'])}\n\n"
+            value = read_file_from_url(item['value'])
+            if value:
+                item_data += f"{item['name']}\n: {value}\n\n"
 
     sources = app.ai_sources.filter(state_uid=table_item.action['uid'])
     serializered_source_str = ''

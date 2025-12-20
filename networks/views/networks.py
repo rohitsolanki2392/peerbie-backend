@@ -4572,7 +4572,7 @@ class NetworkInvite(BaseView):
             "Hey, I am inviting you to %(network_name)s to collaborate. Here is the invitation link %(invite_url)s"
         ) % {
             "network_name": network.name,
-            "invite_url": network.share_url,
+            "invite_url": f"https://my.peerbie.com?share_url={network.share_url}&nid={network.uid}",
         }
 
         # image_name_index = index + 1 if index <= 3 else index + 2  # to skip 5

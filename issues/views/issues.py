@@ -5,9 +5,11 @@ import logging
 import math
 import coreapi
 import coreschema
+import pytz
 from rest_framework.schemas import ManualSchema
 
 from datetime import datetime, timedelta, date
+from django.utils import timezone
 from decimal import Decimal
 
 from dateutil.relativedelta import relativedelta
@@ -299,7 +301,7 @@ class IssueListView(IssueViewBase):
             if form.is_valid():
                 issue = form.save()
                 issue.user = self.user
-                issue.open_date = datetime.now()
+                issue.open_date = timezone.now()
                 issue.number_of_opens = 1
                 issue.network = network
 
@@ -659,24 +661,24 @@ class IssueDetailView(IssueViewBase):
             issue.save()
             if old_status != issue.status:
                 if issue.status == Issue.Status.POOL.value:
-                    issue.pool_date = datetime.now()
+                    issue.pool_date = timezone.now()
                 if issue.status == Issue.Status.RELEASED.value:
-                    issue.released_date = datetime.now()
+                    issue.released_date = timezone.now()
                 if issue.status == Issue.Status.IN_PROGRESS.value:
                     issue.assignee = self.user
-                    issue.in_progress_date = datetime.now()
+                    issue.in_progress_date = timezone.now()
                 if issue.status == Issue.Status.OPEN.value:
-                    issue.open_date = datetime.now()
+                    issue.open_date = timezone.now()
                     remove_reward.delay(issue.uid, "issue")
                     issue.number_of_opens += 1
 
                 if issue.status == Issue.Status.CLOSED.value:
-                    issue.closed_date = datetime.now()
+                    issue.closed_date = timezone.now()
                     diff = issue.closed_date - issue.open_date
                     issue.elapsed_time += diff.days
 
                 if issue.status == Issue.Status.FIXED.value:
-                    issue.fix_date = datetime.now()
+                    issue.fix_date = timezone.now()
                     diff = relativedelta(issue.fix_date, issue.in_progress_date)
                     hours, minutes = diff.hours, diff.minutes
                     working_days = len(
@@ -845,6 +847,14 @@ class IssueForUserListView(BaseView):
 
     def filter_results(self, queryset):
 
+        user_today = date.today()
+        if self.user.is_authenticated and hasattr(self.user, "profile") and self.user.profile.timezone:
+            try:
+                user_tz = pytz.timezone(self.user.profile.timezone)
+                user_today = timezone.now().astimezone(user_tz).date()
+            except pytz.UnknownTimeZoneError:
+                pass
+
         params = self.request.GET
         filter_name = params.get("type", None)
         if filter_name:
@@ -861,11 +871,11 @@ class IssueForUserListView(BaseView):
         if "today" in params:
             queryset = queryset.filter(
                 status=Issue.Status.CLOSED.value,
-                closed_date__date=datetime.now().date(),
+                closed_date__date=user_today,
             )
         if "past" in params:
             queryset = queryset.filter(
-                closed_date__date__lt=datetime.now().date(),
+                closed_date__date__lt=user_today,
                 status=Issue.Status.OPEN.value,
             )
         if "open" in params:
@@ -873,12 +883,12 @@ class IssueForUserListView(BaseView):
         if "closed" in params:
             closed = params.get("closed")
             if closed == "Today":
-                queryset = queryset.filter(closed_date__date=datetime.now().date())
+                queryset = queryset.filter(closed_date__date=user_today)
             elif closed == "Yesterday":
-                filter_date = datetime.now() - timedelta(days=1)
-                queryset = queryset.filter(closed_date__date=filter_date.date())
+                filter_date = user_today - timedelta(days=1)
+                queryset = queryset.filter(closed_date__date=filter_date)
             elif closed == "Last Week":
-                today = date.today()
+                today = user_today
                 weekday = today.weekday()
                 start_delta = timedelta(days=weekday, weeks=1)
                 start_of_week = today - start_delta
@@ -887,7 +897,7 @@ class IssueForUserListView(BaseView):
                     closed_date__date__range=[start_of_week, end_of_week]
                 )
             elif closed == "Last Month":
-                today = date.today()
+                today = user_today
                 end_of_month = today - timedelta(days=today.day)
                 start_of_month = end_of_month.replace(day=1)
                 queryset = queryset.filter(

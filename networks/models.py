@@ -664,8 +664,8 @@ class Network(GeoObject, CacheableMixin):
         plan.renewal_freequency = SubscriptionTemplate.RenewalFreequencies.LIFETIME.value
         plan.subscription_template = subscription_template
         plan.number_of_seats = 20
-        plan.start_date = datetime.now()
-        plan.renewable_date = datetime.now() + timedelta(days=4380)  # 12 years.
+        plan.start_date = timezone.now()
+        plan.renewable_date = timezone.now() + timedelta(days=4380)  # 12 years.
         plan.user = self.admin
         plan.source = plan.OTHER
         plan.save()
@@ -745,8 +745,8 @@ class Network(GeoObject, CacheableMixin):
                 plan.renewal_freequency = SubscriptionTemplate.RenewalFreequencies.LIFETIME.value
                 plan.subscription_template = subscription_template
                 plan.number_of_seats = 20
-                plan.start_date = datetime.now()
-                plan.renewable_date = datetime.now() + timedelta(days=4380)  # 12 years.
+                plan.start_date = timezone.now()
+                plan.renewable_date = timezone.now() + timedelta(days=4380)  # 12 years.
                 plan.user = self.admin
                 plan.source = plan.OTHER
                 plan.save()
@@ -919,9 +919,9 @@ class Network(GeoObject, CacheableMixin):
             )
         elif filter_by == "Daily":
             if rank_type == "previous":
-                day = (datetime.today() - timedelta(days=1)).date()
+                day = (today - timedelta(days=1))
             else:
-                day = datetime.today().date()
+                day = today
             sorted_members = list(
                 DailyPoints.objects.filter(date=day, network=self, member_id__in=members)
                 .order_by("-daily_points")
@@ -929,9 +929,9 @@ class Network(GeoObject, CacheableMixin):
             )
         elif filter_by == "Yesterday":
             if rank_type == "previous":
-                day = (datetime.today() - timedelta(days=2)).date()
+                day = (today - timedelta(days=2))
             else:
-                day = (datetime.today() - timedelta(days=1)).date()
+                day = (today - timedelta(days=1))
             sorted_members = list(
                 DailyPoints.objects.filter(date=day, network=self, member_id__in=members)
                 .order_by("-daily_points")
@@ -939,7 +939,7 @@ class Network(GeoObject, CacheableMixin):
             )
         elif filter_by == "Weekly":
             if rank_type == "previous":
-                last_week_day = (datetime.today() - timedelta(days=7)).date()
+                last_week_day = (today - timedelta(days=7))
                 week_date = WeeklyPoints.get_week_starting_day(today=last_week_day)
             else:
                 week_date = WeeklyPoints.get_week_starting_day()
@@ -950,7 +950,7 @@ class Network(GeoObject, CacheableMixin):
             )
         elif filter_by == "Monthly":
             if rank_type == "previous":
-                last_month = date(day=1, month=datetime.today().month, year=datetime.today().year) - timedelta(days=1)
+                last_month = date(day=1, month=today.month, year=today.year) - timedelta(days=1)
                 month_date = MonthlyPoints.get_month_starting_day(today=last_month)
             else:
                 month_date = MonthlyPoints.get_month_starting_day()
@@ -961,7 +961,7 @@ class Network(GeoObject, CacheableMixin):
             )
         elif filter_by == "Yearly":
             if year is None:
-                year = datetime.now().year
+                year = today.year
             if rank_type == "previous":
                 year = int(year) - 1
             sorted_members = list(
@@ -2351,8 +2351,9 @@ class UserActivityLog(models.Model):
     @property
     def total_tasks(self):
         count = 0
+        today = timezone.now().date() # This is a property on a model, can't get user timezone easily. Using server's today.
         for log in UserActivityLog.objects.filter(
-            network=self.network, user=self.user, start_time__date=datetime.now().date()
+            network=self.network, user=self.user, start_time__date=today
         ):
             count += len(log.tasks_uids) if log.tasks_uids else 0
         if self.end_day_activity_log and self.end_day_activity_log.tasks_uids:
@@ -2604,7 +2605,7 @@ def assign_welcome_tasks_new_member(sender, instance, created, raw, **kwargs):
         #     create_assign_member_tasks.delay(instance.uid)
         #     print(f'creating user tasks for {instance.network.name} {instance.user.username}')
 
-    # if instance.joined > datetime.now() - timedelta(days=5):
+    # if instance.joined > timezone.now() - timedelta(days=5):
     #     if instance.todolist_id:
 
     # else:

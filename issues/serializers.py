@@ -1,5 +1,7 @@
 from rest_framework import serializers
 from datetime import date
+import pytz
+from django.utils import timezone
 from django.db.models import Sum
 
 from issues.models import Issue, ToDo
@@ -304,11 +306,19 @@ class ToDoSerializer(BaseModelSerializer):
     def get_closed_subtasks(self, obj):
         if not self.user:
             return []
-        today = date.today()
+        
+        user_today = date.today()
+        if self.user.is_authenticated and hasattr(self.user, "profile") and self.user.profile.timezone:
+            try:
+                user_tz = pytz.timezone(self.user.profile.timezone)
+                user_today = timezone.now().astimezone(user_tz).date()
+            except pytz.UnknownTimeZoneError:
+                pass
+
         return list(
             ToDo.sub_tasks.filter(
                 parent_id=obj.uid,
-                closed_date__date=today,
+                closed_date__date=user_today,
                 folder=obj.folder,
                 status=ToDo.Status.CLOSED.value,
             )

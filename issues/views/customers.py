@@ -4,12 +4,14 @@ import coreapi
 import coreschema
 from rest_framework.schemas import ManualSchema
 from functools import reduce
+import pytz
 from decimal import Decimal
 from django.http import JsonResponse
 from rest_framework.permissions import AllowAny
 
 from datetime import datetime, timedelta, date
 import dateutil.parser as dparser
+from django.utils import timezone
 
 from dateutil.relativedelta import relativedelta
 from dateutil.rrule import DAILY, rrule, MO, TU, WE, TH, FR
@@ -182,6 +184,15 @@ class CustomerListView(BaseView):
         params = self.request.GET
         sorting = False
         filter_conditions = []
+
+        user_today = date.today()
+        if self.user.is_authenticated and hasattr(self.user, "profile") and self.user.profile.timezone:
+            try:
+                user_tz = pytz.timezone(self.user.profile.timezone)
+                user_today = timezone.now().astimezone(user_tz).date()
+            except pytz.UnknownTimeZoneError:
+                pass
+
         # Fulltext filter
         if params.get("query", ""):
             query = params.get("query", "")
@@ -267,14 +278,14 @@ class CustomerListView(BaseView):
         if "closed" in params:
             closed = params.get("closed")
             if closed == "Today":
-                filter_conditions.append(Q(closed_date__date=datetime.now().date()))
+                filter_conditions.append(Q(closed_date__date=user_today))
                 # queryset = queryset.filter(closed_date__date=datetime.now().date())
             elif closed == "Yesterday":
-                filter_date = datetime.now() - timedelta(days=1)
-                filter_conditions.append(Q(closed_date__date=filter_date.date()))
+                filter_date = user_today - timedelta(days=1)
+                filter_conditions.append(Q(closed_date__date=filter_date))
                 # queryset = queryset.filter(closed_date__date=filter_date.date())
             elif closed == "Last Week":
-                today = date.today()
+                today = user_today
                 weekday = today.weekday()
                 start_delta = timedelta(days=weekday, weeks=1)
                 start_of_week = today - start_delta
@@ -285,7 +296,7 @@ class CustomerListView(BaseView):
                 # queryset = queryset.filter(
                 #     closed_date__date__range=[start_of_week, end_of_week])
             elif closed == "Last Month":
-                today = date.today()
+                today = user_today
                 end_of_month = today - timedelta(days=today.day)
                 start_of_month = end_of_month.replace(day=1)
                 filter_conditions.append(
@@ -407,7 +418,7 @@ class CustomerListView(BaseView):
             if form.is_valid():
                 customer = form.save()
                 customer.user = self.user
-                customer.open_date = datetime.now()
+                customer.open_date = timezone.now()
                 customer.network = network
                 if not data.get("status", None):
                     customer.status = Customer.Status.OPEN.value
@@ -713,19 +724,19 @@ class CustomerDetailView(CustomerListView):
             if old_status != customer.status:
                 if customer.status == Customer.Status.IN_PROGRESS.value:
                     customer.assignee = self.user
-                    customer.in_progress_date = datetime.now()
+                    customer.in_progress_date = timezone.now()
                 if customer.status == Customer.Status.OPEN.value:
-                    customer.open_date = datetime.now()
+                    customer.open_date = timezone.now()
                     # remove_reward.delay(customer.uid, 'customer')
                     # customer.number_of_opens += 1
 
                 if customer.status == Customer.Status.CLOSED.value:
-                    customer.closed_date = datetime.now()
+                    customer.closed_date = timezone.now()
                     diff = customer.closed_date - customer.open_date
                     customer.elapsed_time += diff.days
 
                 if customer.status == Customer.Status.FIXED.value:
-                    customer.fix_date = datetime.now()
+                    customer.fix_date = timezone.now()
                     diff = relativedelta(customer.fix_date, customer.in_progress_date)
                     hours, minutes = diff.hours, diff.minutes
                     working_days = len(
@@ -959,8 +970,16 @@ class CustomersGroupedByStatusListView(CustomerListView):
                 )
             return JsonResponse({"data": resp}, status=200)
         elif status == "closed_time_frame":
-            filter_date = datetime.now() - timedelta(days=1)
-            today = date.today()
+            user_today = date.today()
+            if self.user.is_authenticated and hasattr(self.user, "profile") and self.user.profile.timezone:
+                try:
+                    user_tz = pytz.timezone(self.user.profile.timezone)
+                    user_today = timezone.now().astimezone(user_tz).date()
+                except pytz.UnknownTimeZoneError:
+                    pass
+
+            filter_date = user_today - timedelta(days=1)
+            today = user_today
             weekday = today.weekday()
             start_delta = timedelta(days=weekday, weeks=1)
             start_of_week = today - start_delta
@@ -971,7 +990,7 @@ class CustomersGroupedByStatusListView(CustomerListView):
                 {
                     "range": "Today",
                     "customerCount": base_queryset.filter(
-                        closed_date__date=datetime.now().date()
+                        closed_date__date=user_today
                     ).count(),
                 }
             )
@@ -979,7 +998,7 @@ class CustomersGroupedByStatusListView(CustomerListView):
                 {
                     "range": "Yesterday",
                     "customerCount": base_queryset.filter(
-                        closed_date__date=filter_date.date()
+                        closed_date__date=filter_date
                     ).count(),
                 }
             )

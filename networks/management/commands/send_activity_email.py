@@ -67,13 +67,13 @@ class Command(BaseCommand):
         #  7) a) has a network  b) Has NOT created a single To-DO at all
         logger = logging.getLogger("main")
         actions = "Promo Emails Sending Started {0}".format(
-            datetime.now().strftime("%d %B %Y, %H:%M:%S %p")
+            timezone.now().strftime("%d %B %Y, %H:%M:%S %p")
         )
         print("Promo Emails Sending Started")
         logger.debug("Promo Emails Sending Started")
-        two_days = datetime.now() - timedelta(days=2)
+        two_days = timezone.now() - timedelta(days=2)
 
-        four_days = datetime.now() - timedelta(days=4)
+        four_days = timezone.now() - timedelta(days=4)
         all_users = (
             User.objects.filter(email__gt="", is_active=True)
             .exclude(profile__isnull=True)
@@ -186,15 +186,15 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         """Handle that runs management command."""
         logger = logging.getLogger("main")
-        start_time = datetime.now()
+        start_time = timezone.now()
         print(f"Promo Emails Sending Started on {start_time}")
         self.send_onboard_emails()
         actions = "Promo Emails Sending Started {0}".format(
-            datetime.now().strftime("%d %B %Y, %H:%M:%S %p")
+            timezone.now().strftime("%d %B %Y, %H:%M:%S %p")
         )
         print("Promo Emails Sending Started")
         logger.debug("Promo Emails Sending Started")
-        last_week = datetime.now() - timedelta(days=10)
+        last_week = timezone.now() - timedelta(days=10)
         email_sent_users_list = []
         all_users = (
             User.objects.filter(email__gt="", is_active=True)
@@ -278,7 +278,7 @@ class Command(BaseCommand):
             user.profile.send_promotion_email(2)
 
         # 4) a) has a network b) have not been ACTIVE last 3 days
-        day_filter = datetime.now() - timedelta(days=3)
+        day_filter = timezone.now() - timedelta(days=3)
         inactive_users = all_users.annotate(
             member_count=Count("network_member")
         ).filter(member_count__gte=1, last_login__lte=day_filter)
@@ -363,12 +363,12 @@ class Command(BaseCommand):
             user.profile.send_promotion_email(5)
 
         print("Promo Emails Sending Complete")
-        end_time = datetime.now()
+        end_time = timezone.now()
         print(f"Promo Emails Sending Completed on {end_time}")
         actions += "\nPromo Emails Sending Complete"
         logger.debug("Promo Emails Sending Complete")
         send_mail(
-            "Promo emails report {0}".format(datetime.now().strftime("%d %B %Y")),
+            "Promo emails report {0}".format(timezone.now().strftime("%d %B %Y")),
             actions,
             settings.DEFAULT_FROM_EMAIL,
             ["sudheerkdty@gmail.com"],

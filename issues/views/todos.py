@@ -1,6 +1,7 @@
 import logging
 import ast
 import requests
+import pytz
 
 # import operator
 # import math
@@ -13,6 +14,7 @@ from itertools import chain
 from datetime import datetime, timedelta, date
 import dateutil.parser as dparser
 from django.db.models.functions.datetime import TruncDay
+from django.utils import timezone
 from django.db.models import DateField, F, Value, Q
 from dateutil.relativedelta import relativedelta
 from django.db.models.aggregates import Count
@@ -242,6 +244,15 @@ class ToDoListView(BaseView):
         sorting = False
         filter_conditions = []
         assigned_conditions = []
+
+        user_today = date.today()
+        if self.user.is_authenticated and hasattr(self.user, "profile") and self.user.profile.timezone:
+            try:
+                user_tz = pytz.timezone(self.user.profile.timezone)
+                user_today = timezone.now().astimezone(user_tz).date()
+            except pytz.UnknownTimeZoneError:
+                pass  # Keep server's today
+
         if params.get("type", None):
             filter_name = params.get("type", None)
             filter_conditions.append(Q(type=ToDo.Types.from_slug(filter_name)))
@@ -274,14 +285,14 @@ class ToDoListView(BaseView):
             filter_conditions.append(
                 Q(
                     status=ToDo.Status.CLOSED.value,
-                    closed_date__date=datetime.now().date(),
+                    closed_date__date=user_today,
                 )
             )
         if "past" in params:
-            today = date.today()
+            today = user_today
             filter_conditions.append(Q(status=ToDo.Status.OPEN.value) & Q(to_time__date__lt=today))
         if "upcoming" in params:
-            today = date.today()
+            today = user_today
             filter_conditions.append(Q(status=ToDo.Status.OPEN.value) & Q(to_time__date__gt=today))
 
         if "open" in params:
@@ -332,7 +343,7 @@ class ToDoListView(BaseView):
             return queryset
 
         if "this_week" in params:
-            today = date.today()
+            today = user_today
             start_date = today - timedelta(today.isoweekday())
             end_date = start_date + timedelta(days=7)
             if assigned_conditions:
@@ -348,7 +359,7 @@ class ToDoListView(BaseView):
             return queryset
 
         if "next_week" in params:
-            today = date.today()
+            today = user_today
             start_date = today + timedelta(7 - today.isoweekday())
             end_date = start_date + timedelta(days=7)
             if assigned_conditions:
@@ -363,7 +374,7 @@ class ToDoListView(BaseView):
             queryset = queryset.distinct().order_by("start_time")
 
         if "this_month" in params:
-            today = date.today()
+            today = user_today
             start_date = today.replace(day=1)
             end_date = today + relativedelta(day=1, months=+1, days=-1)
             if assigned_conditions:
@@ -377,7 +388,7 @@ class ToDoListView(BaseView):
             )
             queryset = queryset.distinct().order_by("start_time")
         if "this_year" in params:
-            today = date.today()
+            today = user_today
             start_date = today.replace(day=1, month=1)
             end_date = start_date + relativedelta(years=1, days=-1)
             if assigned_conditions:
@@ -397,14 +408,14 @@ class ToDoListView(BaseView):
             closed = params.get("closed")
             filter_conditions.append(Q(status=ToDo.Status.CLOSED.value))
             if closed == "Today":
-                filter_conditions.append(Q(closed_date__date=datetime.now().date()))
+                filter_conditions.append(Q(closed_date__date=user_today))
                 # queryset = queryset.filter(closed_date__date=datetime.now().date())
             elif closed == "Yesterday":
-                filter_date = datetime.now() - timedelta(days=1)
-                filter_conditions.append(Q(closed_date__date=filter_date.date()))
+                filter_date = user_today - timedelta(days=1)
+                filter_conditions.append(Q(closed_date__date=filter_date))
                 # queryset = queryset.filter(closed_date__date=filter_date.date())
             elif closed == "Last Week":
-                today = date.today()
+                today = user_today
                 weekday = today.weekday()
                 start_delta = timedelta(days=weekday, weeks=1)
                 start_of_week = today - start_delta
@@ -413,7 +424,7 @@ class ToDoListView(BaseView):
                 # queryset = queryset.filter(
                 #     closed_date__date__range=[start_of_week, end_of_week])
             elif closed == "Last Month":
-                today = date.today()
+                today = user_today
                 end_of_month = today - timedelta(days=today.day)
                 start_of_month = end_of_month.replace(day=1)
                 filter_conditions.append(Q(closed_date__date__range=[start_of_month, end_of_month]))
@@ -1602,6 +1613,13 @@ class CountForDatesMixin(BaseView):
     def get_dates(self, request):
         """Get start date and end date from request."""
         today = date.today()
+        if self.user.is_authenticated and hasattr(self.user, "profile") and self.user.profile.timezone:
+            try:
+                user_tz = pytz.timezone(self.user.profile.timezone)
+                today = timezone.now().astimezone(user_tz).date()
+            except pytz.UnknownTimeZoneError:
+                pass
+
         end_of_month = today + relativedelta(day=1, months=+1, days=-1)
         start_of_month = today + relativedelta(day=1)
 
@@ -2027,6 +2045,14 @@ class ToDoDuplicateView(BaseView):
 
 class ToDoCountsForStartDay(BaseView):
     def get(self, request, network_uid):
+        user_today = date.today()
+        if self.user.is_authenticated and hasattr(self.user, "profile") and self.user.profile.timezone:
+            try:
+                user_tz = pytz.timezone(self.user.profile.timezone)
+                user_today = timezone.now().astimezone(user_tz).date()
+            except pytz.UnknownTimeZoneError:
+                pass  # Keep server's today
+
         all_todos = (
             ToDo.objects.filter(
                 created__gte=datetime.now() - timedelta(days=90),
@@ -2042,9 +2068,9 @@ class ToDoCountsForStartDay(BaseView):
                 ToDo.Status.PAUSED.value,
             ]
         )
-        current_tasks = queryset.filter(from_time__date__lte=date.today(), to_time__date__gte=date.today()).count()
-        past_tasks = queryset.filter(to_time__date__lt=date.today()).count()
-        future_tasks = queryset.filter(from_time__date__gt=date.today()).count()
+        current_tasks = queryset.filter(from_time__date__lte=user_today, to_time__date__gte=user_today).count()
+        past_tasks = queryset.filter(to_time__date__lt=user_today).count()
+        future_tasks = queryset.filter(from_time__date__gt=user_today).count()
         todolists = {}
         for task in queryset.select_related("folder").only("folder__name"):
             if task.folder_id:
@@ -2062,7 +2088,7 @@ class ToDoCountsForStartDay(BaseView):
                 "today": current_tasks,
                 "future": future_tasks,
                 "todolists": todolists,
-                "closed": all_todos.filter(status=ToDo.Status.CLOSED.value, closed_date__date=date.today()).count(),
+                "closed": all_todos.filter(status=ToDo.Status.CLOSED.value, closed_date__date=user_today).count(),
             }
         )
 

@@ -2,10 +2,12 @@ import ast
 from functools import reduce
 import coreapi
 import coreschema
+import pytz
 from rest_framework.schemas import ManualSchema
 
 from datetime import datetime, timedelta, date
 import dateutil.parser as dparser
+from django.utils import timezone
 from dateutil.relativedelta import relativedelta
 
 from django.template.defaultfilters import slugify
@@ -305,6 +307,14 @@ class ProductIssueListView(BaseView):
 
     def filter_results(self, queryset):
 
+        user_today = date.today()
+        if self.user.is_authenticated and hasattr(self.user, "profile") and self.user.profile.timezone:
+            try:
+                user_tz = pytz.timezone(self.user.profile.timezone)
+                user_today = timezone.now().astimezone(user_tz).date()
+            except pytz.UnknownTimeZoneError:
+                pass
+
         params = self.request.GET
         sorting = False
 
@@ -346,13 +356,13 @@ class ProductIssueListView(BaseView):
             filter_conditions.append(
                 Q(
                     status=Issue.Status.CLOSED.value,
-                    closed_date__date=datetime.now().date(),
+                    closed_date__date=user_today,
                 )
             )
 
             # queryset = queryset.filter(status=ToDo.Status.CLOSED.value, closed_date__date=datetime.now().date())
         if "past" in params:
-            today = date.today()
+            today = user_today
             weekday = today.weekday()
             start_delta = timedelta(days=weekday, weeks=1)
             start_of_week = today - start_delta
@@ -362,8 +372,7 @@ class ProductIssueListView(BaseView):
             filter_conditions.append(
                 Q(status=Issue.Status.OPEN.value)
                 & Q(
-                    repeat_cycle=Issue.RepeatCycles.DAILY.value,
-                    created__date__lt=datetime.now().date(),
+                    repeat_cycle=Issue.RepeatCycles.DAILY.value, created__date__lt=user_today
                 )
                 | Q(
                     repeat_cycle=Issue.RepeatCycles.WEEKLY.value,
@@ -391,16 +400,16 @@ class ProductIssueListView(BaseView):
         if "closed" in params:
             closed = params.get("closed")
             if closed == "Today":
-                filter_conditions.append(Q(closed_date__date=datetime.now().date()))
+                filter_conditions.append(Q(closed_date__date=user_today))
 
                 # queryset = queryset.filter(closed_date__date=datetime.now().date())
             elif closed == "Yesterday":
-                filter_date = datetime.now() - timedelta(days=1)
-                filter_conditions.append(Q(closed_date__date=filter_date.date()))
+                filter_date = user_today - timedelta(days=1)
+                filter_conditions.append(Q(closed_date__date=filter_date))
 
                 # queryset = queryset.filter(closed_date__date=filter_date.date())
             elif closed == "Last Week":
-                today = date.today()
+                today = user_today
                 weekday = today.weekday()
                 start_delta = timedelta(days=weekday, weeks=1)
                 start_of_week = today - start_delta
@@ -413,7 +422,7 @@ class ProductIssueListView(BaseView):
                 # queryset = queryset.filter(
                 #     closed_date__date__range=[start_of_week, end_of_week])
             elif closed == "Last Month":
-                today = date.today()
+                today = user_today
                 end_of_month = today - timedelta(days=today.day)
                 start_of_month = end_of_month.replace(day=1)
                 filter_conditions.append(
@@ -603,6 +612,14 @@ class ProductIssueWithStatusListView(BaseView):
 
     def filter_results(self, queryset):
 
+        user_today = date.today()
+        if self.user.is_authenticated and hasattr(self.user, "profile") and self.user.profile.timezone:
+            try:
+                user_tz = pytz.timezone(self.user.profile.timezone)
+                user_today = timezone.now().astimezone(user_tz).date()
+            except pytz.UnknownTimeZoneError:
+                pass
+
         params = self.request.GET
         sorting = False
 
@@ -644,13 +661,13 @@ class ProductIssueWithStatusListView(BaseView):
             filter_conditions.append(
                 Q(
                     status=Issue.Status.CLOSED.value,
-                    closed_date__date=datetime.now().date(),
+                    closed_date__date=user_today,
                 )
             )
 
             # queryset = queryset.filter(status=ToDo.Status.CLOSED.value, closed_date__date=datetime.now().date())
         if "past" in params:
-            today = date.today()
+            today = user_today
             weekday = today.weekday()
             start_delta = timedelta(days=weekday, weeks=1)
             start_of_week = today - start_delta
@@ -660,8 +677,7 @@ class ProductIssueWithStatusListView(BaseView):
             filter_conditions.append(
                 Q(status=Issue.Status.OPEN.value)
                 & Q(
-                    repeat_cycle=Issue.RepeatCycles.DAILY.value,
-                    created__date__lt=datetime.now().date(),
+                    repeat_cycle=Issue.RepeatCycles.DAILY.value, created__date__lt=user_today
                 )
                 | Q(
                     repeat_cycle=Issue.RepeatCycles.WEEKLY.value,
@@ -689,16 +705,16 @@ class ProductIssueWithStatusListView(BaseView):
         if "closed" in params:
             closed = params.get("closed")
             if closed == "Today":
-                filter_conditions.append(Q(closed_date__date=datetime.now().date()))
+                filter_conditions.append(Q(closed_date__date=user_today))
 
                 # queryset = queryset.filter(closed_date__date=datetime.now().date())
             elif closed == "Yesterday":
-                filter_date = datetime.now() - timedelta(days=1)
-                filter_conditions.append(Q(closed_date__date=filter_date.date()))
+                filter_date = user_today - timedelta(days=1)
+                filter_conditions.append(Q(closed_date__date=filter_date))
 
                 # queryset = queryset.filter(closed_date__date=filter_date.date())
             elif closed == "Last Week":
-                today = date.today()
+                today = user_today
                 weekday = today.weekday()
                 start_delta = timedelta(days=weekday, weeks=1)
                 start_of_week = today - start_delta
@@ -711,7 +727,7 @@ class ProductIssueWithStatusListView(BaseView):
                 # queryset = queryset.filter(
                 #     closed_date__date__range=[start_of_week, end_of_week])
             elif closed == "Last Month":
-                today = date.today()
+                today = user_today
                 end_of_month = today - timedelta(days=today.day)
                 start_of_month = end_of_month.replace(day=1)
                 filter_conditions.append(

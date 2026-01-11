@@ -1990,6 +1990,8 @@ class NetworkMemberSummaryView(BaseView):
             "upcoming_tasks": tasks["upcoming"],
             "todays_meetings": todays_meetings,
             "mentions": mentions_list,
+            "user_name": self.user.get_full_name() or self.user.username,
+            "role": member.formatted_role
         }
 
         print(summary)

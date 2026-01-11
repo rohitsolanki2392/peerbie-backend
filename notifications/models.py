@@ -1466,6 +1466,8 @@ def create_notifications(sender, instance, created, raw, **kwargs):
     from devices.tasks import send_notifications, send_reminders
     import pika
     from django.conf import settings
+    from utils.brain_helper import publish_notification
+    from notifications.serializers import InAppNotificationSerializer
 
     if created:
         if instance.inappnotification_type.phone_notifications:
@@ -1492,6 +1494,27 @@ def create_notifications(sender, instance, created, raw, **kwargs):
         channel.basic_publish(exchange="", routing_key="socketio-queue", body=body)
 
         connection.close()
+        if instance.inappnotification_type.slug in ["new-reminder", "comment-mention", "todo-assigned", "comment-reply"]:
+            # Push notifications to peerbie brain channel
+            users = []
+            if instance.inappnotification_type.slug in ["todo-assigned"]:
+                users.append(instance.content.assignee)
+            elif instance.inappnotification_type.slug in ["new-reminder",  "comment-reply"]:
+                users.append(instance.content.user)
+            elif instance.inappnotification_type.slug in ["comment-mention"]:
+                for user in instance.content.mentioned_users.all():
+                    users.append(user)
+            elif instance.inappnotification_type.slug in ["comment-reply"]:
+                if instance.content.parent:
+                    user = instance.content.parent.user
+                else:
+                    user = instance.content.get_parent().user
+                users.append(user)
+            if users:
+                for user in users:
+                    data = json.dumps(InAppNotificationSerializer(instance).data)
+                    publish_notification(user.id, data)
+
 
 
 post_save.connect(

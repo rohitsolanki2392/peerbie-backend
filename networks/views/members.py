@@ -7,6 +7,7 @@ from random import randint
 from datetime import datetime, timedelta, date
 from validate_email import validate_email
 import dateutil.parser as dparser
+from functools import reduce
 
 from django.utils import translation
 from django.db.models.functions import Coalesce
@@ -32,10 +33,10 @@ from geo.models import City
 from notifications.models import InAppNotifications, InAppNotificationType
 from posts.models import Post, PostAttachment
 from network_settings.models import NetworkRole, Role, MemberRole, SubscriptionTemplate
-from generic.models import Invite, Flag
+from generic.models import Invite, Flag, Comment
 from relationships.models import RelationshipStatus, Relationship
 from folders.models import Folder
-from issues.models import Customer, Issue, ToDo
+from issues.models import Customer, Issue, ToDo, Project
 from users.serializers import ActivityLogSerializer, AgentProfileSerializer
 from users.models import ActivityLog, Profile
 
@@ -1815,3 +1816,184 @@ class AIAgentsMemberListView(BaseView):
         if workflow_agent:
             queryset = queryset.filter(ai_agent_config__workflow_agent=True)
         return self.paginate(queryset)
+
+
+class NetworkMemberSummaryView(BaseView):
+    """
+    API to get the summary of members in a network.
+    """
+
+    def get(self, request, network_uid):
+        """Get the summary of members in the network."""
+        network = get_object_or_404(Network, uid=network_uid)
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+        member = Member.objects.filter(network=network, user=self.user).first()
+        if not member:
+            raise ErrorPermissions()
+        
+        #
+
+        
+        # 1. Tasks assigned to the member in each project
+        # We look for ToDo items assigned to the user, in the current network.
+        # We filter for active statuses (OPEN, IN_PROGRESS).
+        # We group them by project.
+
+        assigned_conditions = [Q(assignee=self.user)]
+        assigned_conditions.append(Q(assignee=None, user=self.user))
+        assigned_conditions = reduce(lambda a, b: a | b, assigned_conditions)
+        
+        tasks_qs = ToDo.objects.filter(
+            network=network,
+            status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value]
+        ).filter(assigned_conditions).select_related('project')
+        created_date = datetime.now().date()
+        today_tasks_qs = tasks_qs.filter(
+            Q(from_time__date__lte=created_date, to_time__date__gte=created_date)
+            | Q(in_progress_date__date=created_date)
+        )
+
+        today = date.today()
+        upcoming_tasks_qs = tasks_qs.filter(
+            Q(status=ToDo.Status.OPEN.value) & Q(to_time__date__gt=today)
+        )
+        
+        active_tasks_by_project = {}
+        no_project_key = "no_project"
+        tasks = {"today": [], "upcoming": []}
+        for task in today_tasks_qs:
+            if task.project:
+                proj_id = str(task.project.uid)
+                proj_name = task.project.name
+            else:
+                proj_id = no_project_key
+                proj_name = _("No Project")
+            
+            if proj_id not in active_tasks_by_project:
+                active_tasks_by_project[proj_id] = {
+                    "project_uid": proj_id if proj_id != no_project_key else None,
+                    "project_name": proj_name,
+                    "tasks": []
+                }
+            
+            active_tasks_by_project[proj_id]["tasks"].append({
+                "uid": str(task.uid),
+                "title": task.title,
+                "status": task.status_label,
+                "priority": task.priority_label,
+                "created": task.created
+            })
+
+        tasks["today"] = list(active_tasks_by_project.values())
+        active_tasks_by_project = {}
+        for task in upcoming_tasks_qs:
+            if task.project:
+                proj_id = str(task.project.uid)
+                proj_name = task.project.name
+            else:
+                proj_id = no_project_key
+                proj_name = _("No Project")
+            
+            if proj_id not in active_tasks_by_project:
+                active_tasks_by_project[proj_id] = {
+                    "project_uid": proj_id if proj_id != no_project_key else None,
+                    "project_name": proj_name,
+                    "tasks": []
+                }
+            
+            active_tasks_by_project[proj_id]["tasks"].append({
+                "uid": str(task.uid),
+                "title": task.title,
+                "status": task.status_label,
+                "priority": task.priority_label,
+                "created": task.created
+            })
+        tasks["upcoming"] = list(active_tasks_by_project.values())
+
+        # 2. Meetings of the member (Today)
+        # Post type MEETING. User is author or in mentioned_users (attendees).
+        # Filter for today.
+        
+        today_min = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        today_max = today_min + timedelta(days=1)
+        
+        meetings_qs = Post.objects.filter(
+            network=network,
+            type=Post.Types.MEETING.value,
+            starts__range=(today_min, today_max)
+        ).filter(
+            Q(author=self.user) | Q(mentioned_users=self.user)
+        ).distinct().order_by('starts')
+
+        todays_meetings = []
+        for meeting in meetings_qs:
+            todays_meetings.append({
+                "uid": str(meeting.uid),
+                "title": meeting.title,
+                "starts": meeting.starts,
+                "ends": meeting.ends,
+                "duration": meeting.duration,
+                "meeting_status": Post.MeetingStatus.to_slug(meeting.meeting_status) if meeting.meeting_status else None
+            })
+
+        # 3. Mentions of the member in comments or posts in the last 2 days
+        recent_threshold = datetime.now() - timedelta(days=2)
+        
+        # Post mentions
+        mentioned_posts = Post.objects.filter(
+            network=network,
+            mentioned_users=self.user,
+            created__gte=recent_threshold
+        ).select_related('author').only('uid', 'title', 'body', 'created', 'author', 'type')
+
+        # Comment mentions
+        mentioned_comments = Comment.objects.filter(
+            network=network,
+            mentioned_users=self.user,
+            created__gte=recent_threshold
+        ).select_related('user', 'post').only('uid', 'text', 'created', 'user', 'post')
+
+        mentions_list = []
+        
+        for p in mentioned_posts:
+            mentions_list.append({
+                "type": "post",
+                "uid": str(p.uid),
+                "content": p.title or p.body, # Post might use title or body
+                "created": p.created,
+                "author": {
+                    "uid": str(p.author.id),
+                    "name": p.author.get_full_name() or p.author.username
+                },
+                "post_type": Post.Types.to_slug(p.type)
+            })
+            
+        for c in mentioned_comments:
+            mentions_list.append({
+                "type": "comment",
+                "uid": str(c.uid),
+                "content": c.text,
+                "created": c.created,
+                "author": {
+                    "uid": str(c.user.id),
+                    "name": c.user.get_full_name() or c.user.username
+                },
+                "parent_post_uid": str(c.post.uid) if c.post else None
+            })
+            
+        # Sort combined list by created date desc
+        mentions_list.sort(key=lambda x: x['created'], reverse=True)
+
+        summary = {
+            "todays_tasks": tasks["today"],
+            "upcoming_tasks": tasks["upcoming"],
+            "todays_meetings": todays_meetings,
+            "mentions": mentions_list,
+            "user_name": self.user.get_full_name() or self.user.username,
+            "role": member.formatted_role
+        }
+
+        print(summary)
+
+        return Response(summary, status=status.HTTP_200_OK)

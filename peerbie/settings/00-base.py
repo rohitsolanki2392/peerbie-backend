@@ -832,3 +832,7 @@ DATA_UPLOAD_MAX_NUMBER_FIELDS = int(os.getenv("DATA_UPLOAD_MAX_NUMBER_FIELDS", "
 
 LOCAL_DEV_ENV = os.getenv("LOCAL_DEV_ENV", "0") == "1"
 CAPTCHA_SECRET = os.getenv("CAPTCHA_SECRET", "")
+
+
+BRAIN_REDIS_HOST = os.getenv("BRAIN_REDIS_HOST", "localhost")
+BRAIN_REDIS_PORT = int(os.getenv("BRAIN_REDIS_PORT", "6379"))

@@ -76,6 +76,7 @@ class CommentParentSerializer(BaseModelSerializer):
 
 
 class CommentSerializer(BaseModelSerializer):
+
     @cached(timeout=600)
     def _summarized(self, obj):
         data = self._simplified(obj)

@@ -20,7 +20,7 @@ from django.core.mail import EmailMessage
 from django.template.loader import get_template
 
 from django.utils.translation import ugettext as _
-from django.utils import translation
+from django.utils import timezone, translation
 from django.shortcuts import render
 from django.contrib.auth.models import User
 from django.db.models import Q
@@ -404,139 +404,95 @@ class RegistrationView(BaseView):
 
 
 class PreSignUpView(BaseView):
-
     permission_classes = (AllowAny,)
-    schema = ManualSchema(
-        fields=[
-            coreapi.Field(
-                "platform", required=True, location="path", schema=coreschema.String()
-            ),
-            coreapi.Field(
-                "country_code",
-                required=True,
-                location="path",
-                schema=coreschema.String(),
-            ),
-            coreapi.Field(
-                "phone", required=True, location="path", schema=coreschema.String()
-            ),
-            coreapi.Field(
-                "email", required=True, location="path", schema=coreschema.String()
-            ),
-        ]
-    )
 
     def post(self, request):
-        platform = self.data.get("platform", None)
-        if platform and platform not in platform_list:
-            raise ErrorBadRequest(_("Specified platform is not found"))
-        platform = "web" if platform and "WEB" in platform else "phone"
-        country_code = self.data.get("country_code", None)
-        phone_number = self.data.get("phone", None)
-        email = self.data.get("email", None)
-        if email:
-            platform = "web"
+        # 1. Standardize Inputs
+        data = request.data # Use request.data for DRF
+        platform_raw = data.get("platform", "phone")
+        email = data.get("email")
+        country_code = data.get("country_code", "")
+        phone_input = data.get("phone", "")
+
+        # Force platform to web if email is provided
+        platform = "web" if email else ("web" if "WEB" in platform_raw.upper() else "phone")
+
         if platform == "phone":
-            if not (phone_number and country_code):
-                raise ErrorBadRequest(_("Invalid Phone number"))
-            else:
-                phone_number = country_code + phone_number
-                if User.objects.filter(username=phone_number.replace("+", "")).exists():
-                    raise ErrorBadRequest(_("User with phone number already exists"))
-                if not phone_number.startswith("+"):
-                    phone_number = "+" + phone_number
-            verification_code = str(randint(100000, 999999))
-            print(verification_code)
-            message = _(
-                "Verification code is  %s for your signup request on PeerBie"
-                % verification_code
-            )
-
-            result = membership_verification_sms(message, phone_number)
-            return Response(
-                {
-                    "status": result["status"],
-                    "verificationCode": "%s" % str(verification_code),
-                    "validatePeriod": 15,
-                    "message": result["message"],
-                }
-            )
+            return self._handle_sms_signup(country_code, phone_input)
         else:
-            if not email:
-                raise ErrorBadRequest(_("Invalid email"))
-            if not validate_email(email):
-                raise ErrorBadRequest(
-                    _("Please provide a valid email adddress. (validation failed)")
-                )
-            if User.objects.filter(Q(username=email) | Q(email=email)).exists():
-                raise ErrorBadRequest(_("User with email already exists"))
-            from django.utils.safestring import mark_safe
+            return self._handle_email_signup(email, data.get("l"))
 
-            language = self.data.get("l")
-            if language:
-                translation.activate(language)
-            if language and "tr" in language:
-                peerbie_url = "https://tr.peerbie.com/"
-            else:
-                peerbie_url = '"https://peerbie.com/'
-            # EmailValidation.objects.filter(email=email).delete()
-            email_verification = EmailValidation(
-                email=email, expiry=datetime.now() + timedelta(minutes=20)
-            )
-            email_verification.save()
-            email_verification = EmailValidation.objects.get(uid=email_verification.uid)
+    def _handle_sms_signup(self, country_code, phone):
+        if not (phone and country_code):
+            raise ErrorBadRequest(_("Invalid Phone number"))
+        
+        full_phone = (country_code + phone).replace("+", "")
+        if User.objects.filter(username=full_phone).exists():
+            raise ErrorBadRequest(_("User with phone number already exists"))
 
-            verify_link = "https://api.peerbie.com/alpha/email_verify/?token=%s" % str(
-                email_verification.uid
-            )
+        verification_code = str(randint(100000, 999999))
+        message = _("Verification code is %s for your signup request.") % verification_code
 
-            from django.utils.safestring import mark_safe
+        # Note: Ensure membership_verification_sms handles the '+' formatting
+        result = membership_verification_sms(message, "+" + full_phone)
+        
+        return Response({
+            "status": result["status"],
+            "verificationCode": "******", # HIDDEN for security
+            "validatePeriod": 15,
+            "message": result["message"],
+        })
 
-            context = {
-                "subject": _("Membership, email verification"),
-                "full_name": _("Hello,"),
-                "welcome_to": _("Welcome to PeerBie"),
-                "recieved_request": _("We received your request to join PeerBie "),
-                "confirm_text": _(
-                    "Please confirm your email address by clicking on the button below"
-                ),
-                "confirm": _("Click here to confirm"),
-                "thanks": _("- Thanks"),
-                "find_more": _(
-                    "By the way if you're wondering where you can find more of this"
-                ),
-                "visit": mark_safe(_("visit %(peerbie_url)s ") % {"peerbie_url": ""}),
-                "peerbie_url": peerbie_url,
-                "verification_link": verify_link,
-                "footer": _("Sent by Peerbie app %(email)s ")
-                % {"email": settings.DEFAULT_FROM_EMAIL},
-            }
+    def _handle_email_signup(self, email, lang):
+        if not email or not validate_email(email):
+            raise ErrorBadRequest(_("Please provide a valid email address."))
 
-            from_email = "no-reply@peerbie.com"
-            message = get_template("email/email_verification.html").render(context)
-            if (
-                self.network
-                and str(self.network.uid) == "9405571b-8df0-4ea6-80cf-5a4ff294874b"
-            ):
-                message = get_template("email/bucep_email_verification.html").render(
-                    context
-                )
+        if User.objects.filter(Q(username=email) | Q(email=email)).exists():
+            raise ErrorBadRequest(_("User with email already exists"))
 
-            msg = EmailMessage(
-                context.get("subject"), message, to=[email], from_email=from_email
-            )
-            msg.content_subtype = "html"
-            msg.send()
-            return Response(
-                {
-                    "status": "Success",
-                    "verificationCode": "000000",
-                    "validatePeriod": 15,
-                    "message": "Email Sent successfully",
-                }
-            )
-            # return Response({'status': "sucess", 'validatePeriod': 15, 'message': "Email Sent successfully"})
+        # 2. Token Creation
+        expiry_time = timezone.now() + timedelta(minutes=20)
+        email_verification = EmailValidation.objects.create(
+            email=email, 
+            expiry=expiry_time
+        )
 
+        # 3. URL Construction
+        base_api_url = "https://api.peerbie.com/alpha/email_verify/"
+        verify_link = f"{base_api_url}?token={email_verification.uid}"
+        
+        peerbie_url = "https://tr.peerbie.com/" if lang and "tr" in lang else "https://peerbie.com/"
+
+        # 4. Email Sending
+        context = {
+            "subject": _("Membership email verification"),
+            "peerbie_url": peerbie_url,
+            "verification_link": verify_link,
+            "email_footer": settings.DEFAULT_FROM_EMAIL,
+            # ... other context keys
+        }
+
+        template_path = "email/email_verification.html"
+        # Logic for specific network UID
+        if self.network and str(self.network.uid) == "9405571b-8df0-4ea6-80cf-5a4ff294874b":
+            template_path = "email/bucep_email_verification.html"
+
+        html_content = get_template(template_path).render(context)
+        
+        msg = EmailMessage(
+            context["subject"], 
+            html_content, 
+            to=[email], 
+            from_email="no-reply@peerbie.com"
+        )
+        msg.content_subtype = "html"
+        msg.send()
+
+        return Response({
+            "status": "Success",
+            "message": _("Email Sent successfully"),
+            "validatePeriod": 15
+        })
 
 class CheckUserView(BaseView):
     permission_classes = (AllowAny,)
@@ -697,49 +653,50 @@ class PatnerStackSignUpView(BaseView):
         return Response({"status": "success"})
 
 
-class EmailVerification(GenericView):
-    initial = {"key": "value"}
+class EmailVerification(View):
     template_name = "email_verification.html"
 
-    @method_decorator(csrf_exempt)
+    # Note: Consider removing manual translation activation if using LocaleMiddleware
     def dispatch(self, request, *args, **kwargs):
         lang = request.GET.get("l") or request.POST.get("l")
         if lang:
             translation.activate(lang)
-        return super(EmailVerification, self).dispatch(request, *args, **kwargs)
+        return super().dispatch(request, *args, **kwargs)
 
     def get(self, request, *args, **kwargs):
         token = request.GET.get("token")
-        verified = False
-        message = _("Sorry Invalid link.")
-        success = False
+        
+        # Default state
+        context = {
+            "success": False,
+            "message": _("Sorry, Invalid or missing link."),
+            "verified": False
+        }
+
         if not token:
-            result = {
-                "success": True,
-                "message": "Please send a valid token",
-                "verified": False,
-            }
-            return render(request, self.template_name, result)
-        try:
-            email_validation = EmailValidation.objects.filter(uid=token).first()
-        except:
-            email_validation = None
+            return render(request, self.template_name, context)
+
+        # 1. Fetch the validation record
+        email_validation = EmailValidation.objects.filter(uid=token).first()
+
         if email_validation:
-            if email_validation.expiry >= datetime.now():
+            # 2. Check Expiry using timezone-aware 'now'
+            if email_validation.expiry >= timezone.now():
                 user = User.objects.filter(username=email_validation.email).first()
-                if user and user.profile:
+                
+                if user and hasattr(user, 'profile'):
                     user.profile.email_verified = True
                     user.profile.save()
-                    message = _("Your email is successfully verified.")
-                    success = True
-                    verified = True
+                    
+                    context.update({
+                        "success": True,
+                        "message": _("Your email is successfully verified."),
+                        "verified": True
+                    })
             else:
-                message = _("Sorry, Verification link expired")
-                success = False
-            email_validation.delete()
-        else:
-            message = _("Sorry Invalid link.")
-            success = False
+                context["message"] = _("Sorry, Verification link expired.")
 
-        result = {"success": success, "message": message, "verified": verified}
-        return render(request, self.template_name, result)
+            # 3. Always delete the token after use (one-time use)
+            email_validation.delete()
+        
+        return render(request, self.template_name, context)

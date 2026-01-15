@@ -1008,7 +1008,7 @@ GROUP_ROLES = {
                 "hourly_cost",
                 {
                     "model": "Member",
-                    "name": _("Yearly Start"),
+                    "name": _("Hourly Cost"),
                     "field": "hourly_cost",
                     "key": "hourly_cost",
                     "type": "text",

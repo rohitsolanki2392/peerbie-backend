@@ -2,12 +2,14 @@ import logging
 import coreapi
 import coreschema
 from rest_framework.schemas import ManualSchema
+import pytz
 
 # import ast
 from datetime import datetime, timedelta, date
 from itertools import chain
 from django.utils.translation import ugettext as _
 from django.conf import settings
+from django.utils import timezone
 
 from django.shortcuts import get_object_or_404
 from django.db.models import Q
@@ -814,7 +816,17 @@ class ToDoListCountsForUserListView(BaseView):
 
         queryset = queryset.distinct()
 
-        three_months = datetime.now() - timedelta(days=90)
+        user_now = timezone.now()
+        user_today = user_now.date()
+        if self.user.is_authenticated and hasattr(self.user, "profile") and self.user.profile.timezone:
+            try:
+                user_tz = pytz.timezone(self.user.profile.timezone)
+                user_now = timezone.now().astimezone(user_tz)
+                user_today = user_now.date()
+            except pytz.UnknownTimeZoneError:
+                pass
+
+        three_months = user_now - timedelta(days=90)
         todo_queryset = ToDo.objects.filter(network=network, created__gte=three_months)
         sub_tasks = ToDo.sub_tasks.filter(
             assignee=self.user, network=network, created__gte=three_months
@@ -858,10 +870,10 @@ class ToDoListCountsForUserListView(BaseView):
                 ToDo.Status.IN_PROGRESS.value,
                 ToDo.Status.PAUSED.value,
             ],
-            created__date=datetime.now().date(),
+            created__date=user_today,
         ).count()
         today_closed_todos = todo_queryset.filter(
-            status=ToDo.Status.CLOSED.value, closed_date__date=datetime.now().date()
+            status=ToDo.Status.CLOSED.value, closed_date__date=user_today
         ).count()
         today_user_open_todos = user_todos.filter(
             status__in=[
@@ -869,10 +881,10 @@ class ToDoListCountsForUserListView(BaseView):
                 ToDo.Status.IN_PROGRESS.value,
                 ToDo.Status.PAUSED.value,
             ],
-            created__date=datetime.now().date(),
+            created__date=user_today,
         ).count()
         today_user_closed_todos = user_todos.filter(
-            status=ToDo.Status.CLOSED.value, closed_date__date=datetime.now().date()
+            status=ToDo.Status.CLOSED.value, closed_date__date=user_today
         ).count()
 
         data = {
@@ -1002,12 +1014,19 @@ class ToDoListMembersTasksView(ToDoListDetailView):
         if not todolist:
             raise ErrorPermissions()
 
-        today = date.today()
+        user_today = date.today()
+        if self.user.is_authenticated and hasattr(self.user, "profile") and self.user.profile.timezone:
+            try:
+                user_tz = pytz.timezone(self.user.profile.timezone)
+                user_today = timezone.now().astimezone(user_tz).date()
+            except pytz.UnknownTimeZoneError:
+                pass
+
         activities = UserActivityLog.objects.filter(
             post__uid=todolist.post_uid,
             start_time__date=todolist.get_last_post_created.date()
             if todolist.get_last_post_created
-            else today,
+            else user_today,
             network=todolist.network,
         )
 
@@ -1024,9 +1043,9 @@ class ToDoListMembersTasksView(ToDoListDetailView):
                     ],
                 )
                 .filter(
-                    Q(in_progress_date__date=today)
-                    | Q(closed_date__date=today)
-                    | Q(created__date=today)
+                    Q(in_progress_date__date=user_today)
+                    | Q(closed_date__date=user_today)
+                    | Q(created__date=user_today)
                 )
                 .order_by("-modified")
                 .first()

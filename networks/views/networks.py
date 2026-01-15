@@ -3,6 +3,7 @@ import coreapi
 import coreschema
 from rest_framework.schemas import ManualSchema
 
+import pytz
 import json
 import re
 from functools import reduce
@@ -19,6 +20,7 @@ from rest_framework import generics
 from django.db.models import Sum, Prefetch
 
 from datetime import datetime, timedelta, date
+from django.utils import timezone
 from django.db.models.functions.datetime import TruncDay
 from django.core.cache import cache
 from dateutil.relativedelta import relativedelta
@@ -2467,6 +2469,14 @@ class ActiveMembersListView(BaseView):
 
     def get(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
+        user_today = date.today()
+        if self.user.is_authenticated and hasattr(self.user, "profile") and self.user.profile.timezone:
+            try:
+                user_tz = pytz.timezone(self.user.profile.timezone)
+                user_today = timezone.now().astimezone(user_tz).date()
+            except pytz.UnknownTimeZoneError:
+                pass
+
         if not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
         post = None
@@ -2478,14 +2488,14 @@ class ActiveMembersListView(BaseView):
             post = Post.objects.filter(uid=post_uid).first()
         if all_users:
             active_users = UserActivityLog.objects.filter(
-                network=network, post=post, start_time__date=datetime.now().date()
+                network=network, post=post, start_time__date=user_today
             ).values_list("user", flat=True)
         else:
             active_users = UserActivityLog.objects.filter(
                 end_time__isnull=True,
                 network=network,
                 post=post,
-                start_time__date=datetime.now().date(),
+                start_time__date=user_today,
             ).values_list("user", flat=True)
         queryset = Member.objects.filter(network=network, user__in=active_users)
         return self.paginate(queryset)
@@ -2497,6 +2507,14 @@ class ActiveMembersListView(BaseView):
             raise ErrorPermissions()
         else:
             member = Member.objects.filter(user=self.user, network=network).first()
+
+        user_today = date.today()
+        if self.user.is_authenticated and hasattr(self.user, "profile") and self.user.profile.timezone:
+            try:
+                user_tz = pytz.timezone(self.user.profile.timezone)
+                user_today = timezone.now().astimezone(user_tz).date()
+            except pytz.UnknownTimeZoneError:
+                pass
 
         member_id = member.uid
         tasks_uids = []
@@ -2525,7 +2543,7 @@ class ActiveMembersListView(BaseView):
         if no_task_uids:
             no_task_uids = ast.literal_eval(no_task_uids)
         if day_end:
-            today = date.today()
+            today = user_today
             paused_tasks = ToDo.objects.filter(
                 paused_date__date=today,
                 network=network,
@@ -2552,24 +2570,24 @@ class ActiveMembersListView(BaseView):
                 network=network,
                 post=None,
                 end_time__isnull=True,
-                start_time__date=datetime.now().date(),
+                start_time__date=user_today,
                 user=self.user,
             ).exists():
                 user_log = UserActivityLog.objects.filter(
                     network=network,
                     post=None,
                     end_time__isnull=True,
-                    start_time__date=datetime.now().date(),
+                    start_time__date=user_today,
                     user=self.user,
                 ).first()
             else:
                 # if self.data.get('end'):
                 #     raise ErrorBadRequest("User had not done start day")
                 user_log = UserActivityLog(post=None, network=network, user=self.user)
-                user_log.start_time = datetime.now()
+                user_log.start_time = timezone.now()
                 user_log.save()
             if self.data.get("end"):
-                user_log.end_time = datetime.now()
+                user_log.end_time = timezone.now()
                 end_time = user_log.end_time
                 user_log.save()
             if not start_time:
@@ -2584,7 +2602,7 @@ class ActiveMembersListView(BaseView):
                 if self.data.get("end"):
                     if todo.status != ToDo.Status.CLOSED.value:
                         todo.status = ToDo.Status.CLOSED.value
-                        todo.closed_date = datetime.now()
+                        todo.closed_date = timezone.now()
                         todo.saved_from = "networks/views/networks/ln:1695"
                         todo.save()
                         slug = "closed-todo"
@@ -2604,32 +2622,32 @@ class ActiveMembersListView(BaseView):
                 network=network,
                 post=None,
                 end_time__isnull=True,
-                start_time__date=datetime.now().date(),
+                start_time__date=user_today,
                 user=self.user,
             ).exists():
                 user_log = UserActivityLog.objects.filter(
                     network=network,
                     post=None,
                     end_time__isnull=True,
-                    start_time__date=datetime.now().date(),
+                    start_time__date=user_today,
                     user=self.user,
                 ).first()
             else:
                 # if self.data.get('end'):
                 #     raise ErrorBadRequest("User had not done start day")
                 user_log = UserActivityLog(post=None, network=network, user=self.user)
-                user_log.start_time = datetime.now()
+                user_log.start_time = timezone.now()
                 user_log.save()
 
             if self.data.get("end"):
                 for user_log in UserActivityLog.objects.filter(
                     network=network,
                     end_time__isnull=True,
-                    start_time__date=datetime.now().date(),
+                    start_time__date=user_today,
                     user=self.user,
                 ):
 
-                    user_log.end_time = datetime.now()
+                    user_log.end_time = timezone.now()
                     end_time = user_log.end_time
                     user_log.save()
 
@@ -2706,14 +2724,14 @@ class ActiveMembersListView(BaseView):
                     network=network,
                     post=post,
                     end_time__isnull=True,
-                    start_time__date=datetime.now().date(),
+                    start_time__date=user_today,
                     user=self.user,
                 ).exists():
                     user_log = UserActivityLog.objects.filter(
                         network=network,
                         post=post,
                         end_time__isnull=True,
-                        start_time__date=datetime.now().date(),
+                        start_time__date=user_today,
                         user=self.user,
                     ).first()
                 else:
@@ -2722,10 +2740,10 @@ class ActiveMembersListView(BaseView):
                     user_log = UserActivityLog(
                         post=post, network=network, user=self.user
                     )
-                    user_log.start_time = datetime.now()
+                    user_log.start_time = timezone.now()
                     user_log.save()
                 if self.data.get("end"):
-                    user_log.end_time = datetime.now()
+                    user_log.end_time = timezone.now()
                     end_time = user_log.end_time
                     user_log.save()
                 if not start_time:
@@ -2842,7 +2860,7 @@ class ActiveMembersListView(BaseView):
             inappnotification_type = InAppNotificationType.objects.get(slug="end-day")
             type_slug = "end_day"
 
-            total_worked_hours = datetime.now() - start_time
+            total_worked_hours = timezone.now() - start_time
 
             total_hours = total_worked_hours.seconds // 3600
             total_minutes = (total_worked_hours.seconds // 60) % 60
@@ -2938,10 +2956,18 @@ class MemberRewardsView(BaseView):
 
         filter_by = request.GET.get("filter_by", "Daily")
 
+        user_today = date.today()
+        if self.user.is_authenticated and hasattr(self.user, "profile") and self.user.profile.timezone:
+            try:
+                user_tz = pytz.timezone(self.user.profile.timezone)
+                user_today = timezone.now().astimezone(user_tz).date()
+            except pytz.UnknownTimeZoneError:
+                pass
+
         if filter_by == "Daily":
-            day = datetime.today()
+            day = user_today
         elif filter_by == "Yesterday":
-            day = datetime.today() - timedelta(days=1)
+            day = user_today - timedelta(days=1)
         else:
             day = None
         if day:
@@ -2952,12 +2978,12 @@ class MemberRewardsView(BaseView):
             queryset = queryset.prefetch_related(prefetch)
 
         sorted_members_current_rank = network.sort_member_by_points(
-            filter_by=filter_by, year=request.GET.get("year", None)
+            filter_by=filter_by, year=request.GET.get("year", None), today=user_today
         )
         sorted_members_prev_rank = network.sort_member_by_points(
             filter_by=filter_by,
             year=request.GET.get("year", None),
-            rank_type="previous",
+            rank_type="previous", today=user_today
         )
 
         serializer = NetworkRewardSerializer(
@@ -3008,7 +3034,7 @@ class UserStartDayTasks(BaseView):
         if not member.start_day:
             raise ErrorBadRequest("User has not started day")
         queryset = ToDo.all_objects.filter(
-            network=network, open_date__lte=datetime.now()
+            network=network, open_date__lte=timezone.now()
         ).filter(Q(assignee=self.user) | Q(assignee__isnull=True))
         queryset = queryset.filter(
             Q(uid__in=tasks_uids) | Q(closed_date__gte=last_end_time)
@@ -3028,6 +3054,13 @@ class UserItemsCountForDatesListView(BaseView):
     def get_dates(self, request):
         """Get start date and end date from request."""
         today = date.today()
+        if self.user.is_authenticated and hasattr(self.user, "profile") and self.user.profile.timezone:
+            try:
+                user_tz = pytz.timezone(self.user.profile.timezone)
+                today = timezone.now().astimezone(user_tz).date()
+            except pytz.UnknownTimeZoneError:
+                pass
+
         end_of_month = today + relativedelta(day=1, months=+1, days=-1)
         start_of_month = today + relativedelta(day=1)
 
@@ -3233,6 +3266,13 @@ class UserCalenderCountsListView(BaseView):
     def get_dates(self, request):
         """Get start date and end date from request."""
         today = date.today()
+        if self.user.is_authenticated and hasattr(self.user, "profile") and self.user.profile.timezone:
+            try:
+                user_tz = pytz.timezone(self.user.profile.timezone)
+                today = timezone.now().astimezone(user_tz).date()
+            except pytz.UnknownTimeZoneError:
+                pass
+
         end_of_month = today + relativedelta(day=1, months=+1, days=-1)
         start_of_month = today + relativedelta(day=1)
 
@@ -3881,14 +3921,14 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
             tz_info = Timezone.objects.filter(name=profile.timezone).first()
             now = datetime.now(tz_info.as_pytz_timezone)
         else:
-            now = datetime.now()
+            now = timezone.now()
         user_time = now.hour
 
         member = Member.objects.filter(network=network, user=user).first()
         if not member:
             raise ErrorPermissions()
 
-        today = date.today()
+        today = now.date()
         three_months = datetime.now() - timedelta(days=90)
         todays_open_tasks = (
             ToDo.objects.filter(
@@ -4059,7 +4099,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
             if body:
                 return JsonResponse({"data": body}, status=200)
         #  Upcoming tasks
-        time_start = datetime.now()
+        time_start = now
         time_end = time_start + timedelta(minutes=10)
         queryset = ToDo.objects.filter(
             Q(network=network, status=ToDo.Status.OPEN.value),
@@ -4101,10 +4141,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                     network=network,
                     type=Post.Types.EVENT.value,
                     category__slug="events",
-                    starts__date__range=[
-                        date.today(),
-                        date.today() + timedelta(days=15),
-                    ],
+                    starts__date__range=[today, today + timedelta(days=15)],
                     custom_privacy__icontains=member.manager.user_id,
                 ).exists()
             ):
@@ -4120,7 +4157,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                         ],
                         user=user,
                         network=network,
-                        to_time__date=date.today(),
+                        to_time__date=today,
                     ).count()
                 }
                 slug = "schedule-meeting"
@@ -4138,11 +4175,8 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
 
             if ToDo.objects.filter(
                 status=ToDo.Status.CLOSED.value,
-                in_progress_date__lte=datetime.now() - timedelta(hours=2),
-                closed_date__range=[
-                    datetime.now() - timedelta(minutes=10),
-                    datetime.now(),
-                ],
+                in_progress_date__lte=now - timedelta(hours=2),
+                closed_date__range=[now - timedelta(minutes=10), now],
                 network=network,
                 assignee=user,
             ).exists():
@@ -4191,8 +4225,8 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                 user=user,
                 network=network,
                 end_time__isnull=True,
-                start_time__date=today,
-                start_time__lte=datetime.now() - timedelta(hours=6),
+                start_time__date=now.date(),
+                start_time__lte=now - timedelta(hours=6),
             ).exists():
                 message = _(
                     "You are working hard today, don't get burned out! Time for 15 mins break!"
@@ -4208,7 +4242,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                         ],
                         user=user,
                         network=network,
-                        to_time__date=date.today(),
+                        to_time__date=today,
                     ).count()
                 }
                 slug = "burn-out"
@@ -4227,7 +4261,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                 network=network,
                 type=Post.Types.EVENT.value,
                 category__slug="focus-time",
-                created__date=datetime.now().date(),
+                created__date=now.date(),
             ).exists():
                 message = _(
                     "You can set your daily focus time up to 2 hours per day. Your notifications will be silenced during that time frame!"
@@ -4243,7 +4277,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                         ],
                         user=user,
                         network=network,
-                        to_time__date=date.today(),
+                        to_time__date=today,
                     ).count()
                 }
                 slug = "focus-time"
@@ -4261,7 +4295,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                 return JsonResponse({"data": body}, status=200)
 
             if Member.objects.filter(manager=member).exists():
-                created_date = date.today()
+                created_date = today
                 weekday = created_date.weekday()
                 start_delta = timedelta(days=weekday)
                 start_of_week = created_date - start_delta
@@ -4287,7 +4321,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
         if UserActivityLog.objects.filter(
             user=user,
             network=network,
-            end_time__range=[datetime.now() - timedelta(minutes=10), datetime.now()],
+            end_time__range=[now - timedelta(minutes=10), now],
         ).exists():
             message = _("Meditation time after a good day at work! Click below!")
             message2 = _("Good night!  You have %(task)s tasks for tomorrow.") % {
@@ -4299,7 +4333,7 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                     ],
                     user=user,
                     network=network,
-                    to_time__date=date.today() + timedelta(days=1),
+                    to_time__date=today + timedelta(days=1),
                 ).count()
             }
 
@@ -4335,8 +4369,8 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
                 UserActivityLog.objects.filter(
                     user_id__in=team_mates_ids,
                     network=network,
-                    start_time__date=date.today(),
-                    start_time__lte=datetime.now() - timedelta(hours=10),
+                    start_time__date=today,
+                    start_time__lte=now - timedelta(hours=10),
                 )
                 .values_list("user_id", flat=True)
                 .distinct()

@@ -50,6 +50,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from users.tasks import send_verification_email
 from payments.models import CouponCode
 from users.tasks import send_welcome_email
+from django.views.generic import View
 
 logger = logging.getLogger("user registration")
 

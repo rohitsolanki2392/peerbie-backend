@@ -5,7 +5,7 @@ import os
 
 from django.conf import settings
 
-def publish_notification(user_id: str, message: str):
+def publish_notification(user_id: str, network_id: str, message: str):
     """Publish a notification to a user's Redis channel"""
     
     # Connect to Redis
@@ -15,7 +15,7 @@ def publish_notification(user_id: str, message: str):
     redis_client = redis.Redis(host=redis_host, port=redis_port, decode_responses=True)
     
     try:
-        channel_name = f"notifications:{user_id}"
+        channel_name = f"notifications:{network_id}:{user_id}"
         
         # Publish the message
         subscribers = redis_client.publish(channel_name, message)

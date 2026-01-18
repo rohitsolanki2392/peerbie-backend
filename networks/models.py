@@ -902,7 +902,7 @@ class Network(GeoObject, CacheableMixin):
     def sort_member_by_points(self, filter_by=None, year=None, members=None, rank_type="current"):
         """Return a sorted list of members based on the points"""
         from payments.models import PointTotal, DailyPoints, MonthlyPoints, WeeklyPoints
-
+        today = datetime.now()
         sorted_members = None
         if not members:
             members = (

@@ -1499,7 +1499,7 @@ def create_notifications(sender, instance, created, raw, **kwargs):
             users = []
             if instance.inappnotification_type.slug in ["todo-assigned"]:
                 users.append(instance.content.assignee)
-            elif instance.inappnotification_type.slug in ["new-reminder",  "comment-reply"]:
+            elif instance.inappnotification_type.slug in ["new-reminder"]:
                 users.append(instance.content.user)
             elif instance.inappnotification_type.slug in ["comment-mention"]:
                 for user in instance.content.mentioned_users.all():
@@ -1508,12 +1508,12 @@ def create_notifications(sender, instance, created, raw, **kwargs):
                 if instance.content.parent:
                     user = instance.content.parent.user
                 else:
-                    user = instance.content.get_parent().user
+                    user = instance.content.content.user
                 users.append(user)
             if users:
                 for user in users:
                     data = json.dumps(InAppNotificationSerializer(instance).data)
-                    publish_notification(user.id, data)
+                    publish_notification(user.id, str(instance.network_id),data)
 
 
 

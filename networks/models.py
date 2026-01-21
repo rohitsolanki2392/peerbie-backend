@@ -18,7 +18,7 @@ from dateutil.relativedelta import relativedelta
 from django.db.models.functions import Cast
 from django.dispatch import receiver
 from django.template.defaultfilters import default
-
+from django.utils import timezone
 # from uuidfield import UUIDField
 from django.utils.translation import ugettext as _
 
@@ -902,7 +902,7 @@ class Network(GeoObject, CacheableMixin):
     def sort_member_by_points(self, filter_by=None, year=None, members=None, rank_type="current"):
         """Return a sorted list of members based on the points"""
         from payments.models import PointTotal, DailyPoints, MonthlyPoints, WeeklyPoints
-        today = datetime.now()
+        today = timezone.now().date()
         sorted_members = None
         if not members:
             members = (
@@ -1480,7 +1480,7 @@ class Member(models.Model, CacheableMixin):
 
     @property
     def done_end_day(self):
-        today = date.today()
+        today = timezone.now().date()
         return (
             False
             if UserActivityLog.objects.filter(

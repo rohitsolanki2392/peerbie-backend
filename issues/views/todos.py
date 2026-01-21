@@ -490,11 +490,15 @@ class ToDoListView(BaseView):
 
             images = []
             if not request.META.get("HTTP_USER_AGENT", "") == "Zapier":
-                images = data.getlist("images", [])
+                # images = data.getlist("images", [])
+                images = data.getlist("images") if hasattr(data, "getlist") else (images if isinstance(images, list) else [images])
                 if len(images) == 1 and "|" in images[0]:
                     images = images[0].split("|")
                     data.pop("images")
-                    data.setlist("images", images)
+                    if hasattr(data, "setlist"):
+                        data.setlist("images", images)
+                    else:
+                        data["images"] = images
             parent = data.get("parent", None)
             if parent:
                 if not ToDo.objects.filter(uid=parent).exists():

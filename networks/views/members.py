@@ -1825,15 +1825,14 @@ class NetworkMemberSummaryView(BaseView):
 
     def get(self, request, network_uid):
         """Get the summary of members in the network."""
+        from folders.models import ToDoList
+
         network = get_object_or_404(Network, uid=network_uid)
         if not self.user.is_authenticated:
             raise ErrorPermissions()
         member = Member.objects.filter(network=network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
-        
-        #
-
         
         # 1. Tasks assigned to the member in each project
         # We look for ToDo items assigned to the user, in the current network.
@@ -1985,15 +1984,32 @@ class NetworkMemberSummaryView(BaseView):
         # Sort combined list by created date desc
         mentions_list.sort(key=lambda x: x['created'], reverse=True)
 
+
+        # Team list
+        queryset = ToDoList.active_objects.filter(
+            network=network,
+            issue_collection=True,
+            visible_users__contains=[self.user.id],
+            visible=True,
+        )
+        queryset = queryset.exclude(~Q(user=self.user)) | queryset.filter(
+            ~Q(user=self.user)
+        ).filter(visible=True, collaboration=True)
+
+        queryset = queryset.select_related(
+            "uid", "name"
+        ).distinct()
+
         summary = {
             "todays_tasks": tasks["today"],
             "upcoming_tasks": tasks["upcoming"],
             "todays_meetings": todays_meetings,
             "mentions": mentions_list,
             "user_name": self.user.get_full_name() or self.user.username,
-            "role": member.formatted_role
+            "role": member.formatted_role,
+            "teams": list(queryset.values("uid", "name")),
+            "profile_uid": self.user.profile.uid
         }
 
-        print(summary)
 
         return Response(summary, status=status.HTTP_200_OK)

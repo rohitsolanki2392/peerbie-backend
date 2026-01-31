@@ -4,6 +4,7 @@ from django.core.management.base import BaseCommand
 from django.contrib.gis.geos import Point
 from django.utils import timezone
 from bs4 import BeautifulSoup
+from zoneinfo import ZoneInfo
 import pytz
 
 from posts.models import Post, Category, PostAttachment
@@ -60,9 +61,15 @@ class Command(BaseCommand):
             # Format: "2026-01-09T09:00:00Z"
             dt_str = seanslar[0]["tarih"]
             try:
-                # Replace Z with +00:00 for fromisoformat compatibility in older Python versions
-                # Or just parse as UTC since it ends in Z
-                dt_utc = datetime.fromisoformat(dt_str.replace('Z', '+00:00'))
+                # Parse as naive datetime (API gives local Turkey time)
+                dt_local = datetime.fromisoformat(dt_str.replace('Z', ''))
+
+                # Attach Turkey timezone
+                dt_tr = dt_local.replace(tzinfo=ZoneInfo("Europe/Istanbul"))
+
+                # Convert to UTC
+                dt_utc = dt_tr.astimezone(ZoneInfo("UTC"))
+
             except Exception as err:
                 self.stderr.write(f"Error parsing datetime for {activity['adi']}: {err}")
                 continue

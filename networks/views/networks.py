@@ -4401,60 +4401,60 @@ class UserDailyMessageListView(BaseView,APIViewMixin):
             }
             return JsonResponse({"data": body}, status=200)
     
-    def ai_magical_message(self, message, slug, member,message2=None):
+    def ai_magical_message(self, message, slug, member, message2=None):
         user_name = member.user.profile.get_full_name
         if member.daily_slug == slug:
             return member.daily_messages
+
+        prompt = f"""You are a creative AI message writer. Your job is to create ONE unique, inspiring dashboard message.
+
+                USER: {user_name}
+                SITUATION: {slug}
+                CONTEXT: {message if message else 'None'}
+                ADDITIONAL INFO: {message2 if message2 else 'None'}
+
+                YOUR TASK:
+                Generate a fresh, personalized message that feels human, warm, and genuinely helpful for THIS specific moment.
+
+                OUTPUT FORMAT (strict):
+                Message Text | CTA Text
+
+                CRITICAL RULES:
+                1. Output ONLY the message in above format - nothing else
+                2. NO explanations, NO questions, NO extra text
+                3. Must use {user_name} naturally in the message
+                4. Keep it 1-2 short lines (10-20 words max)
+                5. Every message must be COMPLETELY UNIQUE and situation-appropriate
+                6. Use 1-2 relevant emojis maximum
+                7. Make it feel personal, not generic
+
+                TONE GUIDELINES by situation:
+                - "focus-time" → Energizing, helps enter deep work mindset
+                - "forgot-start-day" → Gentle motivation, fresh start energy
+                - "end-day" → Warm appreciation, sense of completion
+                - "congrats-end-day" → Celebratory, proud recognition
+                - "burn-out" → Compassionate, permission to rest
+                - "pending-tasks-complete" → Encouraging momentum
+                - "schedule-meeting" → Proactive, collaborative energy
+                - "team-praise" → Uplifting recognition of contribution
+
+                BE CREATIVE:
+                - Vary sentence structure each time
+                - Use different metaphors, imagery, phrasing
+                - Change energy levels (calm/energetic/reflective)
+                - Alternate CTA placement (before or after message)
+                - Make {user_name} feel seen and supported
+
+                💬 Example Variations for only Example purpose only:
+                - Forgot start day → The world's waiting, {user_name} — write your story today 🌅 | Begin your day strong
+                - Focus time → Mute the noise, amplify the genius within 🎧 | Start focus time
+                - End day → Today's chapter closes beautifully, {user_name}. You showed up. 🌙 | Reflect & rest
+                - Team praise → A spark like yours lifts the whole team 🔥 | Send a shout-out
+                - Burnout → Even stars pause to shine again 🌌 | Take a 5-min recharge
+                - Planning → Dreams without plans fade fast — let's sketch tomorrow 💭 | Open planner
+
+                Generate the message now:"""
         
-
-        prompt = f"""
-        You are an **AI message artist** who writes short, inspiring, and creative dashboard messages for professionals. 
-
-        🎯 Your goal is to craft **beautiful, intelligent, and emotionally varied** daily messages that surprise and uplift the user.
-
-        You will receive:
-        - A 'message' for emotional context (optional)
-        - A 'slug' describing the moment: "focus-time", "forgot-start-day", "end-day", "burn-out", "congrats-end-day", "burn-out", pending-tasks-complete", "schedule-meeting", etc.
-
-        Your writing style:
-        Each output must feel **fresh, imaginative, and human** — as if a creative coach wrote it.  
-        Avoid robotic or formulaic repetition.
-
-        1️⃣ **Playful** ("Let's turn your chaos into calm brilliance ✨")
-        2️⃣ **Empowering** ("Every great day begins with one focused step 🚀")
-        3️⃣ **Reflective** ("Pause. Breathe. Your clarity is your power 🌿")
-        4️⃣ **Cinematic or visual** ("Your desk is your arena today — time to create magic ⚡")
-        Use **different sentence patterns, punctuation, and energy levels**.
-
-        ✨ Output Rules:
-        1️⃣ Keep it within **1-2 short lines**.  
-        2️⃣ Each message must **sound different** from any previous tone or structure.  
-        3️⃣ Include a **creative but relevant CTA** (e.g., "Start focus mode", "Plan the day", "Celebrate your win", "Check your tasks").  
-        4️⃣ The CTA may be **before or after** the main message — vary position occasionally.  
-        5️⃣ Avoid generic phrases like "Let's go!" or "Start now" repeatedly.  
-        6️⃣ Always personalize using `{user_name}`.
-
-        💬 Example Variations:
-        - Forgot start day → The world's waiting, {user_name} — write your story today 🌅 | Begin your day strong
-        - Focus time → Mute the noise, amplify the genius within 🎧 | Start focus time
-        - End day → Today's chapter closes beautifully, {user_name}. You showed up. 🌙 | Reflect & rest
-        - Team praise → A spark like yours lifts the whole team 🔥 | Send a shout-out
-        - Burnout → Even stars pause to shine again 🌌 | Take a 5-min recharge
-        - Planning → Dreams without plans fade fast — let's sketch tomorrow 💭 | Open planner
-
-        🧩 Input
-        Message: "{message}", "{message2}"  
-        Slug: "{slug}"
-
-        🧾 Output Format
-        Return **only one final line** in format:
-        "Message Text | CTA Text"
-
-        Do not include explanations or extra text.
-
-        🔄 Important: Every message must feel entirely new — not a reworded or slightly modified version of earlier ideas. 
-        Capture the same intent or emotion, but express it in a completely fresh, imaginative, and engaging way.
-        """
         PEERBIE_AI_API_KEY = settings.PEEBIE_AI_API_KEY
         payload = {"Text": prompt, "DomainName": "peerbieinfo36-personal"}
 

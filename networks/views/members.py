@@ -1881,7 +1881,8 @@ class NetworkMemberSummaryView(BaseView):
                 "title": task.title,
                 "status": task.status_label,
                 "priority": task.priority_label,
-                "created": task.created
+                "created": task.created,
+                "post_uid": task.post_uid,
             })
 
         tasks["today"] = list(active_tasks_by_project.values())
@@ -1906,7 +1907,8 @@ class NetworkMemberSummaryView(BaseView):
                 "title": task.title,
                 "status": task.status_label,
                 "priority": task.priority_label,
-                "created": task.created
+                "created": task.created,
+                "post_uid": task.post_uid,
             })
         tasks["upcoming"] = list(active_tasks_by_project.values())
 

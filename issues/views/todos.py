@@ -959,8 +959,10 @@ class ToDoDetailView(ToDoListView):
                 raise ErrorBadRequest(_("'%s' is not a valid url") % url)
             # if ret.status_code != 200:
             #     raise ErrorBadRequest(_("'%s' is not a valid url") % url)
-
-        images = data.getlist("images", [])
+        try:
+            images = data.getlist("images", [])
+        except:
+            images = data.get("images", [])
         todolist_uid = data.get("todolist_uid", None)
         project = data.get("project")
         estimate = data.get("estimate")

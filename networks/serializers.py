@@ -101,6 +101,7 @@ class NetworkSerializer(BaseModelSerializer):
             "twin_count": obj.digital_twin_total_count,
             "twin_left": obj.digital_twin_left,
             "is_agent_enabled": obj.is_agent_enabled,
+            "is_lucy_enabled": obj.is_lucy_enabled,
         }
         return data
 
@@ -257,6 +258,7 @@ class MemberListSerializer(BaseModelSerializer):
             "twin": obj.twin_id,
             "ai_comment": obj.ai_comment,
             "workspace_summary": obj.workspace_summary,
+            "is_lucy_enabled": obj.is_lucy_enabled,
         }
 
     def get_role_slug(self, obj):
@@ -333,7 +335,8 @@ class MemberSerializer(BaseModelSerializer):
             "knowledge_base": obj.plm_collection.uid if obj.plm_collection else None,
             "twin": obj.twin_id,
             "ai_comment": obj.ai_comment,
-            "workspace_summary": obj.workspace_summary
+            "workspace_summary": obj.workspace_summary,
+            "is_lucy_enabled": obj.is_lucy_enabled,
         }
 
     def get_muted(self, obj):

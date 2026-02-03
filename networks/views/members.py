@@ -2010,8 +2010,9 @@ class NetworkMemberSummaryView(BaseView):
             "user_name": self.user.get_full_name() or self.user.username,
             "role": member.formatted_role,
             "teams": list(queryset.values("uid", "name")),
-            "profile_uid": self.user.profile.uid
+            "profile_uid": self.user.profile.uid,
+            "workspace_name": network.name,
+            "workspace_uid": network.uid,
         }
-
 
         return Response(summary, status=status.HTTP_200_OK)

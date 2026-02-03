@@ -285,7 +285,8 @@ class NetworkAdmin(admin.ModelAdmin):
                     # "app_url",
                     "ai_conf",
                     "ai_enabled",
-                    "is_agent_enabled"
+                    "is_agent_enabled",
+                    "is_lucy_enabled",
                 ]
             },
         ),
@@ -779,7 +780,8 @@ class MemberAdmin(admin.ModelAdmin):
                     "current_location",
                     "hometown_location",
                     "zapier",
-                    "twin"
+                    "twin",
+                    "is_lucy_enabled",
                 ]
             },
         ),

@@ -399,6 +399,11 @@ class Network(GeoObject, CacheableMixin):
         help_text=_("Indicates if AI agent functionalities are enabled for the workspace."),
     )
 
+    is_lucy_enabled = models.BooleanField(
+        default=False,
+        help_text=_("Indicates if Lucy functionalities are enabled for the workspace."),
+    )
+
 
     def __str__(self):
         return self.name
@@ -413,8 +418,8 @@ class Network(GeoObject, CacheableMixin):
         }
         self.ai_conf = default_config
         self.ai_enabled = True
-        self.save(update_fields=["ai_conf", "ai_enabled"])
-
+        self.is_lucy_enabled = True
+        self.save(update_fields=["ai_conf", "ai_enabled", "is_lucy_enabled"])
         return True
 
     def clear_ai_configuration(self):
@@ -619,7 +624,8 @@ class Network(GeoObject, CacheableMixin):
             }
             self.ai_conf = default_config
             self.ai_enabled = 1
-            self.save(update_fields=["ai_conf", "ai_enabled"])
+            self.is_lucy_enabled = True
+            self.save(update_fields=["ai_conf", "ai_enabled", "is_lucy_enabled"])
             return True
         except Exception as e:
             print(f"Error enabling AI configuration: {e}")
@@ -632,7 +638,8 @@ class Network(GeoObject, CacheableMixin):
         try:
             self.ai_conf = None
             self.ai_enabled = 0
-            self.save(update_fields=["ai_conf", "ai_enabled"])
+            self.is_lucy_enabled = False
+            self.save(update_fields=["ai_conf", "ai_enabled", "is_lucy_enabled"])
             print(f"AI configuration cleared for network {self.name}")
             return True
         except Exception as e:
@@ -1259,6 +1266,11 @@ class Member(models.Model, CacheableMixin):
         "manageable_apps.CustomApp",
         related_name="pinned_by_members",
         blank=True,
+    )
+
+    is_lucy_enabled = models.BooleanField(
+        default=False,
+        help_text=_("Indicates if Lucy functionalities are enabled for the member."),
     )
 
     @property

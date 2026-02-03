@@ -1019,7 +1019,7 @@ class Project(models.Model, CacheableMixin):
     estimated_budget = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     # ai_estimate_time = models.CharField(max_length=10, null=True, blank=True)
     ai_estimate_time = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, default=0)
-    description = models.CharField(max_length=150, default="", blank=True)
+    description = models.TextField(default="", blank=True)
 
 
 

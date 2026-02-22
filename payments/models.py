@@ -2217,7 +2217,7 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
                         self.network.add_default_ai_configuration()
                         if not getattr(self.network, 'llm_collection', None):
                             self.network.create_llm_collection()
-                        self.number_of_lucy = updated_add_ons[0].get("quantity")
+                        # self.number_of_lucy = updated_add_ons[0].get("quantity")
                         self.save()
                     logging.info("Stripe response: %s", response)
             except Exception as err:
@@ -2225,6 +2225,13 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
                 errors.append(str(err))
 
         return success, errors
+
+    @property
+    def lucy_count(self):
+        try:
+            return self.add_ons[0].get("quantity")
+        except:
+            return 0
 
     def manage_plan(
         self,

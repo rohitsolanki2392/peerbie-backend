@@ -102,6 +102,8 @@ class NetworkSerializer(BaseModelSerializer):
             "twin_left": obj.digital_twin_left,
             "is_agent_enabled": obj.is_agent_enabled,
             "is_lucy_enabled": obj.is_lucy_enabled,
+            "lucy_count": obj.lucy_count,
+            "lucy_left": obj.lucy_left,
         }
         return data
 

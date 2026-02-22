@@ -428,7 +428,8 @@ class Network(GeoObject, CacheableMixin):
         """
         self.ai_conf = None
         self.ai_enabled = False
-        self.save(update_fields=["ai_conf", "ai_enabled"])
+        self.is_lucy_enabled = False
+        self.save(update_fields=["ai_conf", "ai_enabled", "is_lucy_enabled"])
         return True
 
     @property
@@ -1043,6 +1044,14 @@ class Network(GeoObject, CacheableMixin):
     @property
     def digital_twin_left(self):
         return DigitalTwin.objects.filter(network=self, member__isnull=True).count()
+    
+    @property
+    def lucy_count(self):
+        return Member.objects.filter(network=self, is_lucy_enabled=True).count()
+    
+    @property
+    def lucy_left(self):
+        return self.subscription_template.number_of_lucy - self.lucy_count if self.subscription_template else 0 
     
     def get_instagram_access_token(self):
         """
@@ -2643,6 +2652,10 @@ class DigitalTwin(models.Model):
     )
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
+    
 
+    
 post_save.connect(assign_welcome_tasks_new_member, sender=Member)
 post_save.connect(update_channel_member, sender=ChannelMember)
+
+

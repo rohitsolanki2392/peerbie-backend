@@ -3087,6 +3087,7 @@ class SubscriptionTemplate(models.Model):
     number_of_admins = models.IntegerField(default=0)
     number_of_custom_flows = models.IntegerField(default=0)
     number_of_customers = models.IntegerField(default=0)
+    number_of_lucy = models.IntegerField(default=0)
     is_add_on = models.BooleanField(default=False)
 
     def __str__(self):
@@ -3103,6 +3104,7 @@ class SubscriptionTemplate(models.Model):
             "file_size": self.file_size if self.file_size else 0,
             "data_history_days": self.data_history_days,
             "number_of_todos": self.number_of_todos,
+            "number_of_lucy": self.number_of_lucy,
         }
 
     @property

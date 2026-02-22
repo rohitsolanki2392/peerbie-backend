@@ -4708,3 +4708,64 @@ class NetworkConnectionsView(BaseView):
             })
             
         return Response(data, status=status.HTTP_200_OK)
+
+
+class AssignLucy(BaseView):
+
+    def post(self, request, network_uid, member_uid):
+
+        network = get_object_or_404(Network, pk=network_uid)
+        member = get_object_or_404(Member, pk=member_uid)
+
+        if not network.is_lucy_enabled:
+            return Response(
+                    {"success": False, "Message": _("Please buy PeerBie AI")}, status=status.HTTP_400_BAD_REQUEST
+                )
+        if network.lucy_left == 0:
+            return Response(
+                    {"success": False, "Message": _("There are no Lucy licenses left")}, status=status.HTTP_400_BAD_REQUEST
+                )
+        
+        # Check if user is either super admin or admin role
+        if not (
+            Member.objects.filter(network=network, type=Member.Types.Admin.value, user=self.user).exists()
+            or network.admin == self.user
+        ):
+            raise ErrorPermissions()
+
+  
+        member.is_lucy_enabled = True
+        member.save()
+        member.delete_from_cache()
+
+        count = network.lucy_left
+        return Response(
+            {"success": True, "lucy_left": count}, status=status.HTTP_200_OK
+        )
+
+class UnAssignLucy(BaseView):
+
+    def post(self, request, network_uid, member_uid):
+
+        network = get_object_or_404(Network, pk=network_uid)
+        member = get_object_or_404(Member, pk=member_uid)
+
+        if not network.is_lucy_enabled:
+            return Response(
+                    {"success": False, "Message": _("Please buy PeerBie AI")}, status=status.HTTP_400_BAD_REQUEST
+                )
+        # Check if user is either super admin or admin role
+        if not (
+            Member.objects.filter(network=network, type=Member.Types.Admin.value, user=self.user).exists()
+            or network.admin == self.user
+        ):
+            raise ErrorPermissions()
+  
+        Member.objects.filter(uid=member.uid).update(is_lucy_enabled=False)
+        member = Member.objects.get(uid=member.uid)
+        member.delete_from_cache()
+
+        count = network.lucy_left
+        return Response(
+            {"success": True, "lucy_left": count}, status=status.HTTP_200_OK
+        )

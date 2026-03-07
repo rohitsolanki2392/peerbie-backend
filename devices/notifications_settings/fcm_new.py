@@ -43,6 +43,7 @@ def send_individual_message(device, data):
                         content_available=True,
                         badge=device.badge_count,
                         sound='default',
+                        category=data.get("category", "other"),
                     ),
                     custom_data=data
                 ),

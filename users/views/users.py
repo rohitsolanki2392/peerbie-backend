@@ -523,7 +523,17 @@ class UserDetailView(BaseView):
             raise ErrorPermissions()
         Member.objects.filter(user=user).delete()
         Reward.objects.filter(user=user).delete()
-        user.delete()
+        
+        # Temporarily clear request.user so simple_history doesn't record the 
+        # deleted user as the history_user (which causes foreign key constraint 
+        # errors during cascading deletes)
+        request_user = getattr(request, 'user', None)
+        try:
+            request.user = None
+            user.delete()
+        finally:
+            request.user = request_user
+            
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

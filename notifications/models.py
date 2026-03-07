@@ -1512,8 +1512,11 @@ def create_notifications(sender, instance, created, raw, **kwargs):
                 users.append(user)
             if users:
                 for user in users:
-                    data = json.dumps(InAppNotificationSerializer(instance).data)
-                    publish_notification(user.id, str(instance.network_id),data)
+                    notification = InAppNotificationSerializer(instance).data
+                    exclude_list = ['Good Morning! My todays tasks are:', 'Task completed:', 'Good Bye! I worked']
+                    if user.id != notification['user']['userId'] and not any(exclude in notification['body'] for exclude in exclude_list):
+                        data = json.dumps(notification)
+                        publish_notification(user.id, str(instance.network_id),data)
 
 
 

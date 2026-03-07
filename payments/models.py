@@ -1950,7 +1950,14 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
             and parsed_subscription.get("status") != "canceled"
         ):
             self.termination_date = None
-        self.save()
+            
+        old_status = self.status
+        self.save()  # Save self to update properties before checking new status
+        
+        # If the plan was previously on a Free Trial but no longer is, disable Lucy
+        if old_status == "On Trial" and self.status != "On Trial":
+            from networks.models import Member
+            Member.objects.filter(network=self.network, is_lucy_enabled=True).update(is_lucy_enabled=False)
 
     def check_and_reactivate(self):
         if self.stripe_subscription_id:

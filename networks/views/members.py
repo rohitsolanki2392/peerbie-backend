@@ -2002,6 +2002,13 @@ class NetworkMemberSummaryView(BaseView):
             "uid", "name"
         ).distinct()
 
+        channels = ChannelMember.objects.filter(
+            channel__network=network,
+            member__user=self.user,
+        ).select_related(
+            "channel__uid", "channel__name"
+        ).distinct()
+
         summary = {
             "todays_tasks": tasks["today"],
             "upcoming_tasks": tasks["upcoming"],
@@ -2009,7 +2016,8 @@ class NetworkMemberSummaryView(BaseView):
             "mentions": mentions_list,
             "user_name": self.user.get_full_name() or self.user.username,
             "role": member.formatted_role,
-            "teams": list(queryset.values("uid", "name")),
+            "teams_for_task_creation": list(queryset.values("uid", "name")),
+            "teams_for_analysis": list(channels.values("channel__uid", "channel__name")),
             "profile_uid": self.user.profile.uid,
             "workspace_name": network.name,
             "workspace_uid": network.uid,

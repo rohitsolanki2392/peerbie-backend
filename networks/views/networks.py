@@ -2518,6 +2518,7 @@ class ActiveMembersListView(BaseView):
 
         member_id = member.uid
         tasks_uids = []
+        todos_uid = []
         total_worked_hours = timedelta(seconds=0)
         workplace_today = self.data.get("workplace_today", None)
         start_time = None

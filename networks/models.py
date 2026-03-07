@@ -1576,9 +1576,16 @@ class Member(models.Model, CacheableMixin):
         msg.save()
 
     def save(self, *args, **kwargs):
+        is_new = self.pk is None
 
         if str(self.network_id) == "9405571b-8df0-4ea6-80cf-5a4ff294874b":
             self.state = self.States.Active.value
+            
+        if is_new and not self.is_lucy_enabled:
+            current_plan = self.network.network_current_plan.first()
+            if current_plan and current_plan.status == "On Trial":
+                self.is_lucy_enabled = True
+                
         super(Member, self).save(*args, **kwargs)
         mute = UserNotification.objects.filter(user=self.user, network=self.network).order_by("-created").first()
         if not mute:

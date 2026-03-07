@@ -1578,6 +1578,12 @@ class Member(models.Model, CacheableMixin):
     def save(self, *args, **kwargs):
         is_new = self.pk is None
 
+        if self.pk and Member.objects.filter(pk=self.pk).exists():  # Ensure the instance already exists
+            old_instance = Member.objects.filter(pk=self.pk).first()
+            if old_instance.twin and not self.twin:
+                from personal_ai.models import MyTwinConversation
+                MyTwinConversation.objects.filter(member=self).delete()  # Delete all conversations
+
         if str(self.network_id) == "9405571b-8df0-4ea6-80cf-5a4ff294874b":
             self.state = self.States.Active.value
             
@@ -1600,6 +1606,7 @@ class Member(models.Model, CacheableMixin):
             )
 
         create_user_identity_in_mongo.delay(self.user_id, insert=False)
+
 
     @property
     @cached
@@ -2050,18 +2057,18 @@ class Member(models.Model, CacheableMixin):
 
         Folder.objects.create_plm_collection(self.network, self.user)
     
-    def save(self, *args, **kwargs):
-        """
-        Before saving, check if the twin field was removed.
-        If removed, delete all related AI conversations.
-        """
-        if self.pk and Member.objects.filter(pk=self.pk).exists():  # Ensure the instance already exists
-            old_instance = Member.objects.filter(pk=self.pk).first()
-            if old_instance.twin and not self.twin:
-                from personal_ai.models import MyTwinConversation
-                MyTwinConversation.objects.filter(member=self).delete()  # Delete all conversations
+    # def save(self, *args, **kwargs):
+    #     """
+    #     Before saving, check if the twin field was removed.
+    #     If removed, delete all related AI conversations.
+    #     """
+    #     if self.pk and Member.objects.filter(pk=self.pk).exists():  # Ensure the instance already exists
+    #         old_instance = Member.objects.filter(pk=self.pk).first()
+    #         if old_instance.twin and not self.twin:
+    #             from personal_ai.models import MyTwinConversation
+    #             MyTwinConversation.objects.filter(member=self).delete()  # Delete all conversations
 
-        super().save(*args, **kwargs)  
+    #     super().save(*args, **kwargs)  
 
 
 class ChannelBaseManager(models.Manager):

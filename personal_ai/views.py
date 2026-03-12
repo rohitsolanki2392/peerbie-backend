@@ -1,4 +1,6 @@
 import json
+import logging
+import re
 import requests
 import pymongo
 from bson import ObjectId
@@ -70,6 +72,8 @@ AC_API_URL = settings.AC_API_URL
 AG_API_URL = settings.AG_API_URL
 # MSS_API_URL = settings.MSS_API_URL
 UM_API_URL = settings.UM_API_URL
+
+logger = logging.getLogger(__name__)
 
 
 class APIViewMixin:
@@ -2127,7 +2131,9 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
         if not network.ai_enabled:
             return Response({"error": "Buy Peerbie AI"}, status=status.HTTP_403_FORBIDDEN)
         
-        ai_conf = network.ai_conf
+        ai_conf = network.ai_conf or {}
+        if not isinstance(ai_conf, dict):
+            ai_conf = {}
         api_key = ai_conf.get("api_key")
         domain_name = ai_conf.get("domain_name")
         if not api_key or not domain_name:
@@ -2412,18 +2418,211 @@ class CreateApplicationAPIView(APIView, APIViewMixin):
                     "CreatedTime": "",
                     "is_draft": False,
                     "Events": "Create application",}
-        ai_response = self.send_message(payload,api_key)
-  
         try:
-            ai_generated_data = json.loads(ai_response.json()['ai_message'])
+            ai_response = self.send_message(payload,api_key)
+            if ai_response.status_code != 200:
+                logger.error(
+                    "CreateApplication AI service failed. network_uid=%s status=%s body=%s",
+                    network_uid,
+                    ai_response.status_code,
+                    ai_response.text[:1000],
+                )
+                return Response({"error": "AI service unavailable. Please try again."}, status=status.HTTP_502_BAD_GATEWAY)
+
+            ai_response_json = ai_response.json() if ai_response.content else {}
+            ai_message = ai_response_json.get("ai_message")
+            ai_generated_data = self.parse_ai_message_to_json(ai_message)
+            ai_generated_data = self.normalize_ai_generated_data(ai_generated_data, title, description)
             app = CustomApp.objects.create_from_ai(self.request.user, network, ai_generated_data)
             app.share_url = generate_branch_io_share_url(app)
             app.save()
         except Exception as e:
-            print(f"Error creating App from AI : {e}")
-            return Response({"error": "Error in creating the app"}, status=status.HTTP_400_BAD_REQUEST)
+            logger.exception("Error creating app from AI response. network_uid=%s error=%s", network_uid, str(e))
+            try:
+                fallback_data = self.build_fallback_cf_data(title, description)
+                app = CustomApp.objects.create_from_ai(self.request.user, network, fallback_data)
+                app.share_url = generate_branch_io_share_url(app)
+                app.save()
+            except Exception as fallback_error:
+                logger.exception(
+                    "Fallback app creation also failed. network_uid=%s error=%s",
+                    network_uid,
+                    str(fallback_error),
+                )
+                return Response({"error": "Error in creating the app"}, status=status.HTTP_400_BAD_REQUEST)
         serializer = AppSerializer(app)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    def parse_ai_message_to_json(self, ai_message):
+        if isinstance(ai_message, dict):
+            return ai_message
+        if not isinstance(ai_message, str) or not ai_message.strip():
+            raise ValueError("AI response message is empty or invalid.")
+
+        cleaned = ai_message.strip()
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+
+        try:
+            return json.loads(cleaned)
+        except json.JSONDecodeError:
+            start = cleaned.find("{")
+            end = cleaned.rfind("}")
+            if start == -1 or end == -1 or end <= start:
+                raise
+            return json.loads(cleaned[start:end + 1])
+
+    def normalize_ai_generated_data(self, data, title, description):
+        if not isinstance(data, dict):
+            raise ValueError("AI generated data must be a JSON object.")
+
+        normalized = {
+            "cf_name": data.get("cf_name") or title or "Unnamed title",
+            "cf_description": data.get("cf_description") or description or "",
+            "form_design": data.get("form_design") if isinstance(data.get("form_design"), list) else [],
+            "states": data.get("states") if isinstance(data.get("states"), list) else [],
+            "triggers": data.get("triggers") if isinstance(data.get("triggers"), list) else [],
+        }
+
+        normalized_states = []
+        for state in normalized["states"]:
+            if not isinstance(state, dict):
+                continue
+            state_name = (state.get("state_name") or "").strip()
+            if not state_name:
+                continue
+            normalized_states.append({
+                "state_name": state_name,
+                "state_color": state.get("state_color") or "#D3D3D3",
+                "top": state.get("top", 240),
+                "left": state.get("left", 240),
+                "actions": state.get("actions") if isinstance(state.get("actions"), list) else [],
+            })
+
+        if not normalized_states:
+            normalized_states = self.build_fallback_cf_data(title, description)["states"]
+
+        state_names = {s["state_name"] for s in normalized_states}
+        if "New" not in state_names:
+            normalized_states.insert(0, {
+                "state_name": "New",
+                "state_color": "#ADD8E6",
+                "top": 240,
+                "left": 40,
+                "actions": [],
+            })
+        else:
+            for state in normalized_states:
+                if state["state_name"] == "New":
+                    state["state_color"] = "#ADD8E6"
+                    state["top"] = 240
+                    state["left"] = 40
+                    state["actions"] = []
+                    break
+            normalized_states = sorted(normalized_states, key=lambda x: 0 if x["state_name"] == "New" else 1)
+
+        valid_states = {s["state_name"] for s in normalized_states}
+        normalized_triggers = []
+        seen_from = set()
+        for trigger in normalized["triggers"]:
+            if not isinstance(trigger, dict):
+                continue
+            from_state = (trigger.get("from") or "").strip()
+            to_states = trigger.get("to")
+            if not from_state or from_state in seen_from or from_state not in valid_states:
+                continue
+            if isinstance(to_states, str):
+                to_states = [to_states]
+            if not isinstance(to_states, list):
+                continue
+            cleaned_to_states = [s for s in to_states if isinstance(s, str) and s in valid_states and s != from_state]
+            if not cleaned_to_states:
+                continue
+            normalized_triggers.append({
+                "trigger_name": (trigger.get("trigger_name") or f"Move from {from_state}").strip(),
+                "from": from_state,
+                "to": cleaned_to_states,
+            })
+            seen_from.add(from_state)
+
+        non_new_states = [s["state_name"] for s in normalized_states if s["state_name"] != "New"]
+        if "New" not in seen_from and non_new_states:
+            normalized_triggers.insert(0, {
+                "trigger_name": "Start Workflow",
+                "from": "New",
+                "to": [non_new_states[0]],
+            })
+            seen_from.add("New")
+
+        if not normalized_triggers:
+            normalized_triggers = self.build_fallback_cf_data(title, description)["triggers"]
+
+        # preprocess_triggers relies on first trigger to initialize the graph.
+        normalized_triggers = sorted(normalized_triggers, key=lambda x: 0 if x["from"] == "New" else 1)
+
+        normalized["states"] = normalized_states
+        normalized["triggers"] = normalized_triggers
+        return normalized
+
+    def build_fallback_cf_data(self, title, description):
+        return {
+            "cf_name": title or "Unnamed title",
+            "cf_description": description or "",
+            "form_design": [
+                {
+                    "field_name": "Title",
+                    "field_type": "text",
+                    "required": True,
+                },
+                {
+                    "field_name": "Description",
+                    "field_type": "multi_line_text",
+                    "required": False,
+                },
+            ],
+            "states": [
+                {
+                    "state_name": "New",
+                    "state_color": "#ADD8E6",
+                    "top": 240,
+                    "left": 40,
+                    "actions": [],
+                },
+                {
+                    "state_name": "In Progress",
+                    "state_color": "#FFD700",
+                    "top": 240,
+                    "left": 240,
+                    "actions": ["notification", "create-tasks"],
+                },
+                {
+                    "state_name": "Completed",
+                    "state_color": "#32CD32",
+                    "top": 160,
+                    "left": 440,
+                    "actions": ["archive"],
+                },
+                {
+                    "state_name": "Rejected",
+                    "state_color": "#FF6347",
+                    "top": 320,
+                    "left": 440,
+                    "actions": ["delete"],
+                },
+            ],
+            "triggers": [
+                {
+                    "trigger_name": "Start Workflow",
+                    "from": "New",
+                    "to": ["In Progress"],
+                },
+                {
+                    "trigger_name": "Finalize Workflow",
+                    "from": "In Progress",
+                    "to": ["Completed", "Rejected"],
+                },
+            ],
+        }
 
     def extract_text_from_upload_doc(self, document_uid):
         try:

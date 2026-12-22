@@ -32,7 +32,7 @@ env.roledefs = FAB_CONF["servers"]
 
 
 #
-# Environment setup
+# Environment setup steps
 #
 def env_common():
     env.user = "peerbie"
